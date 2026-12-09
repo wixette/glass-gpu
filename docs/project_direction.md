@@ -436,6 +436,8 @@ flowchart LR
 
 ## 13. Open decisions
 
+> Status for these decisions, and for further open questions, is tracked in [open_questions.md](open_questions.md) (items D1–D6 below, plus groups A–F).
+
 1. **Engine language:** Rust → WASM, or TypeScript.
 2. **Kernel language for learners:** assembly only at first, or a small C-like language (own, or via tiny-gpu-compiler) from Phase 2.
 3. **EXT encoding:** confirm the two-word `EXT` scheme (§6.3), and agree on encodings with tiny-gpu-compiler if collaborating.
