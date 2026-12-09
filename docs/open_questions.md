@@ -20,6 +20,7 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 |---|---|
 | `Open` | Not yet discussed |
 | `Discussing` | Under active discussion or investigation |
+| `Proposed` | Candidate options written up; waiting for the owner's choice |
 | `Blocked` | Waiting on something external (named in the entry) |
 | `Decided` | Settled; see the Decision field |
 | `Deferred` | Consciously postponed to a later phase (named in the entry) |
@@ -38,11 +39,11 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 | ID | Question | Area | Priority | Status |
 |---|---|---|---|---|
-| A1 | Who builds this, and on what timeline? | Scope | P0 | Open |
-| A2 | Which audience comes first? Is there a pilot partner? | Scope | P0 | Open |
-| A3 | Is classic-mode Game of Life the right first demo? | Scope | P0 | Open |
-| A4 | What does success look like at 6 and 12 months? | Scope | P0 | Open |
-| B5 | Fallback if tiny-gpu-compiler collaboration doesn't happen | Dependencies | P0 | Open |
+| A1 | Who builds this, and on what timeline? | Scope | P0 | Decided |
+| A2 | Which audience comes first? Is there a pilot partner? | Scope | P0 | Decided |
+| A3 | Is classic-mode Game of Life the right first demo? | Scope | P0 | Discussing |
+| A4 | What does success look like at 6 and 12 months? | Scope | P0 | Decided |
+| B5 | Fallback if tiny-gpu-compiler collaboration doesn't happen | Dependencies | P0 | Discussing |
 | B6 | What exactly does "bit-compatible with tiny-gpu" mean? | Dependencies | P1 | Open |
 | C7 | Loading 16-bit constants in wide-data mode | Machine | P1 | Open |
 | C8 | Program-memory size and branch-target range | Machine | P1 | Open |
@@ -59,15 +60,15 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 | E19 | Lesson authoring format | Lessons | P1 | Open |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Open |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Open |
-| F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Open |
-| F23 | Research ethics approval for classroom evaluation | Operations | P2 | Open |
+| F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
+| F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Open |
 | D1 | Engine language: Rust → WASM or TypeScript | Direction §13 | P0 | Open |
 | D2 | Kernel language for learners | Direction §13 | P1 | Open |
 | D3 | EXT encoding | Direction §13 | P1 | Open |
 | D4 | Warp width and default machine size (extended mode) | Direction §13 | P1 | Open |
-| D5 | Lesson-series branding | Direction §13 | P2 | Open |
-| D6 | Hosting: GitHub Pages or custom domain | Direction §13 | P2 | Open |
+| D5 | Lesson-series branding | Direction §13 | P2 | Decided |
+| D6 | Hosting: GitHub Pages or custom domain | Direction §13 | P2 | Decided |
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Open |
 | X2 | Specify Game of Life board-edge handling | Doc fixes | P1 | Open |
 
@@ -79,31 +80,31 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 ### A1. Who builds this, and on what timeline?
 
-- **Priority:** P0 · **Status:** Open
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The roadmap (§11) has phases but no dates or headcount. "One person on weekends" vs "a small team" changes the engine-language choice (D1), how big the MVP can be, and whether Phase 1's scope (three views, click-to-trace, time travel) is realistic.
 - **To decide:** contributors and their time commitment; target dates for Phase 0 and Phase 1 exits.
-- **Decision:** —
+- **Decision:** The owner (GitHub user `wixette`) builds it with an AI coding agent (Claude Code). Glass GPU joins the owner's series of simulators that trace how today's computers and AI came about (`8800-simulator`, `leibniz-stepped-reckoner`, `agt30-simulator`). Unlike the others, it simulates a core technology of computer science, not a specific real machine or chip. Timeline: 2–3 days for requirements, tech and UI design; 1–2 weeks to the MVP, which is the first public release, **v1.0.0**; then 1–2 weeks to a mature educational app. Pre-releases are `v0.x.y`, each developed on a `dev-v0.x.y` branch. (owner, 2026-12-09)
 
 ### A2. Which audience comes first? Is there a pilot partner?
 
-- **Priority:** P0 · **Status:** Open
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Secondary-school students and undergraduate CS/EE students need different lessons; one reads assembly and the other mostly won't. Phase 1's exit criterion ("a teacher can run a 20-minute lesson") needs a specific teacher and class in mind.
 - **To decide:** primary persona for Phase 1; whether a pilot partner exists or finding one is a Phase 0 task.
-- **Decision:** —
+- **Decision:** **P0:** students in the last 1–2 years of high school at schools with a strong STEM or computing program (the `8800-simulator` is used by such a school, which asked for an assembler and disassembler), and undergraduates in their first 1–2 years who are learning computer architecture. **P1:** general-audience readers interested in how AI works and how it came to be. No pilot partner for now. (owner, 2026-12-09)
 
 ### A3. Is classic-mode Game of Life the right first demo?
 
-- **Priority:** P0 · **Status:** Open
+- **Priority:** P0 · **Status:** Discussing
 - **Context:** Classic-first is the right engineering order, but pillar 1 is workload-first, and a 10×10 Life board is the least striking item in the suite. If the MVP is a public launch rather than a pilot tool, Mandelbrot in wide mode may be the better opener.
 - **To decide:** whether the MVP is a pilot tool or a public launch, and which workload leads.
-- **Decision:** —
+- **Decision:** **Partly decided (owner, 2026-12-09):** the MVP is the minimal *public launch*, not a pilot tool, and includes at least one 3D-graphics example and one AI example. The shaded cube leads, since it is the most visible and attractive and closest to the GPU's original job. **Still open:** the full order of the workloads and lessons (proposal below).
 
 ### A4. What does success look like at 6 and 12 months?
 
-- **Priority:** P0 · **Status:** Open
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Classroom adoption, community growth, a SIGCSE/ITiCSE paper and upstream collaboration each push priorities differently.
 - **To decide:** one or two primary success measures.
-- **Decision:** —
+- **Decision:** Out of scope for this repo (owner, 2026-12-09). Marketing and long-term objectives are handled elsewhere; the project focuses on product and tech: a unique, valuable GPU visualizer.
 
 ---
 
@@ -111,10 +112,10 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 ### B5. Fallback if tiny-gpu-compiler collaboration doesn't happen
 
-- **Priority:** P0 · **Status:** Open
+- **Priority:** P0 · **Status:** Discussing
 - **Context:** EXT encodings (D3), shared-memory semantics and the kernel-language plan (D2, E20) all depend on that collaboration.
 - **To decide:** send outreach to the tiny-gpu and tiny-gpu-compiler maintainers now; set a fallback date after which we proceed independently while staying binary-compatible where possible.
-- **Decision:** —
+- **Decision:** **Owner's preference (2026-12-09):** if the core features are easy to build from scratch, depend on neither tiny-gpu nor tiny-gpu-compiler, and don't reach out to similar projects (fewer dependencies, fewer conversations with possible future competitors). **Still open:** confirm that building from scratch is easy (assessment below).
 
 ### B6. What exactly does "bit-compatible with tiny-gpu" mean?
 
@@ -246,16 +247,16 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 ### F22. Content license, DCO/CLA, code of conduct
 
-- **Priority:** P1 · **Status:** Open
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Code is planned as Apache-2.0. Lessons and teacher guides may suit CC BY 4.0 better.
 - **To decide:** content license; DCO vs CLA; code of conduct.
-- **Decision:** —
+- **Decision:** Follow the series' conventions, as in `leibniz-stepped-reckoner` and `agt30-simulator` (owner, 2026-12-09): **Apache-2.0** for code (JavaScript, build configuration, HTML, CSS); **CC BY-SA 4.0** for content (docs, lessons, research notes, images); the [REUSE](https://reuse.software) specification with a `REUSE.toml` and `LICENSES/`, checked by `reuse lint` in CI; copyright as "2026 glass-gpu contributors". Like the rest of the series: no CLA, DCO or code of conduct for now.
 
 ### F23. Research ethics approval for classroom evaluation
 
-- **Priority:** P2 (start before Phase 4) · **Status:** Open
+- **Priority:** P2 (start before Phase 4) · **Status:** Decided
 - **Context:** A pre/post quiz with minors, published at SIGCSE, usually needs ethics approval through the pilot institution's review board. That can take months.
-- **Decision:** —
+- **Decision:** Out of scope (owner, 2026-12-09). Focus on product and tech only.
 
 ### F24. Repo layout and spec format
 
@@ -293,15 +294,15 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 ### D5. Lesson-series branding
 
-- **Priority:** P2 · **Status:** Open
+- **Priority:** P2 · **Status:** Decided
 - **Context:** Whether the lesson pack gets its own name, separate from the simulator.
-- **Decision:** —
+- **Decision:** Out of scope (owner, 2026-12-09).
 
 ### D6. Hosting
 
-- **Priority:** P2 · **Status:** Open
+- **Priority:** P2 · **Status:** Decided
 - **Context:** GitHub Pages or a custom domain. Tied to the name check in §10.
-- **Decision:** —
+- **Decision:** **GitHub Pages first** (owner, 2026-12-09). Baseline: whatever the tech stack, the result must be a static site that GitHub Pages can serve, either with no build step (the series' convention, plain JavaScript) or with a build in CI. A build step is acceptable if plain JavaScript can't meet the needs (see D1).
 
 ---
 
