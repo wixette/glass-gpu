@@ -2,9 +2,12 @@
 
 > **See inside a GPU**, from a spinning cube, a learning neural network or a swarm of planets down to every thread and every clock cycle.
 
+> [!NOTE]
+> **This document is frozen.** It is the early research report the project started from, kept as the baseline for discussion and not updated as decisions are made. Where a later document decides differently, the later document wins. Decisions, and the questions still open, are tracked in [open_questions.md](open_questions.md). The only edits since freezing are corrections of plain errors (§5.4).
+
 | | |
 |---|---|
-| **Status** | Draft v0.1 · December 2026 |
+| **Status** | **Frozen** research baseline, 2026-12-09 (was Draft v0.1) |
 | **License (planned)** | Apache-2.0 |
 | **Audience** | Secondary-school students, undergraduate CS/EE students, science enthusiasts, educators |
 | **One-line pitch** | A zero-install, browser-native GPU you can see through: run real GPU workloads, then click any pixel, weight or particle to trace it back to the thread, core, register and cycle that produced it. |
@@ -208,7 +211,7 @@ A showcase workload must:
 |---|:-:|:-:|:-:|:-:|:-:|
 | Runs on the classic machine | ✔ (10×10) | | | | |
 | 16-bit data, fixed-point multiply | | ✔ | ✔ | ✔ | ✔ |
-| 16-bit addresses | for > 11×11 | ✔ | ✔ | ✔ | ✔ |
+| 16-bit addresses | for > 10×10 | ✔ | ✔ | ✔ | ✔ |
 | Divergence support | | ✔ | ✔ | | |
 | Shared memory + barrier | | | | ✔ | ✔ |
 | MAX (ReLU, clamping) | | ✔ | | ✔ | |

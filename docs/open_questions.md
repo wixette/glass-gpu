@@ -69,7 +69,7 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 | D4 | Warp width and default machine size (extended mode) | Direction §13 | P1 | Open |
 | D5 | Lesson-series branding | Direction §13 | P2 | Decided |
 | D6 | Hosting: GitHub Pages or custom domain | Direction §13 | P2 | Decided |
-| X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Open |
+| X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Specify Game of Life board-edge handling | Doc fixes | P1 | Open |
 
 **Suggested order:** settle A1–A4 first; send the outreach for B5 this week; then hold one working session on C7–C14 with the C14 numerics prototype running in parallel. D1 mostly follows from A1, D15 and D16.
@@ -310,9 +310,9 @@ This is the tracker for the questions we must settle before (and during) Phase 0
 
 ### X1. Fix §5.4 "for > 11×11" threshold
 
-- **Priority:** P1 · **Status:** Open
+- **Priority:** P1 · **Status:** Decided
 - **Context:** An 11×11 board needs 2 × 121 + 18 = 260 bytes, which doesn't fit in 256. The threshold should read "> 10×10".
-- **Decision:** —
+- **Decision:** Fixed (§5.4 now reads "for > 10×10"). At the owner's option (2026-12-09), `project_direction.md` is **frozen** as the research baseline: a banner says so, it is no longer kept in sync, and later documents win where they differ.
 
 ### X2. Specify Game of Life board-edge handling
 
