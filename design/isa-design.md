@@ -1,6 +1,6 @@
 # Designing the ISA
 
-The discussion behind question C16 in [open_questions.md](../docs/open_questions.md): what makes a good instruction set for an educational GPU, what tiny-gpu did, what production GPUs do, and which of them to take as our reference. **Status: proposed, 2026-12-12.** The ISA itself will be specified separately, once this is settled.
+The discussion behind question C16 in [open_questions.md](../docs/open_questions.md): what makes a good instruction set for an educational GPU, what tiny-gpu did, what production GPUs do, and which of them to take as our reference. **Status: accepted by the owner, 2026-12-12** (section 7). The ISA itself is specified separately.
 
 Only design patterns are compared here, from published documents. No encoding, text or code is taken from any of them. Apple publishes no ISA documentation, so everything about Apple's GPUs comes from reverse engineering, whose authors say it is likely to contain mistakes.
 
@@ -89,7 +89,7 @@ Each of these gets an honesty callout.
 | Multiply-add | Fused, rounded once | Rounded twice (C14) | Exact and identical in every browser |
 | Instruction size | 128 bits | 32 bits (D3) | Readable |
 
-## 5. Proposed principles
+## 5. Principles
 
 1. **One thread's program.** A kernel reads as the work of a single thread. Warps and lanes are the machine's business.
 2. **Every instruction earns its place.** It's in the set because a shipped workload or lesson uses it.
@@ -120,11 +120,13 @@ A sketch to test the principles, not the specification. About 40 instructions fo
 
 **Does it fit?** Instructions that work only on registers share one opcode per group and are told apart by the 6-bit function code, 64 to a group. Only instructions with a 16-bit immediate, and branches, need an opcode of their own: about 10 of the 64. So every reserved feature fits in D3's 32-bit format, including both 16-bit float formats.
 
-## 7. Decisions needed
+## 7. Decisions
 
-1. The reference pattern: A (recommended), B, C or D.
-2. The eight principles: accept, change or reorder.
-3. The deliberate differences in section 4. Predicate registers are the one to think about: C11 chose ordinary registers, and it's the most visible departure from NVIDIA. I recommend keeping C11.
+Taken by the owner on 2026-12-12:
+
+1. The reference pattern is A, NVIDIA's, for patterns only.
+2. The eight principles are accepted as written.
+3. The deliberate differences in section 4 stand. Compares write to ordinary registers (C11), not predicate registers: the difference is worth keeping for its clear benefit to learners.
 
 ## Sources
 

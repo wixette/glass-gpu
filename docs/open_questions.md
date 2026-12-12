@@ -50,13 +50,13 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C7 | Data width, number format and constants | Machine | P0 | Decided |
 | C8 | Memory sizes, addressing and branch range | Machine | P1 | Decided |
 | C9 | Divergence mechanics | Machine | P1 | Decided |
-| C10 | Execution hierarchy (grid, block, warp, lane); barriers | Machine | P1 | Decided (K1 to confirm) |
+| C10 | Execution hierarchy (grid, block, warp, lane); barriers | Machine | P1 | Decided |
 | C11 | Signedness, comparisons and branches | Machine | P1 | Decided |
 | C12 | The host program model | Machine | P1 | Decided |
 | C13 | Data races and determinism | Machine | P1 | Decided |
 | C14 | Numerics: precision, special functions, validation | Machine | P1 | Decided |
 | C15 | Core timing model | Machine | P0 | Decided |
-| C16 | ISA design principles and reference pattern | Machine | P0 | Proposed |
+| C16 | ISA design principles and reference pattern | Machine | P0 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -77,7 +77,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** confirm K1, K3 and K7 in the [cross-check](#cross-check-of-the-decisions), then C16, the ISA's principles and reference pattern. It's the only question still open.
+**Next:** every question is decided. The ISA specification (`docs/isa.md`) and the D15 performance test come next.
 
 ---
 
@@ -91,7 +91,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | B5 | Build everything from scratch; no dependencies, no outreach. Credit tiny-gpu as an inspiration under References. |
 | B6 | No compatibility. Our own ISA (its principles: C16); a "Tiny" preset gives tiny-gpu's scale. |
 | C7 | 32-bit registers holding int32 or float32, with separate integer and float instructions. Constants via `LUI` + `ORI`, wrapped in an `LI` pseudo-instruction. |
-| C8 | Separate program memory (4K instructions) with absolute 16-bit branch targets; word-addressed 32-bit data memory (64K words global, 4K words shared per core); no calls in v1. |
+| C8 | Separate program memory (4K instructions) with absolute 16-bit branch targets; word-addressed 32-bit data memory (64K words global, 4K words shared per core); no calls in v1; a 64-word constant bank per launch (K3). |
 | C9 | A PC per thread; each warp runs the lowest PC among its threads that can run (min-PC). No reconvergence instructions. |
 | C10 | Grid → blocks → warps → lanes. Several warps resident per core; block-wide barriers; a barrier that its threads can't all meet at is reported as an error (K1). |
 | C11 | Signed int32 and IEEE float32. Compares write 0/1 into a register; `BZ`/`BNZ` branch on it; `SEL` for branch-free choice. No flags. |
@@ -99,6 +99,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | C13 | One engine (D15), so results are deterministic, races included. Races are bugs; a race detector comes later as a teaching feature. |
 | C14 | float32 removes the fixed-point risk. `+ − × ÷ √` are exact via `Math.fround`; a special-function unit computes the rest with our own polynomials, so results are bit-identical in every browser. |
 | C15 | In-order issue: each cycle each core's scheduler issues one instruction from one ready warp; fixed unit latencies; memory requests queue for channels. |
+| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-design.md](../design/isa-design.md)). |
 | D15 | One cycle-accurate engine, in a Web Worker. "Fast" means tracing off, so cycle counts are always exact. A performance spike in v0.0.x checks the targets, in JavaScript and in WebAssembly. |
 | D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
 | D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
@@ -119,29 +120,29 @@ The decisions below fit together as one design. Since we neither depend on nor s
 
 ## Cross-check of the decisions
 
-All 26 proposals were answered on 2026-12-12. Checked against each other, they hold together, with the points below. K1, K3 and K7 need the owner's word; the others are recorded as how the decisions are read.
+All 26 proposals were answered on 2026-12-12. Checked against each other, they hold together, with the points below. The owner confirmed K1, K3 and K7 the same day; the others are recorded as how the decisions are read.
 
-| ID | Between | Point | Needs the owner? |
+| ID | Between | Point | Settled by |
 |---|---|---|---|
-| K1 | C9, C10 | The barrier rule can't detect a misplaced barrier | **Yes** |
-| K2 | C9, later features | Three rules that keep min-PC from blocking anything | No |
-| K3 | C7, C8, C12 | The constant bank has no size yet | **Yes** |
-| K4 | C7, C8, D3 | 16-bit floats must be packed in pairs | No |
-| K5 | D15, D1, F24 | When WebAssembly is adopted | No |
-| K6 | A3, C10, D4 | Lesson 3 needs blocks of several warps | No |
-| K7 | C10, direction doc §10 | "Warp" in the UI | **Yes** |
-| K8 | C13, C14, D15 | NaN must have one bit pattern | No |
+| K1 | C9, C10 | The barrier rule can't detect a misplaced barrier | Owner, 2026-12-12 |
+| K2 | C9, later features | Three rules that keep min-PC from blocking anything | Reading of the decisions |
+| K3 | C7, C8, C12 | The constant bank has no size yet | Owner, 2026-12-12 |
+| K4 | C7, C8, D3 | 16-bit floats must be packed in pairs | Reading of the decisions |
+| K5 | D15, D1, F24 | When WebAssembly is adopted | Reading of the decisions |
+| K6 | A3, C10, D4 | Lesson 3 needs blocks of several warps | Reading of the decisions |
+| K7 | C10, direction doc §10 | "Warp" in the UI | Owner, 2026-12-12 |
+| K8 | C13, C14, D15 | NaN must have one bit pattern | Reading of the decisions |
 
-- **K1. A misplaced barrier is never a deadlock.** C10 said that finished threads count as arrived, and that a `BAR` inside an `if` is reported as a deadlock. With a PC per thread (C9), both can't be true: the threads that skip the barrier simply run on and finish, the barrier opens, and the kernel ends normally with wrong synchronization and no message. Two different `BAR`s in the two arms of an `if` also open each other. **Proposed rule:** a barrier opens only when every thread of the block is waiting at the *same* `BAR` instruction. If no thread of the block can run and that isn't so (some wait elsewhere, or have finished), the engine stops with "barrier mismatch" and points at the threads. This keeps the intent of option (i).
+- **K1. A misplaced barrier is never a deadlock.** C10 said that finished threads count as arrived, and that a `BAR` inside an `if` is reported as a deadlock. With a PC per thread (C9), both can't be true: the threads that skip the barrier simply run on and finish, the barrier opens, and the kernel ends normally with wrong synchronization and no message. Two different `BAR`s in the two arms of an `if` also open each other. **Decided:** a barrier opens only when every thread of the block is waiting at the *same* `BAR` instruction. If no thread of the block can run and that isn't so (some wait elsewhere, or have finished), the engine stops with "barrier mismatch" and points at the threads. This keeps the intent of option (i).
 - **K2. Min-PC doesn't block later features**, given three rules. All three belong to the scheduler, not to the instruction encoding, so the policy can change later without changing a kernel.
   - *Barriers:* the warp runs the lowest PC among the threads that **can run**. If waiting threads counted, a warp with one thread at a barrier would hang.
   - *Function calls* (not in v1, C8): with plain min-PC, a function placed after its caller makes a diverged warp run the rest of the caller first, and rejoin only at the end. The known fix is to run the deepest call first, then the lowest PC (Collange, "Stack-less SIMT reconvergence at low cost", 2011, §3). The v1.x compiler can also inline.
   - *Spin locks* (they need atomics, which no planned lesson has): threads spinning at a low PC starve the one that holds the lock, forever. GPUs with a shared PC per warp have the same problem (ElTantawy and Aamodt, MICRO 2016). A `YIELD` instruction or a fairness rule fixes it. The engine needs a cycle limit in any case, since learners will write endless loops.
-- **K3. The constant bank's size.** C8 sized every memory except this one. **Proposed:** 64 words per launch, read by `LDC` without using a memory channel.
+- **K3. The constant bank's size.** C8 sized every memory except this one. **Decided:** 64 words per launch, read by `LDC` without using a memory channel.
 - **K4. fp16 and bf16 fit later as packed pairs.** Data memory is addressed in 32-bit words (C8), so one 16-bit value has no address of its own. Two per register and per word, with instructions that work on both at once, fits C8 and D3 as they are, and is what NVIDIA (`.f16x2`, `.bf16x2`) and AMD ("packed math") do.
 - **K5. WebAssembly: measured in any case, adopted if needed.** D15 asks to try it; D1 moves to it only if the targets are missed. Read together: the spike times the same hot loop in both, on the Standard preset with the always-on counters of D16, and plain JavaScript ships if it meets the targets. If WebAssembly is adopted, the `.wasm` is committed with its source and build script, and the page still needs no build step.
 - **K6. Lesson 3 hides latency with several warps**, but the early lessons keep one block per core. So its blocks must span several warps: 32 threads on Standard (4 warps × 8 lanes). The Tiny preset, with one warp, can't show it, which makes it the "before" machine. In general a block holds at most lanes × warps per core, and kernels read the block size from a special register instead of assuming one.
-- **K7. The word "warp".** The direction doc (§10) keeps vendor terms out of the UI and lists "Warp" as NVIDIA's, but C10 and the lessons use it throughout. Options: (a) **keep "warp"**, the usual word in textbooks and papers, with a glossary entry giving AMD's "wavefront" and Apple's "SIMD-group"; (b) a neutral word such as "wave" or "thread group". **Recommendation:** (a), since learners will meet the word everywhere else; "lane", "core" and "block" stay neutral.
+- **K7. The word "warp".** The direction doc (§10) keeps vendor terms out of the UI and lists "Warp" as NVIDIA's, but C10 and the lessons use it throughout. Options: (a) **keep "warp"**, the usual word in textbooks and papers, with a glossary entry giving AMD's "wavefront" and Apple's "SIMD-group"; (b) a neutral word such as "wave" or "thread group". **Decided:** (a), since learners will meet the word everywhere else; "lane", "core" and "block" stay neutral.
 - **K8. NaN.** JavaScript and WebAssembly both leave the bits of a NaN open, and our registers can show their bits. The engine writes every NaN result as one fixed pattern, so that runs are identical in every browser.
 
 ---
@@ -277,7 +278,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: ×4 in every address calculation; alignment errors to explain.
 - **Proposed sizes:** global memory 64K words (256 KB: room for a 64×64 framebuffer, depth buffer, datasets and weights); shared memory 4K words per core; registers up to 32 per thread (D3).
 - **Recommendation:** branches B; data A; sizes as proposed.
-- **Decision:** Branches B, data A, sizes as proposed. (owner, 2026-12-12) The constant bank's size was missing from the proposal: cross-check, K3.
+- **Decision:** Branches B, data A, sizes as proposed. (owner, 2026-12-12) The constant bank, missing from the proposal, has 64 words per launch (K3).
 
 ### C9. Divergence mechanics
 
@@ -304,7 +305,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C10. Execution hierarchy (grid, block, warp, lane); barriers
 
-- **Priority:** P1 · **Status:** Decided (K1 to confirm)
+- **Priority:** P1 · **Status:** Decided
 - **Options:**
   - **A. Block = warp** (tiny-gpu): a core runs one block at a time, and a block is as wide as the core's lanes.
     - Pros: one fewer concept.
@@ -319,7 +320,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **(i) Undefined, but detected:** if threads can never all arrive (for example, a `BAR` inside an `if`), the engine stops and reports a barrier deadlock, pointing at the threads. A teachable error.
   - **(ii) Required convergence:** a warp must be converged when it reaches `BAR`, or it's an error.
 - **Recommendation:** B, with "maximum resident blocks per core" as a knob (1 in the early lessons); barriers (i).
-- **Decision:** B, with "maximum resident blocks per core" as a knob (1 in the early lessons); barriers (i). (owner, 2026-12-12) **One correction to confirm:** the barrier rule as proposed can't detect the error it promises to detect; see the cross-check, K1.
+- **Decision:** B, with "maximum resident blocks per core" as a knob (1 in the early lessons); barriers (i). (owner, 2026-12-12) **Corrected the same day:** barriers follow the rule in the cross-check, K1 ("barrier mismatch"), which replaces (i)'s deadlock report and "finished threads count as arrived".
 
 ### C11. Signedness, comparisons and branches
 
@@ -410,7 +411,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C16. ISA design principles and reference pattern (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-design.md](../design/isa-design.md).
 - **Findings:**
   - tiny-gpu: a kernel written for one thread, load/store, one small regular format, and just enough instructions for two matrix kernels. We keep all but the last, and its flags register.
@@ -422,7 +423,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **D. Only what all vendors share.** Pros: tied to nobody. Cons: hides divergence, which we want to show.
 - **Proposed principles:** one thread's program; every instruction earns its place; the shape of a real GPU, smaller; no hidden state; regular; what, not when; room reserved; fully defined.
 - **Recommendation:** A, for patterns only, with the eight principles, and C11's compares into ordinary registers kept as a deliberate difference. About 40 instructions for v1.0.
-- **Decision:** —
+- **Decision:** A, NVIDIA's patterns (patterns only), with the eight principles as proposed. Compares keep writing to ordinary registers (C11): the difference from NVIDIA is worth it, since it clearly helps teaching. (owner, 2026-12-12)
 
 ---
 
