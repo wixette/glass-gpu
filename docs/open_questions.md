@@ -57,6 +57,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C14 | Numerics: precision, special functions, validation | Machine | P1 | Decided |
 | C15 | Core timing model | Machine | P0 | Decided |
 | C16 | ISA design principles and reference pattern | Machine | P0 | Decided |
+| C17 | ISA: does `r0` always read as zero? | Machine | P0 | Proposed |
+| C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Proposed |
+| C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -77,7 +80,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** every question is decided. The ISA specification (`docs/isa.md`) and the D15 performance test come next.
+**Next:** the owner reviews the [ISA specification draft](isa.md) and decides C17–C19. The D15 performance test comes after that.
 
 ---
 
@@ -424,6 +427,54 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Proposed principles:** one thread's program; every instruction earns its place; the shape of a real GPU, smaller; no hidden state; regular; what, not when; room reserved; fully defined.
 - **Recommendation:** A, for patterns only, with the eight principles, and C11's compares into ordinary registers kept as a deliberate difference. About 40 instructions for v1.0.
 - **Decision:** A, NVIDIA's patterns (patterns only), with the eight principles as proposed. Compares keep writing to ordinary registers (C11): the difference from NVIDIA is worth it, since it clearly helps teaching. (owner, 2026-12-12)
+
+### C17. ISA: does `r0` always read as zero? (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** Found while drafting [isa.md](isa.md). D3 gave 32 registers but didn't say whether one of them is fixed.
+- **Options:**
+  - **A. `r0` is always 0,** as in RISC-V and MIPS; NVIDIA has a zero register too.
+    - Pros: small constants, copies, negation and ReLU (`FMAX rd, ra, r0`) need no extra instructions; absolute addresses work.
+    - Cons: one rule to learn; 31 registers to use (our largest kernel needs 25).
+  - **B. All 32 are ordinary.**
+    - Pros: no exception to explain.
+    - Cons: needs separate instructions for loading small constants and copying; kernels keep a zero in a register anyway.
+- **Recommendation:** A. The draft and its kernels are written that way.
+- **Decision:** —
+
+### C18. ISA: grid dimensions, and the thread's own number (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** Found while drafting [isa.md](isa.md). C10 fixed the hierarchy, but not whether a grid has one, two or three dimensions, or how a thread learns its number in the whole launch.
+- **Options:**
+  - **A. One dimension, and a `%index` register** with the thread's number in the launch.
+    - Pros: every kernel starts with one clear line; kernels don't mention blocks at all until lesson 7; x and y come from `REM` and `DIV`, which is what lesson 1 teaches.
+    - Cons: NVIDIA's GPUs have no such register; someone moving to CUDA must learn the formula.
+  - **B. One dimension, without `%index`.** The kernel computes block × block size + thread.
+    - Pros: exactly CUDA's idiom.
+    - Cons: three `GET`s, a `MUL` and an `ADD` before anything happens, and blocks must be explained in lesson 1.
+  - **C. Two dimensions,** with x and y registers for thread and block.
+    - Pros: natural for pictures; square tiles are easy.
+    - Cons: twice the registers and a larger launch; the MLP's training kernels have no second dimension.
+- **Recommendation:** A, with B's formula shown in a callout. `%block`, `%thread` and `%blocksize` exist as well.
+- **Decision:** —
+
+### C19. ISA: instructions that no MVP kernel uses (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The draft has 41 instructions. The six MVP kernels use 32. Principle 2 (C16) says each instruction must earn its place. The other nine are `SUB`, `XOR`, `SHR`, `SRA`, `SLT`, `FMIN`, `FSEQ`, `SQRT` and `BRA`.
+- **Options:**
+  - **A. Keep all 41.**
+    - Pros: learners who write kernels find what they expect.
+    - Cons: bends principle 2 on day one.
+  - **B. Only the 32 in use.**
+    - Pros: the strictest reading.
+    - Cons: no subtraction, no integer less-than and no plain jump. Learners would miss them in their first kernel.
+  - **C. 37: keep the everyday five** (`SUB`, `SHR`, `SLT`, `FMIN`, `BRA`), since lessons ask learners to change kernels, and reserve the codes of `XOR`, `SRA`, `FSEQ` and `SQRT`.
+    - Pros: small, and nothing a beginner misses.
+    - Cons: changes two details decided earlier: `SRA` (C11) and `SQRT` (C14).
+- **Recommendation:** C. A reserved instruction can be added the day a lesson needs it.
+- **Decision:** —
 
 ---
 
