@@ -56,6 +56,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C13 | Data races and determinism | Machine | P1 | Decided |
 | C14 | Numerics: precision, special functions, validation | Machine | P1 | Decided |
 | C15 | Core timing model | Machine | P0 | Decided |
+| C16 | ISA design principles and reference pattern | Machine | P0 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -76,7 +77,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** confirm K1, K3 and K7 in the [cross-check](#cross-check-of-the-decisions), then the ISA discussion (C16).
+**Next:** confirm K1, K3 and K7 in the [cross-check](#cross-check-of-the-decisions), then C16, the ISA's principles and reference pattern. It's the only question still open.
 
 ---
 
@@ -406,6 +407,22 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: blurs every lesson; far more work; the direction doc already excluded it.
 - **Recommendation:** B; warp scheduling policy as a knob (round-robin by default, greedy-then-oldest later).
 - **Decision:** B. (owner, 2026-12-12)
+
+### C16. ISA design principles and reference pattern (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-design.md](../design/isa-design.md).
+- **Findings:**
+  - tiny-gpu: a kernel written for one thread, load/store, one small regular format, and just enough instructions for two matrix kernels. We keep all but the last, and its flags register.
+  - NVIDIA, AMD and Apple share the same base (lockstep groups, switched-off threads, shared memory, barriers, and so on). They differ mainly in how they handle divergence, compare results, waiting and kernel arguments.
+- **Options for the reference pattern:**
+  - **A. NVIDIA's.** Pros: one thread's view, the easiest to learn and the most taught; it fits C7, C9, C14 and D3 as decided. Cons: the real encoding is unpublished; no separate instructions for values a whole warp shares.
+  - **B. AMD's.** Pros: fully documented; masks and waits in plain sight. Cons: two register files and mask bookkeeping in every kernel; contradicts C9.
+  - **C. Apple's.** Pros: control flow reads like source code. Cons: no official documents; contradicts C9.
+  - **D. Only what all vendors share.** Pros: tied to nobody. Cons: hides divergence, which we want to show.
+- **Proposed principles:** one thread's program; every instruction earns its place; the shape of a real GPU, smaller; no hidden state; regular; what, not when; room reserved; fully defined.
+- **Recommendation:** A, for patterns only, with the eight principles, and C11's compares into ordinary registers kept as a deliberate difference. About 40 instructions for v1.0.
+- **Decision:** —
 
 ---
 
