@@ -1,4 +1,4 @@
-# Designing the ISA
+# Why the instruction set is the way it is
 
 The discussion behind question C16 in [open_questions.md](open_questions.md): what makes a good instruction set for an educational GPU, what tiny-gpu did, what production GPUs do, and which of them to take as our reference. **Status: accepted by the owner, 2026-12-12** (section 7). The ISA itself is specified separately.
 

@@ -1,6 +1,6 @@
 # The Glass GPU instruction set
 
-**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-design.md](../design/isa-design.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
+**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-rationale.md](../design/isa-rationale.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
 
 This document says **what** each instruction does, never how long it takes. Timing belongs to the machine's configuration, so a kernel gives the same results on every preset.
 
@@ -303,7 +303,7 @@ That leaves 19 groups and 20 codes of the I format free.
 
 ## 10. What real GPUs do differently
 
-Each of these gets a callout where a learner meets it. The larger differences are in [isa-design.md](../design/isa-design.md), section 4.
+Each of these gets a callout where a learner meets it. The larger differences are in [isa-rationale.md](../design/isa-rationale.md), section 4.
 
 - Registers start with leftover values, not 0.
 - NVIDIA's GPUs have no register like `%index`, only the block's and the thread's number. A CUDA kernel computes its number in the launch, usually in its first line: `blockIdx.x * blockDim.x + threadIdx.x`. In our terms, `%block` × `%blocksize` + `%thread`. OpenCL has a function for it.

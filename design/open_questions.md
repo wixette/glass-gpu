@@ -106,7 +106,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | C13 | One engine (D15), so results are deterministic, races included. Races are bugs; a race detector comes later as a teaching feature. |
 | C14 | float32 removes the fixed-point risk. `+ − × ÷ √` are exact via `Math.fround`; a special-function unit computes the rest with our own polynomials, so results are bit-identical in every browser. |
 | C15 | In-order issue: each cycle each core's scheduler issues one instruction from one ready warp; fixed unit latencies; memory requests queue for channels. |
-| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-design.md](isa-design.md)). |
+| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-rationale.md](isa-rationale.md)). |
 | D15 | One cycle-accurate engine, in a Web Worker. "Fast" means tracing off, so cycle counts are always exact. A performance spike in v0.0.x checks the targets, in JavaScript and in WebAssembly. |
 | D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
 | D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
@@ -419,7 +419,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C16. ISA design principles and reference pattern (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-design.md](isa-design.md).
+- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-rationale.md](isa-rationale.md).
 - **Findings:**
   - tiny-gpu: a kernel written for one thread, load/store, one small regular format, and just enough instructions for two matrix kernels. We keep all but the last, and its flags register.
   - NVIDIA, AMD and Apple share the same base (lockstep groups, switched-off threads, shared memory, barriers, and so on). They differ mainly in how they handle divergence, compare results, waiting and kernel arguments.
