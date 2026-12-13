@@ -1,6 +1,6 @@
-// Throwaway prototype for checking the ISA draft (docs/isa.md): an assembler, a
+// Throwaway prototype for checking the instruction set (docs/isa.md): an assembler, a
 // disassembler and an interpreter working on real 32-bit instruction words.
-// No timing, no trace, no speed. js/gpu/ replaces it once the draft is accepted.
+// No timing, no trace, no speed. js/gpu/ replaces it when the engine is written.
 const f = Math.fround, buf = new DataView(new ArrayBuffer(4));
 export const bitsOf = (x) => { if (x !== x) return 0x7fc00000; buf.setFloat32(0, x); return buf.getInt32(0); };
 export const floatOf = (b) => { buf.setInt32(0, b); return buf.getFloat32(0); };
@@ -35,15 +35,15 @@ export const SPECIAL = ['index', 'thread', 'block', 'blocksize', 'lane', 'warp',
 export const ISA = {
   ADD: R(1, 0, 'dab', (a, b) => (a + b) | 0), SUB: R(1, 1, 'dab', (a, b) => (a - b) | 0), MUL: R(1, 2, 'dab', Math.imul),
   DIV: R(1, 3, 'dab', (a, b) => (b === 0 ? -1 : (a / b) | 0)), REM: R(1, 4, 'dab', (a, b) => (b === 0 ? a : (a % b) | 0)),
-  AND: R(1, 5, 'dab', (a, b) => a & b), OR: R(1, 6, 'dab', (a, b) => a | b), XOR: R(1, 7, 'dab', (a, b) => a ^ b),
-  SHL: R(1, 8, 'dab', (a, b) => a << b), SHR: R(1, 9, 'dab', (a, b) => (a >>> b) | 0), SRA: R(1, 10, 'dab', (a, b) => a >> b),
+  AND: R(1, 5, 'dab', (a, b) => a & b), OR: R(1, 6, 'dab', (a, b) => a | b),
+  SHL: R(1, 8, 'dab', (a, b) => a << b), SHR: R(1, 9, 'dab', (a, b) => (a >>> b) | 0),
   SLT: R(1, 11, 'dab', (a, b) => +(a < b)), SEQ: R(1, 12, 'dab', (a, b) => +(a === b)),
   FADD: R(2, 0, 'dab', F((a, b) => a + b)), FSUB: R(2, 1, 'dab', F((a, b) => a - b)), FMUL: R(2, 2, 'dab', F((a, b) => a * b)),
   FMAD: R(2, 3, 'dabc', F((a, b, c) => f(a * b) + c)), FMIN: R(2, 4, 'dab', F(min)), FMAX: R(2, 5, 'dab', F(max)),
-  FSLT: R(2, 6, 'dab', C((a, b) => a < b)), FSLE: R(2, 7, 'dab', C((a, b) => a <= b)), FSEQ: R(2, 8, 'dab', C((a, b) => a === b)),
+  FSLT: R(2, 6, 'dab', C((a, b) => a < b)), FSLE: R(2, 7, 'dab', C((a, b) => a <= b)),
   I2F: R(3, 0, 'da', (a) => bitsOf(f(a))),
   F2I: R(3, 1, 'da', (a) => { const x = floatOf(a); return x !== x ? 0 : Math.max(-2147483648, Math.min(2147483647, Math.trunc(x))) | 0; }),
-  RCP: R(4, 0, 'da', F((a) => 1 / a)), SQRT: R(4, 1, 'da', F((a) => Math.sqrt(a))), RSQRT: R(4, 2, 'da', F((a) => 1 / Math.sqrt(a))),
+  RCP: R(4, 0, 'da', F((a) => 1 / a)), RSQRT: R(4, 2, 'da', F((a) => 1 / Math.sqrt(a))),
   SIN: R(4, 3, 'da', F(sin32)), COS: R(4, 4, 'da', F(cos32)),
   SEL: R(5, 0, 'dabc', (a, b, c) => (a !== 0 ? b : c)), GET: R(5, 1, 'ds'),
   EXIT: R(6, 0, ''),

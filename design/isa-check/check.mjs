@@ -1,4 +1,4 @@
-// Runs the draft ISA on the MVP's kernels and compares every result, bit for bit, with
+// Runs the ISA on the MVP's kernels and compares every result, bit for bit, with
 // plain JavaScript that does the same float32 arithmetic. `node design/isa-check/check.mjs`
 import { readFileSync, readdirSync } from 'node:fs';
 import { ISA, assemble, disassemble, launch, bitsOf, floatOf, sin32, cos32 } from './isa.mjs';
@@ -19,14 +19,14 @@ for (const k of Object.values(K)) {
 const NaNb = 0x7fc00000, INF = 0x7f800000, ONE = 0x3f800000, NEG0 = 0x80000000, MIN = 0x80000000, VECTORS = `
 ADD 0x7fffffff 1 = 0x80000000 | SUB 0 1 = 0xffffffff | MUL 0x10001 0x10001 = 0x20001 | MUL 0xffffffff 5 = 0xfffffffb
 DIV 0xfffffff9 2 = 0xfffffffd | REM 0xfffffff9 2 = 0xffffffff | DIV 7 0 = 0xffffffff | REM 7 0 = 7 | DIV MIN 0xffffffff = MIN | REM MIN 0xffffffff = 0
-AND 12 10 = 8 | OR 12 10 = 14 | XOR 12 10 = 6 | SHL 1 33 = 2 | SHR MIN 31 = 1 | SRA MIN 31 = 0xffffffff
+AND 12 10 = 8 | OR 12 10 = 14 | SHL 1 33 = 2 | SHR MIN 31 = 1
 SLT 0xffffffff 0 = 1 | SLT 3 3 = 0 | SEQ 3 3 = 1 | SEQ 3 4 = 0
 FADD ONE 0x33800000 = ONE | FADD ONE 0x34000000 = 0x3f800001 | FADD INF 0xff800000 = NaNb | FSUB ONE ONE = 0 | FMUL 0x40400000 0x3f000000 = 0x3fc00000 | FMUL 1 ONE = 1
 FMAD 0x3f800001 0x3f800001 0xbf800002 = 0 | FMAD 0x40000000 0x40400000 ONE = 0x40e00000
 FMIN NaNb ONE = ONE | FMIN NEG0 0 = NEG0 | FMAX NEG0 0 = 0 | FMAX 0xffffffff 0x7f800001 = NaNb
-FSLT NEG0 0 = 0 | FSLT NaNb ONE = 0 | FSLE ONE ONE = 1 | FSLE NaNb NaNb = 0 | FSEQ NEG0 0 = 1 | FSEQ NaNb NaNb = 0
+FSLT NEG0 0 = 0 | FSLT NaNb ONE = 0 | FSLE ONE ONE = 1 | FSLE NaNb NaNb = 0
 I2F 0x1000001 = 0x4b800000 | I2F 0xffffffff = 0xbf800000 | F2I 0xbff33333 = 0xffffffff | F2I NaNb = 0 | F2I 0x4f800000 = 0x7fffffff | F2I 0xcf800000 = MIN
-RCP 0x40400000 = 0x3eaaaaab | RCP NEG0 = 0xff800000 | SQRT 0x40000000 = 0x3fb504f3 | SQRT 0xbf800000 = NaNb | RSQRT 0x40800000 = 0x3f000000 | RSQRT 0 = INF
+RCP 0x40400000 = 0x3eaaaaab | RCP NEG0 = 0xff800000 | RSQRT 0x40800000 = 0x3f000000 | RSQRT 0 = INF
 SIN 0 = 0 | SIN ONE = 0x3f576aa5 | COS 0 = ONE | COS ONE = 0x3f0a5140 | SIN 0x460ca000 = NaNb | COS INF = NaNb
 SEL 2 5 6 = 5 | SEL 0 5 6 = 6 | ADDI 1 -2 = 0xffffffff | ORI 0xffff0000 0x8000 = 0xffff8000 | LUI 0 0x8000 = MIN`;
 { const names = { NaNb, INF, ONE, NEG0, MIN }, num = (t) => (names[t] ?? Number(t)) | 0, seen = new Set(), wrong = [], all = VECTORS.split(/[|\n]/).map((t) => t.trim()).filter(Boolean);

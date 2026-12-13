@@ -1,6 +1,6 @@
 # The Glass GPU instruction set
 
-**Draft 1, 2026-12-12, for the owner's review.** It turns the decisions in [open_questions.md](open_questions.md) and the principles in [isa-design.md](../design/isa-design.md) into a specification. Three points still need a decision: C17, C18 and C19, marked where they matter. Once the draft is accepted, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
+**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](open_questions.md) and the principles in [isa-design.md](../design/isa-design.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
 
 This document says **what** each instruction does, never how long it takes. Timing belongs to the machine's configuration, so a kernel gives the same results on every preset.
 
@@ -10,11 +10,11 @@ A **kernel** is a program written for one **thread**. A launch runs it in many t
 
 | State | Size | Notes |
 |---|---|---|
-| Registers `r0` to `r31` | 32 bits each, private to the thread | `r0` always reads as 0, and writes to it are ignored (**C17**). The others start at 0 |
-| PC | One per thread | The index of the next instruction, from 0 |
+| Registers `r0` to `r31` | 32 bits each, private to the thread | `r0` always reads as 0, and writes to it are ignored. The others start at 0 |
+| PC | 16 bits, one per thread | The number of the next instruction, from 0. It counts instructions, not bytes |
 | Global memory | 65,536 words | Read and written by every thread; kept between launches |
-| Constant bank | 64 words | The launch's arguments; read-only |
-| Program | Up to 4,096 instructions | Not readable by the kernel |
+| Constant bank | 64 words, 0 to 63 | The launch's arguments; read-only. One bank per launch, shared by all threads |
+| Program | Up to 4,096 instructions, so PCs 0 to 4,095 | Not readable by the kernel. 16 bits leave room for 65,536 |
 
 - **A register is 32 bits, without a type.** The instruction decides whether they are an integer or a float: `ADD` adds integers, `FADD` adds floats.
 - **Integers** are 32-bit two's complement. Results that don't fit wrap around.
@@ -28,7 +28,7 @@ A **kernel** is a program written for one **thread**. A launch runs it in many t
 
 | No. | Name | Value |
 |---|---|---|
-| 0 | `%index` | The thread's number in the launch, from 0 (**C18**) |
+| 0 | `%index` | The thread's number in the launch, from 0 |
 | 1 | `%thread` | Its number within its block |
 | 2 | `%block` | Its block's number. `%index` = `%block` × `%blocksize` + `%thread` |
 | 3 | `%blocksize` | Threads per block, as launched. The last block may have fewer |
@@ -49,8 +49,9 @@ R       | 0 group |  rd  |  ra  |  rb  |  rc  |  fn   |     registers only
 I       | 1 op    |  rd  |  ra  |       imm16         |     with a 16-bit number
 ```
 
-- **R:** the 6-bit group says which unit does the work, and `fn` says what it does.
-- **I:** the 6-bit code names the instruction.
+- **R:** the opcode has two parts. The group, at one end, says what kind of work it is; `fn`, at the other end, says which instruction of the group. Together they name the instruction.
+- **I:** the 6-bit `op` alone names the instruction.
+- Splitting the opcode keeps `rd` and `ra` in the same place in both formats. MIPS does it the same way. NVIDIA doesn't: since Volta its opcode is in one piece, at the low end of a 128-bit word.
 - Unused fields must be 0. The word `0x00000000` is never an instruction, so running into empty memory is caught.
 - In the tables, *code* is `group.fn` for R and `op` for I, in decimal.
 
@@ -63,24 +64,22 @@ Two examples:
 
 ## 3. The instructions
 
-41 instructions. Those marked ◇ are used by none of the six MVP kernels (section 7); which of them stay is **C19**.
+37 instructions. Four more codes are reserved in their groups (section 9).
 
 ### Integers (group 1)
 
 | Instruction | Code | Result |
 |---|---|---|
 | `ADD rd, ra, rb` | 1.0 | a + b |
-| `SUB rd, ra, rb` | 1.1 | a − b ◇ |
+| `SUB rd, ra, rb` | 1.1 | a − b |
 | `MUL rd, ra, rb` | 1.2 | a × b, lowest 32 bits |
 | `DIV rd, ra, rb` | 1.3 | a ÷ b, rounded toward 0. If b is 0: −1 |
 | `REM rd, ra, rb` | 1.4 | The remainder of `DIV`, with a's sign. If b is 0: a |
 | `AND rd, ra, rb` | 1.5 | Bitwise and |
 | `OR rd, ra, rb` | 1.6 | Bitwise or |
-| `XOR rd, ra, rb` | 1.7 | Bitwise exclusive or ◇ |
 | `SHL rd, ra, rb` | 1.8 | a shifted left by b |
-| `SHR rd, ra, rb` | 1.9 | a shifted right by b, filled with 0 ◇ |
-| `SRA rd, ra, rb` | 1.10 | a shifted right by b, filled with the sign bit ◇ |
-| `SLT rd, ra, rb` | 1.11 | 1 if a < b (signed), else 0 ◇ |
+| `SHR rd, ra, rb` | 1.9 | a shifted right by b, filled with 0 |
+| `SLT rd, ra, rb` | 1.11 | 1 if a < b (signed), else 0 |
 | `SEQ rd, ra, rb` | 1.12 | 1 if a = b, else 0 |
 
 Shifts use the lowest 5 bits of b. −2³¹ ÷ −1 wraps to −2³¹, with remainder 0.
@@ -93,11 +92,10 @@ Shifts use the lowest 5 bits of b. −2³¹ ÷ −1 wraps to −2³¹, with rema
 | `FSUB rd, ra, rb` | 2.1 | a − b |
 | `FMUL rd, ra, rb` | 2.2 | a × b |
 | `FMAD rd, ra, rb, rc` | 2.3 | a × b, rounded, then + c, rounded again |
-| `FMIN rd, ra, rb` | 2.4 | The smaller ◇ |
+| `FMIN rd, ra, rb` | 2.4 | The smaller |
 | `FMAX rd, ra, rb` | 2.5 | The larger |
 | `FSLT rd, ra, rb` | 2.6 | Integer 1 if a < b, else 0 |
 | `FSLE rd, ra, rb` | 2.7 | Integer 1 if a ≤ b, else 0 |
-| `FSEQ rd, ra, rb` | 2.8 | Integer 1 if a = b, else 0 ◇ |
 
 - If one input of `FMIN` or `FMAX` is NaN, the result is the other one. −0 counts as smaller than +0.
 - Comparisons with NaN give 0. −0 equals +0.
@@ -115,19 +113,18 @@ Shifts use the lowest 5 bits of b. −2³¹ ÷ −1 wraps to −2³¹, with rema
 | Instruction | Code | Result |
 |---|---|---|
 | `RCP rd, ra` | 4.0 | 1 ÷ a |
-| `SQRT rd, ra` | 4.1 | √a ◇ |
 | `RSQRT rd, ra` | 4.2 | 1 ÷ √a |
 | `SIN rd, ra` | 4.3 | The sine of a, in radians |
 | `COS rd, ra` | 4.4 | The cosine of a, in radians |
 
-`RCP`, `SQRT` and `RSQRT` are computed in double precision and then rounded. `RCP` of ±0 is ±∞; `SQRT` and `RSQRT` of a negative number are NaN. `SIN` and `COS` are in section 5. There is no float division: use `RCP` and `FMUL`, as GPUs do.
+`RCP` and `RSQRT` are computed in double precision and then rounded. `RCP` of ±0 is ±∞; `RSQRT` of a negative number is NaN. For √a, take the `RCP` of the `RSQRT`. `SIN` and `COS` are in section 5. There is no float division: use `RCP` and `FMUL`, as GPUs do.
 
 ### Choosing and asking (group 5)
 
 | Instruction | Code | Result |
 |---|---|---|
 | `SEL rd, ra, rb, rc` | 5.0 | b if a isn't 0, else c |
-| `GET rd, %name` | 5.1 | A value from the table in section 1. Its number is in the `ra` field |
+| `GET rd, %name` | 5.1 | A value from the table in section 1. The instruction's `ra` field holds its number, 0 to 7; no register is read |
 
 ### Ending (group 6)
 
@@ -144,18 +141,55 @@ Shifts use the lowest 5 bits of b. −2³¹ ÷ −1 wraps to −2³¹, with rema
 | `ORI rd, ra, imm` | 34 | a, or'ed with imm in the lower 16 bits |
 | `LD rd, [ra+imm]` | 40 | The word of global memory at a + imm; imm is signed |
 | `ST rd, [ra+imm]` | 41 | Stores rd at a + imm. Here `rd` is read, not written |
-| `LDC rd, c[imm]` | 42 | Word imm of the constant bank |
-| `BRA label` | 48 | Go to the label ◇ |
+| `LDC rd, c[imm]` | 42 | Word imm of the constant bank, 0 to 63 |
+| `BRA label` | 48 | Go to the label |
 | `BZ ra, label` | 49 | Go to the label if all bits of a are 0 |
 | `BNZ ra, label` | 50 | Go to the label if any bit of a isn't 0 |
 
-A branch holds the target's PC itself, not a distance. `BZ` and `BNZ` look at bits, so the float −0 isn't zero for them; compare with `FSEQ` or `FSLT` first.
+**Labels** exist only in the source. The assembler replaces each with the PC of the instruction after it, and that number is the `imm16` field: the target itself, not a distance from the branch, and not a place in memory where the target is kept.
 
-## 4. When threads part
+`BZ` and `BNZ` look at bits, so the float −0 isn't zero for them; compare floats with `FSLT` or `FSLE` first.
 
-Each thread has its own PC, so threads of a warp can take different ways. The warp always runs the instruction at the **lowest PC** among its threads that can run, and only the threads at that PC take part. Threads that went further ahead wait there, and all run together again when the others catch up.
+## 4. How a warp runs, and when its threads part
 
-That works best when code is laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does.
+Each core has one scheduler, which issues at most one instruction per cycle:
+
+1. It picks a warp that is ready.
+2. It finds the **lowest PC** among the warp's threads that can run. That is the warp's next instruction.
+3. The instruction is fetched from program memory and decoded, **once** for the whole warp.
+4. It goes to all lanes, together with the **active mask**, one bit per lane: 1 if that thread's own PC is the PC just issued. Lanes with a 1 carry it out and move their own PC. Lanes with a 0 do nothing, and their registers and PC stay as they are.
+
+A thread *can run* unless it has finished or is waiting at a barrier. Waiting for memory is different: it makes the whole warp not ready. So the order of a warp's instructions never depends on how slow memory is.
+
+The mask is not stored anywhere and no instruction sets it. It follows from the PCs, at every step. That is the whole mechanism for divergence.
+
+**Example.** Threads 0 and 1 take the `if`, threads 2 and 3 the `else` (four lanes, to keep it short):
+
+```
+0        GET   r1, %index
+1        LI    r2, 2
+2        SLT   r2, r1, r2         ; is my number below 2?
+3        BZ    r2, else
+4        ADDI  r3, r1, 10         ; threads 0 and 1
+5        BRA   join
+6  else: ADDI  r3, r1, 20         ; threads 2 and 3
+7  join: ADD   r3, r3, r3         ; everyone
+8        EXIT
+```
+
+| Step | PCs of threads 0–3 | Lowest | Active mask | |
+|---|---|---|---|---|
+| 4 | 3 3 3 3 | 3 | 1 1 1 1 | The branch. Each thread sets its own PC |
+| 5 | 4 4 6 6 | 4 | 1 1 0 0 | The `if` part; 2 and 3 wait |
+| 6 | 5 5 6 6 | 5 | 1 1 0 0 | 0 and 1 jump to the join |
+| 7 | 7 7 6 6 | 6 | 0 0 1 1 | The `else` part; 0 and 1 wait |
+| 8 | 7 7 7 7 | 7 | 1 1 1 1 | Together again |
+
+The warp needs steps for both parts, and half its lanes are idle meanwhile: that is the cost of divergence. Loops work the same way. A thread that leaves the loop has a higher PC, so it waits until the last one is out. Branches inside branches need nothing extra.
+
+Different warps never wait for each other because of a branch.
+
+Code should be laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does.
 
 ## 5. SIN and COS
 
@@ -229,6 +263,7 @@ What this showed:
 - **32 registers are right.** The largest kernel uses 25, so 16 would not have been enough.
 - **Less work than D15 assumed.** A cube frame takes about 180,000 thread-instructions, and 200 training steps about 33 million, not 100 million.
 - **Training needs neither shared memory nor atomics** in v1.0, as A3 hoped: one launch computes each sample's errors, and a second has one thread per parameter add up its gradient.
+- **Nine of the draft's 41 instructions were used by no kernel.** Five stayed, because anyone changing a kernel would expect them: `SUB`, `SHR`, `SLT`, `FMIN`, `BRA`. Four became reserved codes (C19).
 - **No integer multiply-add, and no shift or multiply by a constant.** They would save a few instructions at the start of a kernel and none in the inner loops, so they haven't earned a place.
 
 ## 8. When something goes wrong
@@ -250,6 +285,9 @@ Codes are set aside now, and using one is an illegal instruction until it is def
 
 | Codes | For |
 |---|---|
+| 1.7, 1.10 | `XOR`, `SRA` (shift right, keeping the sign) |
+| 2.8 | `FSEQ` (floats equal) |
+| 4.1 | `SQRT` |
 | Group 4, fn 5 and 6 | `EXP2`, `LOG2` |
 | Group 6, from fn 1 | `BAR`, `RET`, `YIELD` |
 | Group 7 | Two fp16 values per register |
@@ -268,16 +306,17 @@ That leaves 19 groups and 20 codes of the I format free.
 Each of these gets a callout where a learner meets it. The larger differences are in [isa-design.md](../design/isa-design.md), section 4.
 
 - Registers start with leftover values, not 0.
-- `%index` doesn't exist in NVIDIA's GPUs; a kernel computes it from the block's and the thread's number. OpenCL has a function for it.
+- NVIDIA's GPUs have no register like `%index`, only the block's and the thread's number. A CUDA kernel computes its number in the launch, usually in its first line: `blockIdx.x * blockDim.x + threadIdx.x`. In our terms, `%block` × `%blocksize` + `%thread`. OpenCL has a function for it.
+- NVIDIA's compiler marks where threads meet again after a branch. Ours meet by themselves, lowest PC first.
 - A grid can have two or three dimensions. Ours has one, and a kernel computes x and y itself.
 - Integer division is usually a short program, not one instruction.
 - Multiply-add rounds once, not twice.
 - AMD's sine takes turns instead of radians.
 - A bad address may go unnoticed, or stop the program without saying where.
 
-## 11. Details filled in by this draft
+## 11. Details filled in by this document
 
-Earlier decisions left these open. They are easy to change now, so say if any looks wrong.
+Earlier decisions left these open.
 
 - **Two formats instead of three.** D3 sketched a separate branch format. Putting the tested register in the `ra` field makes branches ordinary I instructions.
 - **Names.** Operands are `ra`, `rb`, `rc` (D3 had `rs`, `rt`, `ru`). `GET` replaces `S2R`, which is NVIDIA's name.

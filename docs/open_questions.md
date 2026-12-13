@@ -5,7 +5,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-12 |
+| **Last updated** | 2026-12-13 |
 | **Branch** | `dev-v0.0.1` |
 
 ## How to use this doc
@@ -57,9 +57,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C14 | Numerics: precision, special functions, validation | Machine | P1 | Decided |
 | C15 | Core timing model | Machine | P0 | Decided |
 | C16 | ISA design principles and reference pattern | Machine | P0 | Decided |
-| C17 | ISA: does `r0` always read as zero? | Machine | P0 | Proposed |
-| C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Proposed |
-| C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Proposed |
+| C17 | ISA: does `r0` always read as zero? | Machine | P0 | Decided |
+| C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
+| C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -80,7 +80,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the owner reviews the [ISA specification draft](isa.md) and decides C17–C19. The D15 performance test comes after that.
+**Next:** every question is decided, and the [ISA is specified](isa.md). The D15 performance test comes next.
 
 ---
 
@@ -340,7 +340,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: a second register file to show; guard syntax is heavier for beginners.
 - **Proposed semantics (with C7's int32 + float32):** integers are two's complement, wrap on overflow, compare as signed (unsigned variants only if a kernel needs them); `SHR` (logical) and `SRA` (arithmetic) both exist; `DIV`/`REM` truncate toward zero, and divide-by-zero never traps (RISC-V's rule: quotient all ones, remainder the dividend). Floats are IEEE float32, round-to-nearest-even, no traps; float-to-int conversion truncates and saturates.
 - **Recommendation:** B, with the semantics above.
-- **Decision:** B, with the proposed semantics. (owner, 2026-12-12)
+- **Decision:** B, with the proposed semantics. (owner, 2026-12-12) Amended by C19: `SRA` is reserved, not in v1.0.
 
 ### C12. The host program model
 
@@ -393,7 +393,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: hides work the GPU really does.
 - **Validation:** the plain-JavaScript reference implementations (D18) run the same float32 math and must match the simulator's outputs bit for bit (or within a stated tolerance where the operation order differs). Multiply-add is defined unfused (round after multiply, then after add), so it can be reproduced exactly.
 - **Recommendation:** B, validated through D18; a fixed-point prototype is no longer needed if C7 goes with float32.
-- **Decision:** B, validated through D18. (owner, 2026-12-12)
+- **Decision:** B, validated through D18. (owner, 2026-12-12) Amended by C19: `SQRT`, `EXP2` and `LOG2` are reserved, not in v1.0.
 
 ### C15. Core timing model (new)
 
@@ -430,7 +430,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C17. ISA: does `r0` always read as zero? (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Found while drafting [isa.md](isa.md). D3 gave 32 registers but didn't say whether one of them is fixed.
 - **Options:**
   - **A. `r0` is always 0,** as in RISC-V and MIPS; NVIDIA has a zero register too.
@@ -440,11 +440,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: no exception to explain.
     - Cons: needs separate instructions for loading small constants and copying; kernels keep a zero in a register anyway.
 - **Recommendation:** A. The draft and its kernels are written that way.
-- **Decision:** —
+- **Decision:** A. (owner, 2026-12-13)
 
 ### C18. ISA: grid dimensions, and the thread's own number (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Found while drafting [isa.md](isa.md). C10 fixed the hierarchy, but not whether a grid has one, two or three dimensions, or how a thread learns its number in the whole launch.
 - **Options:**
   - **A. One dimension, and a `%index` register** with the thread's number in the launch.
@@ -457,11 +457,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: natural for pictures; square tiles are easy.
     - Cons: twice the registers and a larger launch; the MLP's training kernels have no second dimension.
 - **Recommendation:** A, with B's formula shown in a callout. `%block`, `%thread` and `%blocksize` exist as well.
-- **Decision:** —
+- **Decision:** A, with CUDA's formula explained in a callout. (owner, 2026-12-13)
 
 ### C19. ISA: instructions that no MVP kernel uses (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The draft has 41 instructions. The six MVP kernels use 32. Principle 2 (C16) says each instruction must earn its place. The other nine are `SUB`, `XOR`, `SHR`, `SRA`, `SLT`, `FMIN`, `FSEQ`, `SQRT` and `BRA`.
 - **Options:**
   - **A. Keep all 41.**
@@ -474,7 +474,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: small, and nothing a beginner misses.
     - Cons: changes two details decided earlier: `SRA` (C11) and `SQRT` (C14).
 - **Recommendation:** C. A reserved instruction can be added the day a lesson needs it.
-- **Decision:** —
+- **Decision:** C. This amends C11 (`SRA`) and C14 (`SQRT`, and `EXP2` and `LOG2`, which no v1.0 kernel uses): their codes are reserved. (owner, 2026-12-13)
 
 ---
 

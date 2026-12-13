@@ -1,6 +1,6 @@
-# Checking the ISA draft
+# Checking the instruction set
 
-A throwaway prototype that tests [docs/isa.md](../../docs/isa.md) before any real code depends on it. `js/gpu/` replaces it once the draft is accepted.
+A throwaway prototype that tests [docs/isa.md](../../docs/isa.md) before any real code depends on it. `js/gpu/` replaces it when the engine is written.
 
 ```
 node design/isa-check/check.mjs

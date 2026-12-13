@@ -104,7 +104,7 @@ When principles clash, the earlier one wins.
 
 ## 6. What that gives
 
-A sketch to test the principles, not the specification. About 40 instructions for v1.0:
+A sketch to test the principles, kept as it was. The specification is [docs/isa.md](../docs/isa.md), with 37 instructions. About 40 instructions for v1.0:
 
 | Group | v1.0 | Reserved for later |
 |---|---|---|
