@@ -60,6 +60,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C17 | ISA: does `r0` always read as zero? | Machine | P0 | Decided |
 | C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
 | C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
+| C20 | Memory channels of the Big preset | Machine | P1 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -80,7 +81,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** every question is decided, and the [ISA is specified](isa.md). The D15 performance test comes next.
+**Next:** the D15 performance test is done: plain JavaScript meets the targets ([results](../design/perf-test/README.md)). The owner decides C20. The engine's architecture comes next.
 
 ---
 
@@ -476,6 +477,23 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Recommendation:** C. A reserved instruction can be added the day a lesson needs it.
 - **Decision:** C. This amends C11 (`SRA`) and C14 (`SQRT`, and `EXP2` and `LOG2`, which no v1.0 kernel uses): their codes are reserved. (owner, 2026-12-13)
 
+### C20. Memory channels of the Big preset (new)
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Found by the D15 performance test. D4 proposed 4 memory channels for every preset. Big has 8 times Standard's lanes, but with 4 channels a cube frame takes about as many cycles: 22,914 against 22,244. Its cores wait for memory 87% of the time. More channels would give 15,585 cycles with 16, and 9,484 with 32.
+- **Options:**
+  - **A. 32 channels on Big,** 4 on Tiny and Standard.
+    - Pros: Big is 2.3 times faster than Standard on the cube, so a bigger machine looks bigger; memory grows with the cores, as in real GPUs.
+    - Cons: 32 queues are many to draw in the memory view; 200 training steps take 3.3 s to simulate instead of 1.4 s (a cube frame gets quicker, 11 ms instead of 16 ms).
+  - **B. 16 channels on Big.**
+    - Pros: fewer queues to draw.
+    - Cons: only 1.4 times faster than Standard.
+  - **C. 4 everywhere.**
+    - Pros: one number; a striking lesson that lanes without memory bandwidth are wasted.
+    - Cons: the showcase preset isn't faster, which looks like a bug to anyone who doesn't know why.
+- **Recommendation:** A. The channel count is a knob (D4), so lesson 3 can still set Big to 4 and show C's effect on purpose.
+- **Decision:** —
+
 ---
 
 ## D. Engine and tools
@@ -497,6 +515,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Proposed targets** (checked by a performance spike in v0.0.x, on a mid-range laptop): a 32×32 cube frame in ≤ 100 ms (≥ 10 frames per second); 200 MLP training steps in ≤ 10 s; single-cycle stepping at 60 frames per second in the UI.
 - **Recommendation:** A, with C or WebAssembly (D1) as the fallback if the spike misses its targets.
 - **Decision:** A, with a precise performance test that also tries WebAssembly, to see how much it speeds up the cycles. (owner, 2026-12-12) How the result is used: cross-check, K5.
+- **Result (2026-12-13):** On an M1 Max, a cube frame takes about 10 ms and 200 training steps about 1.4 s in plain JavaScript, on the Standard preset. WebAssembly takes roughly half of that. By K5, plain JavaScript ships. No mid-range laptop has been measured yet. Details: [design/perf-test](../design/perf-test/README.md).
 
 ### D16. Trace storage
 
