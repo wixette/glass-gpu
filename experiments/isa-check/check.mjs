@@ -1,5 +1,5 @@
 // Runs the ISA on the MVP's kernels and compares every result, bit for bit, with
-// plain JavaScript that does the same float32 arithmetic. `node design/isa-check/check.mjs`
+// plain JavaScript that does the same float32 arithmetic. `node experiments/isa-check/check.mjs`
 import { readFileSync, readdirSync } from 'node:fs';
 import { ISA, assemble, disassemble, launch, bitsOf, floatOf, sin32, cos32 } from './isa.mjs';
 const f = Math.fround, here = new URL('.', import.meta.url), K = {};

@@ -3,7 +3,7 @@
 A throwaway prototype that tests [docs/isa.md](../../docs/isa.md) before any real code depends on it. `js/gpu/` replaces it when the engine is written.
 
 ```
-node design/isa-check/check.mjs
+node experiments/isa-check/check.mjs
 ```
 
 | File | What it is |

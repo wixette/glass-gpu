@@ -1,0 +1,8 @@
+# Experiments
+
+Throwaway code that tested a design decision. **The simulator is not here**: it will be in `js/`, written new.
+
+| Folder | What it answered |
+|---|---|
+| [isa-check](isa-check/) | Does the instruction set fit our kernels, and is it specified exactly? |
+| [perf-test](perf-test/) | Is plain JavaScript fast enough for the engine, or do we need WebAssembly? |

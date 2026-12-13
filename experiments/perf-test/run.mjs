@@ -1,4 +1,4 @@
-// Times the engines. `node design/perf-test/run.mjs [node] [slow] [safari] [chrome] [firefox]`, all by default.
+// Times the engines. `node experiments/perf-test/run.mjs [node] [slow] [safari] [chrome] [firefox]`, all by default.
 // node: here. slow: Node on the Mac's efficiency cores. safari: the system's jsc shell, Safari's
 // JavaScript engine without Safari. chrome, firefox: headless, a fresh profile, in a Web Worker.
 import { spawn, spawnSync } from 'node:child_process';
@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KERNELS } from './workloads.js';
-const here = fileURLToPath(new URL('.', import.meta.url)), design = join(here, '..'), self = fileURLToPath(import.meta.url), args = process.argv.slice(2);
+const here = fileURLToPath(new URL('.', import.meta.url)), folder = join(here, '..'), self = fileURLToPath(import.meta.url), args = process.argv.slice(2);
 const WASM = { wasm: 'engine.wasm', 'wasm-simd': 'engine-simd.wasm' };
 async function inNode() {
   const { bench } = await import('./bench.js');
-  return bench({ sources: Object.fromEntries(KERNELS.map((n) => [n, readFileSync(join(design, `isa-check/kernels/${n}.asm`), 'utf8')])), wasm: Object.fromEntries(Object.entries(WASM).map(([k, v]) => [k, readFileSync(join(here, v))])), now: () => performance.now() });
+  return bench({ sources: Object.fromEntries(KERNELS.map((n) => [n, readFileSync(join(folder, `isa-check/kernels/${n}.asm`), 'utf8')])), wasm: Object.fromEntries(Object.entries(WASM).map(([k, v]) => [k, readFileSync(join(here, v))])), now: () => performance.now() });
 }
 if (args[0] === '--child') { console.log(JSON.stringify(await inNode())); process.exit(0); }
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { encoding: 'utf8', maxBuffer: 1e8 }); if (r.status !== 0) throw new Error(`${cmd}: ${r.stderr || r.stdout || r.error}`); return JSON.parse(r.stdout.trim().split('\n').pop()); };
@@ -20,7 +20,7 @@ function safari() {
   const dir = mkdtempSync(join(tmpdir(), 'perf-')), file = join(dir, 'run.mjs');
   writeFileSync(file, `import { bench } from ${JSON.stringify(join(here, 'bench.js'))};
 const K = ${JSON.stringify(KERNELS)}, W = ${JSON.stringify(WASM)}; try {
-const r = await bench({ sources: Object.fromEntries(K.map((n) => [n, readFile(${JSON.stringify(design)} + '/isa-check/kernels/' + n + '.asm')])), wasm: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, readFile(${JSON.stringify(here)} + v, 'binary')])), now: () => preciseTime() * 1000 });
+const r = await bench({ sources: Object.fromEntries(K.map((n) => [n, readFile(${JSON.stringify(folder)} + '/isa-check/kernels/' + n + '.asm')])), wasm: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, readFile(${JSON.stringify(here)} + v, 'binary')])), now: () => preciseTime() * 1000 });
 print(JSON.stringify(r)); } catch (e) { print('"' + String(e) + '"'); quit(1); }`);
   try { return run('/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc', ['-m', file]); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -38,7 +38,7 @@ function browser(command, flags) {
       const type = (t) => r.setHeader('content-type', t);
       if (q.url === '/') { type('text/html'); r.end(`<!doctype html><script type="module">new Worker('/worker.js', { type: 'module' });</script>`); return; }
       if (q.url === '/worker.js') { type('text/javascript'); r.end(WORKER); return; }
-      const path = join(design, q.url); try { const b = readFileSync(path.startsWith(design) ? path : ''); type(/\.m?js$/.test(path) ? 'text/javascript' : path.endsWith('.wasm') ? 'application/wasm' : 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
+      const path = join(folder, q.url); try { const b = readFileSync(path.startsWith(folder) ? path : ''); type(/\.m?js$/.test(path) ? 'text/javascript' : path.endsWith('.wasm') ? 'application/wasm' : 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
     }).listen(0, '127.0.0.1', () => { child = spawn(command, [...flags(profile), `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' }); child.on('error', (e) => finish(reject, e)); });
   });
 }

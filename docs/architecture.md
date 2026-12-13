@@ -1,6 +1,6 @@
 # The engine's architecture
 
-**Draft 1, 2026-12-13, for the owner's review.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md). Three points need a decision: D20, D21 and D22 in [open_questions.md](open_questions.md), marked where they matter.
+**Draft 1, 2026-12-13, for the owner's review.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md). Three points need a decision: D20, D21 and D22 in [open_questions.md](../design/open_questions.md), marked where they matter.
 
 ## 1. Overview
 
@@ -172,7 +172,7 @@ The engine runs only in the Worker (**D20**). The page asks, the Worker answers,
 
 ## 7. Tests
 
-- **Instructions:** each one against results written by hand, as in `design/isa-check`.
+- **Instructions:** each one against results written by hand, as in `experiments/isa-check`.
 - **Workloads:** each kernel against its reference in plain JavaScript, bit for bit, on all presets.
 - **Timing:** small kernels with cycle counts worked out by hand from section 3. Until `js/gpu/` is settled, whole workloads are also compared with the performance test's engine, adapted to the rules above.
 - **Replay:** a frame frozen, or reached from any copy, equals the first run in memory and cycles.

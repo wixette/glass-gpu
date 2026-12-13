@@ -1,5 +1,5 @@
 // The three engines must agree with each other cycle by cycle, and with the prototype of
-// design/isa-check on every result. `node design/perf-test/check.mjs`
+// experiments/isa-check on every result. `node experiments/perf-test/check.mjs`
 import { readFileSync } from 'node:fs';
 import { createEngine, PRESETS } from './engine.js';
 import { createWasmEngine } from './engine-wasm.js';

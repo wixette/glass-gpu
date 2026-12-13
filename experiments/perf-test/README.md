@@ -53,14 +53,14 @@ Cycles for one cube frame:
 | Standard | 22,244 | 17,040 | 15,687 | |
 | Big | 22,914 | 17,678 | 15,585 | 9,484 |
 
-With the default of 4 channels, Big has 8 times Standard's lanes and is no faster: its cores have nothing to issue in 87% of the cycles, because they wait for memory. This is C20 in [open_questions.md](../../docs/open_questions.md).
+With the default of 4 channels, Big has 8 times Standard's lanes and is no faster: its cores have nothing to issue in 87% of the cycles, because they wait for memory. This is C20 in [open_questions.md](../../design/open_questions.md).
 
 ## Running it
 
 ```
-node design/perf-test/check.mjs        # the engines agree
-node design/perf-test/run.mjs          # all timings, about 3 minutes; writes results.json
-node design/perf-test/run.mjs chrome   # or: node, slow, safari, firefox
+node experiments/perf-test/check.mjs        # the engines agree
+node experiments/perf-test/run.mjs          # all timings, about 3 minutes; writes results.json
+node experiments/perf-test/run.mjs chrome   # or: node, slow, safari, firefox
 ```
 
 `slow` and `safari` need a Mac. `build.sh` rebuilds the `.wasm` files and needs LLVM with `wasm-ld`. Like isa-check, this is a throwaway test; `js/gpu/` will be written new, and `engine.js` shows that the approach works.

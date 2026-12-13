@@ -1,6 +1,6 @@
 # The Glass GPU instruction set
 
-**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](open_questions.md) and the principles in [isa-design.md](../design/isa-design.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
+**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-design.md](../design/isa-design.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
 
 This document says **what** each instruction does, never how long it takes. Timing belongs to the machine's configuration, so a kernel gives the same results on every preset.
 
@@ -247,7 +247,7 @@ The assembler warns about a write to `r0`.
 
 ## 7. Does the set fit our kernels?
 
-All kernels of the MVP were written in this assembly and run as real 32-bit words by a throwaway prototype, [design/isa-check](../design/isa-check/). Every result was compared with plain JavaScript doing the same arithmetic: 36 frames of the cube, the 1,024 points of the MLP's map, and the weights after each of 200 training steps. All were identical, bit for bit.
+All kernels of the MVP were written in this assembly and run as real 32-bit words by a throwaway prototype, [experiments/isa-check](../experiments/isa-check/). Every result was compared with plain JavaScript doing the same arithmetic: 36 frames of the cube, the 1,024 points of the MLP's map, and the weights after each of 200 training steps. All were identical, bit for bit.
 
 | Kernel | Threads | Instructions in the kernel | Run per thread, on average | Thread-instructions |
 |---|---|---|---|---|

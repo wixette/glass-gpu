@@ -84,7 +84,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the owner reviews the [engine's architecture](architecture.md) and decides D20–D22. The UI design comes after that.
+**Next:** the owner reviews the [engine's architecture](../docs/architecture.md) and decides D20–D22. The UI design comes after that.
 
 ---
 
@@ -106,7 +106,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | C13 | One engine (D15), so results are deterministic, races included. Races are bugs; a race detector comes later as a teaching feature. |
 | C14 | float32 removes the fixed-point risk. `+ − × ÷ √` are exact via `Math.fround`; a special-function unit computes the rest with our own polynomials, so results are bit-identical in every browser. |
 | C15 | In-order issue: each cycle each core's scheduler issues one instruction from one ready warp; fixed unit latencies; memory requests queue for channels. |
-| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-design.md](../design/isa-design.md)). |
+| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-design.md](isa-design.md)). |
 | D15 | One cycle-accurate engine, in a Web Worker. "Fast" means tracing off, so cycle counts are always exact. A performance spike in v0.0.x checks the targets, in JavaScript and in WebAssembly. |
 | D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
 | D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
@@ -419,7 +419,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C16. ISA design principles and reference pattern (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-design.md](../design/isa-design.md).
+- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-design.md](isa-design.md).
 - **Findings:**
   - tiny-gpu: a kernel written for one thread, load/store, one small regular format, and just enough instructions for two matrix kernels. We keep all but the last, and its flags register.
   - NVIDIA, AMD and Apple share the same base (lockstep groups, switched-off threads, shared memory, barriers, and so on). They differ mainly in how they handle divergence, compare results, waiting and kernel arguments.
@@ -435,7 +435,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C17. ISA: does `r0` always read as zero? (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Found while drafting [isa.md](isa.md). D3 gave 32 registers but didn't say whether one of them is fixed.
+- **Context:** Found while drafting [isa.md](../docs/isa.md). D3 gave 32 registers but didn't say whether one of them is fixed.
 - **Options:**
   - **A. `r0` is always 0,** as in RISC-V and MIPS; NVIDIA has a zero register too.
     - Pros: small constants, copies, negation and ReLU (`FMAX rd, ra, r0`) need no extra instructions; absolute addresses work.
@@ -449,7 +449,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C18. ISA: grid dimensions, and the thread's own number (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Found while drafting [isa.md](isa.md). C10 fixed the hierarchy, but not whether a grid has one, two or three dimensions, or how a thread learns its number in the whole launch.
+- **Context:** Found while drafting [isa.md](../docs/isa.md). C10 fixed the hierarchy, but not whether a grid has one, two or three dimensions, or how a thread learns its number in the whole launch.
 - **Options:**
   - **A. One dimension, and a `%index` register** with the thread's number in the launch.
     - Pros: every kernel starts with one clear line; kernels don't mention blocks at all until lesson 7; x and y come from `REM` and `DIV`, which is what lesson 1 teaches.
@@ -518,7 +518,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Proposed targets** (checked by a performance spike in v0.0.x, on a mid-range laptop): a 32×32 cube frame in ≤ 100 ms (≥ 10 frames per second); 200 MLP training steps in ≤ 10 s; single-cycle stepping at 60 frames per second in the UI.
 - **Recommendation:** A, with C or WebAssembly (D1) as the fallback if the spike misses its targets.
 - **Decision:** A, with a precise performance test that also tries WebAssembly, to see how much it speeds up the cycles. (owner, 2026-12-12) How the result is used: cross-check, K5.
-- **Result (2026-12-13):** On an M1 Max, a cube frame takes about 10 ms and 200 training steps about 1.4 s in plain JavaScript, on the Standard preset. WebAssembly takes roughly half of that. By K5, plain JavaScript ships. No mid-range laptop has been measured yet. Details: [design/perf-test](../design/perf-test/README.md).
+- **Result (2026-12-13):** On an M1 Max, a cube frame takes about 10 ms and 200 training steps about 1.4 s in plain JavaScript, on the Standard preset. WebAssembly takes roughly half of that. By K5, plain JavaScript ships. No mid-range laptop has been measured yet. Details: [experiments/perf-test](../experiments/perf-test/README.md).
 
 ### D16. Trace storage
 
@@ -720,7 +720,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: A's simplicity, plus a headless engine for tests and debugging.
     - Cons: a discipline to keep (no DOM imports in `js/gpu/`), checked by a test.
 - **Spec format:** the ISA is defined **once**, as a JavaScript table (mnemonic, format, opcode, unit, latency, semantics function, message key for its description). The assembler, disassembler, the Core view's decode panel, the reference docs (`docs/isa.md`, generated or checked by a tool) and the instruction tests all come from it.
-- **Recommendation:** C, with the ISA table as the single source of truth. Per-release notes as in the series (`design/v0.0.1-notes.md`, …); this tracker stays in `docs/`.
+- **Recommendation:** C, with the ISA table as the single source of truth. Per-release notes as in the series (`design/v0.0.1-notes.md`, …); this tracker stays in `docs/` (moved to `design/` on 2026-12-13, with the other records of how decisions were made).
 - **Decision:** C, with the ISA table as the single source of truth. Pre-compiled WebAssembly modules may be committed, as an accepted exception to "nothing to build", if D15 calls for them. (owner, 2026-12-12)
 
 ---

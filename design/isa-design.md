@@ -1,6 +1,6 @@
 # Designing the ISA
 
-The discussion behind question C16 in [open_questions.md](../docs/open_questions.md): what makes a good instruction set for an educational GPU, what tiny-gpu did, what production GPUs do, and which of them to take as our reference. **Status: accepted by the owner, 2026-12-12** (section 7). The ISA itself is specified separately.
+The discussion behind question C16 in [open_questions.md](open_questions.md): what makes a good instruction set for an educational GPU, what tiny-gpu did, what production GPUs do, and which of them to take as our reference. **Status: accepted by the owner, 2026-12-12** (section 7). The ISA itself is specified separately.
 
 Only design patterns are compared here, from published documents. No encoding, text or code is taken from any of them. Apple publishes no ISA documentation, so everything about Apple's GPUs comes from reverse engineering, whose authors say it is likely to contain mistakes.
 

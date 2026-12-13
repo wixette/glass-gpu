@@ -1,4 +1,4 @@
-// The test's workloads: the cube and the MLP of design/isa-check, set up the same way.
+// The test's workloads: the cube and the MLP of experiments/isa-check, set up the same way.
 // An engine needs mem, begin(program, args, threads, blocksize) and run(limit).
 import { assemble, bitsOf } from '../isa-check/isa.mjs';
 import { decodeProgram } from './engine.js';
