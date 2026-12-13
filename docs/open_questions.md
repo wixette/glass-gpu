@@ -60,12 +60,15 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C17 | ISA: does `r0` always read as zero? | Machine | P0 | Decided |
 | C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
 | C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
-| C20 | Memory channels of the Big preset | Machine | P1 | Proposed |
+| C20 | Memory channels of the Big preset | Machine | P1 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
 | D18 | Reference implementation for testing | Engine | P2 | Decided |
 | D19 | UI stack and rendering | Engine | P1 | Decided |
+| D20 | Where the machine lives while the learner steps through it | Engine | P0 | Proposed |
+| D21 | How long a launch takes to start | Engine | P1 | Proposed |
+| D22 | What is recorded while running | Engine | P1 | Proposed |
 | E19 | Lesson authoring format | Lessons | P1 | Decided |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
@@ -81,7 +84,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the D15 performance test is done: plain JavaScript meets the targets ([results](../design/perf-test/README.md)). The owner decides C20. The engine's architecture comes next.
+**Next:** the owner reviews the [engine's architecture](architecture.md) and decides D20–D22. The UI design comes after that.
 
 ---
 
@@ -479,7 +482,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C20. Memory channels of the Big preset (new)
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Found by the D15 performance test. D4 proposed 4 memory channels for every preset. Big has 8 times Standard's lanes, but with 4 channels a cube frame takes about as many cycles: 22,914 against 22,244. Its cores wait for memory 87% of the time. More channels would give 15,585 cycles with 16, and 9,484 with 32.
 - **Options:**
   - **A. 32 channels on Big,** 4 on Tiny and Standard.
@@ -492,7 +495,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: one number; a striking lesson that lanes without memory bandwidth are wasted.
     - Cons: the showcase preset isn't faster, which looks like a bug to anyone who doesn't know why.
 - **Recommendation:** A. The channel count is a knob (D4), so lesson 3 can still set Big to 4 and show C's effect on purpose.
-- **Decision:** —
+- **Decision:** A. (owner, 2026-12-13)
 
 ---
 
@@ -583,6 +586,54 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Note:** the cube is drawn by the simulated GPU into its framebuffer, so the page needs no 3D library for it. (A 3D view of the chip, as in the series' other simulators, would be a later, optional idea.)
 - **Recommendation:** A.
 - **Decision:** A. The MVP's UI is plain HTML and CSS with Canvas 2D. A 3D view showing the layers and flows of working hardware is considered only after v1.0.0; to keep that possible, views read the machine only through the engine's state and trace interface. (owner, 2026-12-12)
+
+### D20. Where the machine lives while the learner steps through it (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** D15 put the engine in a Web Worker, so that long runs don't block the page. But a learner who freezes a frame steps through it, and every view needs the machine's state at once.
+- **Options:**
+  - **A. Only in the Worker; the page gets a copy for each step.**
+    - Pros: one machine, one way to read it; the page never blocks; views can't change the machine by accident. Measured: 0.1 to 0.2 ms per step, 1 to 3 ms to jump anywhere in a frame.
+    - Cons: every step is asynchronous, so lessons and views have to wait for an answer.
+  - **B. Shared memory** (`SharedArrayBuffer`): the page looks straight into the Worker.
+    - Pros: no copies.
+    - Cons: browsers allow it only with special server headers, which GitHub Pages can't set; a view can catch the machine in the middle of a cycle.
+  - **C. In the Worker for long runs, and a second machine on the page for frozen frames.**
+    - Pros: views read it directly, without waiting.
+    - Cons: two machines to hand over and keep equal; on a slow computer the page stutters while it replays.
+- **Recommendation:** A. The measurements take away the reason for B and C.
+- **Decision:** —
+
+### D21. How long a launch takes to start (new)
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** On a real GPU, starting a kernel costs time, often thousands of cycles. Our cube frame has three launches and takes about 22,000 cycles.
+- **Options:**
+  - **A. No time.** The next launch starts in the next cycle.
+    - Pros: every cycle shown is the GPU's work; small launches such as the 8 vertices aren't buried.
+    - Cons: hides a real cost, so it needs an honesty callout.
+  - **B. A fixed time,** say 200 cycles.
+    - Pros: shows why real programs avoid many small launches.
+    - Cons: empty stretches in the timeline, with a number we made up.
+  - **C. A knob,** 0 by default.
+    - Pros: both.
+    - Cons: one more knob, which no v1.0 lesson uses.
+- **Recommendation:** A, and C on the day a lesson needs it.
+- **Decision:** —
+
+### D22. What is recorded while running (new)
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** D16 decided on states per core and queue lengths for every cycle, always on, and full events only in a frozen frame. The performance test showed that freezing a frame, which runs it again, takes only about 11 ms. So the always-on history per cycle has little use, and with Big's 32 channels (C20) a million cycles of it take 40 MB.
+- **Options:**
+  - **A. Totals per launch while running; everything per cycle only in a frozen frame.**
+    - Pros: simpler and smaller; only one source for the per-cycle timeline.
+    - Cons: the timeline of a frame appears once it is frozen. While running, the page shows totals.
+  - **B. As D16 says.**
+    - Pros: a per-cycle overview across many frames at once.
+    - Cons: two sources for the same picture, to be kept equal; more memory.
+- **Recommendation:** A. It amends D16; the rest of D16 stays.
+- **Decision:** —
 
 ---
 

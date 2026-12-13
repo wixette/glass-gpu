@@ -35,7 +35,7 @@ A **kernel** is a program written for one **thread**. A launch runs it in many t
 | 4 | `%lane` | Its lane |
 | 5 | `%warp` | Its warp's number within the block |
 | 6 | `%core` | The core it runs on |
-| 7 | `%clock` | The cycle count, lowest 32 bits |
+| 7 | `%clock` | Cycles since the launch started |
 
 The last four depend on the machine. They are for looking at it, for example to color each pixel by the core that drew it. A kernel that uses them for anything else gives different results on different presets.
 
