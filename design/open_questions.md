@@ -81,8 +81,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U5 | Nothing moves by itself | UI | P0 | Decided |
 | U6 | Visual language: how things look | UI | P0 | Decided |
 | U7 | One dock, and the player | UI | P0 | Decided |
-| U8 | The picture view | UI | P0 | Proposed |
-| U9 | The chip view | UI | P0 | Proposed |
+| U8 | The picture view | UI | P0 | Decided |
+| U9 | The chip view | UI | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -95,7 +95,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture (U8) and the chip (U9) wait for the owner's choice; the core and the timeline come next.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core and the timeline come next.
 
 ---
 
@@ -198,6 +198,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 - **Scope controls if time runs short:** lesson 3 can move to v1.x; in v1.0, training can use one thread per parameter, each looping over the batch, which needs no shared memory or reduction. The shared-memory tree reduction then arrives with lesson 7.
 - **Decision:** As proposed: lessons 0–5 in v1.0.0, lessons 6–8 in v1.x, with the same scope controls. (owner, 2026-12-12)
+- **Added later: "Everyone wants the same memory"** (idea agreed by the owner, 2026-12-17). On the Big GPU, all 8 cores start with the same triangle, so they all ask the same memory channel, and up to 31 others are idle. Measured with the test engine on the cube frame: with 4, 8, 16, 32 and 64 channels it takes 2,626, 2,597, 2,588, 2,587 and 2,587 cycles. Sixteen times the channels save 1.5%. So the lesson's point is: *more memory channels don't help when everyone asks for the same thing.* The learner can predict that number first, then try it. It fits as the last step of lesson 3, or as a lesson of its own in v1.x; to be settled when the lessons are designed.
 
 ### A4. What does success look like at 6 and 12 months?
 
@@ -910,7 +911,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U8. The picture view
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The picture is what every learner already understands, so this view must lead from a pixel into the machine. Its question is **"Who made this pixel?"**
 - **Options:**
   - **A. The picture only,** with the facts of the selected pixel in the status line.
@@ -931,11 +932,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **What the engine must give:** which triangle made a pixel. The kernel doesn't store it. The mockup finds it by repeating the kernel's test, and that agrees with all 1,024 pixels. For the real page: the demo does the same in JavaScript, and a test compares the two.
 - **Found on the way:** in this frame one corner of the cube lies above the picture's top edge, so its outline is cut. The demo's camera should step back a little.
 - **Recommendation:** B. C can come later, as a lesson's comparison rather than a switch.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ### U9. The chip view
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** This view answers **"Where is the work, and what holds it up?"** Until now it was four boxes of lanes and a thin memory strip, with nothing between them.
 - **Options:**
   - **A. A floor plan,** like a photo of a chip: cores around the edge, memory in the middle or at the sides.
@@ -955,10 +956,10 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **Playing fast:** above 6 cycles per screen frame nobody can follow a request, so wires and tubes show how busy they are instead.
   - **Big GPU:** 8 cores and 32 channels. The channels stand upright, and the wires are left out: 256 lines would be a gray patch.
 - **What the engine must give:** for a frozen frame, when each request was sent and when its channel took it. In the mockup that is 8,148 requests for the Standard GPU, 8 bytes each, so 64 KB a frame.
-- **What real data already shows:** in the Big GPU all cores read the same triangle at nearly the same time, so one channel is swamped while the others are idle (cycle 900). That could be a lesson of its own.
+- **What real data already shows:** in the Big GPU all cores read the same triangle at nearly the same time, so one channel is swamped while the others are idle (cycle 900). The owner likes it as a lesson (2026-12-17); see the note in [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons).
 - **Still to check:** the lanes change color on every screen frame while playing fast. Before v1.0.0 this must be tested against the limit for flashing lights, and softened if needed.
 - **Recommendation:** B.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ---
 

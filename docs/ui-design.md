@@ -183,9 +183,31 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 **Type and icons** are those of the series: Roboto Flex with digits of equal width, and Material Symbols.
 
+### The picture view
+
+Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). It answers **"Who made this pixel?"**
+
+- Beside the picture is **the trail**, newest first: the pixel, its triangle, and the triangle's three corners. Each is a thread, with its core and the cycle its result was written. Selecting one selects that thread everywhere, and outlines it on the picture.
+- "Watch this thread" opens the core at that thread's last instruction before its result is written.
+- Selecting a pixel that isn't written yet moves the time forward to the moment it is.
+- While the picture turns, the trail only says what to do. For a background pixel it says that no triangle covers it.
+
+### The chip view
+
+Decided on 2026-12-17 ([U9](../design/open_questions.md#u9-the-chip-view)). It answers **"Where is the work, and what holds it up?"** It reads from top to bottom:
+
+1. **Threads waiting,** one square for each block. It empties when a core takes the block.
+2. **Cores,** with every lane of every warp, and the instruction running now. Selecting a core shows its pixels; the arrow in its corner opens it.
+3. **Wires** from every core to every channel. A wire lights up when a request or its answer uses it, white for the selected warp.
+4. **Memory channels:** requests waiting for a turn, and below them a tube as long as the memory delay. A request moves one step per cycle.
+
+When it plays too fast to follow a request (more than 6 cycles per screen frame), wires and tubes show how busy they are instead. For the Big GPU the channels stand upright and the wires are left out.
+
+To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
+
 ### Still to come
 
 Settled step by step, in this order:
 
-1. **The views one by one:** picture ([U8](../design/open_questions.md#u8-the-picture-view), proposed), chip ([U9](../design/open_questions.md#u9-the-chip-view), proposed), core, timeline.
+1. **The views one by one:** the core and the timeline.
 2. **Lessons:** how a step, a prediction, a task and a comparison look.
