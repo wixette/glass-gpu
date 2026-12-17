@@ -86,10 +86,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U10 | The core view | UI | P0 | Decided |
 | U11 | The timeline | UI | P0 | Decided |
 | U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
-| R1 | How to slice the way to v1.0.0 | Releases | P0 | Proposed |
-| R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Proposed |
-| R3 | Are pre-releases published? | Releases | P1 | Proposed |
-| R4 | What gives way if time runs short? | Releases | P1 | Proposed |
+| R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
+| R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
+| R3 | Are pre-releases published? | Releases | P1 | Decided |
+| R4 | What gives way if time runs short? | Releases | P1 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -102,7 +102,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is proposed, with four questions (R1 to R4).
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1 is being built.
 
 ---
 
@@ -1060,7 +1060,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### R1. How to slice the way to v1.0.0
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Options:**
   - **A. By layer:** the whole engine, then the whole page, then all lessons.
     - Pros: each part is built once.
@@ -1072,11 +1072,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: something to teach with very early.
     - Cons: the machine would be built in pieces, and its timing would change under the lessons that measure it.
 - **Recommendation:** B.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ### R2. Can learners edit kernels in v1.0.0?
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The architecture prepares for it (the assembler runs in the page, errors stop the run cleanly), but neither the scope (A3) nor the UI design has an editor. Learners can already change the machine: cores, lanes, warps, channels, latency.
 - **Options:**
   - **A. Yes:** an editor with error messages, "run", and "back to the original".
@@ -1086,11 +1086,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: v1.0.0 stays within one to two weeks; the editor gets its own design.
     - Cons: the curious must wait.
 - **Recommendation:** B.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ### R3. Are pre-releases published?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The repository is public, and GitHub Pages is switched on but empty. So far everything has been tested only in Chrome on one computer.
 - **Options:**
   - **A. Yes,** at the final address, from v0.0.2 on. The page says "Preview", and asks search engines not to list it.
@@ -1100,11 +1100,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: a clean first impression.
     - Cons: phones are tested late, when changes are expensive.
 - **Recommendation:** A.
-- **Decision:** (waiting for the owner)
+- **Decision:** A. (owner, 2026-12-17)
 
 ### R4. What gives way if time runs short?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** A3 says that lesson 3 (waiting for memory) can move to v1.x. Since then it has become the lesson that is furthest along: it works in the mockup, with real numbers.
 - **Options:**
   - **A. As in A3:** lesson 3 moves.
@@ -1114,7 +1114,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: gives up looks before content; v1.0.0 still has a graphics and an AI lesson, as A3 requires.
     - Cons: changes U2, which wanted the 3D laptop before v1.0.0; without lesson 5 the AI part shows a network working, but not learning.
 - **Recommendation:** B, and only if needed. Nothing suggests so far that it will be.
-- **Decision:** (waiting for the owner)
+- **Decision:** B, and only if needed. (owner, 2026-12-17)
 
 ## F. Project operations
 

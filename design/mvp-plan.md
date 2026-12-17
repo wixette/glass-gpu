@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** proposed on 2026-12-17. Four points wait for the owner: [R1 to R4](open_questions.md#r-releases).
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 is being built.
 
 v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
 
