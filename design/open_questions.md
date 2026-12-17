@@ -74,6 +74,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E19 | Lesson authoring format | Lessons | P1 | Decided |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
+| U1 | Layout: what is on screen, and where | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -86,7 +87,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The UI design starts with the layout.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The UI design has started: the layout (U1) waits for the owner's choice.
 
 ---
 
@@ -750,6 +751,29 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: a second implementation of each workload to keep in step.
 - **Recommendation:** not in the MVP; B later if time allows, otherwise A.
 - **Decision:** A: dropped. (owner, 2026-12-12)
+
+---
+
+## U. User interface
+
+### U1. Layout: what is on screen, and where
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The learner needs four views (picture, chip, core, timeline), the lesson and the controls. They have to fit a 1366 × 768 laptop and a phone, where the browser leaves the page about 390 × 664. The [principles](../docs/ui-design.md) pull two ways: "One moment, many views" (P3) wants everything visible, "One new idea at a time" (P7) wants little.
+- **Mockups:** open [experiments/ui-layouts/index.html](../experiments/ui-layouts/index.html) in a browser (no server needed). They work: play, step, click a pixel, a core or the timeline. All three replay the same recorded cube frame. Judge where things are, not colors, shapes or wording; those come later.
+- **The same in all three:** the picture is always on screen, one playhead drives every view, there is one status line, and nothing but the lesson text scrolls.
+- **Options:**
+  - **A. All views at once:** picture on the left, machine beside it (chip or one core), timeline below, lesson dock on the right.
+    - Pros: the link between a pixel and its lane is always in plain sight; the picture stays large (11 px per pixel on the laptop); nothing moves around.
+    - Cons: the machine gets only about 600 px, tight for register values in 8 lanes and for the Big preset; a beginner meets everything at once, unless early lessons leave panes out and the layout then changes between lessons; on a phone the picture shrinks to about 110 px and has no large view.
+  - **B. One stage that zooms:** the stage shows the picture, the chip or one core. When the learner zooms in, the picture shrinks into the corner but stays live and clickable. Timeline below, lesson dock on the right.
+    - Pros: one main thing to look at; "zoom into the picture until you see the lanes" is itself the idea we teach; the machine gets about 800 px; a lesson step only has to say which level it shows; the phone works the same way, with the timeline's details as a fourth level.
+    - Cons: zoomed in, the picture is small (5 px per pixel on the laptop, under 2 on a phone), so picking an exact pixel means going back to the picture; chip and core are never side by side; one more control to learn.
+  - **C. The lesson leads:** an article on the left, and a drawing on the right that changes as the learner scrolls.
+    - Pros: the easiest to start; reads well on a phone.
+    - Cons: the text gets almost half the screen, against "The picture comes first" (P2); scrolling changes the view, so the learner doesn't hold the controls (P5); free play needs a second layout; the least like the rest of the series.
+- **Recommendation:** B, with two additions: the corner picture can be dragged larger, and the zoom is animated, so that the learner sees the chip come out of the picture. Neither is in the mockup yet.
+- **Decision:** (waiting for the owner)
 
 ---
 

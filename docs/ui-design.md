@@ -103,7 +103,7 @@ Checked against each other and against earlier decisions, four points needed set
 
 To come. Settled step by step, in this order:
 
-1. **Layout:** what is on screen, where, on a laptop and on a phone.
+1. **Layout:** what is on screen, where, on a laptop and on a phone. Three candidates are in [U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where).
 2. **Home:** what the page opens with, and how lessons and free play relate.
 3. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
 4. **The views one by one:** picture, chip, core, timeline.

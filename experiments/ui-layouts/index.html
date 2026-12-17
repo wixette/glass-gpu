@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass GPU layout mockups</title>
+<style>
+  :root { color-scheme: dark; } body { margin: 0; background: #141414; color: #e6e6e6; font: 15px/1.45 "Roboto Flex", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; padding: 12px 20px; }
+  h1 { font-size: 17px; font-weight: 600; margin: 0; } .set { display: flex; gap: 4px; }
+  button { font: inherit; color: #e6e6e6; background: #333; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; } button:hover { background: #444; }
+  button[aria-pressed=true] { background: #f90; color: #241500; font-weight: 600; } button:focus-visible { outline: 2px solid #ffb340; outline-offset: 2px; }
+  p { margin: 0 20px 12px; max-width: 78ch; color: #c4c4c4; } #room { display: grid; place-items: start center; overflow: hidden; }
+  iframe { border: 1px solid #444; border-radius: 10px; background: #1f1f1f; transform-origin: top center; }
+</style>
+<header><h1>Glass GPU layout mockups</h1>
+  <div class="set" id="layout" role="group" aria-label="Layout"><button data-v="a">A: All views at once</button><button data-v="b">B: One stage that zooms</button><button data-v="c">C: The lesson leads</button></div>
+  <div class="set" id="size" role="group" aria-label="Screen"><button data-v="laptop">Laptop, 1366 × 768</button><button data-v="phone">Phone, 390 × 664</button></div></header>
+<p id="about"></p><div id="room"><iframe title="Mockup"></iframe></div>
+<script>
+  const ABOUT = { a: 'Picture, machine and timeline are always on screen together, with the lesson in a dock on the right. The machine view shows the whole chip or one core.', b: 'One large stage shows the picture, the chip or a core. Zoom in, and the picture shrinks into the corner. The timeline stays below. On a phone, the timeline’s details are a fourth view.', c: 'The page reads like an illustrated article. As you scroll, the drawing beside the text changes with it.' };
+  const now = { layout: new URLSearchParams(location.search).get('layout') || 'b', size: new URLSearchParams(location.search).get('size') || 'laptop' }, frame = document.querySelector('iframe'), room = document.getElementById('room');
+  function fit() { const [w, h] = now.size === 'laptop' ? [1366, 768] : [390, 664], top = room.getBoundingClientRect().top, k = Math.min(1, (innerWidth - 24) / w, (innerHeight - top - 14) / h); Object.assign(frame.style, { width: w + 'px', height: h + 'px', transform: `scale(${k})` }); room.style.height = innerHeight - top + 'px'; }
+  function show(reload) { for (const k in now) for (const b of document.querySelectorAll(`#${k} button`)) b.setAttribute('aria-pressed', b.dataset.v === now[k]); document.getElementById('about').textContent = ABOUT[now.layout]; if (reload) frame.src = `mock.html?layout=${now.layout}`; fit(); }
+  for (const k in now) document.getElementById(k).onclick = (e) => { const v = e.target.dataset.v; if (v) { now[k] = v; show(true); } };
+  addEventListener('resize', fit); show(true);
+</script>
+</html>
