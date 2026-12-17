@@ -128,7 +128,6 @@ Left for the views to solve:
 - **Registers:** 13 rows fit on a small laptop, and our cube kernels use 15 to 26 registers.
 - **Core on a phone** has room for one thing at a time: lanes, code or registers.
 - **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
-- **Long words on a phone:** "Full speed" and "More" are cut off in the test language. They need icons.
 - **Not in the mockups yet:** the training loss, which would go into the time strip while running, and editing a kernel.
 
 ### Home and time
@@ -138,10 +137,48 @@ Decided on 2026-12-17 ([U3](../design/open_questions.md#u3-home-what-the-page-op
 - **The page opens with the simulator, running.** The laptop is on the stage, the cube turns on its screen, and the dock offers the first lesson, or the step where a returning learner left off. Lessons and free play share one stage; leaving a lesson changes nothing on it.
 - **Closer in space is slower in time.** Going into the chip or a core freezes the picture, and the page says so. Going back out keeps it frozen, at the same cycle. Only "Full speed" lets the GPU run on.
 
+### Visual language
+
+Decided on 2026-12-17 ([U6](../design/open_questions.md#u6-visual-language-how-things-look)). Everything looks the same at every level and size.
+
+**Shapes**
+
+| Thing | Look |
+|---|---|
+| Thread | A square, like the pixel it makes |
+| Lane | The outline a thread sits in. It stays when the thread is gone |
+| Thread that skips an instruction | A gray square |
+| Warp | One band around its threads |
+| Core | A box around its warps |
+| Memory request | A round dot, waiting in a tube |
+
+**States: light is work.** Teal is computing, blue is memory. Bright is running, dark is waiting, an outline is held back by something else. So how bright the chip and the timeline are is how busy the GPU is.
+
+| State | Look |
+|---|---|
+| Running | Bright teal `#78f3cf` |
+| Waiting for a result (also after a branch) | Dark teal `#2b9c7d` |
+| Waiting for memory | Dark blue `#1c6ed0`, with a dot |
+| Ready, not its turn | Gray outline `#a7b5b3` |
+| Queue full | Violet-blue outline `#9690fb`, with a ring |
+| No threads | The empty lane |
+
+Below about 5 px, outlines become filled squares of the same color, and dots are left out. These colors can be told apart with every kind of color blindness; anyone who changes one must check all pairs again.
+
+**Colors never change sides**
+
+- **Orange** belongs to the page: what can be pressed, what is chosen, and the moment on the timeline.
+- **A white outline** is the learner's own selection, in every view.
+- **Teal and blue** belong to the machine.
+- **The picture's colors** appear only inside pictures.
+
+**Motion:** something that moves goes from one place to another, such as a request from a core to memory. Something that lights up is working. When time runs too fast to follow a single request, nothing travels; only states change.
+
+**Type and icons** are those of the series: Roboto Flex with digits of equal width, and Material Symbols.
+
 ### Still to come
 
 Settled step by step, in this order:
 
-1. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend ([U6](../design/open_questions.md#u6-visual-language-how-things-look)).
-2. **The views one by one:** picture, chip, core, timeline.
-3. **Lessons:** how a step, a prediction, a task and a comparison look.
+1. **The views one by one:** picture, chip, core, timeline.
+2. **Lessons:** how a step, a prediction, a task and a comparison look.

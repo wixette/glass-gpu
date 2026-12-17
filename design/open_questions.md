@@ -79,7 +79,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U3 | Home: what the page opens with | UI | P0 | Decided |
 | U4 | What happens to time when the learner zooms in? | UI | P0 | Decided |
 | U5 | Nothing moves by itself | UI | P0 | Decided |
-| U6 | Visual language: how things look | UI | P0 | Proposed |
+| U6 | Visual language: how things look | UI | P0 | Decided |
+| U7 | One dock, and the player | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -92,7 +93,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). The visual language (U6) waits for the owner's choice; the views come after it, one by one.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). The player and the single dock (U7) wait for the owner's choice; the views come after it, one by one.
 
 ---
 
@@ -847,7 +848,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U6. Visual language: how things look
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** A thread, a warp and a memory request must look the same at every level (P10), from 26 px in the core down to under 4 px on the Big GPU. A color has one meaning and is never the only sign. The hard part is the state of a warp: six of them, shown everywhere.
 - **Mockups:** [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) switches between the three looks, and shows each in gray and as someone with red-green color blindness sees it. "Colors and shapes" is the legend, as it would be in the app.
 - **The same in all three options:**
@@ -876,6 +877,33 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: needs no color at all.
     - Cons: stripes blur below about 8 px, so the timeline and the Big GPU need a second system; looks like print, not like a machine at work.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-17)
+
+### U7. One dock, and the player
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The owner asked (2026-12-17) whether two docks, lessons on the right and time controls below, are hard to fit in narrow windows. They are. The mockups had been tried only as a laptop and a phone; at 1024 px the code covered the lanes, and at 768 px the Play button lost its label. The owner suggested putting the lessons below the time controls when narrow, or making the time controls a part of the main view, as the rounded strip in the Leibniz simulator is.
+- **Options:**
+  - **A. Two docks,** with more rules for the widths between.
+    - Pros: nothing to change in the concept.
+    - Cons: two edges that compete for room; the time controls look optional, though nothing works without them; against our own "one dock" (P12).
+  - **B. The time controls float over the stage,** exactly as in the Leibniz simulator.
+    - Pros: the same as the series; the stage keeps its height.
+    - Cons: theirs is one row of buttons. Ours carries a timeline that needs the full width, so it would cover the drawing.
+  - **C. One dock, and a player.** Both of the owner's ideas together. The time controls become **the player**, a rounded card that belongs to the main view, under the stage, like the controls under a video: play, step, and a timeline to drag. It can't be closed. The lessons are then the only dock: beside the main view, or under it when the window is narrower than 900 px or upright, the same rule as in the Leibniz simulator.
+    - Pros: one dock with one edge to drag, so the learner shares out the room with one move; everyone knows a player; one rule for all widths.
+    - Cons: the card's margins cost the timeline about 25 px.
+- **How it adapts,** tested in the mockups at 1366 × 650, 1024 × 640, 768 × 950 and 390 × 664:
+
+  | Page width | Dock | Rail | Core view |
+  |---|---|---|---|
+  | 1200 px and more | Right | Buttons with names beside the icons | Lanes, registers and code |
+  | 900 to 1199 px | Right, a little narrower | Tiles | Lanes, and code or registers |
+  | 600 to 899 px, or upright | Below | Tiles | Lanes, and code or registers |
+  | Under 600 px | Below | A row above the stage | Lanes, code or registers |
+
+  In a narrow player, words go before controls do: first "Play" and "cycle", then the speed, which moves into the opened player. Dragging the dock's edge resizes it; below the main view, a tap on the edge opens it fully, and no drag is ever needed (P11).
+- **Recommendation:** C.
 - **Decision:** (waiting for the owner)
 
 ---
