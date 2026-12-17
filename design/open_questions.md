@@ -75,7 +75,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
 | U1 | Layout: what is on screen, and where | UI | P0 | Decided |
-| U2 | Does the zoom start outside, at a laptop? | UI | P1 | Proposed |
+| U2 | Does the zoom start outside, at a laptop? | UI | P1 | Decided |
+| U3 | Home: what the page opens with | UI | P0 | Proposed |
+| U4 | What happens to time when the learner zooms in? | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -88,7 +90,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1). Whether the zoom starts at a laptop (U2) waits for the owner's choice; the home screen comes after it.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The home page (U3) and what zooming does to time (U4) wait for the owner's choice; the visual language comes after them.
 
 ---
 
@@ -643,7 +645,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: a build step; heavier pages; unlike the series.
 - **Note:** the cube is drawn by the simulated GPU into its framebuffer, so the page needs no 3D library for it. (A 3D view of the chip, as in the series' other simulators, would be a later, optional idea.)
 - **Recommendation:** A.
-- **Decision:** A. The MVP's UI is plain HTML and CSS with Canvas 2D. A 3D view showing the layers and flows of working hardware is considered only after v1.0.0; to keep that possible, views read the machine only through the engine's state and trace interface. (owner, 2026-12-12)
+- **Decision:** A. The MVP's UI is plain HTML and CSS with Canvas 2D. A 3D view showing the layers and flows of working hardware is considered only after v1.0.0; to keep that possible, views read the machine only through the engine's state and trace interface. (owner, 2026-12-12) One exception: the laptop, the outermost zoom level (U2, 2026-12-17).
 
 ### D20. Where the machine lives while the learner steps through it (new)
 
@@ -774,11 +776,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: the easiest to start; reads well on a phone.
     - Cons: the text gets almost half the screen, against "The picture comes first" (P2); scrolling changes the view, so the learner doesn't hold the controls (P5); free play needs a second layout; the least like the rest of the series.
 - **Recommendation:** B, with two additions: the corner picture can be dragged larger, and the zoom is animated, so that the learner sees the chip come out of the picture. Neither is in the mockup yet.
-- **Decision:** B. (owner, 2026-12-17) One correction to the arguments above: the chip is not *inside* the picture, it *makes* the picture. A zoom that makes the chip come out of the picture would show something false (P8). How the zoom gets from one to the other is U2.
+- **Decision:** B. (owner, 2026-12-17) One correction to the arguments above: the chip is not *inside* the picture, it *makes* the picture. A zoom that makes the chip come out of the picture would show something false (P8). How the zoom gets from one to the other is U2. Reviewed with the laptop added, for every page: it works, with the changes listed in [ui-design.md](../docs/ui-design.md#layout). On a phone, the timeline's details open from the timeline itself rather than being a fourth level, because time is not a place.
 
 ### U2. Does the zoom start outside, at a laptop?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labelled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
 - **What it would teach:** where a GPU is, and that the picture and the chip are two different places, joined by memory: the chip computes the pixels, memory holds them, the screen shows them. None of our views says this.
 - **Options:**
@@ -798,6 +800,41 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - No 3D library: a laptop made of a few dozen flat faces can be drawn with Canvas 2D.
   - Everything else works without it, so it can't hold up a release.
 - **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
+- **Decision:** B. (owner, 2026-12-17) The prototype is put off: the model is simple, so the layout goes first, with a flat stand-in for the laptop. D19 gets one exception: this level is drawn in 3D before v1.0.0, without a library.
+
+### U3. Home: what the page opens with
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The page must open with the spinning cube (P2), offer the lessons to a newcomer, and let others look around. In the series' other simulators, free play is home and lessons are a mode.
+- **Mockups:** open [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) in a browser. It has every page of the app on laptop and phone, with a flat stand-in for the 3D laptop.
+- **Options:**
+  - **A. The simulator itself, already running.** The laptop is on the stage with the cube turning on its screen. The dock says in three sentences what this is, with one button: "Start the first lesson". The screen and the chip can be selected at once, without any lesson. For someone who comes back, the button says "Go on with lesson 1, step 2".
+    - Pros: nothing between the learner and the machine; lessons and free play share one stage, so leaving a lesson loses nothing; like the rest of the series.
+    - Cons: little room to say what the project is about.
+  - **B. A front page first,** with a headline, pictures and a Start button.
+    - Pros: room to explain and to attract.
+    - Cons: something to read before anything happens, against P2; a second page to keep up to date and to translate.
+  - **C. Straight into the first lesson.**
+    - Pros: the newcomer is guided from the first second.
+    - Cons: wrong for everyone who comes back, for teachers, and for those who just want to play.
+- **Recommendation:** A. What the project is about belongs in the README and in the menu's About.
+- **Decision:** (waiting for the owner)
+
+### U4. What happens to time when the learner zooms in?
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** At 60 pictures a second the cube takes about 700,000 cycles a second: inside the chip that is only flicker. And while it runs there is nothing to show per cycle, because that is recorded only for a frozen picture (D22).
+- **Options:**
+  - **A. Going in freezes the picture.** Selecting the chip or a core freezes the current picture and opens its timeline. Inside, Play runs through that one picture slowly: at 3,000 cycles a second it takes about 4 seconds. "Full speed" lets the GPU run on, and goes back out to the laptop. The picture can be frozen without going in, too.
+    - Pros: one idea for both: closer in space is slower in time; the learner never meets an empty chip or a grayed button; no new engine work.
+    - Cons: something stops that the learner didn't ask to stop, so the page must say so at that moment.
+  - **B. Freeze first.** Chip and Core are grayed until the learner freezes a picture.
+    - Pros: nothing happens by itself.
+    - Cons: on the first page, the chip we invite people to select would refuse.
+  - **C. The chip also shows something while running,** such as how each core spent its time in the last picture.
+    - Pros: shows the GPU at full speed, useful for training runs.
+    - Cons: a second look for the same cores (P10); more to build and explain.
+- **Recommendation:** A. C can be added later without changing A.
 - **Decision:** (waiting for the owner)
 
 ---

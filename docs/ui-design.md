@@ -103,22 +103,37 @@ Checked against each other and against earlier decisions, four points needed set
 
 ### Layout
 
-Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where)): **one stage that zooms.**
+Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where), [U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)): **one stage that zooms, starting at a laptop.** Mockups of every page are in [experiments/ui-pages](../experiments/ui-pages/).
 
-- **The stage** shows one level at a time: the picture, the chip or one core.
-- **The picture** fills the stage at its own level. At every other level it sits small in the corner, live and clickable, and can be made larger.
-- **The timeline** with the run controls is below the stage, at every level.
-- **The dock** with lessons and references is on the right; the **status line** is at the bottom.
-- **On a phone** the same parts are stacked, with the lesson below the timeline. The timeline keeps its overview, and its details become one more level.
+```
+Laptop ─┬─ its screen: Picture
+        └─ its chip:   Chip ── Core
+```
+
+- **The stage** shows one level at a time. Only the laptop is drawn in 3D; everything inside is flat. The chip makes the picture and isn't inside it, so the zoom never goes from one into the other.
+- **The rail**, left of the stage, has the four levels by name. At Chip and Core it also holds the picture, small, live and selectable.
+- **The time strip** is below the stage. While the GPU runs, it is one line: freeze, and the cycles of the last picture. Once a picture is frozen, it opens into the run controls and the timeline.
+- **The dock** is on the right, with Get started, Lessons and References. A lesson step takes its place in the Lessons tab.
+- **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
+- **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
+- **On a phone** the parts are stacked: rail, stage, strip, dock. The timeline shows its overview, and "More" opens its details over the stage. Lists and references take more height, and the stage then always shows the picture.
 - Only the dock's text scrolls, never the page.
 
-Open: whether the zoom starts outside, at a laptop ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)).
+**The sizes to design for** are what browsers leave for the page, not the size of the screen: about 1366 × 650 on a small laptop and 390 × 664 on a phone.
+
+Left for the views to solve:
+
+- **Registers:** 9 rows fit on a small laptop, and our cube kernels use 15 to 26 registers.
+- **Core on a phone** has room for one thing at a time: lanes, code or registers.
+- **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
+- **Long words on a phone:** "Full speed" and "More" are cut off in the test language. They need icons.
+- **Not in the mockups yet:** the training loss, which would go into the time strip while running, and editing a kernel.
 
 ### Still to come
 
 Settled step by step, in this order:
 
-1. **Home:** what the page opens with, and how lessons and free play relate.
+1. **Home:** what the page opens with, and how lessons and free play relate ([U3](../design/open_questions.md#u3-home-what-the-page-opens-with)), and what zooming does to time ([U4](../design/open_questions.md#u4-what-happens-to-time-when-the-learner-zooms-in)).
 2. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
 3. **The views one by one:** picture, chip, core, timeline.
 4. **Lessons:** how a step, a prediction, a task and a comparison look.
