@@ -80,7 +80,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U4 | What happens to time when the learner zooms in? | UI | P0 | Decided |
 | U5 | Nothing moves by itself | UI | P0 | Decided |
 | U6 | Visual language: how things look | UI | P0 | Decided |
-| U7 | One dock, and the player | UI | P0 | Proposed |
+| U7 | One dock, and the player | UI | P0 | Decided |
+| U8 | The picture view | UI | P0 | Proposed |
+| U9 | The chip view | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -93,7 +95,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). The player and the single dock (U7) wait for the owner's choice; the views come after it, one by one.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture (U8) and the chip (U9) wait for the owner's choice; the core and the timeline come next.
 
 ---
 
@@ -881,7 +883,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U7. One dock, and the player
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The owner asked (2026-12-17) whether two docks, lessons on the right and time controls below, are hard to fit in narrow windows. They are. The mockups had been tried only as a laptop and a phone; at 1024 px the code covered the lanes, and at 768 px the Play button lost its label. The owner suggested putting the lessons below the time controls when narrow, or making the time controls a part of the main view, as the rounded strip in the Leibniz simulator is.
 - **Options:**
   - **A. Two docks,** with more rules for the widths between.
@@ -904,6 +906,58 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
   In a narrow player, words go before controls do: first "Play" and "cycle", then the speed, which moves into the opened player. Dragging the dock's edge resizes it; below the main view, a tap on the edge opens it fully, and no drag is ever needed (P11).
 - **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-17)
+
+### U8. The picture view
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The picture is what every learner already understands, so this view must lead from a pixel into the machine. Its question is **"Who made this pixel?"**
+- **Options:**
+  - **A. The picture only,** with the facts of the selected pixel in the status line.
+    - Pros: the largest picture; nothing to learn.
+    - Cons: a dead end. The learner sees that thread 528 made the pixel, but not where its color came from.
+  - **B. The picture and a trail.** Beside the picture, newest first: the pixel, its triangle, and that triangle's three corners. Each is a thread with its core and cycle, and each can be selected. The triangle and corners are outlined on the picture. "Watch this thread" opens the core at that thread's last instruction.
+    - Pros: shows in one look that corners, triangles and pixels are all made by threads on the same cores, which is the main idea of the cube demo; leads on to the core.
+    - Cons: takes about a third of the width; only works for kernels that draw.
+  - **C. The picture with layers** to switch on: which core made each pixel, in which cycle, how many instructions it took.
+    - Pros: patterns at a glance.
+    - Cons: needs colors for the layers, which then compete with the state colors (P10) and the cube's own; answers questions a beginner doesn't have yet.
+- **Details of B:**
+  - While the picture turns, the trail says what to do: "Select a pixel to see who made it." Selecting one freezes the picture (U4).
+  - A pixel that isn't written yet moves the time forward to the moment it is. One that is already there leaves the time alone.
+  - Background pixels have no triangle, and the trail says so.
+  - A triangle or corner selected in the chip view is the selected one here too, if it made any pixel.
+  - On a phone the trail is shorter: the corners are three small buttons.
+- **What the engine must give:** which triangle made a pixel. The kernel doesn't store it. The mockup finds it by repeating the kernel's test, and that agrees with all 1,024 pixels. For the real page: the demo does the same in JavaScript, and a test compares the two.
+- **Found on the way:** in this frame one corner of the cube lies above the picture's top edge, so its outline is cut. The demo's camera should step back a little.
+- **Recommendation:** B. C can come later, as a lesson's comparison rather than a switch.
+- **Decision:** (waiting for the owner)
+
+### U9. The chip view
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** This view answers **"Where is the work, and what holds it up?"** Until now it was four boxes of lanes and a thin memory strip, with nothing between them.
+- **Options:**
+  - **A. A floor plan,** like a photo of a chip: cores around the edge, memory in the middle or at the sides.
+    - Pros: looks like a chip.
+    - Cons: suggests a real chip's layout, which we don't simulate (P8); the eye has no direction to follow.
+  - **B. A flow from top to bottom.** Threads waiting for a place, then the cores, then wires, then the memory channels.
+    - Pros: one direction to read; the three places where work can wait are visible at once; the same drawing for all sizes.
+    - Cons: looks like a diagram, not like a chip.
+  - **C. Cores only,** with memory as a number in each core.
+    - Pros: the largest lanes.
+    - Cons: hides the reason why cores wait, which is the point of several lessons.
+- **Details of B:**
+  - **Threads waiting:** one square for each block of threads. A block turns from filled to empty when a core takes it.
+  - **Cores:** every lane of every warp, and the instruction running now. Selecting a lane selects its thread, if lanes are large enough. Selecting a core shows its pixels; the arrow in its corner opens it.
+  - **Wires:** every core reaches every channel. A wire lights up in the cycle a request or its answer uses it, white for the selected warp.
+  - **Memory channels:** above, the requests waiting for the channel; below, a tube as long as the memory delay (24 cycles). A request moves one step per cycle, so waiting for a turn and waiting for memory look different.
+  - **Playing fast:** above 6 cycles per screen frame nobody can follow a request, so wires and tubes show how busy they are instead.
+  - **Big GPU:** 8 cores and 32 channels. The channels stand upright, and the wires are left out: 256 lines would be a gray patch.
+- **What the engine must give:** for a frozen frame, when each request was sent and when its channel took it. In the mockup that is 8,148 requests for the Standard GPU, 8 bytes each, so 64 KB a frame.
+- **What real data already shows:** in the Big GPU all cores read the same triangle at nearly the same time, so one channel is swamped while the others are idle (cycle 900). That could be a lesson of its own.
+- **Still to check:** the lanes change color on every screen frame while playing fast. Before v1.0.0 this must be tested against the limit for flashing lights, and softened if needed.
+- **Recommendation:** B.
 - **Decision:** (waiting for the owner)
 
 ---

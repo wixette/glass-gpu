@@ -104,7 +104,7 @@ Checked against each other and against earlier decisions, four points needed set
 
 ### Layout
 
-Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where), [U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)): **one stage that zooms, starting at a laptop.** Mockups of every page are in [experiments/ui-pages](../experiments/ui-pages/).
+Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where), [U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop), [U7](../design/open_questions.md#u7-one-dock-and-the-player)): **one stage that zooms, starting at a laptop.** Mockups of every page are in [experiments/ui-pages](../experiments/ui-pages/).
 
 ```
 Laptop ─┬─ its screen: Picture
@@ -113,22 +113,29 @@ Laptop ─┬─ its screen: Picture
 
 - **The stage** shows one level at a time. Only the laptop is drawn in 3D; everything inside is flat. The chip makes the picture and isn't inside it, so the zoom never goes from one into the other.
 - **The rail**, left of the stage, has one button for each level. The one for Picture is the live picture itself, small, so it is on screen everywhere.
-- **The time strip** is below the stage, with the same controls and the same height at every level. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did. "More" opens the single cycles of one core.
-- **The dock** is on the right, with Get started, Lessons and References. A lesson step takes its place in the Lessons tab.
+- **The player** is a rounded card below the stage and belongs to it, like the controls under a video. It holds the play controls and the timeline, and can't be closed. It has the same controls and the same height at every level. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did. "More" opens the single cycles of one core.
+- **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge resizes it; when it is below, a tap on the edge opens it fully. A lesson step takes its place in the Lessons tab.
 - **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
-- **On a phone** the parts are stacked: rail, stage, strip, dock. "More" opens the single cycles over the stage, and a button in the dock makes the dock taller for reading. The rail stays visible through both.
+- **Narrow windows:** see the table below. In a narrow player, words go before controls do. On a phone, "More" opens the single cycles over the stage.
 - Only the dock's text scrolls, never the page.
 - **A button whose label changes** keeps the room of its longest label.
 
-**The sizes to design for** are what browsers leave for the page, not the size of the screen: about 1366 × 650 on a small laptop and 390 × 664 on a phone.
+| Page width | Dock | Rail | Core view |
+|---|---|---|---|
+| 1200 px and more | Right | Buttons with names beside the icons | Lanes, registers and code |
+| 900 to 1199 px | Right, a little narrower | Tiles | Lanes, and code or registers |
+| 600 to 899 px, or upright | Below | Tiles | Lanes, and code or registers |
+| Under 600 px | Below | A row above the stage | Lanes, code or registers |
+
+**The sizes to design for** are what browsers leave for the page, not the size of the screen: about 1366 × 650 on a small laptop and 390 × 664 on a phone. Between them, 1024 × 640 and 768 × 950 are checked too.
 
 Left for the views to solve:
 
 - **Registers:** 13 rows fit on a small laptop, and our cube kernels use 15 to 26 registers.
 - **Core on a phone** has room for one thing at a time: lanes, code or registers.
 - **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
-- **Not in the mockups yet:** the training loss, which would go into the time strip while running, and editing a kernel.
+- **Not in the mockups yet:** the training loss, which would go into the player while running, and editing a kernel.
 
 ### Home and time
 
@@ -180,5 +187,5 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 Settled step by step, in this order:
 
-1. **The views one by one:** picture, chip, core, timeline.
+1. **The views one by one:** picture ([U8](../design/open_questions.md#u8-the-picture-view), proposed), chip ([U9](../design/open_questions.md#u9-the-chip-view), proposed), core, timeline.
 2. **Lessons:** how a step, a prediction, a task and a comparison look.
