@@ -1,6 +1,6 @@
 # The engine's architecture
 
-**Draft 2, 2026-12-17, revised after a design review, for the owner's review.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md). Five points need a decision: C21, C22, D20, D21 and D22 in [open_questions.md](../design/open_questions.md), marked where they matter.
+**Version 1, 2026-12-17.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md); the decisions behind both are in [open_questions.md](../design/open_questions.md).
 
 ## 1. Overview
 
@@ -73,7 +73,7 @@ C15 fixed the shape of this model but not all its numbers. These were used in th
 | Memory latency | 24 after the channel accepts |
 | Requests a channel accepts | 1 per cycle |
 
-- **Memory is read in lines of 8 words** (32 bytes, like an NVIDIA sector), and the lines are spread over the channels: line *n* belongs to channel *n* mod the number of channels (**C21**).
+- **Memory is read in lines of 8 words** (32 bytes, like an NVIDIA sector), and the lines are spread over the channels: line *n* belongs to channel *n* mod the number of channels (C21).
 - **A warp's lanes share requests.** A load or store makes one request for each line its lanes touch. If all lanes read the same word, or 8 neighbouring words, that is one request; if they read 8 scattered words, it is 8. This is called coalescing.
 - **Each core has a queue of 16 requests per channel**, or as many as a warp has lanes if that is more (32 on Big). A warp's load or store waits until there is room for all its requests. A smaller queue could never take a warp whose lanes all go to one channel, and the machine would stop forever.
 - **A warp doesn't wait for a load until it needs the result.** An instruction that uses the register, or writes it, waits. The warp waits as a whole, even if only some of its threads loaded the register.
@@ -113,7 +113,7 @@ setup(params)         // → commands that fill the memory at the start
 frame(number, params) // → commands for one frame
 ```
 
-There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. They run strictly one after another, and take no cycles of their own (**D21**): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
+There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. They run strictly one after another, and take no cycles of their own (D21): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
 
 The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterwards, and never feed back.
 
@@ -131,7 +131,7 @@ The functions return the same commands for the same inputs, and can't read the G
 | Warp states | Cycle and warp | One byte, from the table above |
 | Queue lengths | Cycle and channel | One byte |
 
-For a cube frame that is about 3 MB. This is narrower than D16, which wanted states per cycle all the time (**D22**).
+For a cube frame that is about 3 MB. This is narrower than D16, which wanted states per cycle all the time (D22).
 
 **A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in a window the learner picks, by default its end.
 
@@ -159,7 +159,7 @@ If the store is older than the frame, the word's launch number names the frame i
 
 ## 6. Between the page and the Worker
 
-The engine runs only in the Worker (**D20**). The page asks, the Worker answers, and every answer names its question.
+The engine runs only in the Worker (D20). The page asks, the Worker answers, and every answer names its question.
 
 | The page asks | The Worker answers |
 |---|---|

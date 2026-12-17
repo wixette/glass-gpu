@@ -5,7 +5,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-13 |
+| **Last updated** | 2026-12-17 |
 | **Branch** | `dev-v0.0.1` |
 
 ## How to use this doc
@@ -61,16 +61,16 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
 | C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
 | C20 | Memory channels of the Big preset | Machine | P1 | Decided |
-| C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Proposed |
-| C22 | Registers read before they are written | Machine | P2 | Proposed |
+| C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
+| C22 | Registers read before they are written | Machine | P2 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
 | D18 | Reference implementation for testing | Engine | P2 | Decided |
 | D19 | UI stack and rendering | Engine | P1 | Decided |
-| D20 | Where the machine lives while the learner steps through it | Engine | P0 | Proposed |
-| D21 | How long a launch takes to start | Engine | P1 | Proposed |
-| D22 | What is recorded while running | Engine | P1 | Proposed |
+| D20 | Where the machine lives while the learner steps through it | Engine | P0 | Decided |
+| D21 | How long a launch takes to start | Engine | P1 | Decided |
+| D22 | What is recorded while running | Engine | P1 | Decided |
 | E19 | Lesson authoring format | Lessons | P1 | Decided |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
@@ -86,7 +86,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the owner reviews the [engine's architecture](../docs/architecture.md), revised after a design review (2026-12-17), and decides C21, C22 and D20–D22. The UI design comes after that.
+**Next:** every question is decided, and the [instruction set](../docs/isa.md) and the [engine's architecture](../docs/architecture.md) are written. The UI design comes next.
 
 ---
 
@@ -502,7 +502,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C21. Coalescing: do a warp's lanes share memory requests? (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighbouring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
 
   | | One request per lane (draft) | Same word merged | Lines of 8 words merged |
@@ -531,11 +531,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: far more to build and explain; listed under "Room for later" already.
 - **Also proposed:** a queue of 16 requests per core and channel instead of 64, but never fewer than the lanes of a warp (32 on Big). At 8 or 16, "queue full" shows up in the MLP picture (9 to 10% of cycles) at almost no cost in cycles. Fewer places than lanes would let a warp whose lanes all go to one channel wait forever: we hit that in a test.
 - **Recommendation:** C, with the queue as above. The architecture draft is written that way. Lesson 3 can then compare a good and a bad layout of the same data.
-- **Decision:** —
+- **Decision:** C: lanes touching the same line of 8 words share a request; queues of 16 requests per core and channel, never fewer than a warp's lanes. (owner, 2026-12-17)
 
 ### C22. Registers read before they are written (new)
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** Raised by a design review (2026-12-17). Registers start at 0, so results are the same every time. On a real GPU they hold leftovers, and a kernel that reads one before writing it has a bug that may show only sometimes. Ours hides that bug.
 - **Options:**
   - **A. Keep 0, with the honesty callout** (isa.md, section 10).
@@ -551,7 +551,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: closer to real hardware, still deterministic.
     - Cons: wrong results without saying why, which is the worst way for a learner to meet it.
 - **Recommendation:** B.
-- **Decision:** —
+- **Decision:** B: registers start at 0, and the assembler warns about a register that may be read before it is written. (owner, 2026-12-17)
 
 ---
 
@@ -591,7 +591,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: fast runs stay fast; the frozen moment gets full detail; memory stays bounded.
     - Cons: two data paths (summaries and events) to keep consistent.
 - **Recommendation:** C, stored in typed arrays.
-- **Decision:** C, in typed arrays. (owner, 2026-12-12)
+- **Decision:** C, in typed arrays. (owner, 2026-12-12) Amended by D22 (2026-12-17): while running, only totals per launch are kept; states per cycle are recorded in a frozen frame.
 
 ### D17. Depth of click-to-trace provenance
 
@@ -645,7 +645,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### D20. Where the machine lives while the learner steps through it (new)
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** D15 put the engine in a Web Worker, so that long runs don't block the page. But a learner who freezes a frame steps through it, and every view needs the machine's state at once.
 - **Options:**
   - **A. Only in the Worker; the page gets a copy for each step.**
@@ -658,11 +658,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: views read it directly, without waiting.
     - Cons: two machines to hand over and keep equal; on a slow computer the page stutters while it replays.
 - **Recommendation:** A. The measurements take away the reason for B and C.
-- **Decision:** —
+- **Decision:** A: the machine lives only in the Worker; the page gets a copy for each step. (owner, 2026-12-17)
 
 ### D21. How long a launch takes to start (new)
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** On a real GPU, starting a kernel costs time, often thousands of cycles, and so does copying data from the CPU's memory to the GPU's. Our cube frame has three launches and takes about 11,000 cycles with coalescing (C21). Our workloads write data from the host only at the start, and the cube's angle each frame goes in the launch's arguments.
 - **Options:**
   - **A. No time.** The next launch starts in the next cycle.
@@ -678,11 +678,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: shows why data should stay on the GPU, the point of training there.
     - Cons: in our workloads it only lengthens the start, which no lesson looks at.
 - **Recommendation:** A for both, with an honesty callout; C or D on the day a lesson needs them.
-- **Decision:** —
+- **Decision:** A: neither launches nor host writes take cycles, with an honesty callout; C or D when a lesson needs them. (owner, 2026-12-17)
 
 ### D22. What is recorded while running (new)
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** D16 decided on states per core and queue lengths for every cycle, always on, and full events only in a frozen frame. The performance test showed that freezing a frame, which runs it again, takes only about 11 ms. So the always-on history per cycle has little use, and with Big's 32 channels (C20) a million cycles of it take 40 MB.
 - **Options:**
   - **A. Totals per launch while running; everything per cycle only in a frozen frame.**
@@ -692,7 +692,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: a per-cycle overview across many frames at once.
     - Cons: two sources for the same picture, to be kept equal; more memory.
 - **Recommendation:** A. It amends D16; the rest of D16 stays.
-- **Decision:** —
+- **Decision:** A: totals per launch while running; everything per cycle only in a frozen frame. This amends D16. (owner, 2026-12-17)
 
 ---
 

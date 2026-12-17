@@ -243,7 +243,7 @@ P₁ + P₂ + P₃ is π/2 in three pieces, so that little is lost for large ang
 | `LI rd, 0.5` | `LUI rd, 0x3f00`, when the lower 16 bits are 0, as for many common floats |
 | `LI rd, 0.8` | `LUI rd, 0x3f4c` and `ORI rd, rd, 0xcccd`, for everything else |
 
-The assembler warns about a write to `r0`. C22 proposes that it also warn about a register that may be read before anything is written to it.
+The assembler warns about a write to `r0`. It also warns about a register that may be read before anything is written to it (C22).
 
 ## 7. Does the set fit our kernels?
 
