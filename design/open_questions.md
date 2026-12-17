@@ -83,6 +83,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U7 | One dock, and the player | UI | P0 | Decided |
 | U8 | The picture view | UI | P0 | Decided |
 | U9 | The chip view | UI | P0 | Decided |
+| U10 | The core view | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -962,6 +963,33 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Decision:** B. (owner, 2026-12-17)
 
 ---
+
+### U10. The core view
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** This is the deepest level: one core, its warps, their code and their numbers. It answers **"What does this warp do now, with which numbers, and if it waits, for what?"** The first mockup had a table of registers with a row for each register and a column for each lane. It showed 13 rows, and our kernels use 14 to 25 registers.
+- **Options:**
+  - **A. The big table:** all registers of a warp, in all lanes, scrolling.
+    - Pros: everything in one place.
+    - Cons: up to 200 numbers, 800 on the Big GPU, and no sign of which ones matter now; doesn't fit on a phone.
+  - **B. The instruction as a sum in columns.** Above, the four warps; a lane is a column. Below it, in the same columns, the selected warp's instruction written like a sum: `r11`, `× r4`, `+ r12`, `= r12`, with each lane's own numbers. Under that, all registers of the selected thread only.
+    - Pros: shows the main idea, one instruction and eight sets of numbers, without a word; at most 4 lines of 8 numbers; all registers fit, for one thread.
+    - Cons: to compare a register that the instruction doesn't use across lanes, the learner must select lane after lane.
+  - **C. A drawing of the core's parts:** fetch, decode, registers, arithmetic units, with the instruction passing through.
+    - Pros: looks like the diagrams in textbooks.
+    - Cons: we don't simulate those steps (C15, P8), so most of it would be decoration.
+- **Details of B:**
+  - **Why it waits,** in one line: "Waits for r14: on its way from memory", "Ready, but warp 1 has the turn", "Just branched, finding its next instruction".
+  - **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory. These are the colors of the lanes, so the reason for waiting can be seen on the number itself.
+  - **Lanes that sit out** show a dot instead of numbers. A branch shows "yes" or "no" for each lane.
+  - **The code** marks where each of the core's warps is, one narrow column for each warp. It scrolls only when the line would leave the panel.
+  - **Two ways to move in time,** besides the player: "Next instruction" goes to the next time this warp runs; selecting a line of code goes to the next time this warp reaches it.
+  - **Big GPU:** all 32 lanes are drawn, and numbers for the eight around the selected one.
+  - **On a phone and in a middle-sized window,** code and numbers take turns. On a phone the registers do too.
+- **Numbers without a type:** a register holds 32 bits and doesn't know whether they are a whole number or a fraction. The page goes by the instruction that wrote them. For a load it can only guess from the size. The assembler could do better by looking at how the number is used next; to be decided when it is written.
+- **Checked:** the mockup's numbers are recorded from the test engine. A test takes the numbers shown for the inputs of thousands of instructions, computes them again, and gets the results shown.
+- **Recommendation:** B.
+- **Decision:** (waiting for the owner)
 
 ## F. Project operations
 
