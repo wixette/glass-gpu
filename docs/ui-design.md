@@ -1,0 +1,110 @@
+# UI design
+
+The principles the page is designed by, and what follows from them. **If a change needs to break a principle, change the principle here first, with its reason.** Decisions with their options are in [open_questions.md](../design/open_questions.md), group U.
+
+## Part 1: Principles
+
+Accepted by the owner on 2026-12-17. They are in order of priority: **when two conflict, the earlier one wins.**
+
+The other simulators of the series show a machine one can see. Their panel or their wheels are the subject, and being faithful to them settles most questions. Glass GPU teaches an idea nobody can see. We have to invent how it looks, and the learner should leave understanding GPUs, not our page. P1, P3 and P10 come from that difference.
+
+### P1. Teach the idea, not our simulator
+
+Everything on screen helps someone understand real GPUs. We use the field's usual words, and say where real GPUs, CUDA or AI chips do the same, or differ.
+
+*It fails if* a feature needs explaining but teaches nothing about GPUs.
+
+### P2. The picture comes first, and everything leads back to it
+
+The page opens with the cube already spinning; nothing has to be read first. Any pixel leads to the thread, the core and the cycle that made it, and each of those leads back to its pixels. The picture never leaves the screen. It may shrink.
+
+*It fails if* a learner is looking at something and can't find out which part of the picture it belongs to.
+
+### P3. One moment, many views
+
+No single view is "the machine". The picture, the chip, the core and the timeline always show the same cycle, and what is selected in one is marked in all.
+
+*It fails if* two views can disagree about the time or the selection.
+
+### P4. Show it, then say it
+
+The drawing carries the explanation. Words are few, and stand next to what they describe. Exact numbers come when asked for.
+
+*It fails if* a step makes no sense with its picture covered, and as much sense with its text alone.
+
+### P5. The learner holds the controls
+
+Run, pause, step, step back and undo work everywhere, in lessons too. Nothing can be broken, and Reset is always there. Nothing that matters is on a timer.
+
+*It fails if* a learner sees something interesting and can't go back to it.
+
+### P6. Do, don't just watch
+
+Lessons ask the learner to predict, to change one thing, and to compare. Two runs stand side by side, so that cause and effect can be seen. How learners take part matters more than how polished the animation is (Hundhausen, Douglas and Stasko, 2002).
+
+*It fails if* a lesson can be finished by pressing Next.
+
+### P7. One new idea at a time
+
+One thread before a thousand, one cycle before a frame. Each zoom level and each lesson step adds one idea.
+
+*It fails if* a step uses two words the learner hasn't met.
+
+### P8. Never show something false
+
+Every number and every moving thing comes from the simulation. Where we simplify, slow down or leave out, the page says so on the spot.
+
+*It fails if* someone who knows GPUs would say "that's not how it works", and the page hasn't said so first.
+
+### P9. Motion is the explanation
+
+Animation is beautiful because it shows the machine at work: requests queuing, threads parting and meeting again, the picture filling in. Nothing moves only for decoration.
+
+*It fails if* the animation could be replaced by another one and mean the same.
+
+### P10. One thing, one look
+
+A thread, a core, a memory request looks the same at every zoom level and in every lesson. A color has one meaning, and is never the only sign of it. The look is our drawing, not a photo of a chip: a diagram, with a legend.
+
+*It fails if* the same color or shape means two things, or if a screenshot in gray can't be read.
+
+### P11. Everyone gets the same app
+
+Laptops and Chromebooks come first. A phone has every lesson and every feature, and needs no hovering and no precise dragging. Everything works by keyboard and has a name for screen readers. Motion can be turned off. The page needs no network but its own site.
+
+Every text is in a language file from day one. v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, a made-up test language with long words keeps the layout honest.
+
+*It fails if* a lesson can't be finished on a phone, or a longer language breaks a layout.
+
+### P12. It feels like the rest of the series
+
+These rules are taken over from the 8800 and Leibniz simulators:
+
+- One dock for the lessons and references, one tab at a time.
+- A control has one home. No second copies.
+- Things done once a session are in menus and dialogs.
+- A control that can't be used now is grayed and says why.
+- One status line, always visible.
+- A link that opens a lesson, a frame or a cycle is a public contract: once released, its fields never change meaning.
+- One component for each kind of control.
+
+One rule is not taken over: there, the machine is the one primary surface. Here P2 and P3 take its place.
+
+## Part 2: Where the principles meet
+
+Checked against each other and against earlier decisions, four points needed settling:
+
+- **Hidden or grayed (P7, P12)?** Whole views that a lesson hasn't introduced yet are left out. Controls inside a visible view are grayed, never hidden. Outside lessons, every view is available.
+- **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
+- **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
+- **What isn't translated (P1, P11).** Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
+
+## Part 3: Layout and look
+
+To come. Settled step by step, in this order:
+
+1. **Layout:** what is on screen, where, on a laptop and on a phone.
+2. **Home:** what the page opens with, and how lessons and free play relate.
+3. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
+4. **The views one by one:** picture, chip, core, timeline.
+5. **Lessons:** how a step, a prediction, a task and a comparison look.

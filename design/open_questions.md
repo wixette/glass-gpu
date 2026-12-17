@@ -86,7 +86,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** every question is decided, and the [instruction set](../docs/isa.md) and the [engine's architecture](../docs/architecture.md) are written. The UI design comes next.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The UI design starts with the layout.
 
 ---
 
@@ -712,7 +712,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **C. JSON or YAML with a small condition language for tasks.**
     - Pros: pure data.
     - Cons: the condition language grows into a programming language.
-- **Languages:** English and Chinese first, as in the direction doc; more later through the same per-language files.
+- **Languages:** English and Chinese first, as in the direction doc; more later through the same per-language files. **Changed (owner, 2026-12-17):** v0.0.x in English only, with every text in a language file; all ten languages of the series by the last pre-release before v1.0.0.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-12)
 
