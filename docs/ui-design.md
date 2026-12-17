@@ -95,7 +95,7 @@ One rule is not taken over: there, the machine is the one primary surface. Here 
 
 Checked against each other and against earlier decisions, four points needed settling:
 
-- **Hidden or grayed (P7, P12)?** Whole views that a lesson hasn't introduced yet are left out. Controls inside a visible view are grayed, never hidden. Outside lessons, every view is available.
+- **Hidden or grayed (P7, P12)?** Views that a lesson hasn't introduced yet are grayed and say "Comes later in this lesson", because a button that appears later would move its neighbors (U5, U12). Controls are grayed, never hidden. Outside lessons, every view is available.
 - **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
 - **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
 - **What isn't translated (P1, P11).** Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
@@ -227,6 +227,17 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 - The selected thread has a white outline, from its start to its result.
 - "More" opens single cycles: the selected core on top, its warps below.
 
-### Still to come
+### Lessons
 
-- **Lessons:** how a step, a prediction, a task and a comparison look ([U12](../design/open_questions.md#u12-lessons-steps-tasks-guesses-and-comparisons), proposed).
+Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks-guesses-and-comparisons)). Two lessons can be tried in the mockups.
+
+- **A step is one card:** lesson and progress, title, two or three sentences, and one box with what to do. When it is done, the box turns gray, gets a check mark, and says what happened, with the real numbers.
+- **Next waits** until the step is done. **"Show me"** does the task for the learner, on the same machine. **"Start over"** brings the step's beginning back.
+- **Four kinds of steps:**
+  - **Task:** asks for one thing. The page looks at the machine, so every way to do it counts.
+  - **Guess:** asks what will happen, before the run. Any guess counts. Until the run is over, nothing on the page gives the answer away, and the timeline has marks for 1×, 2×, 3× and 4×. The guess stays marked beside the result. A wrong guess isn't shown as an error.
+  - **Comparison:** two GPUs, the same work, the same cycle.
+  - **End:** what the learner found out, in three sentences.
+- **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
+- **The control to use has an orange outline,** but not when finding something is the task.
+- **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.

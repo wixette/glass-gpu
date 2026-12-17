@@ -85,7 +85,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U9 | The chip view | UI | P0 | Decided |
 | U10 | The core view | UI | P0 | Decided |
 | U11 | The timeline | UI | P0 | Decided |
-| U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Proposed |
+| U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -98,7 +98,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). How lessons look and behave (U12) waits for the owner's choice. It is the last part of the UI design; the plan for the MVP follows.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design; the plan for the MVP follows.
 
 ---
 
@@ -1018,7 +1018,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U12. Lessons: steps, tasks, guesses and comparisons
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The format is decided: lessons are JavaScript data, as in the Leibniz simulator (E19). Open is how they look and behave. Two principles are strict here: a lesson must not be finished by pressing Next (P6), and the learner holds the controls (P5).
 - **Options for going on:**
   - **A. Next always works.** Tasks are suggestions.
@@ -1050,7 +1050,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **On a phone,** the card is longer than the dock. The bar with "Next" stays in place, and the result scrolls into view. The answers of a guess need a short scroll, or a tap on the dock's edge.
 - **Tried out:** lesson 1 (five steps) and lesson 3 (six steps, with "Everyone wants the same" from [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons) as its fifth) work in the mockup, with real data. Their words are drafts.
 - **Recommendation:** C, with the details above.
-- **Decision:** (waiting for the owner)
+- **Decision:** C, with the details above, including graying views that come later in a lesson. (owner, 2026-12-17)
 
 ## F. Project operations
 
