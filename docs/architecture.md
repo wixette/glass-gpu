@@ -1,6 +1,6 @@
 # The engine's architecture
 
-**Draft 1, 2026-12-13, for the owner's review.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md). Three points need a decision: D20, D21 and D22 in [open_questions.md](../design/open_questions.md), marked where they matter.
+**Draft 2, 2026-12-17, revised after a design review, for the owner's review.** How the simulator is built, below the user interface: the modules, the timing model, how a run is recorded and replayed, and how the page talks to the engine. What each instruction does is in [isa.md](isa.md). Five points need a decision: C21, C22, D20, D21 and D22 in [open_questions.md](../design/open_questions.md), marked where they matter.
 
 ## 1. Overview
 
@@ -57,8 +57,8 @@ All state is in typed arrays with fixed sizes, allocated once: registers and PCs
 ### Each cycle, in this order
 
 1. **Blocks.** If the launch has blocks left, at most one is given to a core that has room, cores taking turns.
-2. **Memory answers.** Requests whose latency is over finish. A load writes its register.
-3. **Memory accepts.** Each channel takes one waiting request, cores taking turns. The word is read or written now.
+2. **Memory answers.** Requests whose latency is over finish. A load writes its registers.
+3. **Memory accepts.** Each channel takes one waiting request, cores taking turns. Its words are read or written now: a load gets memory as it is in this cycle, and a store changes it in this cycle. Finishing, 24 cycles later, only tells the warp.
 4. **Cores issue.** Each core issues one instruction of one ready warp, or records why it can't.
 
 ### The timing numbers
@@ -69,13 +69,16 @@ C15 fixed the shape of this model but not all its numbers. These were used in th
 |---|---|
 | Most results can be used | 4 after issue |
 | `DIV`, `REM`, `RCP`, `RSQRT`, `SIN`, `COS` | 16 after issue |
-| A warp's next instruction | 1 after issue; 2 after a branch or `EXIT` |
+| A warp's next instruction | 1 after issue; 2 after a branch, or after an `EXIT` that leaves some of its threads running |
 | Memory latency | 24 after the channel accepts |
 | Requests a channel accepts | 1 per cycle |
 
-- **Addresses are spread over the channels:** word *a* belongs to channel *a* mod the number of channels.
-- **Each core has a queue of 64 requests per channel.** A warp's load or store waits until there is room for all its lanes.
-- **A warp doesn't wait for a load until it needs the result.** An instruction that uses the register, or writes it, waits.
+- **Memory is read in lines of 8 words** (32 bytes, like an NVIDIA sector), and the lines are spread over the channels: line *n* belongs to channel *n* mod the number of channels (**C21**).
+- **A warp's lanes share requests.** A load or store makes one request for each line its lanes touch. If all lanes read the same word, or 8 neighbouring words, that is one request; if they read 8 scattered words, it is 8. This is called coalescing.
+- **Each core has a queue of 16 requests per channel**, or as many as a warp has lanes if that is more (32 on Big). A warp's load or store waits until there is room for all its requests. A smaller queue could never take a warp whose lanes all go to one channel, and the machine would stop forever.
+- **A warp doesn't wait for a load until it needs the result.** An instruction that uses the register, or writes it, waits. The warp waits as a whole, even if only some of its threads loaded the register.
+- **A thread's requests to one address stay in order:** they go through the same queue and channel. So a load after a store to the same address sees the store, as isa.md requires.
+- **Memory latency is far shorter than on a real GPU,** where it is hundreds of cycles. With 24, a timeline isn't mostly waiting, and a few warps can hide it. An honesty callout says so, and the latency is a knob.
 - **Schedulers take turns:** after a warp issues, the next one is asked first.
 - **Channels:** 4 on Tiny and Standard, 32 on Big (C20).
 
@@ -97,7 +100,7 @@ A core that issues nothing takes the state of its first warp, in turn order, tha
 
 ### Every launch starts fresh
 
-A launch ends when all threads are done and all stores have arrived. The next one starts with empty queues and with every turn back at the first core and warp. So **a launch's cycle count depends only on its program, its arguments, the memory and the settings**, not on what ran before. A task such as "finish in under 20,000 cycles" then has one answer, and two runs can be compared fairly. We tried it with the performance test's engine: after 12 different histories, the same cube frame on Standard took 23,828 cycles every time. Without this rule it took between 23,674 and 24,039.
+A launch ends when all threads are done and all stores have arrived. The next one starts with empty queues and with every turn back at the first core and warp. So **a launch's cycle count depends only on its program, its arguments, the memory and the settings**, not on what ran before. A task such as "finish in under 20,000 cycles" then has one answer, and two runs can be compared fairly. We tried it with the performance test's engine: after 12 different histories, the same cube frame on Standard took 23,828 cycles every time. Without this rule it took between 23,674 and 24,039. (Those counts are without coalescing. With it, a cube frame takes about 11,100 cycles.)
 
 Between launches the only state is global memory. That makes history cheap (section 5).
 
@@ -110,7 +113,7 @@ setup(params)         // → commands that fill the memory at the start
 frame(number, params) // → commands for one frame
 ```
 
-There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. They run strictly one after another, and take no cycles of their own (**D21**). The timeline's host lane shows them.
+There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. They run strictly one after another, and take no cycles of their own (**D21**): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
 
 The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterwards, and never feed back.
 
@@ -123,12 +126,14 @@ The functions return the same commands for the same inputs, and can't read the G
 | Part | One entry per | Fields |
 |---|---|---|
 | Issues | Instruction issued | Cycle, warp, PC, active mask |
-| Requests | Load or store | Thread, PC, address, value, channel; cycles when queued, accepted and done |
+| Requests | Load or store, per lane | Thread, PC, address, value, channel; cycles when queued, accepted and done |
 | Blocks | Block given to a core | Cycle, core, warps, block number |
 | Warp states | Cycle and warp | One byte, from the table above |
 | Queue lengths | Cycle and channel | One byte |
 
 For a cube frame that is about 3 MB. This is narrower than D16, which wanted states per cycle all the time (**D22**).
+
+**A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in a window the learner picks, by default its end.
 
 **Going to a cycle.** While recording, the session also copies the whole machine every 4,096 cycles. To show cycle *c*, it restores the last copy before *c* and runs on from there. That makes stepping back as easy as stepping on, and registers needn't be recorded: the views get them from the machine at that cycle.
 
@@ -146,7 +151,7 @@ The largest of all was 9 ms. A screen frame lasts 16.7 ms.
 
 From a pixel, the recording answers each hop:
 
-1. **Who wrote this word?** The last store to the address before this cycle: a thread, a PC and a cycle.
+1. **Who wrote this word?** The last store to the address *accepted* before this cycle: a thread, a PC and a cycle. Requests are ordered by the cycle their channel accepted them, since that is when memory changes.
 2. **What had that thread read?** Its loads, with their addresses.
 3. Each of those addresses leads back to step 1, across launches: pixel → triangle → vertices.
 
@@ -163,12 +168,14 @@ The engine runs only in the Worker (**D20**). The page asks, the Worker answers,
 | **freeze:** frame *n* | The recording, handed over without copying |
 | **seek:** cycle *c* | A copy of the machine at *c* |
 
-- **The page sets the pace.** For animation it asks for one frame at a time, so frames can't pile up. A long run works in slices of about 50 ms and looks for a stop in between.
+- **The page sets the pace.** For animation it asks for one frame at a time, so frames can't pile up.
+- **A long run can always be stopped.** The engine runs in slices of a few thousand cycles, inside a launch as well as between frames, and after about 50 ms gives the Worker a moment to see a stop. An endless loop doesn't have to reach the cycle limit first.
+- **Scrubbing stays smooth.** While the learner drags along the timeline, only one seek is under way at a time, and only the newest waiting one is sent next. The copies travel in two buffers, which the page hands back after drawing, so there is nothing for the garbage collector to clean up.
 - **Learners' kernels** are assembled on the page, so errors appear as they type. The Worker gets only instruction words.
 - **An error in a kernel** (isa.md, section 8) ends the run with a normal answer: what, launch, thread, PC, cycle. The frame can be frozen and looked at up to that cycle.
 - **A launch stops after 10 million cycles** with "cycle limit": a few seconds. Learners will write endless loops.
 
-**After a release.** The series puts the version into file names through the page's import map, which doesn't reach into a Worker. We tested it: after a release the Worker went on using its old files from the browser's cache. So before starting the Worker, the page asks the server once whether its files have changed (`fetch` with `cache: 'no-cache'`), which also renews the cache. A test keeps the list of those files complete.
+**After a release.** The series puts the version into file names through the page's import map, which doesn't reach into a Worker. We tested it: after a release the Worker went on using its old files from the browser's cache. A version in the Worker's own address doesn't help, as we tested: it isn't passed on to the files it imports. Bundling them into one file would need a build step (D1). So when the version differs from the one at the last visit, the page asks the server whether the Worker's files have changed (`fetch` with `cache: 'no-cache'`), which also renews the cache, and only then starts the Worker. On other visits it costs nothing. A test computes the list of those files from their imports, so it can't fall behind.
 
 ## 7. Tests
 
@@ -176,7 +183,8 @@ The engine runs only in the Worker (**D20**). The page asks, the Worker answers,
 - **Workloads:** each kernel against its reference in plain JavaScript, bit for bit, on all presets.
 - **Timing:** small kernels with cycle counts worked out by hand from section 3. Until `js/gpu/` is settled, whole workloads are also compared with the performance test's engine, adapted to the rules above.
 - **Replay:** a frame frozen, or reached from any copy, equals the first run in memory and cycles.
-- **Recording:** its counts equal the totals; every load's value is that of the last store before it.
+- **Recording:** its counts equal the totals; every load's value is that of the last store accepted before it.
+- **Coalescing:** small kernels with known access patterns make the expected number of requests.
 - **Errors:** every message, and that the machine can be looked at afterwards.
 - **The message channel:** one browser test. The rest needs no Worker.
 
@@ -188,6 +196,6 @@ The engine runs only in the Worker (**D20**). The page asks, the Worker answers,
 | fp16, bf16 | New rows in `isa.js` and functions in `semantics.js` |
 | Other schedulers | The choice in step 4 of the cycle |
 | Caches | Between the cores' queues and the channels |
-| The C-like language | In front of the assembler, with a map from source lines to PCs |
+| The C-like language | In front of the assembler, with a map from source lines to PCs. It keeps the code in source order, which is fastest under lowest-PC-first |
 | WebAssembly | `machine.js` alone, behind the same interface (D1) |
 | A 3D view | Nothing here: it reads the same copies and recordings |

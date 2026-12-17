@@ -6,3 +6,4 @@ Throwaway code that tested a design decision. **The simulator is not here**: it 
 |---|---|
 | [isa-check](isa-check/) | Does the instruction set fit our kernels, and is it specified exactly? |
 | [perf-test](perf-test/) | Is plain JavaScript fast enough for the engine, or do we need WebAssembly? |
+| [coalescing](coalescing/) | Should a warp's lanes share memory requests? |

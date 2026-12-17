@@ -20,7 +20,7 @@ A **kernel** is a program written for one **thread**. A launch runs it in many t
 - **Integers** are 32-bit two's complement. Results that don't fit wrap around.
 - **Floats** are IEEE 754 single precision, rounded to the nearest, ties to even. Very small (subnormal) numbers are kept. Every NaN that an instruction computes has the bits `0x7fc00000`.
 - **Memory is addressed in words.** Address 5 is the sixth word. There are no bytes and no alignment.
-- **Order between threads.** A thread sees its own stores at once. When it sees another thread's is not specified within a launch; after the launch, all are done.
+- **Order.** A thread's own loads and stores take effect in its program's order: a load sees the thread's own earlier store to that address. When a thread sees another thread's store is not specified within a launch; after the launch, all are done.
 
 ### Who am I?
 
@@ -159,7 +159,7 @@ Each core has one scheduler, which issues at most one instruction per cycle:
 3. The instruction is fetched from program memory and decoded, **once** for the whole warp.
 4. It goes to all lanes, together with the **active mask**, one bit per lane: 1 if that thread's own PC is the PC just issued. Lanes with a 1 carry it out and move their own PC. Lanes with a 0 do nothing, and their registers and PC stay as they are.
 
-A thread *can run* unless it has finished or is waiting at a barrier. Waiting for memory is different: it makes the whole warp not ready. So the order of a warp's instructions never depends on how slow memory is.
+A thread *can run* unless it has finished or is waiting at a barrier. Waiting for memory is different: it makes the whole warp not ready. So the order of a warp's instructions never depends on how slow memory is. The warp waits even if only some of its threads loaded the register, for example the threads of one side of an `if`, as on NVIDIA's GPUs.
 
 The mask is not stored anywhere and no instruction sets it. It follows from the PCs, at every step. That is the whole mechanism for divergence.
 
@@ -189,7 +189,7 @@ The warp needs steps for both parts, and half its lanes are idle meanwhile: that
 
 Different warps never wait for each other because of a branch.
 
-Code should be laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does.
+Code should be laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does. That holds for any order of the code, so the C-like language of v1.x only needs to keep the code in its source order to stay fast.
 
 ## 5. SIN and COS
 
@@ -243,7 +243,7 @@ P₁ + P₂ + P₃ is π/2 in three pieces, so that little is lost for large ang
 | `LI rd, 0.5` | `LUI rd, 0x3f00`, when the lower 16 bits are 0, as for many common floats |
 | `LI rd, 0.8` | `LUI rd, 0x3f4c` and `ORI rd, rd, 0xcccd`, for everything else |
 
-The assembler warns about a write to `r0`.
+The assembler warns about a write to `r0`. C22 proposes that it also warn about a register that may be read before anything is written to it.
 
 ## 7. Does the set fit our kernels?
 
@@ -321,5 +321,5 @@ Earlier decisions left these open.
 - **Two formats instead of three.** D3 sketched a separate branch format. Putting the tested register in the `ra` field makes branches ordinary I instructions.
 - **Names.** Operands are `ra`, `rb`, `rc` (D3 had `rs`, `rt`, `ru`). `GET` replaces `S2R`, which is NVIDIA's name.
 - **`NOP` is a pseudo-instruction,** since `ADDI r0, r0, 0` does the same.
-- **Registers start at 0,** so that a forgotten initialization gives the same result every time.
+- **Registers start at 0,** so that a forgotten initialization gives the same result every time (see C22).
 - **`SIN` and `COS` take radians,** as in textbooks, and give NaN beyond 8192 rather than a wrong number.

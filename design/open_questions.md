@@ -61,6 +61,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
 | C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
 | C20 | Memory channels of the Big preset | Machine | P1 | Decided |
+| C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Proposed |
+| C22 | Registers read before they are written | Machine | P2 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -84,7 +86,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the owner reviews the [engine's architecture](../docs/architecture.md) and decides D20–D22. The UI design comes after that.
+**Next:** the owner reviews the [engine's architecture](../docs/architecture.md), revised after a design review (2026-12-17), and decides C21, C22 and D20–D22. The UI design comes after that.
 
 ---
 
@@ -398,6 +400,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Validation:** the plain-JavaScript reference implementations (D18) run the same float32 math and must match the simulator's outputs bit for bit (or within a stated tolerance where the operation order differs). Multiply-add is defined unfused (round after multiply, then after add), so it can be reproduced exactly.
 - **Recommendation:** B, validated through D18; a fixed-point prototype is no longer needed if C7 goes with float32.
 - **Decision:** B, validated through D18. (owner, 2026-12-12) Amended by C19: `SQRT`, `EXP2` and `LOG2` are reserved, not in v1.0.
+- **Reviewed (2026-12-17):** a design review suggested `Math.fround(a * b + c)` as a free fused multiply-add. It isn't one: the sum is rounded twice. With a = b = 1 + 2⁻¹² and c = 2⁻⁸⁰, the fused result is `0x3f801001`, the formula gives `0x3f801000`. A correct fused version needs a known extra step (rounding to odd). `FMAD` stays unfused.
 
 ### C15. Core timing model (new)
 
@@ -496,6 +499,59 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: the showcase preset isn't faster, which looks like a bug to anyone who doesn't know why.
 - **Recommendation:** A. The channel count is a knob (D4), so lesson 3 can still set Big to 4 and show C's effect on purpose.
 - **Decision:** A. (owner, 2026-12-13)
+
+### C21. Coalescing: do a warp's lanes share memory requests? (new)
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighbouring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
+
+  | | One request per lane (draft) | Same word merged | Lines of 8 words merged |
+  |---|---|---|---|
+  | Cube frame | 22,363 cycles | 11,061 | 11,136 |
+  | Training step | 16,709 | 14,553 | 11,935 |
+  | MLP picture | 55,715 | 36,659 | 30,779 |
+  | Cube frame, Big | 8,229 | 2,154 | 2,382 |
+  | Test: neighbouring words | 4,939 | 4,939 | 2,251 |
+  | Test: scattered words | 4,939 | 4,939 | 4,939 |
+  | Test: every 8th word | 17,371 | 17,371 | 4,907 |
+
+  The tests are a small kernel whose lanes each load 16 words in one of these patterns, 4 at a time. Results are bit-identical in all columns, and waiting for memory remains the largest cost on Standard after the change (28% of a cube frame's cycles, about half of the MLP picture's), so lesson 3 keeps its subject. Simulating gets faster, since there are fewer requests: 6.5 ms per cube frame instead of about 10.
+- **Options:**
+  - **A. One request per lane,** as drafted.
+    - Pros: simplest.
+    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighbouring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
+  - **B. Lanes reading the same word share a request.**
+    - Pros: fixes our kernels' traffic; simple to explain.
+    - Cons: still can't show why neighbouring words are better.
+  - **C. Lanes touching the same line of 8 words share a request,** and lines are spread over the channels.
+    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighbouring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
+    - Cons: one more idea to explain; a request now carries several lanes, which the memory view must draw.
+  - **D. Caches.**
+    - Pros: most realistic.
+    - Cons: far more to build and explain; listed under "Room for later" already.
+- **Also proposed:** a queue of 16 requests per core and channel instead of 64, but never fewer than the lanes of a warp (32 on Big). At 8 or 16, "queue full" shows up in the MLP picture (9 to 10% of cycles) at almost no cost in cycles. Fewer places than lanes would let a warp whose lanes all go to one channel wait forever: we hit that in a test.
+- **Recommendation:** C, with the queue as above. The architecture draft is written that way. Lesson 3 can then compare a good and a bad layout of the same data.
+- **Decision:** —
+
+### C22. Registers read before they are written (new)
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** Raised by a design review (2026-12-17). Registers start at 0, so results are the same every time. On a real GPU they hold leftovers, and a kernel that reads one before writing it has a bug that may show only sometimes. Ours hides that bug.
+- **Options:**
+  - **A. Keep 0, with the honesty callout** (isa.md, section 10).
+    - Pros: nothing to build.
+    - Cons: the bug stays invisible.
+  - **B. Keep 0, and the assembler warns,** as the learner types, about a register that may be read before anything is written to it.
+    - Pros: catches the bug at once, with the line; results stay deterministic; no cost in the engine.
+    - Cons: the check has to follow branches and loops, and can warn about a path that never happens.
+  - **C. Keep 0, and the engine flags the first read of a register that thread never wrote.**
+    - Pros: exact: only reads that really happen.
+    - Cons: costs time in every instruction, or works only in a frozen frame.
+  - **D. Fill registers with a fixed "garbage" pattern instead of 0.**
+    - Pros: closer to real hardware, still deterministic.
+    - Cons: wrong results without saying why, which is the worst way for a learner to meet it.
+- **Recommendation:** B.
+- **Decision:** —
 
 ---
 
@@ -607,7 +663,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### D21. How long a launch takes to start (new)
 
 - **Priority:** P1 · **Status:** Proposed
-- **Context:** On a real GPU, starting a kernel costs time, often thousands of cycles. Our cube frame has three launches and takes about 22,000 cycles.
+- **Context:** On a real GPU, starting a kernel costs time, often thousands of cycles, and so does copying data from the CPU's memory to the GPU's. Our cube frame has three launches and takes about 11,000 cycles with coalescing (C21). Our workloads write data from the host only at the start, and the cube's angle each frame goes in the launch's arguments.
 - **Options:**
   - **A. No time.** The next launch starts in the next cycle.
     - Pros: every cycle shown is the GPU's work; small launches such as the 8 vertices aren't buried.
@@ -618,7 +674,10 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **C. A knob,** 0 by default.
     - Pros: both.
     - Cons: one more knob, which no v1.0 lesson uses.
-- **Recommendation:** A, and C on the day a lesson needs it.
+  - **D. Host writes cost time too,** say one cycle for every 8 words, shown on the host lane.
+    - Pros: shows why data should stay on the GPU, the point of training there.
+    - Cons: in our workloads it only lengthens the start, which no lesson looks at.
+- **Recommendation:** A for both, with an honesty callout; C or D on the day a lesson needs them.
 - **Decision:** —
 
 ### D22. What is recorded while running (new)
