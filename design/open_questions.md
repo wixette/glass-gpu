@@ -74,7 +74,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E19 | Lesson authoring format | Lessons | P1 | Decided |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
-| U1 | Layout: what is on screen, and where | UI | P0 | Proposed |
+| U1 | Layout: what is on screen, and where | UI | P0 | Decided |
+| U2 | Does the zoom start outside, at a laptop? | UI | P1 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -87,7 +88,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The UI design has started: the layout (U1) waits for the owner's choice.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1). Whether the zoom starts at a laptop (U2) waits for the owner's choice; the home screen comes after it.
 
 ---
 
@@ -758,7 +759,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U1. Layout: what is on screen, and where
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The learner needs four views (picture, chip, core, timeline), the lesson and the controls. They have to fit a 1366 × 768 laptop and a phone, where the browser leaves the page about 390 × 664. The [principles](../docs/ui-design.md) pull two ways: "One moment, many views" (P3) wants everything visible, "One new idea at a time" (P7) wants little.
 - **Mockups:** open [experiments/ui-layouts/index.html](../experiments/ui-layouts/index.html) in a browser (no server needed). They work: play, step, click a pixel, a core or the timeline. All three replay the same recorded cube frame. Judge where things are, not colors, shapes or wording; those come later.
 - **The same in all three:** the picture is always on screen, one playhead drives every view, there is one status line, and nothing but the lesson text scrolls.
@@ -773,6 +774,30 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: the easiest to start; reads well on a phone.
     - Cons: the text gets almost half the screen, against "The picture comes first" (P2); scrolling changes the view, so the learner doesn't hold the controls (P5); free play needs a second layout; the least like the rest of the series.
 - **Recommendation:** B, with two additions: the corner picture can be dragged larger, and the zoom is animated, so that the learner sees the chip come out of the picture. Neither is in the mockup yet.
+- **Decision:** B. (owner, 2026-12-17) One correction to the arguments above: the chip is not *inside* the picture, it *makes* the picture. A zoom that makes the chip come out of the picture would show something false (P8). How the zoom gets from one to the other is U2.
+
+### U2. Does the zoom start outside, at a laptop?
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labelled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
+- **What it would teach:** where a GPU is, and that the picture and the chip are two different places, joined by memory: the chip computes the pixels, memory holds them, the screen shows them. None of our views says this.
+- **Options:**
+  - **A. No laptop.** The outermost level is the picture.
+    - Pros: nothing to build.
+    - Cons: the jump from picture to chip is unexplained; a beginner never learns where the chip is.
+  - **B. The laptop is the outermost level, and only that level is 3D.** Its screen shows the live picture. Zooming into the screen gives the picture. Zooming into the chip moves the camera until it looks straight down on it; the lid lifts and the flat chip view takes over.
+    - Pros: teaches the point above with something everyone knows; a memorable opening; the views that must be read exactly stay flat.
+    - Cons: about one more view to build; it needs an exception to D19, which put 3D after v1.0.0; one more level to fit on a phone.
+  - **C. 3D all the way down,** chip and cores too.
+    - Pros: the most spectacular.
+    - Cons: perspective and overlap make lanes, registers and colors harder to read; the most work by far, and the hardest to make work on phones and by keyboard.
+- **Rules that would come with B:**
+  - Moving is the learner's choice. The zoom takes a second or two, can be skipped, and becomes a plain cut when motion is turned off. No lesson waits for it.
+  - The picture on the laptop's screen is the real framebuffer, and large enough that the page still opens with the spinning cube (P2).
+  - It is labelled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
+  - No 3D library: a laptop made of a few dozen flat faces can be drawn with Canvas 2D.
+  - Everything else works without it, so it can't hold up a release.
+- **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
 - **Decision:** (waiting for the owner)
 
 ---

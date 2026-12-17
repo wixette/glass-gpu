@@ -101,10 +101,24 @@ Checked against each other and against earlier decisions, four points needed set
 
 ## Part 3: Layout and look
 
-To come. Settled step by step, in this order:
+### Layout
 
-1. **Layout:** what is on screen, where, on a laptop and on a phone. Three candidates are in [U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where).
-2. **Home:** what the page opens with, and how lessons and free play relate.
-3. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
-4. **The views one by one:** picture, chip, core, timeline.
-5. **Lessons:** how a step, a prediction, a task and a comparison look.
+Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-screen-and-where)): **one stage that zooms.**
+
+- **The stage** shows one level at a time: the picture, the chip or one core.
+- **The picture** fills the stage at its own level. At every other level it sits small in the corner, live and clickable, and can be made larger.
+- **The timeline** with the run controls is below the stage, at every level.
+- **The dock** with lessons and references is on the right; the **status line** is at the bottom.
+- **On a phone** the same parts are stacked, with the lesson below the timeline. The timeline keeps its overview, and its details become one more level.
+- Only the dock's text scrolls, never the page.
+
+Open: whether the zoom starts outside, at a laptop ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)).
+
+### Still to come
+
+Settled step by step, in this order:
+
+1. **Home:** what the page opens with, and how lessons and free play relate.
+2. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
+3. **The views one by one:** picture, chip, core, timeline.
+4. **Lessons:** how a step, a prediction, a task and a comparison look.
