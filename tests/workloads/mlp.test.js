@@ -1,0 +1,49 @@
+// The neural network: its kernels against the reference, bit for bit, on every preset.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PRESETS } from "../../js/gpu/config.js";
+import { finish, openSession } from "../../js/run/session.js";
+import { WEIGHTS, data, gradient, loss, mlp, pictureReference, right, trainReference, weightsOf } from "../../js/workloads/mlp.js";
+import { KERNELS } from "../kernels.js";
+
+const { samples, weights: first } = data();
+
+test("the reference's gradient is the slope of the loss", () => {
+  const g = gradient(first, samples), h = 1e-6;
+  assert.equal(g.length, WEIGHTS);
+  g.forEach((slope, i) => {
+    const at = (/** @type {number} */ d) => loss(first.map((w, k) => (k === i ? w + d : w)), samples) * samples.length;
+    assert.ok(Math.abs((at(h) - at(-h)) / (2 * h) - slope) < 1e-4, `weight ${i}`);
+  });
+});
+
+test("training is identical to the reference on every preset, and it learns", () => {
+  let expected = first;
+  /** @type {number[][]} */ const steps = [];
+  for (let i = 0; i < 200; i++) steps.push((expected = trainReference(expected, samples, 0.1)));
+  for (const [name, count] of /** @type {const} */ ([["tiny", 5], ["standard", 200], ["big", 5]])) {
+    const s = openSession({ config: PRESETS[name], workload: mlp, programs: KERNELS });
+    for (let i = 0; i < count; i++) {
+      const { output, failure } = finish(s.run());
+      assert.equal(failure, null);
+      assert.deepEqual(weightsOf(output), steps[i], `${name}, step ${i}`);
+    }
+  }
+  assert.ok(right(first, samples) < 50 && right(expected, samples) >= 60, `${right(first, samples)} -> ${right(expected, samples)} of 64 points`);
+  assert.ok(loss(expected, samples) < loss(first, samples) / 3, `${loss(first, samples)} -> ${loss(expected, samples)}`);
+});
+
+test("the picture is identical to the reference on every preset", () => {
+  let weights = first;
+  for (let i = 0; i < 20; i++) weights = trainReference(weights, samples, 0.1);
+  const expected = pictureReference(weights, 32);
+  for (const config of Object.values(PRESETS)) {
+    const s = openSession({ config, workload: mlp, params: { train: false, picture: true, trained: 20 }, programs: KERNELS });
+    assert.deepEqual(finish(s.run()).output, expected);
+  }
+  // a frame can be a step and its picture
+  const both = openSession({ config: PRESETS.big, workload: mlp, params: { picture: true, trained: 19 }, programs: KERNELS });
+  const { output, launches } = finish(both.run());
+  assert.deepEqual(output, expected);
+  assert.deepEqual(launches.map((l) => l.kernel), ["mlp_gradient", "mlp_update", "mlp_infer"]);
+});

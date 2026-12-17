@@ -38,7 +38,7 @@ And for each one:
 
 | Release | It is done when |
 |---|---|
-| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not |
+| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [architecture.md](../docs/architecture.md) says. The 24,613 instructions are the same) |
 | **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
@@ -54,7 +54,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 | **The kernels in plain words** (E20) have no place in the core view yet. First idea: a switch in the code panel | v0.0.3 |
 | **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. First idea: two sessions in the same Worker | v0.0.4 |
 | **Which triangle made a pixel** isn't stored by the kernel. The demo works it out again in JavaScript, and a test checks it against all pixels (U8) | v0.0.2 |
-| **The cube's corners** can lie outside the picture. The camera steps back a little | v0.0.1 |
+| **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |
 | **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10) | v0.0.3 |
 | **The neural network's views:** the trail ends at triangles now, and the training loss has no place to be drawn | v0.0.5 |
 | **The menu:** language, about, and what else | v0.0.2 |

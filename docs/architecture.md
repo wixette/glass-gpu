@@ -29,6 +29,7 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 
 | File | What it holds |
 |---|---|
+| `js/gpu/bits.js` | A float's bits, and back |
 | `js/gpu/isa.js` | The instruction table: name, code, format, unit. The assembler, the disassembler, the docs check and the tests all read it |
 | `js/gpu/semantics.js` | What each computing instruction does to one lane: one short function each |
 | `js/gpu/sfu.js` | `SIN` and `COS` |
@@ -37,10 +38,10 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/gpu/machine.js` | The machine's state and the cycle loop |
 | `js/gpu/trace.js` | The recording of a frame, and the questions one can ask it |
 | `js/run/session.js` | Frames, history, freeze and seek |
-| `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else |
+| `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else (from v0.0.2) |
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `kernels/*.asm` | The kernels |
-| `js/ui/`, `js/teach/`, `js/l10n/` | The page: the next design step |
+| `js/ui/`, `js/teach/`, `js/l10n/` | The page (from v0.0.2): see [ui-design.md](ui-design.md) |
 
 Three rules keep it clear:
 
@@ -52,7 +53,7 @@ Three rules keep it clear:
 
 ## 3. The machine
 
-All state is in typed arrays with fixed sizes, allocated once: registers and PCs per thread; state per warp; queues per core and channel; global memory; the constant bank. Nothing is allocated while it runs, and a copy of everything is a few array copies.
+All state is in typed arrays with fixed sizes, allocated once: registers and PCs per thread; state per warp; queues per core and channel; global memory; the constant bank. Nothing is allocated while it runs. All arrays lie in one block of memory, so a copy of the machine is one copy of that block, and the page reads it with the same function that laid it out (`machineState`).
 
 ### Each cycle, in this order
 
@@ -100,7 +101,7 @@ A core that issues nothing takes the state of its first warp, in turn order, tha
 
 ### Every launch starts fresh
 
-A launch ends when all threads are done and all stores have arrived. The next one starts with empty queues and with every turn back at the first core and warp. So **a launch's cycle count depends only on its program, its arguments, the memory and the settings**, not on what ran before. A task such as "finish in under 20,000 cycles" then has one answer, and two runs can be compared fairly. We tried it with the performance test's engine: after 12 different histories, the same cube frame on Standard took 23,828 cycles every time. Without this rule it took between 23,674 and 24,039. (Those counts are without coalescing. With it, a cube frame takes about 11,100 cycles.)
+A launch ends when all threads are done and all stores have arrived. The next one starts with empty queues and with every turn back at the first core and warp. So **a launch's cycle count depends only on its program, its arguments, the memory and the settings**, not on what ran before. A task such as "finish in under 20,000 cycles" then has one answer, and two runs can be compared fairly. We tried it with the performance test's engine: after 12 different histories, the same cube frame on Standard took 23,828 cycles every time. Without this rule it took between 23,674 and 24,039. (Those counts are without coalescing. With it, the demo's cube frames take between 9,479 and 12,083 cycles, depending on the angle.)
 
 Between launches the only state is global memory. That makes history cheap (section 5).
 
@@ -113,7 +114,7 @@ setup(params)         // → commands that fill the memory at the start
 frame(number, params) // → commands for one frame
 ```
 
-There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. They run strictly one after another, and take no cycles of their own (D21): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
+There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. A launch that names no block size gets the largest that a core has room for. The commands run strictly one after another, and take no cycles of their own (D21): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
 
 The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterwards, and never feed back.
 
@@ -121,21 +122,22 @@ The functions return the same commands for the same inputs, and can't read the G
 
 **Running.** The machine keeps only totals per launch and core: cycles in each state, instructions, loads and stores. For each memory word it also keeps the number of the launch that last wrote it. At the start of a frame, the session copies the memory. When the copies pass 64 MB, it drops every second one, and reaches the frames between by running forward from the one before.
 
-**Freezing a frame.** The session goes back to the frame's start and runs it again, this time recording everything. That takes about as long as running it: some 11 ms for a cube frame on Standard. The recording has:
+**Freezing a frame.** The session goes back to the frame's start and runs it again, this time recording everything. That takes about as long as running it: some 14 ms for a cube frame on Standard. The recording has:
 
 | Part | One entry per | Fields |
 |---|---|---|
 | Issues | Instruction issued | Cycle, warp, PC, active mask |
-| Requests | Load or store, per lane | Thread, PC, address, value, channel; cycles when queued, accepted and done |
-| Blocks | Block given to a core | Cycle, core, warps, block number |
+| Requests | Request | Warp, PC, channel, load or store, lanes; cycles when queued and accepted |
+| Accesses | Lane of a request | Thread, address, value |
+| Blocks | Block given to a core | Cycle, core, warps, block number, threads |
 | Warp states | Cycle and warp | One byte, from the table above |
-| Queue lengths | Cycle and channel | One byte |
+| Queue lengths | Cycle and channel | Two bytes: the requests waiting when the cycle began |
 
-For a cube frame that is about 3 MB. This is narrower than D16, which wanted states per cycle all the time (D22).
+A request is done a fixed number of cycles after it was accepted, so that isn't stored. For a cube frame on Standard the recording has about 1.4 MB. This is narrower than D16, which wanted states per cycle all the time (D22).
 
-**A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in a window the learner picks, by default its end.
+**A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in part: the recording drops its oldest quarter whenever it is full, so it has the frame's last part, or the last part before a cycle that the learner picks.
 
-**Going to a cycle.** While recording, the session also copies the whole machine every 4,096 cycles. To show cycle *c*, it restores the last copy before *c* and runs on from there. That makes stepping back as easy as stepping on, and registers needn't be recorded: the views get them from the machine at that cycle.
+**Going to a cycle.** While recording, the session also copies the whole machine every 4,096 cycles; past 64 MB it drops every second copy, as above. To show cycle *c*, it restores the last copy before *c* and runs on from there. That makes stepping back as easy as stepping on, and registers needn't be recorded: the views get them from the machine at that cycle.
 
 Measured in Chrome and Firefox, with the machine in a Worker and a full copy sent to the page each time:
 
@@ -172,7 +174,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **A long run can always be stopped.** The engine runs in slices of a few thousand cycles, inside a launch as well as between frames, and after about 50 ms gives the Worker a moment to see a stop. An endless loop doesn't have to reach the cycle limit first.
 - **Scrubbing stays smooth.** While the learner drags along the timeline, only one seek is under way at a time, and only the newest waiting one is sent next. The copies travel in two buffers, which the page hands back after drawing, so there is nothing for the garbage collector to clean up.
 - **Learners' kernels** are assembled on the page, so errors appear as they type. The Worker gets only instruction words.
-- **An error in a kernel** (isa.md, section 8) ends the run with a normal answer: what, launch, thread, PC, cycle. The frame can be frozen and looked at up to that cycle.
+- **An error in a kernel** (isa.md, section 8) ends the run with a normal answer: what, launch, thread, PC, cycle. The frame can be frozen and looked at up to that cycle. The other cores finish the cycle in which it happened, and the failing warp stays where it is.
 - **A launch stops after 10 million cycles** with "cycle limit": a few seconds. Learners will write endless loops.
 
 **After a release.** The series puts the version into file names through the page's import map, which doesn't reach into a Worker. We tested it: after a release the Worker went on using its old files from the browser's cache. A version in the Worker's own address doesn't help, as we tested: it isn't passed on to the files it imports. Bundling them into one file would need a build step (D1). So when the version differs from the one at the last visit, the page asks the server whether the Worker's files have changed (`fetch` with `cache: 'no-cache'`), which also renews the cache, and only then starts the Worker. On other visits it costs nothing. A test computes the list of those files from their imports, so it can't fall behind.
@@ -181,7 +183,8 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 
 - **Instructions:** each one against results written by hand, as in `experiments/isa-check`.
 - **Workloads:** each kernel against its reference in plain JavaScript, bit for bit, on all presets.
-- **Timing:** small kernels with cycle counts worked out by hand from section 3. Until `js/gpu/` is settled, whole workloads are also compared with the performance test's engine, adapted to the rules above.
+- **Timing:** small kernels with cycle counts worked out by hand from section 3. Until `js/gpu/` is settled, whole workloads are also compared, launch by launch, with the engine of `experiments/coalescing`.
+- **Random programs** on machines of random sizes, against the interpreter of `experiments/isa-check`, which knows nothing of time.
 - **Replay:** a frame frozen, or reached from any copy, equals the first run in memory and cycles.
 - **Recording:** its counts equal the totals; every load's value is that of the last store accepted before it.
 - **Coalescing:** small kernels with known access patterns make the expected number of requests.

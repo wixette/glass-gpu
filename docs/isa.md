@@ -1,6 +1,6 @@
 # The Glass GPU instruction set
 
-**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-rationale.md](../design/isa-rationale.md) into a specification. When the engine is written, the instruction table moves into the code (`js/gpu/isa.js`), and the tables here are checked against it.
+**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-rationale.md](../design/isa-rationale.md) into a specification. The instruction table is also in the code ([js/gpu/isa.js](../js/gpu/isa.js)), and a test checks that the tables here say the same.
 
 This document says **what** each instruction does, never how long it takes. Timing belongs to the machine's configuration, so a kernel gives the same results on every preset.
 
