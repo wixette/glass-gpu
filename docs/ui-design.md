@@ -229,4 +229,4 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 
 ### Still to come
 
-- **Lessons:** how a step, a prediction, a task and a comparison look.
+- **Lessons:** how a step, a prediction, a task and a comparison look ([U12](../design/open_questions.md#u12-lessons-steps-tasks-guesses-and-comparisons), proposed).

@@ -85,6 +85,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U9 | The chip view | UI | P0 | Decided |
 | U10 | The core view | UI | P0 | Decided |
 | U11 | The timeline | UI | P0 | Decided |
+| U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -97,7 +98,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). The lessons come next.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). How lessons look and behave (U12) waits for the owner's choice. It is the last part of the UI design; the plan for the MVP follows.
 
 ---
 
@@ -1014,6 +1015,42 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **What it shows already:** with four warps per core, the cores work in 52% of the cycles; with one, in 16%. That is lesson 3 in two numbers.
 - **Recommendation:** B.
 - **Decision:** B. (owner, 2026-12-17)
+
+### U12. Lessons: steps, tasks, guesses and comparisons
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The format is decided: lessons are JavaScript data, as in the Leibniz simulator (E19). Open is how they look and behave. Two principles are strict here: a lesson must not be finished by pressing Next (P6), and the learner holds the controls (P5).
+- **Options for going on:**
+  - **A. Next always works.** Tasks are suggestions.
+    - Pros: nobody gets stuck.
+    - Cons: fails P6; many will only read.
+  - **B. Next waits until the task is done,** as in the Leibniz simulator.
+    - Pros: every step is really done.
+    - Cons: a learner who is stuck can only leave.
+  - **C. Next waits, and "Show me" does the task for the learner,** on the same machine, in front of them.
+    - Pros: nobody gets stuck, and everybody sees the thing happen.
+    - Cons: one can press "Show me" every time. But that is still watching the machine, not skipping it.
+- **The four kinds of steps:**
+
+  | Kind | What it does | When it is done |
+  |---|---|---|
+  | **Task** | Asks for one thing on the stage or in the player | The page looks at the machine, not at which button was pressed, so every way to do it counts |
+  | **Guess** | Asks what will happen, with two to four answers | Any guess counts. Then the learner runs it and sees |
+  | **Comparison** | Two GPUs, the same work, the same cycle. Usually with a guess | When the slower one has finished |
+  | **End** | What the learner found out, in three sentences | At once |
+
+- **Details:**
+  - **One card, always in this order:** lesson and progress, title, two or three sentences, and one colored box with what to do. When it is done, the same box turns gray, gets a check mark, and says what happened, with the real numbers.
+  - **A guess comes before the run, and nothing gives the answer away.** Play and the timeline wait for the guess. The total isn't shown, and the timeline has marks for 1×, 2×, 3× and 4× instead of ending where the answer is. The learner's guess is a white mark, and stays there beside the result.
+  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many."
+  - **The controls stay free.** The learner may look anywhere and go on from there. "Start over" brings the step's beginning back. Only "what runs on which GPU" belongs to the lesson, and is grayed.
+  - **The control to use has an orange outline,** if the step is about using it. When finding something is the task, nothing is marked.
+  - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting. Leaving keeps what was done.
+- **This changes one earlier rule.** Views that a lesson hasn't introduced yet were to be left out (Part 2 of the UI design). But U5 says that nothing moves by itself, and a button that appears later moves its neighbors. So they are grayed instead, and say "Comes later in this lesson".
+- **On a phone,** the card is longer than the dock. The bar with "Next" stays in place, and the result scrolls into view. The answers of a guess need a short scroll, or a tap on the dock's edge.
+- **Tried out:** lesson 1 (five steps) and lesson 3 (six steps, with "Everyone wants the same" from [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons) as its fifth) work in the mockup, with real data. Their words are drafts.
+- **Recommendation:** C, with the details above.
+- **Decision:** (waiting for the owner)
 
 ## F. Project operations
 
