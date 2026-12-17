@@ -83,8 +83,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U7 | One dock, and the player | UI | P0 | Decided |
 | U8 | The picture view | UI | P0 | Decided |
 | U9 | The chip view | UI | P0 | Decided |
-| U10 | The core view | UI | P0 | Proposed |
-| U11 | The timeline | UI | P0 | Proposed |
+| U10 | The core view | UI | P0 | Decided |
+| U11 | The timeline | UI | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -97,7 +97,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core (U10) and the timeline (U11) wait for the owner's choice; the lessons come after them.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). The lessons come next.
 
 ---
 
@@ -967,7 +967,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U10. The core view
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** This is the deepest level: one core, its warps, their code and their numbers. It answers **"What does this warp do now, with which numbers, and if it waits, for what?"** The first mockup had a table of registers with a row for each register and a column for each lane. It showed 13 rows, and our kernels use 14 to 25 registers.
 - **Options:**
   - **A. The big table:** all registers of a warp, in all lanes, scrolling.
@@ -990,11 +990,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Numbers without a type:** a register holds 32 bits and doesn't know whether they are a whole number or a fraction. The page goes by the instruction that wrote them. For a load it can only guess from the size. The assembler could do better by looking at how the number is used next; to be decided when it is written.
 - **Checked:** the mockup's numbers are recorded from the test engine. A test takes the numbers shown for the inputs of thousands of instructions, computes them again, and gets the results shown.
 - **Recommendation:** B.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ### U11. The timeline
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The timeline is in the player, so it is on screen at every level. It answers **"When did the GPU work, and what held it up the rest of the time?"** The first mockup stacked the shares of all warps. But a core runs one warp per cycle, so a core with four warps that worked in every cycle still looked three quarters dark.
 - **Options:**
   - **A. The shares of all warps,** as in the first mockup.
@@ -1013,7 +1013,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - Opening the close-up takes room from the stage. When too little is left for all registers, the core view leaves them out and says so.
 - **What it shows already:** with four warps per core, the cores work in 52% of the cycles; with one, in 16%. That is lesson 3 in two numbers.
 - **Recommendation:** B.
-- **Decision:** (waiting for the owner)
+- **Decision:** B. (owner, 2026-12-17)
 
 ## F. Project operations
 

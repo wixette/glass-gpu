@@ -205,9 +205,28 @@ When it plays too fast to follow a request (more than 6 cycles per screen frame)
 
 To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
 
+### The core view
+
+Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It answers **"What does this warp do now, with which numbers, and if it waits, for what?"**
+
+- **The warps** are on top. A lane is a column that goes on through everything below.
+- **The instruction as a sum:** `r11`, `× r4`, `+ r12`, `= r12`, with each lane's own numbers. Lanes that sit out show a dot. A branch shows "yes" or "no" for each lane.
+- **Why the warp waits,** in one line, with the register or the warp it waits for.
+- **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory.
+- **All registers of the selected thread,** and only of that one. When there is too little room for all of them, the view says so.
+- **The code,** with a narrow column for each warp that marks where it is. It scrolls only when the line would leave the panel.
+- **"Next instruction"** goes to the next time this warp runs. Selecting a line of code goes to the next time the warp reaches it.
+- For the Big GPU there are numbers for the eight lanes around the selected one.
+
+### The timeline
+
+Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It answers **"When did the GPU work, and what held it up the rest of the time?"**
+
+- **One row for each core.** It is bright where one of the core's warps runs. If none does, it has the color of the warp that is closest to running. Where a column stands for many cycles, the bright part grows from the bottom.
+- One number for the whole picture: "Cores work 52% of the time".
+- The selected thread has a white outline, from its start to its result.
+- "More" opens single cycles: the selected core on top, its warps below.
+
 ### Still to come
 
-Settled step by step, in this order:
-
-1. **The views one by one:** the core ([U10](../design/open_questions.md#u10-the-core-view), proposed) and the timeline ([U11](../design/open_questions.md#u11-the-timeline), proposed).
-2. **Lessons:** how a step, a prediction, a task and a comparison look.
+- **Lessons:** how a step, a prediction, a task and a comparison look.
