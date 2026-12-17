@@ -209,5 +209,5 @@ To be checked before v1.0.0: the lanes' quick color changes while playing fast, 
 
 Settled step by step, in this order:
 
-1. **The views one by one:** the core and the timeline.
+1. **The views one by one:** the core ([U10](../design/open_questions.md#u10-the-core-view), proposed) and the timeline ([U11](../design/open_questions.md#u11-the-timeline), proposed).
 2. **Lessons:** how a step, a prediction, a task and a comparison look.
