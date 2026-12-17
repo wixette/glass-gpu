@@ -44,9 +44,9 @@ const std = { ...PRESETS.Standard, merge: 8, qcap: 16 };
 const runs = { std: record('std', std), one: record('one', { ...std, warps: 1, blocksize: 8 }), big: record('big', { ...PRESETS.Big, channels: 32, merge: 8, qcap: 32 }) };
 const same = runs.std.image; for (const r of Object.values(runs)) { if (r.image.some((v, i) => v !== same[i])) throw new Error('the three machines drew different pictures'); delete r.image; }
 
-const e = createEngine(std), w = workloads(sources, std.blocksize), colors = [], spin = new Uint8Array(60 * 1024), cycles = []; w.cubeSetup(e);
-for (let i = 0; i < 60; i++) { const c = e.cycle; w.cubeFrame(e, ANGLE + (i * Math.PI) / 30); cycles.push(e.cycle - c); for (let p = 0; p < 1024; p++) { const v = e.mem[CUBE.image + p]; let k = colors.indexOf(v); if (k < 0) k = colors.push(v) - 1; spin[i * 1024 + p] = k; } }
+const e = createEngine(std), w = workloads(sources, std.blocksize), colors = [], spin = new Uint8Array(60 * 1024), cycles = [], spans = []; w.cubeSetup(e);
+for (let i = 0; i < 60; i++) { const c = e.cycle, at = []; w.cubeFrame({ mem: e.mem, begin: (...a) => (at.push(e.cycle - c), e.begin(...a)), run: (n) => e.run(n) }, ANGLE + (i * Math.PI) / 30); spans.push(at); cycles.push(e.cycle - c); for (let p = 0; p < 1024; p++) { const v = e.mem[CUBE.image + p]; let k = colors.indexOf(v); if (k < 0) k = colors.push(v) - 1; spin[i * 1024 + p] = k; } }
 if (colors.length > 255 || cycles[0] !== runs.std.end) throw new Error('the turning cube is wrong');
 const source = Object.fromEntries(runs.std.launches.map((l) => [l.name, w.K[l.name].source.map((t) => t.replace(/;.*/, '').replace(/\s+/g, ' ').trim())]));
-writeFileSync(new URL('data.js', here), `// Written by record.mjs.\nwindow.DATA = ${JSON.stringify({ runs, source, colors, cycles, spin: b64(spin) })};\n`);
+writeFileSync(new URL('data.js', here), `// Written by record.mjs.\nwindow.DATA = ${JSON.stringify({ runs, source, colors, cycles, spans, spin: b64(spin) })};\n`);
 console.log(`60 frames: ${Math.min(...cycles)} to ${Math.max(...cycles)} cycles, ${colors.length} colors`);

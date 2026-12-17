@@ -76,8 +76,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
 | U1 | Layout: what is on screen, and where | UI | P0 | Decided |
 | U2 | Does the zoom start outside, at a laptop? | UI | P1 | Decided |
-| U3 | Home: what the page opens with | UI | P0 | Proposed |
-| U4 | What happens to time when the learner zooms in? | UI | P0 | Proposed |
+| U3 | Home: what the page opens with | UI | P0 | Decided |
+| U4 | What happens to time when the learner zooms in? | UI | P0 | Decided |
+| U5 | Nothing moves by itself | UI | P0 | Decided |
+| U6 | Visual language: how things look | UI | P0 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -90,7 +92,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The home page (U3) and what zooming does to time (U4) wait for the owner's choice; the visual language comes after them.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). The visual language (U6) waits for the owner's choice; the views come after it, one by one.
 
 ---
 
@@ -804,7 +806,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U3. Home: what the page opens with
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The page must open with the spinning cube (P2), offer the lessons to a newcomer, and let others look around. In the series' other simulators, free play is home and lessons are a mode.
 - **Mockups:** open [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) in a browser. It has every page of the app on laptop and phone, with a flat stand-in for the 3D laptop.
 - **Options:**
@@ -818,11 +820,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: the newcomer is guided from the first second.
     - Cons: wrong for everyone who comes back, for teachers, and for those who just want to play.
 - **Recommendation:** A. What the project is about belongs in the README and in the menu's About.
-- **Decision:** (waiting for the owner)
+- **Decision:** A. (owner, 2026-12-17)
 
 ### U4. What happens to time when the learner zooms in?
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** At 60 pictures a second the cube takes about 700,000 cycles a second: inside the chip that is only flicker. And while it runs there is nothing to show per cycle, because that is recorded only for a frozen picture (D22).
 - **Options:**
   - **A. Going in freezes the picture.** Selecting the chip or a core freezes the current picture and opens its timeline. Inside, Play runs through that one picture slowly: at 3,000 cycles a second it takes about 4 seconds. "Full speed" lets the GPU run on, and goes back out to the laptop. The picture can be frozen without going in, too.
@@ -835,6 +837,45 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: shows the GPU at full speed, useful for training runs.
     - Cons: a second look for the same cores (P10); more to build and explain.
 - **Recommendation:** A. C can be added later without changing A.
+- **Decision:** A. (owner, 2026-12-17) Going back out keeps the picture frozen, at the same cycle: the learner may only want to look, or to pick another pixel. Only "Full speed" lets the GPU run on.
+
+### U5. Nothing moves by itself
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The owner found in the mockups (2026-12-17) that going to Chip or Core opened the time strip, that going back didn't close it, and that the zoom buttons therefore sat in different places. The same fault was in four more places: the strip changed its height by itself; on a phone the zoom buttons shifted when the small picture appeared, and disappeared behind the lesson list; and "Picture" had two controls.
+- **Decision:** The default layout is the same at every level, running or frozen, in lessons or not. Controls stay where they are; those that can't be used are grayed. Only the learner opens, closes or resizes a part, and it stays as they left it. This is now part of [P12](../docs/ui-design.md#p12-it-feels-like-the-rest-of-the-series). (asked for by the owner, 2026-12-17)
+
+### U6. Visual language: how things look
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** A thread, a warp and a memory request must look the same at every level (P10), from 26 px in the core down to under 4 px on the Big GPU. A color has one meaning and is never the only sign. The hard part is the state of a warp: six of them, shown everywhere.
+- **Mockups:** [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) switches between the three looks, and shows each in gray and as someone with red-green color blindness sees it. "Colors and shapes" is the legend, as it would be in the app.
+- **The same in all three options:**
+  - **Shapes.** A thread is a square, like the pixel it makes. The place it sits in, the lane, is an outline that stays when the thread is gone. A warp is one band around its threads. A memory request is round, and waits in a tube. A core is a box.
+  - **Four groups of colors that never mix.** Orange belongs to the page: what can be pressed, what is chosen, and the moment on the timeline. White outlines are the learner's own selection. The machine has the state colors. The cube's colors appear only inside pictures.
+  - **Motion.** Something that moves goes from one place to another, such as a request from a core to memory. Something that lights up is working. At speeds where one can't follow a single request, nothing travels; only states change.
+  - **Type and icons** as in the rest of the series: Roboto Flex with digits of equal width, and Material Symbols.
+- **Options for the states:**
+  - **A. Light is work.** Color says *where*: teal is computing, blue is memory. Brightness says *whether anything happens*: bright is running, dark is waiting, and an outline is a thread that could go on but is held back. One that waits for memory carries the round dot of a request.
+
+    | State | Look |
+    |---|---|
+    | Running | Bright teal `#78f3cf` |
+    | Waiting for a result (also after a branch) | Dark teal `#2b9c7d` |
+    | Waiting for memory | Dark blue `#1c6ed0`, with a dot |
+    | Ready, not its turn | Gray outline `#a7b5b3` |
+    | Queue full | Violet-blue outline `#9690fb`, with a ring |
+    | No threads | The empty lane |
+
+    - Pros: a rule, not a list to learn; how bright the chip and the timeline are *is* how busy the GPU is; every pair of colors can be told apart with each kind of color blindness (smallest difference 11.5 for red-green, 7.3 for the rare blue-yellow kind), and in gray by brightness and form.
+    - Cons: two teals and two blues look related, which is meant but takes one explanation.
+  - **B. A color for each state:** green, violet, blue, gray, orange.
+    - Pros: familiar from other tools; the states are far apart in full color.
+    - Cons: a list to learn; in gray, running and waiting look the same; the orange for "queue full" collides with the page's own orange.
+  - **C. Patterns:** gray tiles told apart by stripes and crosses.
+    - Pros: needs no color at all.
+    - Cons: stripes blur below about 8 px, so the timeline and the Big GPU need a second system; looks like print, not like a machine at work.
+- **Recommendation:** A.
 - **Decision:** (waiting for the owner)
 
 ---

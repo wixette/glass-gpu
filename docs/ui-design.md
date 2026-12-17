@@ -82,6 +82,7 @@ These rules are taken over from the 8800 and Leibniz simulators:
 
 - One dock for the lessons and references, one tab at a time.
 - A control has one home. No second copies.
+- Nothing moves by itself. The default layout is the same in every view and state; only the learner opens, closes or resizes a part (U5).
 - Things done once a session are in menus and dialogs.
 - A control that can't be used now is grayed and says why.
 - One status line, always visible.
@@ -111,29 +112,36 @@ Laptop ─┬─ its screen: Picture
 ```
 
 - **The stage** shows one level at a time. Only the laptop is drawn in 3D; everything inside is flat. The chip makes the picture and isn't inside it, so the zoom never goes from one into the other.
-- **The rail**, left of the stage, has the four levels by name. At Chip and Core it also holds the picture, small, live and selectable.
-- **The time strip** is below the stage. While the GPU runs, it is one line: freeze, and the cycles of the last picture. Once a picture is frozen, it opens into the run controls and the timeline.
+- **The rail**, left of the stage, has one button for each level. The one for Picture is the live picture itself, small, so it is on screen everywhere.
+- **The time strip** is below the stage, with the same controls and the same height at every level. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did. "More" opens the single cycles of one core.
 - **The dock** is on the right, with Get started, Lessons and References. A lesson step takes its place in the Lessons tab.
 - **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
-- **On a phone** the parts are stacked: rail, stage, strip, dock. The timeline shows its overview, and "More" opens its details over the stage. Lists and references take more height, and the stage then always shows the picture.
+- **On a phone** the parts are stacked: rail, stage, strip, dock. "More" opens the single cycles over the stage, and a button in the dock makes the dock taller for reading. The rail stays visible through both.
 - Only the dock's text scrolls, never the page.
+- **A button whose label changes** keeps the room of its longest label.
 
 **The sizes to design for** are what browsers leave for the page, not the size of the screen: about 1366 × 650 on a small laptop and 390 × 664 on a phone.
 
 Left for the views to solve:
 
-- **Registers:** 9 rows fit on a small laptop, and our cube kernels use 15 to 26 registers.
+- **Registers:** 13 rows fit on a small laptop, and our cube kernels use 15 to 26 registers.
 - **Core on a phone** has room for one thing at a time: lanes, code or registers.
 - **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
 - **Long words on a phone:** "Full speed" and "More" are cut off in the test language. They need icons.
 - **Not in the mockups yet:** the training loss, which would go into the time strip while running, and editing a kernel.
 
+### Home and time
+
+Decided on 2026-12-17 ([U3](../design/open_questions.md#u3-home-what-the-page-opens-with), [U4](../design/open_questions.md#u4-what-happens-to-time-when-the-learner-zooms-in)):
+
+- **The page opens with the simulator, running.** The laptop is on the stage, the cube turns on its screen, and the dock offers the first lesson, or the step where a returning learner left off. Lessons and free play share one stage; leaving a lesson changes nothing on it.
+- **Closer in space is slower in time.** Going into the chip or a core freezes the picture, and the page says so. Going back out keeps it frozen, at the same cycle. Only "Full speed" lets the GPU run on.
+
 ### Still to come
 
 Settled step by step, in this order:
 
-1. **Home:** what the page opens with, and how lessons and free play relate ([U3](../design/open_questions.md#u3-home-what-the-page-opens-with)), and what zooming does to time ([U4](../design/open_questions.md#u4-what-happens-to-time-when-the-learner-zooms-in)).
-2. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend.
-3. **The views one by one:** picture, chip, core, timeline.
-4. **Lessons:** how a step, a prediction, a task and a comparison look.
+1. **Visual language:** how a thread, a warp, a core and a memory request look; colors; the legend ([U6](../design/open_questions.md#u6-visual-language-how-things-look)).
+2. **The views one by one:** picture, chip, core, timeline.
+3. **Lessons:** how a step, a prediction, a task and a comparison look.

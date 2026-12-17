@@ -8,4 +8,4 @@ Throwaway code that tested a design decision. **The simulator is not here**: it 
 | [perf-test](perf-test/) | Is plain JavaScript fast enough for the engine, or do we need WebAssembly? |
 | [coalescing](coalescing/) | Should a warp's lanes share memory requests? |
 | [ui-layouts](ui-layouts/) | Where do the views go on the screen? Open `index.html`; `record.mjs` writes the frame it replays (`data.js`). |
-| [ui-pages](ui-pages/) | Does the chosen layout hold every page, with the laptop, on both screen sizes and with long words? Same two files to start from. |
+| [ui-pages](ui-pages/) | Does the chosen layout hold every page, with the laptop, on both screen sizes and with long words? And how do threads, warps and their states look? Same two files to start from. |
