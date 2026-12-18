@@ -263,6 +263,45 @@ export function createTrace(config, recording) {
       return storeAmong(load.address, at);
     },
 
+    /**
+     * What a launch left in memory: for each address it stored to, its last store.
+     * @param {number} launch @returns {Map<number, Access>}
+     */
+    storesOf(launch) {
+      const out = new Map(), { start, end: stop } = launches[launch];
+      for (const r of order) {
+        if (!requests.store[r] || requests.queued[r] < start || requests.queued[r] >= stop) continue;
+        for (let a = requests.access[r]; a < endOf(r); a++) out.set(accesses.address[a], access(a, r));
+      }
+      return out;
+    },
+
+    /**
+     * Every thread of a launch: its warp place and lane, the cycle its block came to a core, and the
+     * cycle its last store was accepted, which is when its result is in memory. -1 where
+     * the recording doesn't say.
+     * @param {number} launch
+     */
+    threadsOf(launch) {
+      const { start, end: stop, threads } = launches[launch];
+      const place = new Int16Array(threads).fill(-1), lane = new Int8Array(threads).fill(-1), begun = new Int32Array(threads).fill(-1), made = new Int32Array(threads).fill(-1);
+      for (let i = lowerBound(blocks.cycle, start); i < blocks.cycle.length && blocks.cycle[i] < stop; i++) {
+        const places = [];
+        for (let b = 0; b < config.warps; b++) if ((blocks.places[i] >>> b) & 1) places.push(blocks.core[i] * config.warps + b);
+        for (let k = 0; k < blocks.threads[i]; k++) {
+          const t = blocks.thread[i] + k;
+          place[t] = places[Math.floor(k / lanes)];
+          lane[t] = k % lanes;
+          begun[t] = blocks.cycle[i];
+        }
+      }
+      for (let r = lowerBound(requests.queued, start); r < requests.queued.length && requests.queued[r] < stop; r++) {
+        if (!requests.store[r] || requests.accepted[r] < 0) continue;
+        for (let a = requests.access[r]; a < endOf(r); a++) made[accesses.thread[a]] = Math.max(made[accesses.thread[a]], requests.accepted[r]);
+      }
+      return { place, lane, begun, made };
+    },
+
     /** What had this thread loaded before a cycle? In its own order. @param {number} launch @param {number} thread @param {number} [cycle] */
     loadsOf(launch, thread, cycle = end) {
       /** @type {Access[]} */ const out = [];
