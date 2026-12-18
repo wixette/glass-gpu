@@ -185,6 +185,31 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 **Type and icons** are those of the series: Roboto Flex with digits of equal width, and Material Symbols.
 
+### Keys and focus
+
+Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-whole-page) (2026-12-19). Seven rules:
+
+- **K1. Keys go to the part that has focus.** No key works everywhere, so two parts never compete for one, and a text field (the code editor of v1.1, a lesson's answer) gets every key it understands.
+- **K2. One part, one focus stop, in reading order:** the top bar, the rail, the parts of the stage, the player (its buttons, the timeline, the close-up), the dock. In a core, the warps (the stage) and the code are separate stops; the registers only show.
+- **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text.
+- **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
+- **K5. Keys for the player wherever focus is:** decided in v0.1.0, with the full list of keys. Until then the player works through its buttons, the timeline and the close-up.
+- **K6. Focus never moves by itself.** It moves into a dialog or the menu and comes back when it closes. When the part that has it goes away (the trail, when the core opens), the stage takes it.
+- **K7. Focus can always be seen** (the orange ring), and every stop has a name for screen readers that says what its keys do.
+
+The keys of v0.0.3:
+
+| Part | Keys |
+|---|---|
+| Stage, laptop | Enter: the picture |
+| Stage, picture | Arrows: the selected pixel |
+| Stage, chip | Arrows: the selected core; Home, End: the first and the last; Enter: open it |
+| Stage, core | Left, Right: lanes; Up, Down: warps |
+| Code panel | Up, Down, Page Up, Page Down, Home, End: the mark; Enter or Space: later; Shift+Enter: earlier; Escape: no mark |
+| Timeline | Left, Right: a cycle; Page Up, Page Down: 100; Home, End: the start and the end; 1 to 9: a stage |
+| Close-up | Left, Right: a cycle; Page Up, Page Down: 10; Home, End: the start and the end |
+| Menu | Up, Down: the items; Escape: close it |
+
 ### The picture view
 
 Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). It answers **"Who made this pixel?"**
@@ -224,7 +249,9 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 - **"Next instruction"** goes to the next time this warp runs. Selecting a line of code goes to the next time the warp reaches it.
 - For the Big GPU there are numbers for the eight lanes around the selected one.
 
-Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. On the stage, the arrow keys move between warps and lanes, and N goes to the warp's next instruction. Below 760 pixels the numbers and the code take turns; on a phone, the registers too. The code panel has a switch, also the key P, to the kernel in plain words ([U15](../design/open_questions.md#u15-the-kernels-in-plain-words-where-and-how)): 5 to 10 numbered sentences, with each warp's mark by the one it is in; selecting a sentence goes to the next time the selected warp gets there.
+Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. "Next instruction" is a button. Below 760 pixels the numbers and the code take turns; on a phone, the registers too.
+
+The code panel ([U16](../design/open_questions.md#u16-the-code-panel-its-switch-and-what-selecting-a-line-does), `js/ui/code.js`) is HTML over the room the canvas leaves for it, so it has focus, keys, scrolling and text for screen readers, and the editor of v1.1 can take its place. A switch with both names always shown, "Instructions" and "Plain words", says which is shown ([U15](../design/open_questions.md#u15-the-kernels-in-plain-words-where-and-how): 5 to 10 numbered sentences per kernel). Two things are on its lines, and they never look alike: where the warps are (the selected warp's line in gray, each warp's mark by its line), which follows time; and the line the learner marked, with a white outline, which stays. Selecting a line only marks it. The line under the list says whether the selected warp runs it now, and "◂ Earlier" and "Later ▸" go to the cycles before and after in which it does; their tips name the cycle. The warp stays selected: if a new block of threads is in it by then, its thread in the same lane is selected. Switching keeps the mark: a line becomes its sentence, a sentence its first line.
 
 ### The timeline
 

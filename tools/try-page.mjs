@@ -57,6 +57,23 @@ try {
       if (inside.cut.length) console.log(`  ${level}, cut off: ${inside.cut.join(", ")}`);
       if (out) writeFileSync(join(out, `${lang}-${size}-${level}.png`), await browser.screenshot());
     }
+
+    // the code panel by keyboard: mark the warp's line, go to the next time it runs it, and back
+    await browser.evaluate(`document.querySelector("#panes:not([hidden]) [data-v=code]")?.click()`);
+    await sleep(200);
+    const key = (k, shift = false) => browser.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", shiftKey: ${shift}, bubbles: true }))`);
+    await browser.evaluate(`document.querySelector("#code ol").focus()`);
+    const was = await browser.evaluate("glassGpu.state.cycle");
+    await key("ArrowDown");
+    await sleep(150);
+    await key("Enter");
+    await sleep(400);
+    const later = await browser.evaluate("glassGpu.state.cycle");
+    await key("Enter", true);
+    await sleep(400);
+    const keys = await browser.evaluate(`({ focus: document.activeElement === document.querySelector("#code ol"), cycle: glassGpu.state.cycle, mark: glassGpu.state.mark?.row ?? -1 })`);
+    if (!keys.focus || keys.mark < 0 || !(later > was) || !(keys.cycle < later)) fail(`${lang} ${size}: the code panel by keyboard: ${JSON.stringify({ was, later, ...keys })}`);
+    await key("Escape");
     if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
   }
 

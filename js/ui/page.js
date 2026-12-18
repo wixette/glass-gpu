@@ -9,6 +9,7 @@ import { STATE, machineState } from "../gpu/machine.js";
 import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
+import { codePanel } from "./code.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
 import { SETTINGS, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
@@ -82,6 +83,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     note: false,
     /** The code panel shows the kernel in plain words (U15). */
     plain: false,
+    /** The line, or sentence, marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
+    mark: null,
     /** The close-up under the timeline is open (U11). */
     more: false,
     /** What the core view shows on a narrow stage. @type {"numbers" | "code" | "registers"} */
@@ -224,6 +227,78 @@ export function startPage({ client, config, workload, params, programs, choice, 
 
   function drawView() {
     hits = [];
+    rooms = { code: null, next: null };
+    drawRooms();
+  }
+
+  /** Where the HTML parts of the core view go, from the last drawing of the canvas. @type {{code: import("./core.js").Room, next: import("./core.js").Room}} */
+  let rooms = { code: null, next: null }, nextCycle = -1;
+
+  /** Draws the stage, then puts the HTML parts of the core view where the drawing left room for them. */
+  function drawRooms() {
+    paintStage();
+    const c = canvas("view");
+    for (const [id, r] of /** @type {const} */ ([["code", rooms.code], ["next", rooms.next]])) {
+      const e = $(id);
+      if (e.hidden !== !r) e.hidden = !r;
+      if (r) e.classList.toggle("short", r.w < 100);
+      if (r) Object.assign(e.style, { left: `${c.offsetLeft + r.x}px`, top: `${c.offsetTop + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    }
+  }
+
+  // ---- the code panel (U16)
+  const code = codePanel($("code"), {
+    mark: (row) => { S.mark = row < 0 || !markKernel ? null : { kernel: markKernel, row }; drawView(); },
+    go: (dir) => goMarked(dir),
+    show: (plain) => {
+      const p = programs[markKernel]?.plain;
+      // the mark goes with the switch: from a line to its sentence, from a sentence to its first line
+      if (S.mark && p && plain !== S.plain) S.mark = { kernel: S.mark.kernel, row: plain ? p.of[S.mark.row] - 1 : p.of.indexOf(S.mark.row + 1) };
+      S.plain = plain;
+      drawView();
+    },
+  });
+  /** What the code panel shows now. */
+  let markKernel = "", markWhen = { earlier: -1, later: -1, now: false }, markPlace = -1, markLane = 0;
+
+  /**
+   * The cycles before and after this one in which a warp place runs an instruction that matches.
+   * @param {Frozen} v @param {number} launch @param {number} place @param {number} cycle @param {(pc: number) => boolean} match
+   */
+  function runs(v, launch, place, cycle, match) {
+    const { issues } = v.trace.recording, info = v.launches[launch];
+    let earlier = -1, later = -1;
+    for (let i = v.trace.issuesIn(cycle + 1, info.end)[0]; i < issues.cycle.length && issues.cycle[i] < info.end; i++) if (issues.warp[i] === place && match(issues.pc[i])) { later = issues.cycle[i]; break; }
+    for (let i = v.trace.issuesIn(info.start, cycle)[1] - 1; i >= 0 && issues.cycle[i] >= info.start; i--) if (issues.warp[i] === place && match(issues.pc[i])) { earlier = issues.cycle[i]; break; }
+    return { earlier, later };
+  }
+
+  /** @param {Frozen} v @param {number} launch @param {string} kernel @param {import("./core.js").WarpNow[]} warps @param {number} sel @param {number} lane */
+  function updateCode(v, launch, kernel, warps, sel, lane) {
+    const p = programs[kernel], sentences = p.plain && !p.plain.errors.length ? p.plain : null, plain = S.plain && !!sentences;
+    const rowOf = (/** @type {number} */ pc) => (pc < 0 ? -1 : plain && sentences ? sentences.of[pc] - 1 : pc);
+    const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
+    markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
+    markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => rowOf(pc) === mark), now: !!x.issued && rowOf(x.pc) === mark };
+    code.update({
+      key: `${kernel} ${plain} ${locale()} ${config.warps}`, title: t("core.program", { name: kernel }), plain, canPlain: !!sentences,
+      rows: plain && sentences ? Array.from({ length: sentences.count }, (_, n) => t(`plain.${kernel}.${n + 1}`)) : p.code,
+      warps: warps.map((w) => ({ row: w.who ? rowOf(w.pc) : -1, state: w.state })), selected: sel, mark, when: markWhen,
+    });
+  }
+
+  /** Goes to the cycle before or after this one in which the selected warp runs the marked line, and keeps that warp selected. @param {-1 | 1} dir */
+  function goMarked(dir) {
+    const v = S.view, to = dir > 0 ? markWhen.later : markWhen.earlier;
+    if (!v || to < 0) return;
+    S.playing = false;
+    S.cycle = to;
+    const th = selected(), who = v.trace.warpIn(markPlace, to), launch = v.trace.launchAt(to);
+    if (who && !(th && th.launch === launch && th.thread >= who.thread && th.thread < who.thread + who.threads)) choose(launch, who.thread + Math.min(markLane, who.threads - 1), false);
+    else draw();
+  }
+
+  function paintStage() {
     const s = surface(canvas("view"));
     if (!s) return;
     const { g, w, h } = s;
@@ -243,18 +318,15 @@ export function startPage({ client, config, workload, params, programs, choice, 
       if (sel < 0) sel = Math.max(0, warps.findIndex((x) => x.issued), warps.findIndex((x) => x.who));
       const pad = phone() ? 4 : 10;
       g.save(); g.translate(pad, pad);
-      hits = paintCore(g, w - 2 * pad, h - 2 * pad, {
+      const drawn = paintCore(g, w - 2 * pad, h - 2 * pad, {
         config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane,
         pickLane: (place, l) => { const x = warps[place % config.warps]; if (x.who && l < x.who.threads) choose(x.launch, x.who.thread + l, false); },
-        seek: (c) => { S.playing = false; seek(c); },
-        toWhere: (here) => {
-          const x = warps[sel], { issues } = v.trace.recording, info = v.launches[launch];
-          let to = -1;
-          for (let i = v.trace.issuesIn(cycle + 1, info.end)[0]; i < issues.cycle.length && issues.cycle[i] < info.end; i++) if (issues.warp[i] === x.place && here(issues.pc[i])) { to = issues.cycle[i]; break; }
-          if (to >= 0) { S.playing = false; seek(to); }
-        },
-        plain: p.plain && !p.plain.errors.length ? p.plain : null, plainOn: S.plain, togglePlain: () => { S.plain = !S.plain; drawView(); },
-      }).map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
+      });
+      hits = drawn.hits.map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
+      const at = (/** @type {import("./core.js").Room} */ r) => r && { ...r, x: r.x + pad, y: r.y + pad };
+      rooms = { code: at(drawn.code), next: at(drawn.next) };
+      nextCycle = warps[sel].next;
+      if (drawn.code) updateCode(v, launch, kernel, warps, sel, lane);
       g.restore();
       return;
     }
@@ -359,6 +431,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   }
 
+  let viewTip = "";
   function drawControls() {
     const frozen = !!S.view && !S.freezing;
     document.body.classList.toggle("atpicture", S.level === "picture");
@@ -371,6 +444,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
       /** @type {HTMLElement} */ (b).hidden = b.dataset.v === "registers" && !phone();
     }
     document.body.classList.toggle("tall", S.tall);
+    // the stage's name says what its keys do here (U17)
+    const tip = t(`stage.${S.level}`);
+    if (tip !== viewTip) { viewTip = tip; canvas("view").setAttribute("aria-label", tip); canvas("view").title = tip; }
     for (const b of $("levels").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === S.level);
     for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
@@ -401,12 +477,15 @@ export function startPage({ client, config, workload, params, programs, choice, 
   }
 
   function draw() {
+    const had = document.activeElement;
     drawControls();
     drawThumb();
     drawTrail();
     drawCloseup();
     drawView();
     drawTimeline();
+    // focus never moves by itself; but when the part that has it goes away, the stage takes it (U17)
+    if (had instanceof HTMLElement && had.closest("#stage, .player") && !had.getClientRects().length) canvas("view").focus({ preventScroll: true });
   }
 
   // ---- the dock
@@ -431,6 +510,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     document.documentElement.lang = locale() === "long" ? "en" : locale();
     for (const e of document.querySelectorAll("[data-l10n]")) e.textContent = t(/** @type {HTMLElement} */ (e).dataset.l10n ?? "");
     for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); e.setAttribute("aria-label", s); }
+    for (const e of document.querySelectorAll("[data-l10n-label]")) e.setAttribute("aria-label", t(/** @type {HTMLElement} */ (e).dataset.l10nLabel ?? ""));
+    viewTip = "";
     for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
     for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
     $("setup").textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });
@@ -466,6 +547,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (b) { S.pane = /** @type {typeof S.pane} */ (b.dataset.v); draw(); }
   });
   $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
+  $("next").onclick = () => { if (nextCycle >= 0) { S.playing = false; seek(nextCycle); } };
   $("more").onclick = () => { S.more = !S.more; draw(); };
   {
     const c = canvas("closeup");
@@ -478,7 +560,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
     };
     c.addEventListener("keydown", (e) => {
       const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, PageDown: 10, PageUp: -10 })[e.key];
-      if (d === undefined || !S.view) return;
+      if (!S.view) return;
+      if (e.key === "Home" || e.key === "End") { e.preventDefault(); S.playing = false; seek(e.key === "Home" ? 0 : Infinity); return; }
+      if (d === undefined) return;
       e.preventDefault(); S.playing = false; seek(S.cycle + d);
     });
   }
@@ -526,8 +610,6 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (S.level === "core") {
       if (!S.view || !S.machine) return;
       const th = selected();
-      if (e.key === "p" || e.key === "P") { e.preventDefault(); S.plain = !S.plain; drawView(); return; }
-      if (e.key === "n" || e.key === "N") { e.preventDefault(); /** @type {Hit | undefined} */ const next = hits.find((h) => h.w > 20 && h.h === 28); next?.act(0, 0); return; }
       const d = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] })[e.key];
       if (!d || !th) return;
       e.preventDefault();
@@ -539,6 +621,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     }
     if (S.level === "chip") {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("core"); return; }
+      if ((e.key === "Home" || e.key === "End") && S.view) { e.preventDefault(); pickCore(e.key === "Home" ? 0 : config.cores - 1); return; }
       const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 })[e.key];
       if (d === undefined || !S.view) return;
       e.preventDefault();

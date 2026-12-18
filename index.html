@@ -34,6 +34,7 @@
         "./js/run/session.js": "./js/run/session.js?v=0.0.3",
         "./js/run/worker.js": "./js/run/worker.js?v=0.0.3",
         "./js/ui/chip.js": "./js/ui/chip.js?v=0.0.3",
+        "./js/ui/code.js": "./js/ui/code.js?v=0.0.3",
         "./js/ui/core.js": "./js/ui/core.js?v=0.0.3",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.3",
         "./js/ui/gpu.js": "./js/ui/gpu.js?v=0.0.3",
@@ -79,13 +80,26 @@
       </nav>
 
       <section class="stage" id="stage" data-l10n-tip="stage.name">
-        <canvas id="view" tabindex="0" role="img" data-l10n-tip="stage.view"></canvas>
-        <div id="trail" hidden></div>
         <div id="panes" class="panes" role="group" hidden>
           <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
           <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
           <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
         </div>
+        <canvas id="view" tabindex="0" role="img"></canvas>
+        <button id="next" class="link" hidden data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><b aria-hidden="true">▸</b></button>
+        <div id="trail" hidden></div>
+        <section id="code" class="code" hidden>
+          <div class="head">
+            <span class="nums" aria-hidden="true"></span>
+            <h3></h3>
+            <div class="switch panes" role="group" data-l10n-label="code.show">
+              <button data-v="code" aria-pressed="true" data-l10n="core.instructions">Instructions</button>
+              <button data-v="plain" aria-pressed="false" data-l10n="core.plain">Plain words</button>
+            </div>
+          </div>
+          <ol tabindex="0" role="listbox" data-l10n-label="code.name"></ol>
+          <div class="when"><span></span><button class="earlier"><b aria-hidden="true">◂</b> <span data-l10n="code.earlier">Earlier</span></button><button class="later"><span data-l10n="code.later">Later</span> <b aria-hidden="true">▸</b></button></div>
+        </section>
       </section>
 
       <section class="player" data-l10n-tip="player.name">

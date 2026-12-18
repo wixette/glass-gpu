@@ -57,6 +57,38 @@ main > * { min-width: 0; min-height: 0; }
 .panes button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
 .panes button[aria-pressed="true"] { border-color: var(--orange); color: #fff; }
 
+/* the core view's parts that are HTML (U16): the code panel, and "Next instruction" */
+#next { position: absolute; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 6px; background: none; color: var(--orange); font-size: 13px; }
+#next:hover:enabled { background: #333; }
+#next.short .txt { display: none; }
+#next[hidden], .code[hidden] { display: none; }
+.code { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; background: #242424; border: 1px solid #4a4a4a; border-radius: 10px; overflow: hidden; }
+.code .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px 4px; }
+.code .nums { display: flex; flex: none; font-size: 11px; color: #8c8c8c; }
+.code .nums span { width: 12px; text-align: center; }
+.code .nums .on { color: #fff; }
+.code h3 { flex: 1 1 6em; min-width: 0; margin: 0; font-size: 14px; color: #d8d8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.code .switch { position: static; }
+.code .switch[hidden] { display: none; }
+.code .switch button { min-height: 26px; padding: 1px 9px; font-size: 12px; border: 2px solid transparent; }
+.code .switch button[aria-pressed="true"] { border-color: var(--orange); color: #fff; }
+.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 2px 4px 6px; list-style: none; font-size: 13px; }
+.code ol:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.code li { display: flex; align-items: center; gap: 6px; min-height: 18px; padding: 0 4px; border-radius: 4px; color: #c4c4c4; white-space: nowrap; cursor: pointer; }
+.code li:hover { background: #2e2e2e; }
+.code li .w { flex: none; display: flex; }
+.code li .n { flex: none; width: 2.1em; text-align: right; color: #8c8c8c; font-size: 12px; }
+.code li .s { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.code li em { margin-left: 10px; color: #7a7a7a; font-size: 12px; font-style: normal; }
+.code ol.plain li { align-items: flex-start; padding: 3px 4px; margin-bottom: 2px; line-height: 1.3; white-space: normal; }
+.code ol.plain li .w { margin-top: 2px; }
+.code li.now { background: #3f3f3f; color: #fff; }
+.code li[aria-selected="true"] { box-shadow: inset 0 0 0 2px #fff; }
+.code .when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 8px 6px; border-top: 1px solid #3a3a3a; color: #c4c4c4; font-size: 12px; }
+.code .when > span { flex: 1 1 8em; min-width: 0; }
+.code .when button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
+.code .when button[hidden] { display: none; }
+
 /* the player: part of the stage, one rounded card under it */
 .player { grid-area: player; container: player / inline-size; display: grid; grid-template-rows: 32px 58px 19px; gap: 7px; margin: 0 12px 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: #2b2b2b; }
 .transport { display: flex; align-items: center; gap: 6px; min-width: 0; }

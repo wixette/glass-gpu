@@ -10,7 +10,7 @@ import { floatOf } from "../gpu/bits.js";
 import { SPECIAL, decode, reads, writes } from "../gpu/isa.js";
 import { NOW, STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
-import { LOOK, ORANGE, SELECTED, box, font, paintState, text } from "./paint.js";
+import { LOOK, SELECTED, box, font, text } from "./paint.js";
 import { paintWarp } from "./chip.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
@@ -239,15 +239,13 @@ function lower(a, v) {
  * @property {{r: number, float: boolean | null}[]} registers
  * @property {"numbers" | "code" | "registers"} pane  what a narrow stage shows
  * @property {(place: number, lane: number) => void} pickLane
- * @property {(cycle: number) => void} seek
- * @property {(at: (pc: number) => boolean) => void} toWhere  the next time the selected warp issues an instruction there
- * @property {{of: Int8Array, count: number} | null} plain  the kernel's sentences, if it has them (U15)
- * @property {boolean} plainOn    the code panel shows them
- * @property {() => void} togglePlain
  */
 
-/** Where the code panel is scrolled to: it moves only when the line would leave it. */
-let codeFrom = 0;
+/**
+ * Where the parts of the core view that are HTML go, on the canvas (U16): the code panel, and the
+ * "Next instruction" button. Null when they aren't shown.
+ * @typedef {{x: number, y: number, w: number, h: number} | null} Room
+ */
 
 /** A number in its column; one that isn't there yet sits on the color of what it waits for. @param {CanvasRenderingContext2D} g @param {Cell | null} c @param {number} x @param {number} y @param {number} w @param {{size?: number, color?: string, weight?: number, short?: boolean}} [o] */
 function cell(g, c, x, y, w, { size = 12, color = "#e6e6e6", weight = 400, short = false } = {}) {
@@ -262,17 +260,18 @@ function cell(g, c, x, y, w, { size = 12, color = "#e6e6e6", weight = 400, short
 
 /**
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {CoreLook} look
- * @returns {Hit[]}
+ * @returns {{hits: Hit[], code: Room, next: Room}}
  */
 export function paintCore(g, w, h, look) {
   const { config, warps: all, selected } = look, { lanes, warps } = config, phone = w < 480, narrow = w < 760;
   /** @type {Hit[]} */ const hits = [];
+  /** @type {Room} */ let code = null, next = null;
   const at = all[selected], x = phone ? 4 : 8, codeW = narrow ? 0 : Math.min(300, w * 0.36), W = w - 2 * x - (codeW ? codeW + 12 : 0);
   // the first line is the core's name, and on a narrow stage the buttons for what it shows (#panes)
   const top = 34;
   text(g, t("chip.core", { n: look.core + 1 }), x, 14, { size: 16, weight: 600, color: "#fff", max: narrow ? W - 250 : W });
-  if (phone && look.pane === "code") { paintCode(g, x, top, w - 2 * x, h - top - 4, look, hits); return hits; }
-  if (phone && look.pane === "registers") { paintRegisters(g, x, top, w - 2 * x, h - top - 4, look); return hits; }
+  if (phone && look.pane === "code") return { hits, code: { x, y: top, w: w - 2 * x, h: h - top - 4 }, next };
+  if (phone && look.pane === "registers") { paintRegisters(g, x, top, w - 2 * x, h - top - 4, look); return { hits, code, next }; }
 
   // the core's warps: a lane is a column, the same columns as the sum below
   const left = phone ? 52 : 64, count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
@@ -289,13 +288,9 @@ export function paintCore(g, w, h, look) {
   // the selected warp: why it waits, its instruction, and the sum in columns
   let y = top + warps * rowH + (phone ? 4 : 10);
   const [whyKey, whyArgs] = at.why;
-  const nextW = at.next >= 0 ? (phone ? 26 : 140) : 0;
+  const nextW = at.next >= 0 ? (phone ? 30 : 160) : 0;
   text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W - nextW });
-  if (at.next >= 0) {
-    if (!phone) text(g, t("core.next"), x + W - 18, y + 8, { color: ORANGE, align: "right", max: nextW - 22 });
-    g.fillStyle = ORANGE; g.beginPath(); g.moveTo(x + W - 12, y + 3); g.lineTo(x + W - 3, y + 8.5); g.lineTo(x + W - 12, y + 14); g.fill();
-    hits.push({ x: x + W - nextW, y: y - 6, w: nextW, h: 28, act: () => look.seek(at.next) });
-  }
+  if (at.next >= 0) next = { x: x + W - nextW, y: y - 6, w: nextW, h: 28 };
   if (at.pc >= 0 && look.code[at.pc]) {
     y += phone ? 20 : 26;
     text(g, look.code[at.pc].text, x, y, { weight: 600, size: phone ? 13 : 14, color: "#fff", max: W - (count < lanes ? 110 : 0) });
@@ -314,11 +309,11 @@ export function paintCore(g, w, h, look) {
 
   if (!phone) {
     const ry = Math.max(y + 6, top + warps * rowH + 10 + 26 + 20 + 4 * 18);
-    if (narrow && look.pane === "code") paintCode(g, x, ry, W, h - ry - 4, look, hits);
+    if (narrow && look.pane === "code") code = { x, y: ry, w: W, h: h - ry - 4 };
     else paintRegisters(g, x, ry, W, h - ry - 4, look);
   }
-  if (codeW) paintCode(g, w - codeW - x, 4, codeW, h - 8, look, hits);
-  return hits;
+  if (codeW) code = { x: w - codeW - x, y: 4, w: codeW, h: h - 8 };
+  return { hits, code, next };
 }
 
 /** All registers of the selected thread. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look */
@@ -340,87 +335,4 @@ function paintRegisters(g, x, y, w, h, look) {
   });
 }
 
-/** The code, with a mark for each of the core's warps where it is. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look @param {Hit[]} hits */
-function paintCode(g, x, y, w, h, look, hits) {
-  // the switch: instructions, or the same program in plain words
-  if (look.plain) {
-    const label = t(look.plainOn ? "core.instructions" : "core.plain");
-    g.font = font(12, 600);
-    const lw = g.measureText(label).width + 12;
-    hits.push({ x: x + w - lw - 10, y, w: lw + 10, h: 28, act: look.togglePlain });
-    if (look.plainOn) { paintPlain(g, x, y, w, h, look, look.plain, hits, lw + 14); return; }
-    paintInstructions(g, x, y, w, h, look, hits, lw + 14);
-    return;
-  }
-  paintInstructions(g, x, y, w, h, look, hits, 0);
-}
 
-/**
- * The program in plain words: its sentences, with the marks of the core's warps by the one
- * each is in. Selecting a sentence goes to the next time the selected warp gets there.
- * @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look
- * @param {{of: Int8Array, count: number}} plain @param {Hit[]} hits @param {number} right  room kept for the switch
- */
-function paintPlain(g, x, y, w, h, look, plain, hits, right) {
-  const { warps, selected } = look, at = warps[selected], lw = warps.length * 12, row = 16, inner = w - 40 - lw;
-  box(g, x, y, w, h, 10, "#242424", "#4a4a4a");
-  paintSwitchLabel(g, x, y, w, look, right);
-  text(g, t("core.program", { name: look.kernel }), x + 20 + lw, y + 15, { weight: 600, color: "#d8d8d8", max: w - 32 - lw - right });
-  const mine = at.pc >= 0 ? plain.of[at.pc] : 0;
-  const all = Array.from({ length: plain.count + 1 }, (_, n) => (n ? wrap(g, `${n}. ${t(`plain.${look.kernel}.${n}`)}`, inner) : []));
-  // where the list starts: the selected warp's sentence must be in view
-  let first = 1;
-  const room = h - 40, height = (/** @type {number} */ a, /** @type {number} */ b) => { let sum = 0; for (let n = a; n <= b; n++) sum += all[n].length * row + 6; return sum; };
-  while (first < mine && height(first, mine) > room) first++;
-  let ry = y + 36;
-  for (let n = first; n <= plain.count && ry < y + h - 8; n++) {
-    const lines = all[n], top = ry - row / 2, tall = lines.length * row;
-    if (n === mine) box(g, x + 5, top - 2, w - 10, tall + 4, 4, "#3f3f3f");
-    warps.forEach((o, i) => { if (o.state && o.pc >= 0 && plain.of[o.pc] === n) paintState(g, o.state, x + 8 + i * 12, ry - 5, 10, 10); });
-    lines.forEach((s, i) => { if (ry + i * row < y + h - 6) text(g, s, x + 20 + lw, ry + i * row, { color: n === mine ? "#fff" : "#c4c4c4", max: inner }); });
-    hits.push({ x, y: top, w, h: tall, act: () => look.toWhere((pc) => plain.of[pc] === n) });
-    ry += tall + 6;
-  }
-}
-
-/** Words broken into lines that fit. @param {CanvasRenderingContext2D} g @param {string} s @param {number} max */
-function wrap(g, s, max) {
-  g.font = font(13, 400);
-  /** @type {string[]} */ const out = [];
-  let line = "";
-  for (const word of s.split(" ")) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && g.measureText(next).width > max) { out.push(line); line = word; } else line = next;
-  }
-  if (line) out.push(line);
-  return out;
-}
-
-/** The numbers of the core's warps above the marks. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {CoreLook} look @param {number} right */
-function paintSwitchLabel(g, x, y, w, look, right) {
-  if (!look.plain) return;
-  const label = t(look.plainOn ? "core.instructions" : "core.plain");
-  text(g, label, x + w - 10, y + 15, { size: 12, weight: 600, color: ORANGE, align: "right", max: Math.max(0, right - 14) });
-  look.warps.forEach((_, i) => text(g, String(i + 1), x + 13 + i * 12, y + 15, { size: 11, align: "center", color: i === look.selected ? "#fff" : "#8c8c8c" }));
-}
-
-/** The instructions. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look @param {Hit[]} hits @param {number} right */
-function paintInstructions(g, x, y, w, h, look, hits, right) {
-  const { code, warps, selected } = look, at = warps[selected], row = 17, k = Math.max(1, Math.floor((h - 34) / row)), lw = warps.length * 12;
-  if (at.pc >= 0 && (at.pc < codeFrom + 1 || at.pc > codeFrom + k - 2)) codeFrom = at.pc - (k >> 1);
-  codeFrom = Math.max(0, Math.min(code.length - k, codeFrom));
-  box(g, x, y, w, h, 10, "#242424", "#4a4a4a");
-  text(g, t("core.program", { name: look.kernel }), x + 20 + lw, y + 15, { weight: 600, color: "#d8d8d8", max: w - 32 - lw - right });
-  if (look.plain) paintSwitchLabel(g, x, y, w, look, right);
-  else warps.forEach((_, i) => text(g, String(i + 1), x + 13 + i * 12, y + 15, { size: 11, align: "center", color: i === selected ? "#fff" : "#8c8c8c" }));
-  if (at.pc >= codeFrom && at.pc < codeFrom + k) box(g, x + 5, y + 38 + (at.pc - codeFrom) * row - row / 2, w - 10, row, 4, "#3f3f3f");
-  warps.forEach((o, i) => { if (o.state && o.pc >= codeFrom && o.pc < codeFrom + k) paintState(g, o.state, x + 8 + i * 12, y + 38 + (o.pc - codeFrom) * row - 5, 10, 10); });
-  for (let i = 0; i < k && codeFrom + i < code.length; i++) {
-    const p = codeFrom + i, ry = y + 38 + i * row;
-    text(g, String(p), x + 32 + lw, ry, { size: 12, align: "right", color: "#8c8c8c" });
-    const [ins, note] = code[p].text.split(/\s*;\s*/, 2);
-    const used = text(g, ins, x + 42 + lw, ry, { color: p === at.pc ? "#fff" : "#c4c4c4", max: w - 50 - lw });
-    if (note && w - 50 - lw - used > 40) text(g, `; ${note}`, x + 54 + lw + used, ry, { size: 12, color: "#7a7a7a", max: w - 62 - lw - used });
-    hits.push({ x, y: ry - row / 2, w, h: row, act: () => look.toWhere((pc) => pc === p) });
-  }
-}
