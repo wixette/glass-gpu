@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.3 (not yet released)
+## 0.0.3 (2026-12-19)
 
 You can go inside.
 
