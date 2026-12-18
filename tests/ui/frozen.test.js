@@ -117,3 +117,30 @@ test("the cores' looks count every instruction once", () => {
     assert.equal(view.done(view.launches[LAUNCH.pixels].start - 1), 0);
   }
 });
+
+test("the chip in a cycle has every instruction, block and request where the recording says", () => {
+  for (const config of Object.values(PRESETS)) {
+    const s = open(config), { view } = frozen(s, 1), { recording } = view.trace, { requests, issues } = recording;
+    for (let c = view.first; c < view.end; c += 7) {
+      const chip = view.chipAt(c), [i0, i1] = view.trace.issuesIn(c, c + 1), launch = view.launches[chip.launch];
+      assert.equal(chip.places.filter((p) => p.issued).length, i1 - i0);
+      for (let i = i0; i < i1; i++) assert.equal(chip.places[issues.warp[i]].mask, issues.mask[i]);
+      const taken = chip.queue.filter((b) => b.taken).length;
+      assert.equal(chip.queue.length, Math.ceil(launch.threads / launch.blocksize));
+      assert.ok(chip.waiting >= 0 && chip.waiting <= launch.threads - (taken ? 1 : 0));
+      // a request waits for its channel from the cycle it is made until it is taken, and then travels
+      for (let r = 0; r < requests.queued.length; r++) {
+        const q = requests.queued[r], a = requests.accepted[r], m = chip.memory[requests.channel[r]];
+        if (q > c) break;
+        const waits = a > c, travels = a <= c && a + s.config.latency > c;
+        if (waits) assert.ok(m.queue.includes(requests.warp[r]));
+        if (travels) assert.ok(m.pipe.some((p) => p.place === requests.warp[r] && p.age === c - a));
+      }
+      for (const m of chip.memory) for (const p of m.pipe) assert.ok(p.age >= 0 && p.age < s.config.latency);
+    }
+    // played fast, the channels say how many requests they took in the cycles of one screen frame
+    const c = Math.floor((view.first + view.end) / 2), fast = view.chipAt(c, 50);
+    const took = Array.from({ length: s.config.channels }, (_, m) => [...requests.accepted].filter((a, r) => a > c - 50 && a <= c && requests.channel[r] === m).length);
+    assert.deepEqual(fast.memory.map((m) => m.taken), took);
+  }
+});

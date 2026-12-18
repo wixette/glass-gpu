@@ -101,7 +101,7 @@ function paintShapes(g, x0, y0, p, shapes) {
 /**
  * A stand-in for the 3D laptop of v0.1.0: a flat screen, a flat body and the chip.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Picture} picture
- * @param {{openPicture: () => void}} acts
+ * @param {{openPicture: () => void, openChip: () => void}} acts
  * @returns {Hit[]}
  */
 export function paintLaptop(g, w, h, picture, acts) {
@@ -112,17 +112,16 @@ export function paintLaptop(g, w, h, picture, acts) {
   g.strokeStyle = ORANGE; g.lineWidth = 2; g.strokeRect(X(0) - s / 2 - 2, Y(18) - 2, s + 4, s + 4);
   g.beginPath(); g.moveTo(X(-190), Y(270)); g.lineTo(X(190), Y(270)); g.lineTo(X(270), Y(400)); g.lineTo(X(-270), Y(400)); g.closePath();
   g.fillStyle = "#333"; g.fill(); g.strokeStyle = "#555"; g.lineWidth = 1; g.stroke();
-  // the chip: it can't be opened yet, so it isn't orange
+  // the chip, which can be opened
   const c = 92 * k;
   g.strokeStyle = "#8a8a8a"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(0), Y(289)); g.lineTo(X(0), Y(250)); g.stroke(); g.setLineDash([]);
-  box(g, X(0) - c / 2, Y(289), c, c, 6, "#1b1b1b", "#8a8a8a", 1.5);
-  text(g, "GPU", X(0), Y(289) + c / 2, { size: Math.max(10, 18 * k), align: "center", weight: 600, color: "#c4c4c4" });
+  box(g, X(0) - c / 2, Y(289), c, c, 6, "#1b1b1b", ORANGE, 2);
+  text(g, "GPU", X(0), Y(289) + c / 2, { size: Math.max(10, 18 * k), align: "center", weight: 600, color: "#e6e6e6" });
   if (w >= 480) {
     text(g, t("laptop.shows"), X(206), Y(100), { color: "#c4c4c4", max: w - X(206) - 8 });
     text(g, t("laptop.makes"), X(66), Y(322), { color: "#c4c4c4", max: w - X(66) - 8 });
-    text(g, t("laptop.later"), X(66), Y(342), { size: 12, color: "#8c8c8c", max: w - X(66) - 8 });
   }
-  return [{ x: X(-190), y: Y(0), w: 380 * k, h: 262 * k, act: acts.openPicture }];
+  return [{ x: X(-190), y: Y(0), w: 380 * k, h: 262 * k, act: acts.openPicture }, { x: X(0) - c / 2, y: Y(289), w: c, h: c, act: acts.openChip }];
 }
 
 /** A launch's place above the timeline, where selecting its name goes to its start. @typedef {{x: number, w: number, launch: number}} Label */

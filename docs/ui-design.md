@@ -208,6 +208,8 @@ When it plays too fast to follow a request (more than 6 cycles per screen frame)
 
 To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
 
+Built in v0.0.3 (`js/ui/chip.js`, with `chipAt` in `js/ui/frozen.js`). Going into the chip while the GPU runs freezes the picture, and the status line says why until the learner selects something. Selecting a core selects the thread it works on now, or the one nearest to now; selecting a lane selects its thread. On the stage, the arrow keys move between cores. Channels stand upright when there are more than 8 of them.
+
 ### The core view
 
 Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It answers **"What does this warp do now, with which numbers, and if it waits, for what?"**

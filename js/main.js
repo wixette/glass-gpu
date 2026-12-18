@@ -20,9 +20,11 @@ async function main() {
     return [name, { words: p.words, args: p.args }];
   })));
   const client = createClient(await startWorker(pkg.version));
-  const preset = "standard";
+  // the GPU can be named in the address: ?gpu=tiny, standard or big
+  const asked = new URLSearchParams(location.search).get("gpu") ?? "";
+  const preset = /** @type {keyof typeof PRESETS} */ (asked in PRESETS ? asked : "standard");
   const { config, params } = await client.open({ config: PRESETS[preset], workload: "cube", programs });
-  startPage({ client, config, params, preset, workload: cube, version: pkg.version });
+  startPage({ client, config, params, programs, preset, workload: cube, version: pkg.version });
 }
 
 main().catch((e) => {

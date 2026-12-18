@@ -130,8 +130,65 @@ export function frozenFrame(config, { recording }, workload, params) {
     return [0, 1, 2].map((j) => read(tri.indices + r * 3 + j));
   };
 
+  // the chip in a cycle (U9): what waits for a core, what each warp place does, and the requests
+  const { requests, blocks, issues } = recording, { latency, lanes, channels } = config;
+  let longest = 0;
+  for (let r = 0; r < requests.queued.length; r++) if (requests.accepted[r] >= 0) longest = Math.max(longest, requests.accepted[r] - requests.queued[r]);
+  /** The first request that can still be waiting or on its way in a cycle. @param {number} cycle */
+  const oldest = (cycle) => lower(requests.queued, cycle - longest - latency - 1);
+  /** The last instruction a warp place issued at or before a cycle, as a row of `issues`, or -1. @param {number} place @param {number} cycle */
+  const lastIssue = (place, cycle) => {
+    for (let i = lower(issues.cycle, cycle + 1) - 1; i >= 0 && issues.cycle[i] >= first; i--) if (issues.warp[i] === place) return i;
+    return -1;
+  };
+
+  /**
+   * Everything the chip view shows in a cycle. With `span` above 1, the cycles from
+   * `cycle - span + 1` on are one screen frame: then wires and channels say how busy they
+   * were, since nobody can follow single requests at that speed.
+   * @param {number} cycle @param {number} [span]
+   */
+  function chipAt(cycle, span = 1) {
+    const launch = trace.launchAt(cycle), info = trace.launches[launch], states = trace.statesAt(Math.max(first, Math.min(end - 1, cycle)));
+    const recent = (/** @type {number} */ at) => at <= cycle && at > cycle - span;
+    // the blocks of the launch, in the order cores took them
+    /** @type {{core: number, taken: boolean, now: boolean}[]} */ const queue = [];
+    let given = 0;
+    for (let i = lower(blocks.cycle, info.start); i < blocks.cycle.length && blocks.cycle[i] < info.end; i++) {
+      const taken = blocks.cycle[i] <= cycle;
+      queue.push({ core: blocks.core[i], taken, now: recent(blocks.cycle[i]) });
+      if (taken) given += blocks.threads[i];
+    }
+    const blocksize = info.blocksize, total = Math.ceil(info.threads / blocksize);
+    while (queue.length < total) queue.push({ core: -1, taken: false, now: false });
+    // each warp place
+    const issued = new Map();
+    const [i0, i1] = trace.issuesIn(cycle, cycle + 1);
+    for (let i = i0; i < i1; i++) issued.set(issues.warp[i], i);
+    const places = Array.from({ length: cores * warps }, (_, place) => {
+      const state = states[place], who = state === STATE.empty ? null : trace.warpIn(place, cycle);
+      const row = issued.get(place) ?? -1, present = who ? (2 ** who.threads - 1) : 0;
+      const last = row >= 0 ? row : who ? lastIssue(place, cycle) : -1;
+      return { state, who, mask: row >= 0 ? issues.mask[row] : present, pc: last >= 0 ? issues.pc[last] : -1, issued: row >= 0 };
+    });
+    // requests: waiting for their channel, or on their way through it
+    const memory = Array.from({ length: channels }, () => ({ queue: /** @type {number[]} */ ([]), pipe: /** @type {{place: number, age: number}[]} */ ([]), taken: 0, waited: 0 }));
+    /** @type {{core: number, channel: number, place: number}[]} */ const wires = [];
+    const wire = new Float32Array(cores * channels);
+    for (let r = oldest(cycle - span + 1); r < requests.queued.length && requests.queued[r] <= cycle; r++) {
+      const q = requests.queued[r], a = requests.accepted[r] < 0 ? Infinity : requests.accepted[r], m = memory[requests.channel[r]], place = requests.warp[r];
+      if (a > cycle) m.queue.push(place);
+      else if (a + latency > cycle) m.pipe.push({ place, age: cycle - a });
+      if (span > 1) {
+        if (recent(a)) { m.taken++; wire[Math.floor(place / warps) * channels + requests.channel[r]]++; }
+        m.waited += Math.max(0, Math.min(cycle + 1, a) - Math.max(cycle + 1 - span, q)) / span;
+      } else if (recent(q) || (!requests.store[r] && recent(a + latency))) wires.push({ core: Math.floor(place / warps), channel: requests.channel[r], place });
+    }
+    return { launch, waiting: info.threads - given, queue, places, memory, wires, wire, span, lanes };
+  }
+
   return {
-    trace, first, end, launches: trace.launches, coreStates, held, thread,
+    trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** The picture's width, and its region. */
     width: image?.region.kind === "image" ? image.region.width : 0,
     image,
@@ -197,4 +254,12 @@ export function frozenFrame(config, { recording }, workload, params) {
   };
 }
 
+/** @param {ArrayLike<number>} a @param {number} v  the first place where a[i] >= v, in a sorted array */
+function lower(a, v) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
+  return lo;
+}
+
 /** @typedef {ReturnType<typeof frozenFrame>} Frozen */
+/** @typedef {ReturnType<Frozen["chipAt"]>} Chip */

@@ -4,9 +4,11 @@
 // While the GPU runs, the page asks the Worker for one frame at a time and shows each
 // result. Freezing runs the frame on the screen again, recording everything; from then on
 // the views read the recording, at the cycle the player is at.
+import { disassemble } from "../gpu/asm.js";
 import { STATE } from "../gpu/machine.js";
 import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
+import { paintChip } from "./chip.js";
 import { frozenFrame } from "./frozen.js";
 import { surface } from "./paint.js";
 import { paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
@@ -17,6 +19,8 @@ import { paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningT
 /** @typedef {import("./frozen.js").Thread} Thread */
 /** @typedef {import("./views.js").Hit} Hit */
 /** @typedef {import("./views.js").Picture} Picture */
+
+/** @typedef {"laptop" | "picture" | "chip"} Level */
 
 /** Time between two pictures while the GPU runs, at least: about 20 a second. */
 const PACE = 50;
@@ -40,10 +44,11 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {import("../gpu/config.js").Config} o.config
  * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
  * @param {{width: number}} o.params
+ * @param {Record<string, {words: Int32Array}>} o.programs  the workload's kernels, assembled
  * @param {string} o.preset  the GPU's name: "standard"
  * @param {string} o.version
  */
-export function startPage({ client, config, workload, params, preset, version }) {
+export function startPage({ client, config, workload, params, programs, preset, version }) {
   const W = params.width, PIXELS = W * W;
   const REGIONS = workload.regions?.(params) ?? [];
   /** A launch's name, from the region its kernel writes. @param {string} kernel */
@@ -54,7 +59,7 @@ export function startPage({ client, config, workload, params, preset, version })
     live: true,
     /** A frozen frame plays on, at the chosen speed. */
     playing: false,
-    level: /** @type {"laptop" | "picture"} */ ("laptop"),
+    level: /** @type {Level} */ ("laptop"),
     tab: /** @type {"start" | "lessons" | "refs"} */ ("start"),
     tall: false,
     menu: false,
@@ -68,6 +73,8 @@ export function startPage({ client, config, workload, params, preset, version })
     /** A thread chosen in the trail or on the timeline; null when it is the pixel's. @type {{launch: number, thread: number} | null} */
     pick: null,
     freezing: false,
+    /** Until the learner selects something, the status line says why the picture stopped (U4). */
+    note: false,
   };
   /** Measured, for the checks of docs/mvp-plan.md: pictures shown while running, and how long freezing took. */
   const timings = { pictures: /** @type {number[]} */ ([]), freeze: /** @type {number[]} */ ([]) };
@@ -111,7 +118,8 @@ export function startPage({ client, config, workload, params, preset, version })
   }
 
   function fullSpeed() {
-    S.live = true; S.playing = false; S.view = null; S.pick = null;
+    S.live = true; S.playing = false; S.view = null; S.pick = null; S.note = false;
+    if (S.level === "chip") S.level = "laptop";
     draw();
     turn();
   }
@@ -123,22 +131,47 @@ export function startPage({ client, config, workload, params, preset, version })
   /** @param {number} c */
   const seek = (c) => { if (S.view) S.cycle = Math.max(0, Math.min(S.view.end - 1, Math.round(c))); draw(); };
 
-  /** A pixel is chosen. If it isn't written yet, the time moves on to when it is. @param {number} i */
-  function selectPixel(i) {
+  /**
+   * A pixel is chosen. On the picture, if it isn't written yet, the time moves on to when it is.
+   * @param {number} i @param {boolean} [jump]
+   */
+  function selectPixel(i, jump = true) {
     S.pixel = Math.max(0, Math.min(PIXELS - 1, i));
-    S.pick = null;
+    S.pick = null; S.note = false;
     if (S.live) { freeze(); return; }
     const at = S.view?.image?.appears[S.pixel] ?? -1;
-    if (at > S.cycle) { S.playing = false; S.cycle = at; }
+    if (jump && at > S.cycle) { S.playing = false; S.cycle = at; }
     draw();
   }
 
-  /** A step of the trail is chosen. @param {number} launch @param {number} thread */
-  function choose(launch, thread) {
+  /** A thread is chosen: in the trail, or on the chip. @param {number} launch @param {number} thread @param {boolean} [jump] */
+  function choose(launch, thread, jump = true) {
     const place = S.view?.recordOf(launch, thread);
-    if (place && place.held === S.view?.image) return selectPixel(place.record);
-    S.pick = { launch, thread };
+    if (place && place.held === S.view?.image) return selectPixel(place.record, jump);
+    S.pick = { launch, thread }; S.note = false;
     draw();
+  }
+
+  /** The core of the selected thread, or the first. */
+  const selectedCore = () => selected()?.core ?? 0;
+
+  /**
+   * A core is chosen on the chip: the thread of the running launch that it works on now, or
+   * the one it worked on nearest to now.
+   * @param {number} core
+   */
+  function pickCore(core) {
+    const v = S.view;
+    if (!v) return;
+    const launch = v.trace.launchAt(S.cycle), count = v.launches[launch].threads;
+    let best = -1, far = Infinity;
+    for (let i = 0; i < count; i++) {
+      const th = v.thread(launch, i);
+      if (th.core !== core || th.begun < 0) continue;
+      const d = th.begun <= S.cycle && (th.made < 0 || S.cycle <= th.made) ? 0 : Math.min(Math.abs(th.begun - S.cycle), Math.abs(th.made - S.cycle));
+      if (d < far) { far = d; best = i; }
+    }
+    if (best >= 0) choose(launch, best, false);
   }
 
   /** What the picture shows: the last frame while running, or the frozen one as it stands. @returns {Picture} */
@@ -157,7 +190,21 @@ export function startPage({ client, config, workload, params, preset, version })
     if (!s) return;
     const { g, w, h } = s;
     if (S.level === "laptop") {
-      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture") });
+      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") });
+      return;
+    }
+    if (S.level === "chip") {
+      const v = S.view;
+      if (!v) { s.g.textAlign = "center"; paintText(g, t("status.freezing"), w / 2, h / 2, w - 20); return; }
+      const pad = phone() ? 6 : 14, launch = v.trace.launchAt(S.cycle), kernel = v.launches[launch].kernel, words = programs[kernel]?.words;
+      const span = S.playing ? Math.max(1, SPEEDS[S.speed] / 60) : 1;
+      g.save(); g.translate(pad, pad);
+      hits = paintChip(g, w - 2 * pad, h - 2 * pad, v.chipAt(S.cycle, Math.round(span)), {
+        config, stage: stageName(kernel), selected: selected(), core: selectedCore(), done: S.cycle >= v.end,
+        instruction: (pc) => (words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""),
+        pickCore, pickLane: (place, lane) => { const who = v.chipAt(S.cycle).places[place].who; if (who && lane < who.threads) choose(launch, who.thread + lane, false); },
+      }).map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
+      g.restore();
       return;
     }
     const size = Math.min(w - 20, h - (phone() ? 34 : 48)), x = (w - size) / 2, y = phone() ? 6 : 12;
@@ -250,6 +297,7 @@ export function startPage({ client, config, workload, params, preset, version })
       : S.shown ? (phone() ? num(S.shown.cycles) : t(canvas("timeline").clientWidth < 760 ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
+    else if (S.note && S.view) $("status").textContent = t(phone() ? "status.frozeToLookShort" : "status.frozeToLook");
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
@@ -303,12 +351,18 @@ export function startPage({ client, config, workload, params, preset, version })
   }
 
   // ---- moving between levels, tabs and menus
-  /** @param {"laptop" | "picture"} level */
-  function go(level) { S.level = level; if (phone()) S.tall = false; draw(); }
+  /** @param {Level} level */
+  function go(level) {
+    S.level = level;
+    if (phone()) S.tall = false;
+    // going into the chip freezes the picture: inside, a cycle at a time is all there is to see (U4)
+    if (level === "chip" && S.live) { S.note = true; freeze(); }
+    draw();
+  }
 
   $("levels").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
-    if (b && !b.hasAttribute("disabled")) go(/** @type {"laptop" | "picture"} */ (b.dataset.v));
+    if (b && !b.hasAttribute("disabled")) go(/** @type {Level} */ (b.dataset.v));
   });
   $("tabs").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
@@ -355,6 +409,13 @@ export function startPage({ client, config, workload, params, preset, version })
   });
   canvas("view").addEventListener("keydown", (e) => {
     if (S.level === "laptop") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("picture"); } return; }
+    if (S.level === "chip") {
+      const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 })[e.key];
+      if (d === undefined || !S.view) return;
+      e.preventDefault();
+      pickCore((selectedCore() + d + config.cores) % config.cores);
+      return;
+    }
     const move = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W })[e.key];
     if (move === undefined) return;
     e.preventDefault();
