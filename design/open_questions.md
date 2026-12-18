@@ -86,6 +86,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U10 | The core view | UI | P0 | Decided |
 | U11 | The timeline | UI | P0 | Decided |
 | U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
+| U13 | The stages before the pixels: showing them, and how general to make it | UI | P2 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -102,7 +103,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, which puts the cube in the browser, is being built.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, which puts the cube in the browser, is being built. Proposed: showing the corner and triangle stages on the picture, from a description each workload gives of its memory (U13).
 
 ---
 
@@ -1055,6 +1056,38 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Tried out:** lesson 1 (five steps) and lesson 3 (six steps, with "Everyone wants the same" from [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons) as its fifth) work in the mockup, with real data. Their words are drafts.
 - **Recommendation:** C, with the details above.
 - **Decision:** C, with the details above, including graying views that come later in a lesson. (owner, 2026-12-17)
+
+### U13. The stages before the pixels: showing them, and how general to make it
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** Asked by the owner on 2026-12-18, after trying v0.0.2. A cube frame has three launches: corners (about 166 cycles on Standard), triangles (about 586) and pixels (about 10,916). Only the last changes the picture, so for the first 750 cycles a frozen frame shows nothing happening. Yet those stages are the heart of graphics on a GPU: every shader programmer writes a vertex shader and a pixel shader, and lesson 2, "Corners, triangles, pixels", needs something to point at. The owner's worry: a view made for triangles would be tied to 3D, and not serve other workloads.
+- **Part 1: what to show**
+  - **A. The stages on the picture itself, from memory.** Each corner appears as a dot in the cycle its thread stores its position. Each triangle's outline appears when its thread writes it; the ones facing away are faint and dashed, since their threads skip them. Then the pixels fill in inside the outlines, which stay thin and faint. Nothing changes while the GPU runs at full speed.
+    - Pros: it is what the corner and triangle threads wrote, so nothing is invented (P8); it stays on the picture (P2); the trail's data is already read from the recording (`js/ui/frozen.js`).
+    - Cons: the mapping from memory to drawing is the workload's; it needs a way to say it (Part 2).
+  - **B. A view of its own,** with the cube in 3D and its corners turning.
+    - Pros: looks good.
+    - Cons: a new zoom level; much of it decoration (P9); it takes the eye away from the picture.
+  - **C. Only clearer stages on the timeline.**
+    - Pros: cheap, and fits every workload.
+    - Cons: the picture still shows nothing.
+  - **D. Leave it to the trail and lesson 2.**
+    - Pros: no work.
+    - Cons: the trail explains one pixel afterwards, not a stage as it happens.
+  - **Either way,** two things go with it. Selecting a stage's name on the timeline jumps to its start, since at 3,000 cycles a second the first two stages last a fifth of a second, and the page must not slow down by itself (P5). And References says that on a real GPU the step between the vertex and the pixel shaders is done by fixed hardware; our triangle and pixel kernels are a rasterizer in software (P8).
+- **Part 2: how general**
+  - **A. The cube only, in the page's code.**
+    - Pros: the least work now, about a day.
+    - Cons: the trail is already cube-only; a second cube-only piece makes the move to the neural network (v0.0.5) and to learners' own workloads (v1.1) larger, and the refactoring comes when the code is no longer fresh.
+  - **B. Each workload describes its memory, as plain data, with a small fixed set of kinds.** A workload already says what it writes and where its output is. It would also say what its regions of memory hold, and how they look: for example "8 points, x and y at words 0 and 1 of every 8, from address 256", "12 triangles of 16 words from 512, their corners in the index list at 64, word 0 is 0 when they face away", "an image of 32 × 32 from 1024". The picture draws whatever regions there are, as far as they are written in this cycle. The same description names any address ("triangle 5, word 2"), so the trail can follow any workload's data through `writerOf` and `sourceOf`, and isn't cube-only any more.
+    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterwards (architecture.md, section 4).
+    - Pros: everything drawn is memory read one way, never a drawing made up by code (P8); one kind always looks the same, in every workload (P10); being data, it can cross to the Worker, be checked by tests, and later be written by a learner beside their own kernel, so "a 3D workload turns on corners and triangles" is a learner's workload saying it has them; `js/workloads/` stays free of the page (architecture.md, rule 2). About a day and a half now.
+    - Cons: a little more work now; the kinds for the neural network are guesses until v0.0.5 tries them.
+  - **C. A framework of plug-in views:** categories that register their own drawing code, for all 3D or all learning workloads, and for learners.
+    - Pros: anything can be drawn.
+    - Cons: designed from one example, it is likely to have the wrong shape; drawing code of its own can show what memory doesn't hold (P8) and look different in each workload (P10); code from learners would run on the page. Much more work.
+- **Recommendation:** Part 1 A, with the timeline jump and the note in References. Part 2 B: the shape is general, but only the kinds the cube needs are built now, and each new kind comes with the workload that needs it, so it is tried on a real example first. In v0.0.3, before lesson 2 (v0.0.4), together with moving the trail onto the same description.
+- **Decision:** —
 
 ## R. Releases
 
