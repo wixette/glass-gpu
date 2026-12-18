@@ -266,7 +266,7 @@ export function startPage({ client, config, params, preset, version }) {
     } else if (S.tab === "lessons") {
       sheet.innerHTML = `<p class="small">${t("lessons.later")}</p><ul class="list">${LESSONS.map((k, i) => `<li><button disabled><b>${i}. ${t(k)}</b></button></li>`).join("")}</ul>`;
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;

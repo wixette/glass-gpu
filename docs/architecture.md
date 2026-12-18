@@ -103,6 +103,8 @@ A core that issues nothing takes the state of its first warp, in turn order, tha
 
 A launch ends when all threads are done and all stores have arrived. The next one starts with empty queues and with every turn back at the first core and warp. So **a launch's cycle count depends only on its program, its arguments, the memory and the settings**, not on what ran before. A task such as "finish in under 20,000 cycles" then has one answer, and two runs can be compared fairly. We tried it with the performance test's engine: after 12 different histories, the same cube frame on Standard took 23,828 cycles every time. Without this rule it took between 23,674 and 24,039. (Those counts are without coalescing. With it, the demo's cube frames take between 9,479 and 12,083 cycles, depending on the angle.)
 
+Nothing in the machine is left to chance, so it is deterministic: the same launch always runs the same way, cycle by cycle, and the threads finish in the same order. A real GPU's order changes from run to run; the page says so in References (P8).
+
 Between launches the only state is global memory. That makes history cheap (section 5).
 
 ## 4. Workloads
