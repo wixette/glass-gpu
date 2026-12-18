@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 was released on 2026-12-18; v0.0.2 is being built.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18; v0.0.3 is next.
 
 v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
 
@@ -69,8 +69,8 @@ The biggest risks, and what we do about them:
 
 | Risk | What we do |
 |---|---|
-| Phones and Safari have never been tried | Try them from v0.0.2 on, not at the end |
-| Slow school computers | The machine is fast enough with a wide margin; drawing hasn't been measured. Measure it in v0.0.2 with the processor slowed down |
+| Phones and Safari have never been tried | Try them from v0.0.2 on, not at the end. v0.0.2 worked in Firefox, Safari and on an iPhone |
+| Slow school computers | The machine is fast enough with a wide margin; drawing was measured in v0.0.2: with the processor slowed six times, the cube still turns at about 20 pictures a second and freezes in 44 ms (Chrome may not slow the Worker as much) |
 | Lessons that are correct but don't teach | The owner plays each one in v0.0.4 and v0.0.5, before it is translated |
 | The 3D laptop looks poor, or takes long | It is separate from everything else, and the flat one already works |
 

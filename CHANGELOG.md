@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.2 (not yet released)
+## 0.0.2 (2026-12-18)
 
 The cube turns in the browser, and can be frozen.
 
