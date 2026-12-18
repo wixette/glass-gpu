@@ -1,0 +1,102 @@
+// The page's end of the line to the Worker (docs/architecture.md, section 6): every
+// question gets a promise for its answer. A job that was stopped answers null.
+import { WORKER_FILES } from "./files.js";
+
+/** @typedef {import("./worker.js").Request} Request */
+/** @typedef {import("./worker.js").Answer} Answer */
+/** @typedef {import("./session.js").FrameResult} FrameResult */
+/** @typedef {import("../gpu/trace.js").Recording} Recording */
+/** @typedef {{cycle: number, kernel: string, start: number, copy: ArrayBuffer}} State */
+/** A request without its number, which the client gives. @typedef {{[K in Request["type"]]: Omit<Extract<Request, {type: K}>, "id">}[Request["type"]]} Body */
+
+/** @typedef {{postMessage: (message: any, transfer: Transferable[]) => void, onmessage: ((e: MessageEvent<Answer>) => void) | null}} Port */
+
+/** @param {Port} port */
+export function createClient(port) {
+  let last = 0;
+  /** @type {Map<number, {resolve: (a: Answer | null) => void, reject: (e: Error) => void}>} */
+  const pending = new Map();
+  port.onmessage = (e) => {
+    const a = e.data, p = pending.get(a.id);
+    if (!p) return;
+    pending.delete(a.id);
+    if (a.type === "error") p.reject(new Error(a.message));
+    else p.resolve(a.type === "stopped" ? null : a);
+  };
+  /** @param {Body} body @param {Transferable[]} [transfer] @returns {Promise<any>} */
+  const ask = (body, transfer = []) => new Promise((resolve, reject) => {
+    const id = ++last;
+    pending.set(id, { resolve, reject });
+    port.postMessage({ id, ...body }, transfer);
+  });
+
+  /** @param {number} cycle @param {ArrayBuffer} [into] @returns {Promise<State | null>} */
+  const seek = (cycle, into) => ask({ type: "seek", cycle, into }, into ? [into] : []);
+
+  // While the learner drags along the timeline, one seek is under way at a time, and only
+  // the newest waiting one goes next. Copies that the page gives back are used again.
+  /** @type {ArrayBuffer[]} */ const spare = [];
+  let scrubbing = false;
+  /** @type {{cycle: number, resolve: (s: State | null) => void} | null} */ let wanted = null;
+
+  return {
+    /**
+     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * @returns {Promise<{config: import("../gpu/config.js").Config, params: any, blocksize: number}>}
+     */
+    open: (options) => ask({ type: "open", ...options }),
+    /** Runs a frame: the next one, or one run before. @param {number} [frame] @returns {Promise<FrameResult | null>} */
+    run: (frame) => ask({ type: "run", frame }).then((a) => a && a.result),
+    /** Runs a frame again, recording everything. @param {number} frame @returns {Promise<(FrameResult & {recording: Recording}) | null>} */
+    freeze: (frame) => ask({ type: "freeze", frame }).then((a) => a && a.result),
+    /** The whole machine at a cycle of the frozen frame. */
+    seek,
+    /**
+     * Like seek, for a cycle that changes quickly. Null if a newer one came before this
+     * one's turn.
+     * @param {number} cycle @returns {Promise<State | null>}
+     */
+    async scrub(cycle) {
+      if (scrubbing) {
+        wanted?.resolve(null);
+        return new Promise((resolve) => { wanted = { cycle, resolve }; });
+      }
+      scrubbing = true;
+      try {
+        return await seek(cycle, spare.pop());
+      } finally {
+        scrubbing = false;
+        const next = wanted;
+        wanted = null;
+        if (next) this.scrub(next.cycle).then(next.resolve);
+      }
+    },
+    /** A copy the page is done with, to be used again. @param {ArrayBuffer} copy */
+    giveBack(copy) { if (spare.length < 2) spare.push(copy); },
+    /** Stops the job under way, and drops those waiting. */
+    stop() { port.postMessage({ id: 0, type: "stop" }, []); },
+  };
+}
+
+/** @typedef {ReturnType<typeof createClient>} Client */
+
+/**
+ * Starts the Worker. An import map doesn't reach into a Worker, so after a release the
+ * browser could go on giving it its old files from the cache. When the version is not the
+ * one of the last visit, the page first asks the server for each of them again, which
+ * renews the cache (docs/architecture.md, section 6). On other visits it costs nothing.
+ * @param {string} version
+ * @returns {Promise<Worker>}
+ */
+export async function startWorker(version) {
+  const key = "glass-gpu.worker-version";
+  let known = null;
+  try { known = localStorage.getItem(key); } catch { /* no storage: renew every time */ }
+  if (known !== version) {
+    try {
+      await Promise.all(WORKER_FILES.map((f) => fetch(new URL(f, import.meta.url), { cache: "no-cache" })));
+      localStorage.setItem(key, version);
+    } catch { /* offline, or no storage: the cache has what it has */ }
+  }
+  return new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+}

@@ -38,10 +38,10 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/gpu/machine.js` | The machine's state and the cycle loop |
 | `js/gpu/trace.js` | The recording of a frame, and the questions one can ask it |
 | `js/run/session.js` | Frames, history, freeze and seek |
-| `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else (from v0.0.2) |
+| `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else. `js/run/files.js` lists the Worker's files |
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `kernels/*.asm` | The kernels |
-| `js/ui/`, `js/teach/`, `js/l10n/` | The page (from v0.0.2): see [ui-design.md](ui-design.md) |
+| `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording into what the views of a frozen frame need, and touches no page, so the tests use it. Lessons will be in `js/teach/` |
 
 Three rules keep it clear:
 
@@ -189,7 +189,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **Recording:** its counts equal the totals; every load's value is that of the last store accepted before it.
 - **Coalescing:** small kernels with known access patterns make the expected number of requests.
 - **Errors:** every message, and that the machine can be looked at afterwards.
-- **The message channel:** one browser test. The rest needs no Worker.
+- **The message channel:** its two ends with a real `MessageChannel` between them, in Node.js; and the page in headless Chrome (`tools/try-page.mjs`).
 
 ## 8. Room for later
 

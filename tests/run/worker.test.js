@@ -1,0 +1,100 @@
+// The line between the page and the Worker, through a real message channel: answers,
+// handing over without copying, stopping, scrubbing, and the Worker's list of files.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { PRESETS } from "../../js/gpu/config.js";
+import { machineState } from "../../js/gpu/machine.js";
+import { createClient } from "../../js/run/client.js";
+import { WORKER_FILES } from "../../js/run/files.js";
+import { createServer } from "../../js/run/worker.js";
+import { CUBE, cubeReference } from "../../js/workloads/cube.js";
+import { KERNELS } from "../kernels.js";
+
+/** A client and a server, with a MessageChannel between them. */
+function line() {
+  const { port1, port2 } = new MessageChannel();
+  const server = createServer((answer, transfer = []) => port2.postMessage(answer, transfer));
+  port2.onmessage = (e) => server.receive(e.data);
+  const client = createClient(/** @type {any} */ (port1));
+  return { client, close: () => { port1.close(); port2.close(); } };
+}
+const programs = Object.fromEntries(Object.entries(KERNELS).map(([k, p]) => [k, { words: p.words, args: p.args }]));
+
+test("open, run, freeze and seek", async () => {
+  const { client, close } = line();
+  try {
+    const ready = await client.open({ config: PRESETS.standard, workload: "cube", programs });
+    assert.equal(ready.config.cores, 4);
+    assert.equal(ready.blocksize, 32);
+    for (let i = 0; i < 3; i++) {
+      const r = await client.run();
+      assert.ok(r);
+      assert.equal(r.frame, i);
+      assert.deepEqual(r.output, cubeReference(i, ready.params));
+    }
+    const frozen = await client.freeze(1);
+    assert.ok(frozen);
+    assert.ok(frozen.recording.states instanceof Uint8Array);
+    assert.equal(frozen.recording.states.length, frozen.cycles * 16);
+    assert.deepEqual(frozen.output, cubeReference(1, ready.params));
+    const end = await client.seek(Infinity);
+    assert.ok(end);
+    assert.equal(end.cycle, frozen.cycles);
+    const { memory } = machineState(ready.config, end.copy);
+    assert.deepEqual(memory.slice(CUBE.image, CUBE.image + 1024), frozen.output);
+    const early = await client.seek(100, end.copy);
+    assert.equal(early?.cycle, 100);
+  } finally { close(); }
+});
+
+test("a job can be stopped, and the next one is right", async () => {
+  const { client, close } = line();
+  try {
+    await client.open({ config: PRESETS.big, workload: "mlp", params: { train: true }, programs });
+    const asked = Array.from({ length: 30 }, () => client.run());
+    await asked[0];
+    client.stop();
+    const results = await Promise.all(asked);
+    assert.ok(results.includes(null), "something was stopped");
+    const next = await client.run();
+    assert.ok(next && next.failure === null);
+    assert.equal(next.frame, results.filter(Boolean).length);
+  } finally { close(); }
+});
+
+test("scrubbing sends only the newest seek", async () => {
+  const { client, close } = line();
+  try {
+    await client.open({ config: PRESETS.standard, workload: "cube", programs });
+    await client.run();
+    await client.freeze(0);
+    const asked = [10, 20, 30, 40, 50].map((c) => client.scrub(c));
+    const got = await Promise.all(asked);
+    assert.equal(got[0]?.cycle, 10);
+    assert.deepEqual(got.slice(1, 4), [null, null, null]);
+    assert.equal(got[4]?.cycle, 50);
+  } finally { close(); }
+});
+
+test("mistakes are answered, not thrown", async () => {
+  const { client, close } = line();
+  try {
+    await assert.rejects(client.run(), /nothing is open/);
+    await assert.rejects(client.open({ config: PRESETS.standard, workload: /** @type {any} */ ("teapot"), programs }), /no workload/);
+    await client.open({ config: PRESETS.standard, workload: "cube", programs });
+    await assert.rejects(client.seek(5), /no frame is frozen/);
+  } finally { close(); }
+});
+
+test("the Worker's list of files is complete", () => {
+  const base = new URL("../../js/run/", import.meta.url), seen = new Set(), todo = ["./worker.js"];
+  while (todo.length) {
+    const f = /** @type {string} */ (todo.pop()), url = new URL(f, base);
+    const name = url.href.slice(base.href.length) ? (url.href.startsWith(base.href) ? "./" + url.href.slice(base.href.length) : "../" + url.href.slice(new URL("..", base).href.length)) : f;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    for (const m of readFileSync(url, "utf8").matchAll(/^import [^"]*"(\.[^"]+)";/gm)) todo.push(new URL(m[1], url).href);
+  }
+  assert.deepEqual([...seen].sort(), [...WORKER_FILES].sort());
+});

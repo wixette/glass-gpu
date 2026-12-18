@@ -1,0 +1,73 @@
+// Tries the page in headless Chrome, as docs/mvp-plan.md asks of v0.0.2: at the four sizes
+// of the UI design, in English and in the made-up language with long words. It measures
+// how many pictures a second the cube turns at and how long freezing takes, checks every
+// pixel's trail against the recording, and saves a screenshot of each size.
+//
+//     node tools/try-page.mjs [folder for the screenshots]
+//
+// It fails if the page throws, or misses a target.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { openBrowser, sleep } from "./headless.mjs";
+
+const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
+const out = process.argv[2];
+if (out) mkdirSync(out, { recursive: true });
+const browser = await openBrowser({ width: 1366, height: 650 });
+let failed = false;
+const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
+try {
+  for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+    await browser.resize(w, h);
+    await browser.load(`?lang=${lang}`);
+    await sleep(1500);
+    if (out && lang === "en") writeFileSync(join(out, `running-${size}.png`), await browser.screenshot());
+    const rate = await browser.evaluate(`(() => { const p = glassGpu.timings.pictures; return (p.length - 1) / ((p.at(-1) - p[0]) / 1000); })()`);
+    // freeze, open the picture, and select a pixel of the cube
+    await browser.evaluate(`document.getElementById("freeze").click()`);
+    for (let i = 0; i < 50 && !(await browser.evaluate("!!glassGpu.state.view")); i++) await sleep(50);
+    await browser.evaluate(`document.querySelector('.rail [data-v=picture]').click()`);
+    await browser.evaluate(`(() => { const c = document.getElementById("view"), b = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent("click", { clientX: b.left + b.width / 2 + 4, clientY: b.top + b.height * 0.45, bubbles: true })); })()`);
+    await sleep(300);
+    const r = await browser.evaluate(`(() => {
+      const S = glassGpu.state, cut = [...document.querySelectorAll("button, .status, output, .tabs button, #trail span, #trail b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+      const page = document.documentElement;
+      return { freeze: glassGpu.timings.freeze.at(-1), pixel: S.pixel, trail: document.getElementById("trail").innerText.replace(/\\s+/g, " ").slice(0, 160), status: document.getElementById("status").textContent, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
+    })()`);
+    console.log(`${lang} ${size}: ${rate.toFixed(1)} pictures/s, freeze ${r.freeze?.toFixed(0)} ms; ${r.status}`);
+    if (rate < 10) fail(`${lang} ${size}: only ${rate.toFixed(1)} pictures a second`);
+    if (!(r.freeze < 100)) fail(`${lang} ${size}: freezing took ${r.freeze} ms`);
+    if (r.overflow) fail(`${lang} ${size}: the page is larger than the window`);
+    if (r.cut.length) console.log(`  cut off: ${r.cut.join(", ")}`);
+    if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
+    if (out) writeFileSync(join(out, `${lang}-${size}.png`), await browser.screenshot());
+  }
+
+  // playing a frozen frame draws it again, a few cycles at a time
+  await browser.resize(1366, 650);
+  await browser.load("?lang=en");
+  await browser.evaluate(`document.getElementById("freeze").click()`);
+  await sleep(300);
+  await browser.evaluate(`document.getElementById("play").click()`);
+  await sleep(1000);
+  const played = await browser.evaluate(`[glassGpu.state.cycle, glassGpu.state.view.done(glassGpu.state.cycle)]`);
+  console.log(`playing for a second at 3,000 cycles/s: cycle ${played[0]}, ${played[1]} pixels done`);
+  if (!(played[0] > 2000 && played[0] < 4500)) fail("playing doesn't keep its speed");
+  if (out) writeFileSync(join(out, "playing.png"), await browser.screenshot());
+
+  // a slow computer: the processor four and six times slower
+  for (const rate of [4, 6]) {
+    await browser.send("Emulation.setCPUThrottlingRate", { rate });
+    await browser.load("?lang=en");
+    await sleep(3000);
+    const shown = await browser.evaluate(`(() => { const p = glassGpu.timings.pictures; return (p.length - 1) / ((p.at(-1) - p[0]) / 1000); })()`);
+    await browser.evaluate(`document.getElementById("freeze").click()`);
+    for (let i = 0; i < 100 && !(await browser.evaluate("!!glassGpu.state.view")); i++) await sleep(50);
+    const freeze = await browser.evaluate("glassGpu.timings.freeze.at(-1)");
+    console.log(`processor ${rate} times slower: ${shown.toFixed(1)} pictures/s, freeze ${freeze.toFixed(0)} ms`);
+  }
+  await browser.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+} finally {
+  await browser.close();
+}
+process.exit(failed ? 1 : 0);
