@@ -6,6 +6,7 @@ import { createClient, startWorker } from "./run/client.js";
 import { cube } from "./workloads/cube.js";
 import { choiceOf, configOf } from "./ui/gpu.js";
 import { startPage } from "./ui/page.js";
+import { sentencesOf } from "./ui/plain.js";
 
 const status = /** @type {HTMLElement} */ (document.getElementById("status"));
 
@@ -19,7 +20,7 @@ async function main() {
     if (p.errors.length) throw new Error(`${name}: ${JSON.stringify(p.errors)}`);
     // each instruction's line of source, for the core view
     const lines = source.split(/\r?\n/);
-    return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()) }];
+    return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
   })));
   const client = createClient(await startWorker(pkg.version));
   // the GPU, as the address names it (U14)

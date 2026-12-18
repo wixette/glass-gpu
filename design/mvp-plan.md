@@ -51,7 +51,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 
 | Gap | Release |
 |---|---|
-| **The kernels in plain words** (E20) have no place in the core view yet. First idea: a switch in the code panel | v0.0.3 |
+| **The kernels in plain words** (E20) have no place in the core view yet. Decided (U15) and done: a switch in the code panel, with sentences in the language files and `;@ n` marks in the kernels. The neural network's kernels get theirs in v0.0.5 | v0.0.3 |
 | **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. First idea: two sessions in the same Worker | v0.0.4 |
 | **Which triangle made a pixel** isn't stored by the kernel. Done: the page works it out again in JavaScript (`trianglesOf` in `js/workloads/cube.js`), and a test checks it against every pixel of a turn on every preset (U8) | v0.0.2 |
 | **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |

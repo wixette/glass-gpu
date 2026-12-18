@@ -240,7 +240,10 @@ function lower(a, v) {
  * @property {"numbers" | "code" | "registers"} pane  what a narrow stage shows
  * @property {(place: number, lane: number) => void} pickLane
  * @property {(cycle: number) => void} seek
- * @property {(pc: number) => void} toLine  the next time the selected warp reaches it
+ * @property {(at: (pc: number) => boolean) => void} toWhere  the next time the selected warp issues an instruction there
+ * @property {{of: Int8Array, count: number} | null} plain  the kernel's sentences, if it has them (U15)
+ * @property {boolean} plainOn    the code panel shows them
+ * @property {() => void} togglePlain
  */
 
 /** Where the code panel is scrolled to: it moves only when the line would leave it. */
@@ -339,12 +342,77 @@ function paintRegisters(g, x, y, w, h, look) {
 
 /** The code, with a mark for each of the core's warps where it is. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look @param {Hit[]} hits */
 function paintCode(g, x, y, w, h, look, hits) {
+  // the switch: instructions, or the same program in plain words
+  if (look.plain) {
+    const label = t(look.plainOn ? "core.instructions" : "core.plain");
+    g.font = font(12, 600);
+    const lw = g.measureText(label).width + 12;
+    hits.push({ x: x + w - lw - 10, y, w: lw + 10, h: 28, act: look.togglePlain });
+    if (look.plainOn) { paintPlain(g, x, y, w, h, look, look.plain, hits, lw + 14); return; }
+    paintInstructions(g, x, y, w, h, look, hits, lw + 14);
+    return;
+  }
+  paintInstructions(g, x, y, w, h, look, hits, 0);
+}
+
+/**
+ * The program in plain words: its sentences, with the marks of the core's warps by the one
+ * each is in. Selecting a sentence goes to the next time the selected warp gets there.
+ * @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look
+ * @param {{of: Int8Array, count: number}} plain @param {Hit[]} hits @param {number} right  room kept for the switch
+ */
+function paintPlain(g, x, y, w, h, look, plain, hits, right) {
+  const { warps, selected } = look, at = warps[selected], lw = warps.length * 12, row = 16, inner = w - 40 - lw;
+  box(g, x, y, w, h, 10, "#242424", "#4a4a4a");
+  paintSwitchLabel(g, x, y, w, look, right);
+  text(g, t("core.program", { name: look.kernel }), x + 20 + lw, y + 15, { weight: 600, color: "#d8d8d8", max: w - 32 - lw - right });
+  const mine = at.pc >= 0 ? plain.of[at.pc] : 0;
+  const all = Array.from({ length: plain.count + 1 }, (_, n) => (n ? wrap(g, `${n}. ${t(`plain.${look.kernel}.${n}`)}`, inner) : []));
+  // where the list starts: the selected warp's sentence must be in view
+  let first = 1;
+  const room = h - 40, height = (/** @type {number} */ a, /** @type {number} */ b) => { let sum = 0; for (let n = a; n <= b; n++) sum += all[n].length * row + 6; return sum; };
+  while (first < mine && height(first, mine) > room) first++;
+  let ry = y + 36;
+  for (let n = first; n <= plain.count && ry < y + h - 8; n++) {
+    const lines = all[n], top = ry - row / 2, tall = lines.length * row;
+    if (n === mine) box(g, x + 5, top - 2, w - 10, tall + 4, 4, "#3f3f3f");
+    warps.forEach((o, i) => { if (o.state && o.pc >= 0 && plain.of[o.pc] === n) paintState(g, o.state, x + 8 + i * 12, ry - 5, 10, 10); });
+    lines.forEach((s, i) => { if (ry + i * row < y + h - 6) text(g, s, x + 20 + lw, ry + i * row, { color: n === mine ? "#fff" : "#c4c4c4", max: inner }); });
+    hits.push({ x, y: top, w, h: tall, act: () => look.toWhere((pc) => plain.of[pc] === n) });
+    ry += tall + 6;
+  }
+}
+
+/** Words broken into lines that fit. @param {CanvasRenderingContext2D} g @param {string} s @param {number} max */
+function wrap(g, s, max) {
+  g.font = font(13, 400);
+  /** @type {string[]} */ const out = [];
+  let line = "";
+  for (const word of s.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && g.measureText(next).width > max) { out.push(line); line = word; } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/** The numbers of the core's warps above the marks. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {CoreLook} look @param {number} right */
+function paintSwitchLabel(g, x, y, w, look, right) {
+  if (!look.plain) return;
+  const label = t(look.plainOn ? "core.instructions" : "core.plain");
+  text(g, label, x + w - 10, y + 15, { size: 12, weight: 600, color: ORANGE, align: "right", max: Math.max(0, right - 14) });
+  look.warps.forEach((_, i) => text(g, String(i + 1), x + 13 + i * 12, y + 15, { size: 11, align: "center", color: i === look.selected ? "#fff" : "#8c8c8c" }));
+}
+
+/** The instructions. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look @param {Hit[]} hits @param {number} right */
+function paintInstructions(g, x, y, w, h, look, hits, right) {
   const { code, warps, selected } = look, at = warps[selected], row = 17, k = Math.max(1, Math.floor((h - 34) / row)), lw = warps.length * 12;
   if (at.pc >= 0 && (at.pc < codeFrom + 1 || at.pc > codeFrom + k - 2)) codeFrom = at.pc - (k >> 1);
   codeFrom = Math.max(0, Math.min(code.length - k, codeFrom));
   box(g, x, y, w, h, 10, "#242424", "#4a4a4a");
-  text(g, t("core.program", { name: look.kernel }), x + 20 + lw, y + 15, { weight: 600, color: "#d8d8d8", max: w - 32 - lw });
-  warps.forEach((_, i) => text(g, String(i + 1), x + 13 + i * 12, y + 15, { size: 11, align: "center", color: i === selected ? "#fff" : "#8c8c8c" }));
+  text(g, t("core.program", { name: look.kernel }), x + 20 + lw, y + 15, { weight: 600, color: "#d8d8d8", max: w - 32 - lw - right });
+  if (look.plain) paintSwitchLabel(g, x, y, w, look, right);
+  else warps.forEach((_, i) => text(g, String(i + 1), x + 13 + i * 12, y + 15, { size: 11, align: "center", color: i === selected ? "#fff" : "#8c8c8c" }));
   if (at.pc >= codeFrom && at.pc < codeFrom + k) box(g, x + 5, y + 38 + (at.pc - codeFrom) * row - row / 2, w - 10, row, 4, "#3f3f3f");
   warps.forEach((o, i) => { if (o.state && o.pc >= codeFrom && o.pc < codeFrom + k) paintState(g, o.state, x + 8 + i * 12, y + 38 + (o.pc - codeFrom) * row - 5, 10, 10); });
   for (let i = 0; i < k && codeFrom + i < code.length; i++) {
@@ -353,6 +421,6 @@ function paintCode(g, x, y, w, h, look, hits) {
     const [ins, note] = code[p].text.split(/\s*;\s*/, 2);
     const used = text(g, ins, x + 42 + lw, ry, { color: p === at.pc ? "#fff" : "#c4c4c4", max: w - 50 - lw });
     if (note && w - 50 - lw - used > 40) text(g, `; ${note}`, x + 54 + lw + used, ry, { size: 12, color: "#7a7a7a", max: w - 62 - lw - used });
-    hits.push({ x, y: ry - row / 2, w, h: row, act: () => look.toLine(p) });
+    hits.push({ x, y: ry - row / 2, w, h: row, act: () => look.toWhere((pc) => pc === p) });
   }
 }

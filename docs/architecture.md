@@ -41,7 +41,7 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else. `js/run/files.js` lists the Worker's files |
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image), and the kernel that writes it (U13). The page draws them, and follows the trail through them, without knowing the workload |
-| `kernels/*.asm` | The kernels |
+| `kernels/*.asm` | The kernels. A comment line `;@ n` marks where sentence n of the kernel in plain words begins (U15); the sentences are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of the cube's kernels belongs to exactly one |
 | `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. Lessons will be in `js/teach/` |
 
 Three rules keep it clear:

@@ -47,7 +47,8 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {import("../gpu/config.js").Config} o.config
  * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
  * @param {{width: number}} o.params
- * @param {Record<string, {words: Int32Array, code: string[]}>} o.programs  the workload's kernels, assembled, and each instruction's line of source
+ * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
+ *   the workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
  * @param {import("./gpu.js").Choice} o.choice  the GPU
  * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens the workload again on another GPU
  * @param {string} o.version
@@ -79,6 +80,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     freezing: false,
     /** Until the learner selects something, the status line says why the picture stopped (U4). */
     note: false,
+    /** The code panel shows the kernel in plain words (U15). */
+    plain: false,
     /** The close-up under the timeline is open (U11). */
     more: false,
     /** What the core view shows on a narrow stage. @type {"numbers" | "code" | "registers"} */
@@ -244,12 +247,13 @@ export function startPage({ client, config, workload, params, programs, choice, 
         config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane,
         pickLane: (place, l) => { const x = warps[place % config.warps]; if (x.who && l < x.who.threads) choose(x.launch, x.who.thread + l, false); },
         seek: (c) => { S.playing = false; seek(c); },
-        toLine: (pc) => {
+        toWhere: (here) => {
           const x = warps[sel], { issues } = v.trace.recording, info = v.launches[launch];
           let to = -1;
-          for (let i = v.trace.issuesIn(cycle + 1, info.end)[0]; i < issues.cycle.length && issues.cycle[i] < info.end; i++) if (issues.warp[i] === x.place && issues.pc[i] === pc) { to = issues.cycle[i]; break; }
+          for (let i = v.trace.issuesIn(cycle + 1, info.end)[0]; i < issues.cycle.length && issues.cycle[i] < info.end; i++) if (issues.warp[i] === x.place && here(issues.pc[i])) { to = issues.cycle[i]; break; }
           if (to >= 0) { S.playing = false; seek(to); }
         },
+        plain: p.plain && !p.plain.errors.length ? p.plain : null, plainOn: S.plain, togglePlain: () => { S.plain = !S.plain; drawView(); },
       }).map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
       g.restore();
       return;
@@ -522,6 +526,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (S.level === "core") {
       if (!S.view || !S.machine) return;
       const th = selected();
+      if (e.key === "p" || e.key === "P") { e.preventDefault(); S.plain = !S.plain; drawView(); return; }
       if (e.key === "n" || e.key === "N") { e.preventDefault(); /** @type {Hit | undefined} */ const next = hits.find((h) => h.w > 20 && h.h === 28); next?.act(0, 0); return; }
       const d = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] })[e.key];
       if (!d || !th) return;
