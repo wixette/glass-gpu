@@ -13,6 +13,7 @@ You can go inside.
 - The lines between the picture's pixels look the same on the laptop and on the picture view, and are as sharp everywhere. The laptop's screen shows the corners and triangles too.
 - The kernels in plain words: a switch in the code panel, "Instructions | Plain words", shows each kernel as a few numbered sentences, with where each warp is.
 - The code panel: selecting a line, or a sentence, marks it, and "Earlier" and "Later" go to the cycles in which the selected warp runs it. It can be reached and used by keyboard, scrolls, and is read by screen readers.
+- References lists the keys, and Get started points to the chip and the core.
 - Keys follow focus, by seven rules written down in the UI design: the same key does the same thing in every part, and Home and End work in the chip and the close-up too. The letter keys of the core view are gone: "Next instruction" is a button.
 - "More" opens the close-up under the timeline: single cycles around the moment, the selected core on top and its warps below, so the core can be seen going on while its warps take turns.
 - The core view: the core's warps, and the selected warp's instruction written as a sum in columns, with each lane's own numbers. A number that isn't there yet sits on the color of what it waits for; a line says why the warp waits. Below are all registers of the selected thread, and beside them the code, with where each warp is. "Next instruction" and selecting a line of code move in time. "Watch this thread" in the trail opens it.

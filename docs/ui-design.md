@@ -195,7 +195,7 @@ Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-w
 - **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
 - **K5. Keys for the player wherever focus is:** decided in v0.1.0, with the full list of keys. Until then the player works through its buttons, the timeline and the close-up.
 - **K6. Focus never moves by itself.** It moves into a dialog or the menu and comes back when it closes. When the part that has it goes away (the trail, when the core opens), the stage takes it.
-- **K7. Focus can always be seen** (the orange ring), and every stop has a name for screen readers that says what its keys do.
+- **K7. Focus can always be seen** (the orange ring), and every stop has a name for screen readers that says what its keys do. References lists them all under "Keys".
 
 The keys of v0.0.3:
 

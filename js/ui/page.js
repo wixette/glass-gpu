@@ -491,15 +491,16 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- the dock
   const LESSONS = ["lesson.0", "lesson.1", "lesson.2", "lesson.3", "lesson.4", "lesson.5"];
   const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel"];
+  const KEYS = ["laptop", "picture", "chip", "core", "code", "timeline", "closeup", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
   function drawDock() {
     const sheet = $("sheet");
     if (S.tab === "start") {
-      sheet.innerHTML = `<h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li></ol><p class="small">${t("start.preview")}</p>`;
+      sheet.innerHTML = `<h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p class="small">${t("start.preview")}</p>`;
     } else if (S.tab === "lessons") {
       sheet.innerHTML = `<p class="small">${t("lessons.later")}</p><ul class="list">${LESSONS.map((k, i) => `<li><button disabled><b>${i}. ${t(k)}</b></button></li>`).join("")}</ul>`;
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl>${KEYS.map((k) => `<dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd>`).join("")}</dl>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
