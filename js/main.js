@@ -22,7 +22,7 @@ async function main() {
   const client = createClient(await startWorker(pkg.version));
   const preset = "standard";
   const { config, params } = await client.open({ config: PRESETS[preset], workload: "cube", programs });
-  startPage({ client, config, params, preset, version: pkg.version });
+  startPage({ client, config, params, preset, workload: cube, version: pkg.version });
 }
 
 main().catch((e) => {

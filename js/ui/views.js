@@ -5,7 +5,7 @@ import { STATE } from "../gpu/machine.js";
 import { percent, t } from "../l10n/l10n.js";
 import { LOOK, ORANGE, SELECTED, box, css, paintState, text } from "./paint.js";
 
-/** @typedef {import("./frozen.js").FrozenCube} FrozenCube */
+/** @typedef {import("./frozen.js").Frozen} Frozen */
 /** @typedef {import("./frozen.js").Thread} Thread */
 /** A place on a canvas that does something when selected. @typedef {{x: number, y: number, w: number, h: number, act: (x: number, y: number) => void}} Hit */
 
@@ -15,7 +15,13 @@ import { LOOK, ORANGE, SELECTED, box, css, paintState, text } from "./paint.js";
  */
 
 const UNWRITTEN = "#2c2c2c";
+/** The corners and triangles the GPU has written (U13): thin and gray, so that neither the cube's colors nor the white of a selection is mistaken for them. */
+const SHAPE = "#d8d8d8";
 
+/**
+ * What the earlier stages wrote, over the pixels: points and triangles, in picture pixels.
+ * @typedef {{points: {at: [number, number]}[], triangles: {corners: [number, number][], shown: boolean}[]}} Shapes
+ */
 /**
  * The picture, with the learner's selection: an outline around the pixel, and the
  * triangle and its corners if one of them is chosen. Inside the picture a selection is
@@ -23,8 +29,9 @@ const UNWRITTEN = "#2c2c2c";
  * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size @param {Picture} picture
  * @param {{pixel?: number, triangle?: number[][], corner?: number, dim?: (i: number) => boolean}} [sel]
  *   `triangle`: its three corners on the picture, in pixels; `corner`: which of them is chosen
+ * @param {Shapes} [shapes]  drawn between the pixels and the selection
  */
-export function paintPicture(g, x0, y0, size, picture, sel = {}) {
+export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
   const { width } = picture, p = size / width, gap = p > 6 ? 0.6 : 0;
   for (let i = 0; i < width * width; i++) {
     const c = picture.at(i);
@@ -33,6 +40,7 @@ export function paintPicture(g, x0, y0, size, picture, sel = {}) {
     g.fillRect(x0 + (i % width) * p, y0 + Math.floor(i / width) * p, p - gap + (gap ? 0 : 0.4), p - gap + (gap ? 0 : 0.4));
   }
   g.globalAlpha = 1;
+  if (shapes) paintShapes(g, x0, y0, size / width, shapes);
   if (sel.triangle) {
     const at = (/** @type {number[]} */ c) => /** @type {[number, number]} */ ([x0 + c[0] * p, y0 + c[1] * p]);
     g.lineJoin = "round";
@@ -55,6 +63,39 @@ export function paintPicture(g, x0, y0, size, picture, sel = {}) {
     g.strokeStyle = "#000"; g.strokeRect(x - 3, y - 3, p + 6, p + 6);
     g.strokeStyle = SELECTED; g.strokeRect(x - 1.5, y - 1.5, p + 3, p + 3);
   }
+}
+
+/**
+ * The triangles, then the points. A triangle that isn't drawn, because it faces away, is
+ * dashed and fainter: its thread wrote only that.
+ * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} p  size of a pixel @param {Shapes} shapes
+ */
+function paintShapes(g, x0, y0, p, shapes) {
+  const at = (/** @type {[number, number]} */ c) => /** @type {[number, number]} */ ([x0 + c[0] * p, y0 + c[1] * p]);
+  g.save();
+  g.lineJoin = "round";
+  g.strokeStyle = SHAPE;
+  g.lineWidth = 1;
+  for (const shown of [false, true]) {
+    g.globalAlpha = shown ? 0.7 : 0.35;
+    g.setLineDash(shown ? [] : [3, 3]);
+    g.beginPath();
+    for (const tri of shapes.triangles) {
+      if (tri.shown !== shown) continue;
+      tri.corners.forEach((c, i) => (i ? g.lineTo(...at(c)) : g.moveTo(...at(c))));
+      g.closePath();
+    }
+    g.stroke();
+  }
+  g.setLineDash([]);
+  g.globalAlpha = 1;
+  for (const { at: c } of shapes.points) {
+    g.beginPath();
+    g.arc(...at(c), Math.max(2, Math.min(4, p * 0.35)), 0, 7);
+    g.fillStyle = "#1f1f1f"; g.fill();
+    g.lineWidth = 1.5; g.stroke();
+  }
+  g.restore();
 }
 
 /**
@@ -84,45 +125,62 @@ export function paintLaptop(g, w, h, picture, acts) {
   return [{ x: X(-190), y: Y(0), w: 380 * k, h: 262 * k, act: acts.openPicture }];
 }
 
-/** The launches' names, as the timeline labels them. @param {number} i */
-const launchName = (i) => t(["launch.corners", "launch.triangles", "launch.pixels"][i] ?? "launch.other");
+/** A launch's place above the timeline, where selecting its name goes to its start. @typedef {{x: number, w: number, launch: number}} Label */
 
 /**
- * Labels above the timeline: where each launch begins. The two short ones share a label.
- * @param {CanvasRenderingContext2D} g @param {number[]} starts  in pixels @param {number} w @param {string} right  the text at the right end
+ * Labels above the timeline: each launch's name, where it begins. A short launch's name
+ * reaches over the next one's start, which then moves along.
+ * @param {CanvasRenderingContext2D} g @param {number[]} starts  in pixels @param {string[]} names @param {number} w
+ * @param {string} right  the text at the right end
+ * @param {boolean} [pressable]  names in orange: selecting one goes to its start
+ * @returns {Label[]}
  */
-function labels(g, starts, w, right) {
-  // the first two launches are short: their label may reach over the third's start
-  const used = text(g, t("timeline.cornersTriangles"), 0, 6, { size: 12, color: "#a8a8a8", max: Math.min(190, w / 3) });
-  const px = Math.max(starts[2] + 6, used + 14);
-  const pw = text(g, launchName(2), px, 6, { size: 12, color: "#a8a8a8", max: w - px });
-  text(g, right, w, 6, { size: 12, color: "#d0d0d0", align: "right", max: w - px - pw - 16 });
+function labels(g, starts, names, w, right, pressable = false) {
+  /** @type {Label[]} */ const out = [];
+  let used = 0;
+  const rightW = right ? Math.min(w / 3, measure(g, right) + 16) : 0;
+  starts.forEach((s, i) => {
+    const x = Math.max(s, used ? used + 10 : 0), max = w - rightW - x;
+    if (max < 24) return;
+    const end = x + text(g, names[i], x, 6, { size: 12, color: pressable ? ORANGE : "#a8a8a8", max: i + 1 < starts.length ? Math.min(max, 130) : max });
+    out.push({ x: x - 4, w: end - x + 8, launch: i });
+    used = end;
+  });
+  if (right) text(g, right, w, 6, { size: 12, color: "#d0d0d0", align: "right", max: rightW - 16 });
+  return out;
+}
+
+/** @param {CanvasRenderingContext2D} g @param {string} s */
+function measure(g, s) {
+  g.font = '12px "Roboto Flex", system-ui, sans-serif';
+  return g.measureText(s).width;
 }
 
 /**
  * The timeline while the GPU runs: only how long each launch of the last picture took.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h
- * @param {{cycles: number, launches: {cycles: number}[]}} frame
+ * @param {{cycles: number, launches: {cycles: number}[]}} frame @param {string[]} names  the launches'
  */
-export function paintRunningTimeline(g, w, h, frame) {
+export function paintRunningTimeline(g, w, h, frame, names) {
   const top = 16, scale = frame.cycles || 1;
   let at = 0;
   const starts = frame.launches.map((l) => { const x = (at / scale) * w; at += l.cycles; return x; });
   g.fillStyle = "#3a3a3a";
   starts.forEach((x, i) => g.fillRect(x + (i ? 1 : 0), top, (i + 1 < starts.length ? starts[i + 1] : w) - x - 1, h - top));
-  labels(g, starts, w, "");
-  if (h > 40) text(g, t("timeline.freezeFirst"), (starts[2] + w) / 2, (top + h) / 2, { color: "#c4c4c4", align: "center", max: w - starts[2] - 20 });
+  labels(g, starts, names, w, "");
+  const last = starts.at(-1) ?? 0;
+  if (h > 40) text(g, t("timeline.freezeFirst"), (last + w) / 2, (top + h) / 2, { color: "#c4c4c4", align: "center", max: w - last - 20 });
 }
 
 /** The order in which a column of many cycles is filled, from the bottom. */
 const STACK = [STATE.issued, STATE.ready, STATE.full, STATE.result, STATE.branch, STATE.memory, STATE.empty];
-/** @type {WeakMap<FrozenCube, Map<string, HTMLCanvasElement>>} */
+/** @type {WeakMap<Frozen, Map<string, HTMLCanvasElement>>} */
 const overviews = new WeakMap();
 
 /**
  * One row for each core. Each column stands for some cycles; its bright part grows from the
  * bottom, as much as the core worked in them (U11). Drawn once for each size.
- * @param {FrozenCube} view @param {number} cores @param {number} w @param {number} h
+ * @param {Frozen} view @param {number} cores @param {number} w @param {number} h
  */
 function overview(view, cores, w, h) {
   const key = `${w}x${h}`, known = overviews.get(view) ?? new Map();
@@ -157,13 +215,14 @@ function overview(view, cores, w, h) {
  * The timeline of a frozen frame: what each core did, where the launches begin, the
  * selected thread from its start to its result, and the moment.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h
- * @param {FrozenCube} view @param {number} cores @param {number} cycle @param {Thread | null} thread
+ * @param {Frozen} view @param {number} cores @param {number} cycle @param {Thread | null} thread @param {string[]} names  the launches'
+ * @returns {Label[]}
  */
-export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread) {
+export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread, names) {
   const top = 16, scale = view.end, X = (/** @type {number} */ c) => (c / scale) * w, rowH = (h - top) / cores;
   g.drawImage(overview(view, cores, Math.floor(w), Math.floor(h - top)), 0, top, Math.floor(w), Math.floor(h - top));
   const starts = view.launches.map((l) => X(l.start));
-  labels(g, starts, w, w < 420 ? t("timeline.busyShort", { share: percent(view.busy) }) : t("timeline.busy", { share: percent(view.busy) }));
+  const named = labels(g, starts, names, w, w < 420 ? t("timeline.busyShort", { share: percent(view.busy) }) : t("timeline.busy", { share: percent(view.busy) }), true);
   g.fillStyle = "#fff";
   for (const x of starts.slice(1)) g.fillRect(x, top, 1, h - top);
   if (thread && thread.begun >= 0 && thread.made >= 0) box(g, X(thread.begun), top + thread.core * rowH + 0.5, Math.max(4, X(thread.made) - X(thread.begun)), rowH - 1.5, 2, null, SELECTED, 1.5);
@@ -171,6 +230,7 @@ export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread) {
   g.fillStyle = ORANGE;
   g.fillRect(x - 1, top - 2, 2, h - top + 2);
   g.beginPath(); g.moveTo(x - 5, top - 7); g.lineTo(x + 5, top - 7); g.lineTo(x, top); g.fill();
+  return named;
 }
 
 /** The legend under the timeline, one sample for each state. @param {HTMLCanvasElement} c @param {number} state */
@@ -193,6 +253,10 @@ export function paintSample(c, what) {
   if (what === "thread") { paintState(g, STATE.empty, 8, y - 12, 24, 24); paintState(g, STATE.issued, 56, y - 12, 24, 24); }
   else if (what === "warp") { box(g, 1, y - 7.5, 94, 15, 7, "#3c3c3c"); for (let i = 0; i < 8; i++) paintState(g, STATE.issued, 4 + i * 11.5, y - 3.75, 7.5, 7.5); }
   else if (what === "selected") { paintState(g, STATE.memory, 36, y - 12, 24, 24); box(g, 34, y - 14, 28, 28, 7, null, SELECTED, 2); }
+  else if (what === "shapes") {
+    g.fillStyle = "#101820"; g.fillRect(0, 0, w, h);
+    paintShapes(g, 0, 0, 1, { triangles: [{ corners: [[10, 36], [40, 8], [52, 38]], shown: true }, { corners: [[52, 38], [40, 8], [86, 14]], shown: false }], points: [[10, 36], [40, 8], [52, 38], [86, 14]].map((at) => ({ at: /** @type {[number, number]} */ (at) })) });
+  }
   else if (what === "now") { for (let i = 0; i < 12; i++) paintState(g, i < 5 ? STATE.memory : i % 3 ? STATE.result : STATE.issued, 6 + i * 7, y - 9, 6, 18); g.strokeStyle = ORANGE; g.lineWidth = 2; g.strokeRect(6 + 5 * 7 - 1.5, y - 12, 9, 24); }
   else { const s = Number(what); paintState(g, s, 4, y - 12, 24, 24); paintState(g, s, 38, y - 6, 12, 12); for (let i = 0; i < 5; i++) paintState(g, s, 60 + i * 7, y - 9, 6, 18); }
 }

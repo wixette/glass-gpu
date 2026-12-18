@@ -7,14 +7,13 @@
 import { STATE } from "../gpu/machine.js";
 import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
-import { INDICES } from "../workloads/cube.js";
-import { LAUNCH, frozenCube } from "./frozen.js";
+import { frozenFrame } from "./frozen.js";
 import { surface } from "./paint.js";
 import { paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
 /** @typedef {import("../run/session.js").FrameResult} FrameResult */
-/** @typedef {import("./frozen.js").FrozenCube} FrozenCube */
+/** @typedef {import("./frozen.js").Frozen} Frozen */
 /** @typedef {import("./frozen.js").Thread} Thread */
 /** @typedef {import("./views.js").Hit} Hit */
 /** @typedef {import("./views.js").Picture} Picture */
@@ -37,14 +36,19 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
 
 /**
  * @param {object} o
- * @param {Client} o.client  with the cube open
+ * @param {Client} o.client  with the workload open
  * @param {import("../gpu/config.js").Config} o.config
+ * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
  * @param {{width: number}} o.params
  * @param {string} o.preset  the GPU's name: "standard"
  * @param {string} o.version
  */
-export function startPage({ client, config, params, preset, version }) {
+export function startPage({ client, config, workload, params, preset, version }) {
   const W = params.width, PIXELS = W * W;
+  const REGIONS = workload.regions?.(params) ?? [];
+  /** A launch's name, from the region its kernel writes. @param {string} kernel */
+  const stageName = (kernel) => { const r = REGIONS.find((x) => x.by === kernel); return r ? t(`region.${r.name}.stage`) : t("launch.other"); };
+  /** @type {import("./views.js").Label[]} */ let stageLabels = [];
   const S = {
     /** The GPU runs at full speed, and the picture turns. */
     live: true,
@@ -57,11 +61,11 @@ export function startPage({ client, config, params, preset, version }) {
     speed: 2,
     /** @type {FrameResult | null} the last picture while running */
     shown: null,
-    /** @type {FrozenCube | null} */
+    /** @type {Frozen | null} */
     view: null,
     cycle: 0,
     pixel: (W / 2) * W + W / 2,
-    /** A triangle or a corner chosen in the trail; null when it is the pixel. @type {{launch: number, thread: number} | null} */
+    /** A thread chosen in the trail or on the timeline; null when it is the pixel's. @type {{launch: number, thread: number} | null} */
     pick: null,
     freezing: false,
   };
@@ -99,7 +103,7 @@ export function startPage({ client, config, params, preset, version }) {
     const result = await client.freeze(S.shown.frame);
     S.freezing = false;
     if (!result) return;
-    S.view = frozenCube(config, result, W);
+    S.view = frozenFrame(config, result, workload, params);
     timings.freeze.push(performance.now() - began);
     S.cycle = S.view.end - 1;
     then?.();
@@ -114,7 +118,7 @@ export function startPage({ client, config, params, preset, version }) {
 
   // ---- what is selected
   /** The selected thread: the pixel's, or the triangle's or corner's chosen in the trail. @returns {Thread | null} */
-  const selected = () => (S.view ? (S.pick ? S.view.thread(S.pick.launch, S.pick.thread) : S.view.thread(LAUNCH.pixels, S.pixel)) : null);
+  const selected = () => (S.view ? (S.pick ? S.view.thread(S.pick.launch, S.pick.thread) : S.view.image?.thread(S.pixel) ?? null) : null);
 
   /** @param {number} c */
   const seek = (c) => { if (S.view) S.cycle = Math.max(0, Math.min(S.view.end - 1, Math.round(c))); draw(); };
@@ -124,14 +128,15 @@ export function startPage({ client, config, params, preset, version }) {
     S.pixel = Math.max(0, Math.min(PIXELS - 1, i));
     S.pick = null;
     if (S.live) { freeze(); return; }
-    const at = S.view?.written[S.pixel] ?? -1;
+    const at = S.view?.image?.appears[S.pixel] ?? -1;
     if (at > S.cycle) { S.playing = false; S.cycle = at; }
     draw();
   }
 
   /** A step of the trail is chosen. @param {number} launch @param {number} thread */
   function choose(launch, thread) {
-    if (launch === LAUNCH.pixels) return selectPixel(thread);
+    const place = S.view?.recordOf(launch, thread);
+    if (place && place.held === S.view?.image) return selectPixel(place.record);
     S.pick = { launch, thread };
     draw();
   }
@@ -139,7 +144,7 @@ export function startPage({ client, config, params, preset, version }) {
   /** What the picture shows: the last frame while running, or the frozen one as it stands. @returns {Picture} */
   function picture() {
     const v = S.view, out = S.shown?.output;
-    if (v) return { width: W, at: (i) => (v.written[i] >= 0 && v.written[i] <= S.cycle ? v.color[i] : null) };
+    if (v) return { width: W, at: (i) => v.pixel(i, S.cycle) };
     return { width: W, at: (i) => (out ? out[i] : null) };
   }
 
@@ -157,15 +162,18 @@ export function startPage({ client, config, params, preset, version }) {
     }
     const size = Math.min(w - 20, h - (phone() ? 34 : 48)), x = (w - size) / 2, y = phone() ? 6 : 12;
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
-    if (S.view) {
+    const v = S.view;
+    if (v) {
       sel.pixel = S.pixel;
-      const tri = S.view.triangle[S.pixel];
-      if (S.pick && tri >= 0) {
-        sel.triangle = INDICES[tri].map((k) => S.view?.corners[k] ?? [0, 0]);
-        if (S.pick.launch === LAUNCH.corners) sel.corner = INDICES[tri].indexOf(S.pick.thread);
+      // a chosen step of the trail: its triangle, and the chosen corner
+      const steps = v.trail(v.image?.region.name ?? "", S.pixel).steps, picked = S.pick && v.recordOf(S.pick.launch, S.pick.thread);
+      const tri = steps.findIndex((s) => s.held.region.kind === "triangles"), corners = steps[tri + 1];
+      if (picked && tri >= 0 && corners) {
+        sel.triangle = corners.records.map((k) => v.pointAt(corners.held.region.name, k) ?? [0, 0]);
+        if (picked.held === corners.held) sel.corner = corners.records.indexOf(picked.record);
       }
     }
-    paintPicture(g, x, y, size, picture(), sel);
+    paintPicture(g, x, y, size, picture(), sel, v?.shapes(S.cycle));
     const caption = S.view ? t("picture.done", { done: S.view.done(S.cycle), all: PIXELS }) : t("picture.running");
     s.g.textAlign = "center";
     paintText(g, caption, w / 2, y + size + (phone() ? 14 : 18), w - 20);
@@ -185,8 +193,9 @@ export function startPage({ client, config, params, preset, version }) {
   function drawTimeline() {
     const s = surface(canvas("timeline"));
     if (!s) return;
-    if (S.view) paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected());
-    else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown);
+    stageLabels = [];
+    if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)));
+    else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
 
   function drawThumb() {
@@ -196,18 +205,22 @@ export function startPage({ client, config, params, preset, version }) {
     paintPicture(s.g, (s.w - size) / 2, (s.h - size) / 2, size, picture());
   }
 
-  /** The way back from the picture, newest first: the pixel, its triangle, that triangle's corners (U8). */
+  /** The way back from the picture, newest first: for the cube, the pixel, its triangle, that triangle's corners (U8). */
   function drawTrail() {
     const box = $("trail");
     box.hidden = S.level !== "picture";
     if (box.hidden) return;
-    if (!S.view) { box.innerHTML = `<p class="small">${t(S.freezing ? "status.freezing" : "trail.live")}</p>`; return; }
-    const trail = S.view.trail(S.pixel), sel = selected();
+    if (!S.view?.image) { box.innerHTML = `<p class="small">${t(S.freezing ? "status.freezing" : "trail.live")}</p>`; return; }
+    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected();
     /** @param {Thread} th @param {string} title @param {string} [short] */
     const step = (th, title, short = title) => `<button data-launch="${th.launch}" data-thread="${th.thread}" class="${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${t("trail.thread", { n: th.thread })}, ${t("trail.where", { core: th.core + 1, cycle: th.made })}"><b>${phone() ? short : title}</b><span>${t("trail.thread", { n: th.thread })}</span><span>${t("trail.where", { core: th.core + 1, cycle: th.made })}</span></button>`;
-    box.innerHTML = `<h3>${t("trail.title")}</h3><ol><li>${step(trail.pixel, t("trail.pixel"))}</li>${trail.triangle
-      ? `<li>${step(trail.triangle, t("trail.triangle"))}</li><li class="three">${phone() ? `<em>${t("trail.corners")}</em>` : ""}${trail.corners.map((c, i) => step(c, t("trail.corner", { n: i + 1 }), String(i + 1))).join("")}</li>`
-      : `<li><p>${t("trail.background")}</p></li>`}</ol><button class="watch" disabled title="${t("trail.watchLater")}">${t("trail.watch")}</button><p class="small later">${t("trail.watchLater")}</p>`;
+    const items = steps.map(({ held, threads }) => {
+      const name = held.region.name;
+      if (threads.length === 1) return `<li>${step(threads[0], t(`region.${name}.trail`))}</li>`;
+      return `<li class="three">${phone() ? `<em>${t(`region.${name}.group`)}</em>` : ""}${threads.map((th, i) => step(th, t(`region.${name}.trail`, { n: i + 1 }), String(i + 1))).join("")}</li>`;
+    });
+    if (none) items.push(`<li><p>${t(`region.${none}.none`)}</p></li>`);
+    box.innerHTML = `<h3>${t("trail.title")}</h3><ol>${items.join("")}</ol><button class="watch" disabled title="${t("trail.watchLater")}">${t("trail.watch")}</button><p class="small later">${t("trail.watchLater")}</p>`;
   }
 
   /** A button whose label changes keeps the room of its longest label, so its neighbours stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
@@ -239,8 +252,9 @@ export function startPage({ client, config, params, preset, version }) {
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {
-      const name = th.launch === LAUNCH.pixels ? t("name.pixel", { x: S.pixel % W, y: Math.floor(S.pixel / W) })
-        : th.launch === LAUNCH.triangles ? t("name.triangle", { n: th.thread + 1 }) : t("name.corner", { n: th.thread + 1 });
+      const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
+      const r = place?.record ?? th.thread, width = region?.kind === "image" ? region.width : 1;
+      const name = region ? t(`region.${region.name}.name`, { n: r + 1, x: r % width, y: Math.floor(r / width) }) : t("trail.thread", { n: th.thread });
       const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
       $("status").textContent = t(phone() ? "status.threadShort" : th.made <= S.cycle ? "status.thread" : "status.threadLater", where);
     }
@@ -258,7 +272,7 @@ export function startPage({ client, config, params, preset, version }) {
   // ---- the dock
   const LESSONS = ["lesson.0", "lesson.1", "lesson.2", "lesson.3", "lesson.4", "lesson.5"];
   const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel"];
-  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"]];
+  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
   function drawDock() {
     const sheet = $("sheet");
     if (S.tab === "start") {
@@ -266,7 +280,7 @@ export function startPage({ client, config, params, preset, version }) {
     } else if (S.tab === "lessons") {
       sheet.innerHTML = `<p class="small">${t("lessons.later")}</p><ul class="list">${LESSONS.map((k, i) => `<li><button disabled><b>${i}. ${t(k)}</b></button></li>`).join("")}</ul>`;
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -353,13 +367,21 @@ export function startPage({ client, config, params, preset, version }) {
   {
     const c = canvas("timeline");
     const at = (/** @type {PointerEvent} */ e) => { if (!S.view) return; S.playing = false; seek(((e.clientX - c.getBoundingClientRect().left) / c.clientWidth) * S.view.end); };
-    c.onpointerdown = (e) => { if (!S.view) return; c.setPointerCapture(e.pointerId); at(e); };
+    /** Goes to the start of a launch: the stages are short, and nothing slows down by itself (U13). @param {number} l */
+    const toStage = (l) => { if (!S.view?.launches[l]) return; S.playing = false; seek(S.view.launches[l].start); };
+    c.onpointerdown = (e) => {
+      if (!S.view) return;
+      const b = c.getBoundingClientRect(), x = e.clientX - b.left, label = e.clientY - b.top < 18 && stageLabels.find((l) => x >= l.x && x < l.x + l.w);
+      if (label) { toStage(label.launch); return; }
+      c.setPointerCapture(e.pointerId); at(e);
+    };
     c.onpointermove = (e) => { if (e.buttons) at(e); };
     c.addEventListener("keydown", (e) => {
       if (!S.view) return;
       const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, PageDown: 100, PageUp: -100 })[e.key];
       if (d !== undefined) { e.preventDefault(); S.playing = false; seek(S.cycle + d); }
       else if (e.key === "Home" || e.key === "End") { e.preventDefault(); S.playing = false; seek(e.key === "Home" ? 0 : Infinity); }
+      else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); toStage(Number(e.key) - 1); }
     });
   }
 

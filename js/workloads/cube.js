@@ -87,6 +87,29 @@ export const cube = {
 
   /** @param {CubeParams} p */
   output: (p) => ({ address: CUBE.image, words: p.width * p.width }),
+
+  /**
+   * What the memory holds, and how it looks on the picture (U13): the corners on the
+   * screen, the triangles, and the pixels, each written by one kernel.
+   * @param {CubeParams} p
+   * @returns {import("./regions.js").Region[]}
+   */
+  regions: (p) => [
+    { name: "corners", kind: "points", by: "vertex", address: CUBE.screen, count: CORNERS.length, stride: 8, x: 0, y: 1 },
+    { name: "triangles", kind: "triangles", by: "triangle", address: CUBE.triangles, count: TRIANGLES, stride: 16, corners: "corners", indices: CUBE.indices, shown: 0 },
+    { name: "pixels", kind: "image", by: "raster", address: CUBE.image, count: p.width * p.width, stride: 1, width: p.width, from: "triangles" },
+  ],
+
+  /**
+   * Which record of the region it comes from made each record, where the memory alone
+   * can't say: the pixel kernel reads every triangle and keeps the nearest one's color.
+   * @param {string} region @param {(address: number) => number} read  memory at the frame's end @param {CubeParams} p
+   * @returns {Int8Array | null}
+   */
+  madeFrom(region, read, p) {
+    if (region !== "pixels") return null;
+    return trianglesOf(Int32Array.from({ length: TRIANGLES * 16 }, (_, k) => read(CUBE.triangles + k)), p.width).triangle;
+  },
 };
 
 /**

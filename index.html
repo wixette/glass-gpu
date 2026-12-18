@@ -8,9 +8,9 @@
     <!-- A preview until v1.0.0: search engines leave it out (docs/mvp-plan.md, R3). -->
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#1f1f1f" />
-    <link rel="icon" href="images/favicon.svg?v=0.0.2" type="image/svg+xml" />
-    <link rel="stylesheet" href="css/fonts.css?v=0.0.2" />
-    <link rel="stylesheet" href="css/style.css?v=0.0.2" />
+    <link rel="icon" href="images/favicon.svg?v=0.0.3" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/fonts.css?v=0.0.3" />
+    <link rel="stylesheet" href="css/style.css?v=0.0.3" />
     <!-- Every file name here carries the version (?v=), and so does each module the
          scripts import, through this map: a release asks for new names, so no cache can
          serve an old file to a new page. pnpm stamp (tools/stamp.mjs) writes them; do not
@@ -18,29 +18,30 @@
     <script type="importmap">
     {
       "imports": {
-        "./js/gpu/asm.js": "./js/gpu/asm.js?v=0.0.2",
-        "./js/gpu/bits.js": "./js/gpu/bits.js?v=0.0.2",
-        "./js/gpu/config.js": "./js/gpu/config.js?v=0.0.2",
-        "./js/gpu/isa.js": "./js/gpu/isa.js?v=0.0.2",
-        "./js/gpu/machine.js": "./js/gpu/machine.js?v=0.0.2",
-        "./js/gpu/semantics.js": "./js/gpu/semantics.js?v=0.0.2",
-        "./js/gpu/sfu.js": "./js/gpu/sfu.js?v=0.0.2",
-        "./js/gpu/trace.js": "./js/gpu/trace.js?v=0.0.2",
-        "./js/l10n/en.js": "./js/l10n/en.js?v=0.0.2",
-        "./js/l10n/l10n.js": "./js/l10n/l10n.js?v=0.0.2",
-        "./js/main.js": "./js/main.js?v=0.0.2",
-        "./js/run/client.js": "./js/run/client.js?v=0.0.2",
-        "./js/run/files.js": "./js/run/files.js?v=0.0.2",
-        "./js/run/session.js": "./js/run/session.js?v=0.0.2",
-        "./js/run/worker.js": "./js/run/worker.js?v=0.0.2",
-        "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.2",
-        "./js/ui/page.js": "./js/ui/page.js?v=0.0.2",
-        "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.2",
-        "./js/ui/views.js": "./js/ui/views.js?v=0.0.2",
-        "./js/workloads/cube.js": "./js/workloads/cube.js?v=0.0.2",
-        "./js/workloads/mlp.js": "./js/workloads/mlp.js?v=0.0.2",
-        "./package.json": "./package.json?v=0.0.2",
-        "./vendor/material-symbols/icons.js": "./vendor/material-symbols/icons.js?v=0.0.2"
+        "./js/gpu/asm.js": "./js/gpu/asm.js?v=0.0.3",
+        "./js/gpu/bits.js": "./js/gpu/bits.js?v=0.0.3",
+        "./js/gpu/config.js": "./js/gpu/config.js?v=0.0.3",
+        "./js/gpu/isa.js": "./js/gpu/isa.js?v=0.0.3",
+        "./js/gpu/machine.js": "./js/gpu/machine.js?v=0.0.3",
+        "./js/gpu/semantics.js": "./js/gpu/semantics.js?v=0.0.3",
+        "./js/gpu/sfu.js": "./js/gpu/sfu.js?v=0.0.3",
+        "./js/gpu/trace.js": "./js/gpu/trace.js?v=0.0.3",
+        "./js/l10n/en.js": "./js/l10n/en.js?v=0.0.3",
+        "./js/l10n/l10n.js": "./js/l10n/l10n.js?v=0.0.3",
+        "./js/main.js": "./js/main.js?v=0.0.3",
+        "./js/run/client.js": "./js/run/client.js?v=0.0.3",
+        "./js/run/files.js": "./js/run/files.js?v=0.0.3",
+        "./js/run/session.js": "./js/run/session.js?v=0.0.3",
+        "./js/run/worker.js": "./js/run/worker.js?v=0.0.3",
+        "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.3",
+        "./js/ui/page.js": "./js/ui/page.js?v=0.0.3",
+        "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.3",
+        "./js/ui/views.js": "./js/ui/views.js?v=0.0.3",
+        "./js/workloads/cube.js": "./js/workloads/cube.js?v=0.0.3",
+        "./js/workloads/mlp.js": "./js/workloads/mlp.js?v=0.0.3",
+        "./js/workloads/regions.js": "./js/workloads/regions.js?v=0.0.3",
+        "./package.json": "./package.json?v=0.0.3",
+        "./vendor/material-symbols/icons.js": "./vendor/material-symbols/icons.js?v=0.0.3"
       }
     }
     </script>
@@ -109,6 +110,6 @@
     <footer class="status" id="status" role="status">Starting the GPU…</footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
-    <script type="module" src="js/main.js?v=0.0.2"></script>
+    <script type="module" src="js/main.js?v=0.0.3"></script>
   </body>
 </html>

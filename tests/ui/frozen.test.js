@@ -1,16 +1,26 @@
 // A frozen frame of the cube: the triangle worked out again for each pixel is the one the
-// kernel chose, and every step of each pixel's trail is right (docs/mvp-plan.md, v0.0.2).
+// kernel chose, every step of each pixel's trail is right (docs/mvp-plan.md, v0.0.2), and
+// the corners and triangles appear on the picture when their threads write them (U13).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { STATE, machineState } from "../../js/gpu/machine.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { LAUNCH, frozenCube } from "../../js/ui/frozen.js";
+import { frozenFrame } from "../../js/ui/frozen.js";
 import { BACKGROUND, CUBE, INDICES, TRIANGLES, cube, trianglesOf } from "../../js/workloads/cube.js";
+import { check, placeOf } from "../../js/workloads/regions.js";
 import { KERNELS } from "../kernels.js";
 
 /** @param {import("../../js/gpu/config.js").Config} config @param {Partial<import("../../js/workloads/cube.js").CubeParams>} [params] */
 const open = (config, params) => openSession({ config, workload: cube, params, programs: KERNELS });
+/** The launches of a cube frame. */
+const LAUNCH = { corners: 0, triangles: 1, pixels: 2 };
+/** @param {ReturnType<typeof open>} s @param {number} frame */
+const frozen = (s, frame) => {
+  for (let i = 0; i < frame; i++) finish(s.run());
+  const result = finish(s.freeze(frame));
+  return { result, view: frozenFrame(s.config, result, cube, s.params) };
+};
 
 test("the triangle worked out again gives the kernel's color for every pixel, a whole turn on every preset", () => {
   for (const config of Object.values(PRESETS)) {
@@ -25,49 +35,85 @@ test("the triangle worked out again gives the kernel's color for every pixel, a 
   }
 });
 
+test("the cube's description of its memory is good, and names every address in it", () => {
+  const regions = cube.regions(cube.defaults);
+  assert.deepEqual(check(regions, cube.kernels), []);
+  assert.deepEqual(check([...regions, { ...regions[0], name: "again" }], cube.kernels), ["corners and again overlap"]);
+  const at = placeOf(regions, CUBE.triangles + 5 * 16 + 2);
+  assert.deepEqual(at && [at.region.name, at.record, at.word], ["triangles", 5, 2]);
+  assert.equal(placeOf(regions, CUBE.indices), null, "the CPU's own words are in no region");
+});
+
 test("every pixel's trail is right, on every preset", () => {
   for (const config of Object.values(PRESETS)) for (const frame of [0, 7]) {
-    const s = open(config);
-    for (let i = 0; i < frame; i++) finish(s.run());
-    const result = finish(s.freeze(frame)), view = frozenCube(s.config, result, s.params.width), { trace } = view;
-    assert.deepEqual(view.color, result.output, "the picture is the one the kernel wrote");
-    for (let p = 0; p < view.color.length; p++) {
-      const { pixel, triangle, corners } = view.trail(p);
+    const s = open(config), { result, view } = frozen(s, frame), { trace } = view;
+    for (let p = 0; p < result.output.length; p++) assert.equal(view.pixel(p, view.end), result.output[p], "the picture is the one the kernel wrote");
+    for (let p = 0; p < result.output.length; p++) {
+      const { steps, none } = view.trail("pixels", p), [pixel] = steps[0].threads;
       const writer = trace.writerOf(CUBE.image + p);
       assert.ok(writer && writer.thread === p && writer.launch === LAUNCH.pixels, "the pixel's own thread wrote it");
+      assert.equal(pixel.thread, p);
+      assert.deepEqual(view.recordOf(LAUNCH.pixels, p), { held: view.image, record: p });
       assert.equal(pixel.made, writer.accepted);
+      assert.equal(view.image?.appears[p], writer.accepted);
       assert.ok(pixel.begun >= 0 && pixel.begun <= pixel.made);
       assert.equal(pixel.core * s.config.warps + pixel.warp, trace.recording.requests.warp[writer.request], "it ran where the store came from");
-      if (!triangle) { assert.equal(view.color[p], BACKGROUND); continue; }
+      if (steps.length === 1) { assert.equal(none, "triangles"); assert.equal(result.output[p], BACKGROUND); continue; }
+      assert.equal(steps.length, 3);
+      assert.equal(none, null);
+      const [triangle] = steps[1].threads, corners = steps[2].threads;
       // the pixel's thread loaded this triangle's color, which it does only when the pixel is inside
       const t = triangle.thread, colorWord = CUBE.triangles + t * 16 + 1;
+      assert.deepEqual(steps[1].records, [t]);
       const load = trace.loadsOf(LAUNCH.pixels, p).find((a) => a.address === colorWord);
       assert.ok(load, `pixel ${p} never looked at triangle ${t}'s color`);
-      assert.equal(load.value, view.color[p], "and that is the color it wrote");
+      assert.equal(load.value, result.output[p], "and that is the color it wrote");
       assert.equal(trace.sourceOf(load)?.thread, t, "which triangle's thread had written");
       assert.ok(triangle.made < pixel.begun);
       // and that triangle's thread read the corners the triangle is made of
       const from = new Set(trace.loadsOf(LAUNCH.triangles, t).filter((a) => a.address >= CUBE.screen && a.address < CUBE.triangles).map((a) => trace.sourceOf(a)?.thread));
       assert.deepEqual([...from].sort(), [...INDICES[t]].sort());
       assert.deepEqual(corners.map((c) => c.thread), INDICES[t]);
+      assert.deepEqual(steps[2].records, INDICES[t]);
       for (const c of corners) assert.ok(c.made < triangle.begun);
     }
   }
 });
 
+test("the corners and triangles appear on the picture as their threads write them", () => {
+  for (const config of Object.values(PRESETS)) {
+    const s = open(config), { view } = frozen(s, 3), { trace } = view, [corners, triangles] = view.launches;
+    assert.deepEqual(view.shapes(-1), { points: [], triangles: [] });
+    const firstStore = (/** @type {number} */ l) => Math.min(...[...trace.storesOf(l).values()].map((a) => a.accepted));
+    assert.equal(view.shapes(firstStore(LAUNCH.corners) - 1).points.length, 0);
+    const afterCorners = view.shapes(corners.end - 1);
+    assert.equal(afterCorners.points.length, 8);
+    assert.equal(afterCorners.triangles.length, 0);
+    const all = view.shapes(triangles.end - 1);
+    assert.equal(all.triangles.length, TRIANGLES);
+    // a triangle is drawn when its thread wrote 1 as its first word: the ones facing the eye
+    const facing = all.triangles.filter((x) => x.shown);
+    assert.ok(facing.length >= 2 && facing.length <= 6, `${facing.length} triangles face the eye`);
+    for (const x of all.triangles) assert.equal(x.shown, trace.writerOf(CUBE.triangles + x.record * 16)?.value === 1);
+    // each corner appears when the second of its two words is in memory, and sits on the picture
+    for (const { record, at: [x, y] } of afterCorners.points) {
+      const words = [0, 1].map((w) => trace.writerOf(CUBE.screen + record * 8 + w));
+      assert.equal(view.held.get("corners")?.appears[record], Math.max(...words.map((a) => a?.accepted ?? Infinity)));
+      assert.ok(x > 0.5 && x < 31.5 && y > 0.5 && y < 31.5);
+    }
+    // a triangle's corners are the points it was made from
+    for (const x of all.triangles) assert.deepEqual(x.corners, INDICES[x.record].map((k) => view.pointAt("corners", k)));
+  }
+});
+
 test("the cores' looks count every instruction once", () => {
   for (const config of Object.values(PRESETS)) {
-    const s = open(config), result = finish(s.freeze(0)), view = frozenCube(s.config, result, s.params.width);
+    const s = open(config), { result, view } = frozen(s, 0);
     let issued = 0;
     for (let c = view.first; c < view.end; c++) for (let k = 0; k < config.cores; k++) issued += view.coreState(c, k) === STATE.issued ? 1 : 0;
     assert.equal(issued, result.recording.issues.cycle.length);
     assert.equal(view.busy, issued / (view.end * config.cores));
-    assert.equal(view.done(view.end - 1), view.color.length);
+    assert.equal(view.done(view.end - 1), result.output.length);
     assert.equal(view.done(view.launches[LAUNCH.pixels].start - 1), 0);
   }
-});
-
-test("the corners are where the vertex kernel put them", () => {
-  const s = open(PRESETS.standard), view = frozenCube(s.config, finish(s.freeze(0)), 32);
-  for (const [x, y] of view.corners) assert.ok(x > 0.5 && x < 31.5 && y > 0.5 && y < 31.5);
 });

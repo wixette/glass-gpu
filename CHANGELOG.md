@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.3 (not yet released)
+
+You can go inside.
+
+- The corners and the triangles appear on the picture as the GPU computes them: a dot for each corner when its thread stores it, a thin outline for each triangle when its thread writes it, dashed if it faces away. Then the pixels fill in.
+- Each workload describes what its memory holds, as plain data (`js/workloads/regions.js`). The picture, its shapes and the trail are drawn from that description, so they no longer know the cube.
+- The stages' names on the timeline go to where each begins, and so do the keys 1, 2 and 3.
+- References: where triangles become pixels on a real GPU, and how the corners and triangles look.
+
 ## 0.0.2 (2026-12-18)
 
 The cube turns in the browser, and can be frozen.

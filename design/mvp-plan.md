@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18; v0.0.3 is next.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18; v0.0.3 is being built.
 
 v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
 
@@ -55,9 +55,9 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 | **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. First idea: two sessions in the same Worker | v0.0.4 |
 | **Which triangle made a pixel** isn't stored by the kernel. Done: the page works it out again in JavaScript (`trianglesOf` in `js/workloads/cube.js`), and a test checks it against every pixel of a turn on every preset (U8) | v0.0.2 |
 | **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |
-| **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; matrix, vector and series with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description | v0.0.3 |
+| **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; matrix, vector and series with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description. Done: `js/workloads/regions.js`, and `js/ui/frozen.js` no longer knows the cube | v0.0.3 |
 | **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10) | v0.0.3 |
-| **The neural network's views:** the trail ends at triangles now, and the training loss has no place to be drawn | v0.0.5 |
+| **The neural network's views:** its regions need the kinds matrix, vector and series (U13), and the training loss has no place to be drawn | v0.0.5 |
 | **The menu:** language, about, and what else. Done for now: the language (English, and the made-up one with long words) and About. Turning motion off follows the system's setting | v0.0.2 |
 | **The form of links** to a lesson or a cycle, which can never change once public (P12) | v0.1.0 |
 
