@@ -1,0 +1,16 @@
+version = 1
+
+# Default: code is Apache-2.0, everything else original (docs, design notes, lesson
+# material, images) is CC-BY-SA-4.0. The last match wins.
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 glass-gpu contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = ["**/*.js", "**/*.mjs", "**/*.c", "**/*.wasm", "**/*.asm", "**/*.sh", "**/*.json", "**/*.toml", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.css", ".gitattributes", ".gitignore", ".editorconfig", ".npmrc", "**/*.webmanifest", ".github/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 glass-gpu contributors"
+SPDX-License-Identifier = "Apache-2.0"

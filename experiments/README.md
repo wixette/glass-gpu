@@ -1,0 +1,11 @@
+# Experiments
+
+Throwaway code that tested a design decision. **The simulator is not here**: it will be in `js/`, written new.
+
+| Folder | What it answered |
+|---|---|
+| [isa-check](isa-check/) | Does the instruction set fit our kernels, and is it specified exactly? |
+| [perf-test](perf-test/) | Is plain JavaScript fast enough for the engine, or do we need WebAssembly? |
+| [coalescing](coalescing/) | Should a warp's lanes share memory requests? |
+| [ui-layouts](ui-layouts/) | Where do the views go on the screen? Open `index.html`; `record.mjs` writes the frame it replays (`data.js`). |
+| [ui-pages](ui-pages/) | Does the chosen layout hold every page, with the laptop, on four screen sizes and with long words? And how do threads, warps and their states look? What do the picture, chip and core views and the timeline show? How do lessons work? Same two files to start from. |

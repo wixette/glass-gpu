@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass GPU page mockups</title>
+<style>
+  :root { color-scheme: dark; } body { margin: 0; background: #141414; color: #e6e6e6; font: 15px/1.45 "Roboto Flex", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; padding: 12px 20px 8px; } h1 { font-size: 17px; font-weight: 600; margin: 0; } .set { display: flex; flex-wrap: wrap; gap: 4px; }
+  button { font: inherit; color: #e6e6e6; background: #333; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; } button:hover { background: #444; }
+  button[aria-pressed=true] { background: #f90; color: #241500; font-weight: 600; } button:focus-visible { outline: 2px solid #ffb340; outline-offset: 2px; }
+  p { margin: 0 20px 10px; max-width: 110ch; color: #c4c4c4; } #room { display: grid; place-items: start center; overflow: hidden; } iframe { border: 1px solid #444; border-radius: 10px; background: #1f1f1f; transform-origin: top center; }
+</style>
+<header><h1>Glass GPU page mockups</h1><div class="set" id="screen" role="group" aria-label="Page"></div>
+  <div class="set" id="size" role="group" aria-label="Screen size"><button data-v="laptop">Laptop, 1366 × 650</button><button data-v="window">Small window, 1024 × 640</button><button data-v="tablet">Tablet, 768 × 950</button><button data-v="phone">Phone, 390 × 664</button></div>
+  <div class="set" id="words" role="group" aria-label="Words"><button data-v="normal">English</button><button data-v="long">Long words</button></div>
+  <div class="set" id="look" role="group" aria-label="Look"><button data-v="light">A: Light is work</button><button data-v="hues">B: A color for each state</button><button data-v="patterns">C: Patterns</button></div>
+  <div class="set" id="eyes" role="group" aria-label="Seen"><button data-v="full">Full color</button><button data-v="gray">In gray</button><button data-v="blind">Red-green blind</button></div></header>
+<svg width="0" height="0" style="position:absolute"><filter id="deutan" color-interpolation-filters="linearRGB"><feColorMatrix values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter></svg>
+<p id="about"></p><div id="room"><iframe title="Mockup"></iframe></div>
+<script>
+  const SCREENS = { home: ['Home', 'The page opens here. The GPU is running, and the cube turns on the laptop’s screen. The laptop is a stand-in, drawn flat; the real one will be a simple 3D model.'], lessons: ['Lesson list', 'The list is in the dock. The laptop keeps running beside it.'], lesson: ['Lesson: a task', 'A step asks for one thing, and looks at the machine to see whether it is done. Next waits for that; “Show me” does it for you.'], predict: ['Lesson: a guess', 'First a guess, then the run. Until then, nothing on the page gives the answer away.'], answer: ['Lesson: the answer', 'The guess stays marked on the timeline, next to what really happened.'], recap: ['Lesson: the end', 'What the learner found out, in three sentences.'], look: ['Looking around', 'No lesson: the learner froze a frame and went into a core.'], big: ['Big GPU', 'The largest preset, 8 cores of 32 lanes: does it fit?'], references: ['References', 'Looked up while the stage stays as it is.'], colors: ['Colors and shapes', 'The legend, inside the app: what every shape and color means.'], setup: ['Set up', 'What runs, and on which GPU. Only Standard and Big work here.'] };
+  document.getElementById('screen').innerHTML = Object.entries(SCREENS).map(([k, [t]]) => `<button data-v="${k}">${t}</button>`).join('');
+  const q = new URLSearchParams(location.search), now = { screen: q.get('screen') || 'home', size: q.get('size') || 'laptop', words: q.get('words') || 'normal', look: q.get('look') || 'light', eyes: q.get('eyes') || 'full' }, frame = document.querySelector('iframe'), room = document.getElementById('room');
+  function fit() { const [w, h] = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] }[now.size], top = room.getBoundingClientRect().top, k = Math.min(1, (innerWidth - 24) / w, (innerHeight - top - 12) / h); Object.assign(frame.style, { width: w + 'px', height: h + 'px', transform: `scale(${k})` }); room.style.height = innerHeight - top + 'px'; }
+  function show() { for (const k in now) for (const b of document.querySelectorAll(`#${k} button`)) b.setAttribute('aria-pressed', b.dataset.v === now[k]); document.getElementById('about').textContent = SCREENS[now.screen][1]; const src = `page.html?screen=${now.screen}&look=${now.look}${now.words === 'long' ? '&long' : ''}`; if (frame.getAttribute('src') !== src) frame.src = src; frame.style.filter = { full: '', gray: 'grayscale(1)', blind: 'url(#deutan)' }[now.eyes]; fit(); }
+  for (const k in now) document.getElementById(k).onclick = (e) => { const v = e.target.dataset.v; if (v) { now[k] = v; show(); } };
+  addEventListener('resize', fit); show();
+</script>
+</html>

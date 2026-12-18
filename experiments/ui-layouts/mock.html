@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass GPU mockup</title><link rel="stylesheet" href="mock.css">
+<body>
+<header class="top"><b class="name">Glass GPU</b><span class="where" id="where"></span><span class="grow"></span><button class="quiet">Cube ▾</button><button class="quiet">Standard GPU ▾</button><button class="quiet">English ▾</button></header>
+<main>
+  <section class="picture" aria-label="Picture"><canvas id="picture"></canvas></section>
+  <section class="chip" aria-label="Chip"><canvas id="chip"></canvas></section>
+  <section class="core" aria-label="Core"><canvas id="core"></canvas></section>
+  <nav class="levels" id="levels" aria-label="Zoom"><button data-v="picture">Picture</button><button data-v="chip">Chip</button><button data-v="core">Core</button><button data-v="time" class="phone">Time</button></nav>
+  <section class="time" aria-label="Timeline">
+    <div class="transport"><button id="play" class="go">Play</button><button id="back" aria-label="One cycle back">− 1 cycle</button><button id="step" aria-label="One cycle on">+ 1 cycle</button>
+      <label>Speed <select id="speed"><option value="30">30 cycles/s</option><option value="300">300 cycles/s</option><option value="2000" selected>2,000 cycles/s</option></select></label><span class="grow"></span><output id="cycle"></output></div>
+    <canvas id="whole"></canvas><canvas id="near"></canvas><div class="legend" id="legend"></div></section>
+  <aside class="dock"><div class="tabs"><button>Get started</button><button class="on">Lessons</button><button>References</button></div><div class="card" id="card"></div></aside>
+  <article class="story" id="story"></article>
+</main>
+<footer class="status" id="status"></footer>
+<script src="data.js"></script><script src="mock.js"></script>
+</body>
+</html>

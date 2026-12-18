@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass GPU page mockup</title><link rel="stylesheet" href="page.css">
+<body>
+<header class="top"><b class="name">Glass GPU</b><span class="grow"></span><button class="quiet" id="setup"></button><button class="quiet" id="menu">Menu</button></header>
+<main>
+  <nav class="rail" id="levels" aria-label="Zoom">
+    <button data-v="laptop"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H5zM2 18h20"/></svg><span>Laptop</span></button>
+    <button data-v="picture"><canvas id="thumb"></canvas><span>Picture</span></button>
+    <button data-v="chip"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6zM12 6v12M6 12h12M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg><span>Chip</span></button>
+    <button data-v="core"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM6 8h12M6 12h12M6 16h12"/></svg><span>Core</span></button></nav>
+  <section class="stage" aria-label="Stage"><canvas id="view"></canvas><div id="trail" hidden></div><div id="panes"><button data-v="lanes">Lanes</button><button data-v="code">Code</button><button data-v="registers">Registers</button></div></section>
+  <section class="player" aria-label="Player">
+    <div class="transport"><button id="freeze">Freeze</button><button id="play" class="go">Play</button><button id="back" aria-label="One cycle back">−1<span class="wide"> cycle</span></button><button id="step" aria-label="One cycle on">+1<span class="wide"> cycle</span></button>
+      <select id="speed" aria-label="Speed"><option value="30">30 cycles/s</option><option value="300">300 cycles/s</option><option value="3000" selected>3,000 cycles/s</option></select><span class="grow"></span><output id="clock"></output><button id="details">More</button></div>
+    <canvas id="whole"></canvas><canvas id="near"></canvas><div class="legend" id="legend"></div></section>
+  <aside class="dock"><button id="edge" aria-label="Resize the dock"></button><div class="tabs" id="tabs"><button data-v="start">Get started</button><button data-v="lessons">Lessons</button><button data-v="references">References</button></div><div class="sheet" id="sheet"></div></aside>
+</main>
+<footer class="status" id="status"></footer>
+<dialog id="dialog"></dialog>
+<script src="data.js"></script><script src="page.js"></script>
+</body>
+</html>

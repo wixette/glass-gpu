@@ -1,0 +1,26 @@
+{
+  "name": "glass-gpu",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "See inside a GPU: from a spinning cube or a learning neural network down to every thread and every clock cycle, in the browser.",
+  "license": "Apache-2.0",
+  "homepage": "https://wixette.github.io/glass-gpu/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wixette/glass-gpu.git"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:refs": "node tools/check-refs.mjs",
+    "test": "node --test \"tests/**/*.test.js\" \"tools/*.test.mjs\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

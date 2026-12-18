@@ -1,0 +1,1262 @@
+# Glass GPU: Open Questions
+
+This is the tracker for the questions we must settle before (and during) planning and design. It started from [project_direction.md](project_direction.md), the research report that is now frozen as a baseline; §13 of that doc ("Open decisions") is folded in here as items D1–D6. This file is the single place to track decision status.
+
+| | |
+|---|---|
+| **Started** | 2026-12-09 |
+| **Last updated** | 2026-12-17 |
+| **Branch** | `dev-v0.0.1` |
+
+## How to use this doc
+
+- Each question has a stable ID (e.g. `C9`). Reference it in commits, PRs and issues.
+- Update the **Status** in both the summary table and the detail entry when it changes.
+- When a question is decided, fill in **Decision** with the outcome, the date and a link to the PR, issue or design doc that records it. Don't delete decided items; they are the project's decision log.
+- New questions get the next free ID in their section.
+- A `Proposed` entry lists candidate options with pros and cons, then a **Recommendation**. The owner picks one (or another), and the entry becomes `Decided`.
+
+**Status values**
+
+| Status | Meaning |
+|---|---|
+| `Open` | Not yet discussed |
+| `Discussing` | Under active discussion or investigation |
+| `Proposed` | Candidate options written up; waiting for the owner's choice |
+| `Blocked` | Waiting on something external (named in the entry) |
+| `Decided` | Settled; see the Decision field |
+| `Deferred` | Consciously postponed to a later phase (named in the entry) |
+
+**Priority**
+
+| Priority | Meaning |
+|---|---|
+| **P0** | Blocks planning; settle first |
+| **P1** | Must be settled before the spec and the MVP plan are written |
+| **P2** | Can wait until the release that needs it |
+
+---
+
+## Summary
+
+| ID | Question | Area | Priority | Status |
+|---|---|---|---|---|
+| A1 | Who builds this, and on what timeline? | Scope | P0 | Decided |
+| A2 | Which audience comes first? Is there a pilot partner? | Scope | P0 | Decided |
+| A3 | MVP scope and the order of workloads and lessons | Scope | P0 | Decided |
+| A4 | What does success look like at 6 and 12 months? | Scope | P0 | Decided |
+| B5 | Build from scratch, or depend on tiny-gpu / tiny-gpu-compiler? | Dependencies | P0 | Decided |
+| B6 | Compatibility with tiny-gpu | Dependencies | P0 | Decided |
+| C7 | Data width, number format and constants | Machine | P0 | Decided |
+| C8 | Memory sizes, addressing and branch range | Machine | P1 | Decided |
+| C9 | Divergence mechanics | Machine | P1 | Decided |
+| C10 | Execution hierarchy (grid, block, warp, lane); barriers | Machine | P1 | Decided |
+| C11 | Signedness, comparisons and branches | Machine | P1 | Decided |
+| C12 | The host program model | Machine | P1 | Decided |
+| C13 | Data races and determinism | Machine | P1 | Decided |
+| C14 | Numerics: precision, special functions, validation | Machine | P1 | Decided |
+| C15 | Core timing model | Machine | P0 | Decided |
+| C16 | ISA design principles and reference pattern | Machine | P0 | Decided |
+| C17 | ISA: does `r0` always read as zero? | Machine | P0 | Decided |
+| C18 | ISA: grid dimensions, and the thread's own number | Machine | P0 | Decided |
+| C19 | ISA: instructions that no MVP kernel uses | Machine | P0 | Decided |
+| C20 | Memory channels of the Big preset | Machine | P1 | Decided |
+| C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
+| C22 | Registers read before they are written | Machine | P2 | Decided |
+| D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
+| D16 | Trace storage | Engine | P1 | Decided |
+| D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
+| D18 | Reference implementation for testing | Engine | P2 | Decided |
+| D19 | UI stack and rendering | Engine | P1 | Decided |
+| D20 | Where the machine lives while the learner steps through it | Engine | P0 | Decided |
+| D21 | How long a launch takes to start | Engine | P1 | Decided |
+| D22 | What is recorded while running | Engine | P1 | Decided |
+| E19 | Lesson authoring format | Lessons | P1 | Decided |
+| E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
+| E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
+| U1 | Layout: what is on screen, and where | UI | P0 | Decided |
+| U2 | Does the zoom start outside, at a laptop? | UI | P1 | Decided |
+| U3 | Home: what the page opens with | UI | P0 | Decided |
+| U4 | What happens to time when the learner zooms in? | UI | P0 | Decided |
+| U5 | Nothing moves by itself | UI | P0 | Decided |
+| U6 | Visual language: how things look | UI | P0 | Decided |
+| U7 | One dock, and the player | UI | P0 | Decided |
+| U8 | The picture view | UI | P0 | Decided |
+| U9 | The chip view | UI | P0 | Decided |
+| U10 | The core view | UI | P0 | Decided |
+| U11 | The timeline | UI | P0 | Decided |
+| U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
+| R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
+| R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
+| R3 | Are pre-releases published? | Releases | P1 | Decided |
+| R4 | What gives way if time runs short? | Releases | P1 | Decided |
+| F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
+| F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
+| F24 | Repo layout and spec format | Operations | P1 | Decided |
+| D1 | Engine language | Direction §13 | P0 | Decided |
+| D2 | Kernel language for learners | Direction §13 | P1 | Decided |
+| D3 | Instruction encoding | Direction §13 | P0 | Decided |
+| D4 | Warp width and default machine size | Direction §13 | P1 | Decided |
+| D5 | Lesson-series branding | Direction §13 | P2 | Decided |
+| D6 | Hosting: GitHub Pages or custom domain | Direction §13 | P2 | Decided |
+| X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
+| X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
+
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2 puts the cube in the browser.
+
+---
+
+## Baseline
+
+The decisions below fit together as one design. Since we neither depend on nor stay compatible with tiny-gpu (B5, B6), there is no "classic mode plus extensions". There is **one machine of our own**, designed for the workloads, with **knobs and presets** for the before/after comparisons the lessons need.
+
+| ID | Decision |
+|---|---|
+| A3 | MVP v1.0.0 = Get started + four lessons: the cube (one thread per pixel; vertices → triangles → pixels), waiting for memory, and the MLP (decision boundary; one training step). Then Mandelbrot, N-body and Life in 1.x. |
+| B5 | Build everything from scratch; no dependencies, no outreach. Credit tiny-gpu as an inspiration under References. |
+| B6 | No compatibility. Our own ISA (its principles: C16); a "Tiny" preset gives tiny-gpu's scale. |
+| C7 | 32-bit registers holding int32 or float32, with separate integer and float instructions. Constants via `LUI` + `ORI`, wrapped in an `LI` pseudo-instruction. |
+| C8 | Separate program memory (4K instructions) with absolute 16-bit branch targets; word-addressed 32-bit data memory (64K words global, 4K words shared per core); no calls in v1; a 64-word constant bank per launch (K3). |
+| C9 | A PC per thread; each warp runs the lowest PC among its threads that can run (min-PC). No reconvergence instructions. |
+| C10 | Grid → blocks → warps → lanes. Several warps resident per core; block-wide barriers; a barrier that its threads can't all meet at is reported as an error (K1). |
+| C11 | Signed int32 and IEEE float32. Compares write 0/1 into a register; `BZ`/`BNZ` branch on it; `SEL` for branch-free choice. No flags. |
+| C12 | A JavaScript host driver per workload, shown as a host lane on the timeline; kernel arguments in a per-launch parameter block. |
+| C13 | One engine (D15), so results are deterministic, races included. Races are bugs; a race detector comes later as a teaching feature. |
+| C14 | float32 removes the fixed-point risk. `+ − × ÷ √` are exact via `Math.fround`; a special-function unit computes the rest with our own polynomials, so results are bit-identical in every browser. |
+| C15 | In-order issue: each cycle each core's scheduler issues one instruction from one ready warp; fixed unit latencies; memory requests queue for channels. |
+| C16 | NVIDIA's design patterns as the reference, eight principles of our own, and a short list of deliberate differences ([design/isa-rationale.md](isa-rationale.md)). |
+| D15 | One cycle-accurate engine, in a Web Worker. "Fast" means tracing off, so cycle counts are always exact. A performance spike in v0.0.x checks the targets, in JavaScript and in WebAssembly. |
+| D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
+| D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
+| D18 | Plain-JavaScript reference implementations of each workload, plus per-instruction unit tests. No second ISA interpreter. |
+| D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so no 3D library is needed. |
+| E19 | The series' format (as in `leibniz-stepped-reckoner`): lessons as JavaScript data with steps, highlights and checked tasks; texts in per-language message files; every lesson run headless in tests. |
+| E20 / D2 | v1.0: assembly, written by the agent, heavily commented, with a read-only pseudo-code view. v1.x: a small C-like kernel language compiled in the browser, with source-line ↔ instruction mapping. |
+| E21 | Dropped: no real-GPU panel. |
+| F24 | The series' layout and tooling: no build step, JSDoc checked by `tsc`, `node --test`, CI then Pages. The ISA defined once, as a JavaScript table that drives the assembler, disassembler, docs and tests. |
+| D1 | Plain JavaScript (ES modules, JSDoc types), no build step; pre-compiled WebAssembly only if D15 calls for it. |
+| D3 | Fixed 32-bit instructions: 6-bit opcode, 32 registers, 16-bit immediates. |
+| D4 | Presets plus knobs: Tiny (2 cores × 4 lanes, 1 warp), Standard (4 cores × 8 lanes, 4 warps per core, the default), Big (8 cores × 32 lanes, for fast runs). |
+| X2 | A wrap-around (torus) board with power-of-two sizes, so wrapping is a bitwise AND; mention halo cells as the GPU-standard stencil technique. |
+
+**Consequences for the frozen direction doc:** §6.1–§6.3 (classic mode, extensions, the `EXT` opcode) and §6.4 (16-bit fixed point) are superseded by C7, D3 and B6; the non-goal "no IEEE-754 floating point" (§4.2) is reversed; the real-GPU panel (§8) is dropped (E21). The four pillars, the workloads, the zoom levels and the lesson pattern stay.
+
+---
+
+## Cross-check of the decisions
+
+All 26 proposals were answered on 2026-12-12. Checked against each other, they hold together, with the points below. The owner confirmed K1, K3 and K7 the same day; the others are recorded as how the decisions are read.
+
+| ID | Between | Point | Settled by |
+|---|---|---|---|
+| K1 | C9, C10 | The barrier rule can't detect a misplaced barrier | Owner, 2026-12-12 |
+| K2 | C9, later features | Three rules that keep min-PC from blocking anything | Reading of the decisions |
+| K3 | C7, C8, C12 | The constant bank has no size yet | Owner, 2026-12-12 |
+| K4 | C7, C8, D3 | 16-bit floats must be packed in pairs | Reading of the decisions |
+| K5 | D15, D1, F24 | When WebAssembly is adopted | Reading of the decisions |
+| K6 | A3, C10, D4 | Lesson 3 needs blocks of several warps | Reading of the decisions |
+| K7 | C10, direction doc §10 | "Warp" in the UI | Owner, 2026-12-12 |
+| K8 | C13, C14, D15 | NaN must have one bit pattern | Reading of the decisions |
+
+- **K1. A misplaced barrier is never a deadlock.** C10 said that finished threads count as arrived, and that a `BAR` inside an `if` is reported as a deadlock. With a PC per thread (C9), both can't be true: the threads that skip the barrier simply run on and finish, the barrier opens, and the kernel ends normally with wrong synchronization and no message. Two different `BAR`s in the two arms of an `if` also open each other. **Decided:** a barrier opens only when every thread of the block is waiting at the *same* `BAR` instruction. If no thread of the block can run and that isn't so (some wait elsewhere, or have finished), the engine stops with "barrier mismatch" and points at the threads. This keeps the intent of option (i).
+- **K2. Min-PC doesn't block later features**, given three rules. All three belong to the scheduler, not to the instruction encoding, so the policy can change later without changing a kernel.
+  - *Barriers:* the warp runs the lowest PC among the threads that **can run**. If waiting threads counted, a warp with one thread at a barrier would hang.
+  - *Function calls* (not in v1, C8): with plain min-PC, a function placed after its caller makes a diverged warp run the rest of the caller first, and rejoin only at the end. The known fix is to run the deepest call first, then the lowest PC (Collange, "Stack-less SIMT reconvergence at low cost", 2011, §3). The v1.x compiler can also inline.
+  - *Spin locks* (they need atomics, which no planned lesson has): threads spinning at a low PC starve the one that holds the lock, forever. GPUs with a shared PC per warp have the same problem (ElTantawy and Aamodt, MICRO 2016). A `YIELD` instruction or a fairness rule fixes it. The engine needs a cycle limit in any case, since learners will write endless loops.
+- **K3. The constant bank's size.** C8 sized every memory except this one. **Decided:** 64 words per launch, read by `LDC` without using a memory channel.
+- **K4. fp16 and bf16 fit later as packed pairs.** Data memory is addressed in 32-bit words (C8), so one 16-bit value has no address of its own. Two per register and per word, with instructions that work on both at once, fits C8 and D3 as they are, and is what NVIDIA (`.f16x2`, `.bf16x2`) and AMD ("packed math") do.
+- **K5. WebAssembly: measured in any case, adopted if needed.** D15 asks to try it; D1 moves to it only if the targets are missed. Read together: the spike times the same hot loop in both, on the Standard preset with the always-on counters of D16, and plain JavaScript ships if it meets the targets. If WebAssembly is adopted, the `.wasm` is committed with its source and build script, and the page still needs no build step.
+- **K6. Lesson 3 hides latency with several warps**, but the early lessons keep one block per core. So its blocks must span several warps: 32 threads on Standard (4 warps × 8 lanes). The Tiny preset, with one warp, can't show it, which makes it the "before" machine. In general a block holds at most lanes × warps per core, and kernels read the block size from a special register instead of assuming one.
+- **K7. The word "warp".** The direction doc (§10) keeps vendor terms out of the UI and lists "Warp" as NVIDIA's, but C10 and the lessons use it throughout. Options: (a) **keep "warp"**, the usual word in textbooks and papers, with a glossary entry giving AMD's "wavefront" and Apple's "SIMD-group"; (b) a neutral word such as "wave" or "thread group". **Decided:** (a), since learners will meet the word everywhere else; "lane", "core" and "block" stay neutral.
+- **K8. NaN.** JavaScript and WebAssembly both leave the bits of a NaN open, and our registers can show their bits. The engine writes every NaN result as one fixed pattern, so that runs are identical in every browser.
+
+---
+
+## A. Scope and people
+
+### A1. Who builds this, and on what timeline?
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The roadmap (§11) has phases but no dates or headcount.
+- **Decision:** The owner (GitHub user `wixette`) builds it with an AI coding agent (Claude Code). Glass GPU joins the owner's series of simulators that trace how today's computers and AI came about (`8800-simulator`, `leibniz-stepped-reckoner`, `agt30-simulator`). Unlike the others, it simulates a core technology of computer science, not a specific real machine or chip. Timeline: 2–3 days for requirements, tech and UI design; 1–2 weeks to the MVP, which is the first public release, **v1.0.0**; then 1–2 weeks to a mature educational app. Pre-releases are `v0.x.y`, each developed on a `dev-v0.x.y` branch. (owner, 2026-12-09)
+
+### A2. Which audience comes first? Is there a pilot partner?
+
+- **Priority:** P0 · **Status:** Decided
+- **Decision:** **P0:** students in the last 1–2 years of high school at schools with a strong STEM or computing program (the `8800-simulator` is used by such a school, which asked for an assembler and disassembler), and undergraduates in their first 1–2 years who are learning computer architecture. **P1:** general-audience readers interested in how AI works and how it came to be. No pilot partner for now. (owner, 2026-12-09)
+
+### A3. MVP scope and the order of workloads and lessons
+
+- **Priority:** P0 · **Status:** Decided
+- **Decided so far (owner, 2026-12-09):** the MVP is the minimal *public launch*, not a pilot tool, and includes at least one 3D-graphics example and one AI example. The shaded cube leads: it is the most visible and attractive, and closest to the GPU's original job.
+- **Proposal.** The logic: start from the picture everyone recognizes, add one mechanism per lesson, and save divergence and shared memory, the two hardest mechanisms, for after the launch.
+
+  | # | Lesson | Workload | New mechanism | Release |
+  |---|---|---|---|---|
+  | 0 | Get started (5 minutes) | Cube | Freeze a frame, click a pixel to find its thread, click a core to light up its pixels | v1.0 |
+  | 1 | One thread per pixel | Cube, raster stage | Thread index → pixel; lanes run in lockstep | v1.0 |
+  | 2 | Vertices, triangles, pixels | Cube, all three stages | 8 → 12 → 1,024 threads: why GPUs have so many cores; back-face culling | v1.0 |
+  | 3 | Waiting for memory | Cube or MLP | Memory channels, latency, warps taking turns to hide it | v1.0 |
+  | 4 | A neural network on the GPU | MLP inference | Matrix multiply; the decision boundary *is* the output image | v1.0 |
+  | 5 | Learning, one step | MLP training | Batching; memory-bound vs compute-bound; the bridge to LLMs | v1.0 |
+  | 6 | Why threads don't finish together | Mandelbrot | Divergence | v1.x |
+  | 7 | A tiny galaxy | N-body | Shared memory, tiling, barriers | v1.x |
+  | 8 | Rules as data | Game of Life | Stencils; free play | v1.x |
+
+- **Scope controls if time runs short:** lesson 3 can move to v1.x; in v1.0, training can use one thread per parameter, each looping over the batch, which needs no shared memory or reduction. The shared-memory tree reduction then arrives with lesson 7.
+- **Decision:** As proposed: lessons 0–5 in v1.0.0, lessons 6–8 in v1.x, with the same scope controls. (owner, 2026-12-12)
+- **Added later: "Everyone wants the same memory"** (idea agreed by the owner, 2026-12-17). On the Big GPU, all 8 cores start with the same triangle, so they all ask the same memory channel, and up to 31 others are idle. Measured with the test engine on the cube frame: with 4, 8, 16, 32 and 64 channels it takes 2,626, 2,597, 2,588, 2,587 and 2,587 cycles. Sixteen times the channels save 1.5%. So the lesson's point is: *more memory channels don't help when everyone asks for the same thing.* The learner can predict that number first, then try it. It fits as the last step of lesson 3, or as a lesson of its own in v1.x; to be settled when the lessons are designed.
+
+### A4. What does success look like at 6 and 12 months?
+
+- **Priority:** P0 · **Status:** Decided
+- **Decision:** Out of scope for this repo (owner, 2026-12-09). Marketing and long-term objectives are handled elsewhere; the project focuses on product and tech: a unique, valuable GPU visualizer.
+
+---
+
+## B. External dependencies
+
+### B5. Build from scratch, or depend on tiny-gpu / tiny-gpu-compiler?
+
+- **Priority:** P0 · **Status:** Decided
+- **Owner's preference (2026-12-09):** if the core features are easy to build from scratch, depend on neither project and don't reach out to similar projects (fewer dependencies, fewer conversations with possible future competitors).
+- **Assessment: building from scratch is easy.** What we would have taken from them, and what it costs to build:
+
+  | Piece | From them | From scratch |
+  |---|---|---|
+  | ISA | tiny-gpu's 11 instructions | A table we design for our workloads (C7, D3); a day's work |
+  | Assembler and disassembler | tiny-gpu-compiler's syntax | About 500 lines of JavaScript, driven by the ISA table |
+  | Simulator engine | Not reusable: tiny-gpu is SystemVerilog, and the compiler's simulator has no memory-contention timing or tracing | Needed anyway: our engine is the product |
+  | Compiler | An MLIR/C++ toolchain targeting *their* ISA | Optional; a small JavaScript compiler for a C subset in v1.x (E20) |
+
+  Nothing we would take is hard to build, and the compiler, the one substantial piece, targets an ISA we wouldn't use.
+- **Recommendation:** build from scratch, with no dependency and no outreach. Credit tiny-gpu (and Macsim Mini's "detailed memory, simple compute" insight) under References as inspirations; that is good practice and costs nothing.
+- **Decision:** Build from scratch, with no dependency and no outreach; credit tiny-gpu and Macsim Mini under References. (owner, 2026-12-12)
+
+### B6. Compatibility with tiny-gpu
+
+- **Priority:** P0 · **Status:** Decided
+- **Options:**
+  - **A. Bit-compatible classic mode** (the direction doc's plan).
+    - Pros: can claim "runs tiny-gpu programs"; a ready-made minimal baseline.
+    - Cons: ties our ISA to 16-bit instructions with 4-bit opcodes and 8-bit immediates, which causes C7, C8 and D3's problems; the clean-room rule makes every compatibility detail a legal chore; no learner needs it, since we're not using their tools (B5).
+  - **B. Inspired by, not compatible** (our own ISA, in tiny-gpu's spirit of "small enough to read").
+    - Pros: the ISA is designed for our workloads and our visualizations; no clean-room constraints; a "Tiny" preset (D4) still gives tiny-gpu's 2 cores × 4 threads for a first look.
+    - Cons: we lose the "runs tiny-gpu programs" claim.
+  - **C. Source-level aliases only**: our ISA, but the assembler accepts tiny-gpu mnemonics.
+    - Pros: a nod to familiarity.
+    - Cons: a half-measure; the semantics differ underneath (8-bit data, flags), which misleads more than it helps.
+- **Recommendation:** B.
+- **Decision:** B: no compatibility with tiny-gpu. The principles and the reference pattern for our own ISA are a question of their own, C16. (owner, 2026-12-12)
+
+---
+
+## C. Machine specification
+
+### C7. Data width, number format and constants
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The direction doc chose 16-bit fixed point to stay near tiny-gpu. With no compatibility constraint (B6), the question is open again: what should a register hold, and how does a kernel load a constant? The instruction format itself is D3.
+- **Options for the data:**
+  - **A. 16-bit fixed point** (Q8.8, Q4.12, with a per-launch `FRAC`).
+    - Pros: small numbers; a lesson about number formats for free.
+    - Cons: every kernel juggles Q formats and shifts; MLP training may not converge (C14); register views show `0x00B5` where a learner wants `0.707`; extra instructions (`MULQ`) just to multiply.
+  - **B. 32-bit integers with Q16.16 fixed point.**
+    - Pros: plenty of headroom; still integer-only hardware.
+    - Cons: the same readability and juggling problems as A; not what GPUs do.
+  - **C. 32-bit registers holding int32 or float32, with separate integer and float instructions** (`ADD` vs `FADD`), as real GPUs do.
+    - Pros: kernels read like the textbook math and like real shader code; the cube, MLP and N-body numerics just work; register views can show decimals (with the bits on hover); JavaScript computes float32 exactly with `Math.fround`, the same in every browser (C14); one more honest statement: "GPUs are floating-point machines".
+    - Cons: reverses the direction doc's "no IEEE-754" non-goal; the float format is opaque (fine for this audience, and showable on demand); a few more opcodes.
+  - **D. C, plus 16-bit floats later** (fp16 or bf16) for a "why AI uses low precision" lesson.
+    - Pros: a real, current AI topic.
+    - Cons: more work; not needed for v1.0.
+- **Options for constants:**
+  - **A. `LUI` (load upper 16 bits) + `ORI` (or in lower 16)**, as in RISC-V and MIPS, wrapped in an `LI rd, value` pseudo-instruction that the assembler expands.
+    - Pros: fixed-length instructions; many floats (0.5, 1.0, 2.0, −1.0, 0.25) have a zero lower half and load in a single `LUI`.
+    - Cons: other values take two instructions.
+  - **B. A constant bank per launch** (as real GPUs hold kernel arguments and constants), read by an `LDC` instruction.
+    - Pros: realistic; any 32-bit value in one instruction.
+    - Cons: one more memory space to show.
+  - **C. A two-word instruction with a 32-bit literal.**
+    - Pros: one instruction for any value.
+    - Cons: variable-length instructions complicate fetch and the program view.
+- **Recommendation:** data C (D later); constants A for literals in code, plus B's mechanism for kernel arguments only (C12).
+- **Decision:** Data: C for v1.0.0, with the encoding open to D (fp16 and bf16) afterwards, depending on user feedback and new lessons. Constants: A for literals, plus B's constant bank for kernel arguments only; the bank is also shown on screen, to explain how a kernel is launched. (owner, 2026-12-12) How D fits later: see the cross-check, K4.
+
+### C8. Memory sizes, addressing and branch range
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** With tiny-gpu's 16-bit format, branch targets were 8 bits, capping programs at 256 instructions. With 32-bit instructions (D3), we choose freely.
+- **Options for program memory and branches:**
+  - **A. PC-relative 16-bit branch offsets** (as most real ISAs).
+    - Pros: relocatable code; the usual practice.
+    - Cons: a learner reading the binary must add the offset to find the target.
+  - **B. Absolute 16-bit branch targets**, program memory up to 64K instructions (4K by default).
+    - Pros: the target is right there in the hex: easiest to read and to disassemble; relocation doesn't matter, since each kernel is loaded on its own.
+    - Cons: not how most real ISAs do it (an honesty footnote).
+- **Function calls:** none in v1. Kernels are short, and a v1.x compiler can inline. Add `CALL`/`RET` with a small per-thread return stack only if a lesson needs it.
+- **Options for data memory:**
+  - **A. Word-addressed 32-bit words.**
+    - Pros: an address is an array index; no alignment rules; coalescing explained in words.
+    - Cons: not byte-addressed like real machines (an honesty footnote).
+  - **B. Byte-addressed.**
+    - Pros: realistic; byte-level coalescing.
+    - Cons: ×4 in every address calculation; alignment errors to explain.
+- **Proposed sizes:** global memory 64K words (256 KB: room for a 64×64 framebuffer, depth buffer, datasets and weights); shared memory 4K words per core; registers up to 32 per thread (D3).
+- **Recommendation:** branches B; data A; sizes as proposed.
+- **Decision:** Branches B, data A, sizes as proposed. (owner, 2026-12-12) The constant bank, missing from the proposal, has 64 words per launch (K3).
+
+### C9. Divergence mechanics
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** When threads of one warp take different branches, the hardware must run both paths with some threads masked off, then bring them back together (reconvergence). This drives Mandelbrot (lesson 6), and the cube's edges if its kernels use branches.
+- **Options:**
+  - **A. No divergence: uniform branches only**, with `SEL` (C11) for per-thread choices.
+    - Pros: simplest; tiny-gpu's model.
+    - Cons: Mandelbrot can't loop per pixel; we lose the divergence lesson.
+  - **B. Explicit reconvergence instructions with a hardware stack** (older NVIDIA GPUs: a "set sync point" instruction before the branch, a "sync" at the join).
+    - Pros: well documented; the stack is a visible mechanism.
+    - Cons: assembly writers must place the instructions correctly; two more opcodes; the stack is one more panel.
+  - **C. A hardware stack with reconvergence points computed by the assembler** (from the program's control-flow graph).
+    - Pros: clean assembly for learners.
+    - Cons: real compiler analysis inside the assembler; the reconvergence point is invisible "magic".
+  - **D. Execution masks in registers, managed by the compiler** (AMD GCN style).
+    - Pros: realistic for AMD; no hidden hardware.
+    - Cons: assembly becomes mask bookkeeping; too heavy for high-school readers.
+  - **E. A PC per thread, and min-PC scheduling:** each warp's next instruction is the lowest PC among its live threads, and the threads at that PC are the active ones.
+    - Pros: no new instructions and no stack. Reconvergence happens by itself for code laid out in order (if/else, loops), which our kernels must follow. It is the most visual option: each thread's PC is an arrow in the program listing, and the arrows visibly split and rejoin. Mandelbrot works naturally: threads that leave the loop wait further down until the others finish.
+    - Cons: not exactly what any single shipping GPU does (an honesty callout: NVIDIA GPUs since Volta also keep a PC per thread, but the compiler marks where threads rejoin; AMD uses masks and Apple a mask stack); badly laid-out code (jumping backwards into earlier code) can serialize, which the assembler can warn about. Related research: Diamos et al., "SIMD Re-Convergence at Thread Frontiers", MICRO 2011.
+- **Recommendation:** E.
+- **Decision:** E, on condition that it doesn't block features planned after v1.0.0. (owner, 2026-12-12) Checked: it doesn't, given the three rules in the cross-check, K2.
+
+### C10. Execution hierarchy (grid, block, warp, lane); barriers
+
+- **Priority:** P1 · **Status:** Decided
+- **Options:**
+  - **A. Block = warp** (tiny-gpu): a core runs one block at a time, and a block is as wide as the core's lanes.
+    - Pros: one fewer concept.
+    - Cons: no latency hiding (a core idles while its only warp waits for memory), so lesson 3 can't exist; block size is capped by the lane count.
+  - **B. Grid → blocks → warps → lanes**, as in CUDA: each core holds one or more resident blocks, each block is split into warps as wide as the core's lanes, and the core's scheduler chooses among warps (C15).
+    - Pros: the real model; enables latency hiding and, later, occupancy lessons; shared memory and barriers belong naturally to the block.
+    - Cons: more state to show (the Core view lists warps).
+  - **C. B, but limited to one resident block per core.**
+    - Pros: simpler views and dispatcher.
+    - Cons: no "more blocks per core" lesson.
+- **Barriers** (`BAR`): block-wide. A warp waits at `BAR` until every live thread of its block has arrived; finished threads count as arrived. Options under divergence:
+  - **(i) Undefined, but detected:** if threads can never all arrive (for example, a `BAR` inside an `if`), the engine stops and reports a barrier deadlock, pointing at the threads. A teachable error.
+  - **(ii) Required convergence:** a warp must be converged when it reaches `BAR`, or it's an error.
+- **Recommendation:** B, with "maximum resident blocks per core" as a knob (1 in the early lessons); barriers (i).
+- **Decision:** B, with "maximum resident blocks per core" as a knob (1 in the early lessons); barriers (i). (owner, 2026-12-12) **Corrected the same day:** barriers follow the rule in the cross-check, K1 ("barrier mismatch"), which replaces (i)'s deadlock report and "finished threads count as arrived".
+
+### C11. Signedness, comparisons and branches
+
+- **Priority:** P1 · **Status:** Decided
+- **Options for comparisons and branches:**
+  - **A. Condition flags per thread** (tiny-gpu: `CMP` sets N/Z/P flags, `BRnzp` tests them).
+    - Pros: familiar from CPUs.
+    - Cons: hidden state the views must show separately; awkward for branch-free choices.
+  - **B. Compares write 0 or 1 into a register** (`SLT`, `SEQ`, `FSLT`, … as in RISC-V/MIPS); `BZ`/`BNZ` branch on a register; `SEL rd, cond, a, b` picks a value without branching.
+    - Pros: all state is visible in registers; few instructions; `SEL` gives branch-free code for ReLU, clamping and depth tests.
+    - Cons: conditions use up registers.
+  - **C. Predicate registers** (PTX style: `SETP` writes a predicate, and any instruction can be guarded by one).
+    - Pros: realistic; predication everywhere.
+    - Cons: a second register file to show; guard syntax is heavier for beginners.
+- **Proposed semantics (with C7's int32 + float32):** integers are two's complement, wrap on overflow, compare as signed (unsigned variants only if a kernel needs them); `SHR` (logical) and `SRA` (arithmetic) both exist; `DIV`/`REM` truncate toward zero, and divide-by-zero never traps (RISC-V's rule: quotient all ones, remainder the dividend). Floats are IEEE float32, round-to-nearest-even, no traps; float-to-int conversion truncates and saturates.
+- **Recommendation:** B, with the semantics above.
+- **Decision:** B, with the proposed semantics. (owner, 2026-12-12) Amended by C19: `SRA` is reserved, not in v1.0.
+
+### C12. The host program model
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Someone must allocate buffers, upload data, launch kernels in order (three per cube frame), loop the training, and read results back.
+- **Options:**
+  - **A. A JavaScript host driver per workload**, written by us; the learner changes it only through the parameters it exposes (sliders, toggles).
+    - Pros: simple; fast to build; fits "workloads as self-contained plug-ins".
+    - Cons: the launch sequence isn't editable by learners.
+  - **B. A declarative launch script** (a list of steps: allocate, fill, launch kernel with grid/block/arguments, repeat N times), shown and editable in the page.
+    - Pros: the host's work is visible and editable.
+    - Cons: one more mini-language; the training loop's control flow stretches it.
+  - **C. Learner-editable JavaScript host code**, like CUDA host code.
+    - Pros: maximum flexibility; the real mental model.
+    - Cons: running shared code from a URL is a security problem; far more complex.
+- **Also proposed:** kernel arguments are passed in a small **parameter block** per launch, read with `LDC` (C7). The host's actions (copy, launch, read back) appear as a **host lane** on the timeline, without cycle costs in v1 (an honesty callout: "real transfers over PCIe take time").
+- **Recommendation:** A, with the parameter block and host lane; B in v1.x if lessons want editable launches.
+- **Decision:** A for v1.0.0, with the parameter block and the host lane. (owner, 2026-12-12)
+
+### C13. Data races and determinism
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The direction doc's fast and cycle modes had to agree bit for bit, which fails for kernels with races. If D15 goes with one engine, that problem disappears: every run is deterministic, races included, because the schedule is.
+- **Options:**
+  - **A. Races are bugs; behavior is deterministic but unspecified.** Our kernels are race-free, and tests prove it by comparing against reference outputs (D18).
+    - Pros: no extra work.
+    - Cons: a learner's racy kernel gives a consistent but wrong answer, with no hint why.
+  - **B. A race detector:** a shadow entry per memory word records the last writer and readers since the last barrier or launch; conflicting accesses by different threads are reported.
+    - Pros: a strong teaching feature ("race detected: threads 12 and 47 both wrote address 0x0400").
+    - Cons: memory and speed costs (on only in focus windows, D16); real work.
+  - **C. Atomic instructions** (`ATOM.ADD`) as the correct alternative.
+    - Pros: completes the race story.
+    - Cons: no v1.0 lesson needs it.
+- **Recommendation:** A for v1.0; B in v1.x with the reduction lesson; C only when a lesson needs it.
+- **Decision:** A for v1.0.0. Whether to add B (the race detector) is discussed after that. (owner, 2026-12-12)
+
+### C14. Numerics: precision, special functions, validation
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Fixed point risked MLP training underflow and unstable orbits. With float32 (C7), that risk mostly goes away; what's left is **determinism across browsers** and **special functions** (square root, sine and cosine for the cube's rotation).
+- **Options for special functions:**
+  - **A. Lookup tables in memory**, filled by the host (the direction doc's plan).
+    - Pros: shows "rules as data".
+    - Cons: memory traffic and table bookkeeping in every kernel that needs `sin`.
+  - **B. A special-function unit (SFU)** with instructions `RSQRT`, `SQRT`, `RCP`, `SIN`, `COS`, `EXP2`, `LOG2` and a longer latency than the ALU, as real GPUs have. `SQRT`, `RCP` and `RSQRT` are computed in double precision with operations the language standard defines exactly, then rounded to float32 with `Math.fround`; `SIN`, `COS`, `EXP2` and `LOG2` use **our own fixed polynomial approximations in float32 arithmetic**, not JavaScript's `Math.sin` and friends (whose results the standard lets differ between browsers).
+    - Pros: realistic; bit-identical results everywhere; a natural honesty callout ("real GPUs approximate these in special hardware").
+    - Cons: a little numerical work to write and test the approximations.
+  - **C. Host-computed values only** (e.g. the cube's rotation matrix computed in JavaScript and passed as kernel arguments).
+    - Pros: no special functions at all.
+    - Cons: hides work the GPU really does.
+- **Validation:** the plain-JavaScript reference implementations (D18) run the same float32 math and must match the simulator's outputs bit for bit (or within a stated tolerance where the operation order differs). Multiply-add is defined unfused (round after multiply, then after add), so it can be reproduced exactly.
+- **Recommendation:** B, validated through D18; a fixed-point prototype is no longer needed if C7 goes with float32.
+- **Decision:** B, validated through D18. (owner, 2026-12-12) Amended by C19: `SQRT`, `EXP2` and `LOG2` are reserved, not in v1.0.
+- **Reviewed (2026-12-17):** a design review suggested `Math.fround(a * b + c)` as a free fused multiply-add. It isn't one: the sum is rounded twice. With a = b = 1 + 2⁻¹² and c = 2⁻⁸⁰, the fused result is `0x3f801001`, the formula gives `0x3f801000`. A correct fused version needs a known extra step (rounding to odd). `FMAD` stays unfused.
+
+### C15. Core timing model (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** What does a core do each cycle? This decides what the timeline shows and which lessons work, and it was implicit in the direction doc (tiny-gpu's per-instruction state machine).
+- **Options:**
+  - **A. tiny-gpu's state machine:** each instruction goes FETCH → DECODE → REQUEST → WAIT → EXECUTE → UPDATE, one instruction at a time per core.
+    - Pros: a legible step-by-step story inside each instruction.
+    - Cons: about 6 cycles per instruction with no overlap; no warp switching, so no latency hiding; the cycle budgets grow about 6×.
+  - **B. In-order issue:** each cycle, each core's scheduler picks one ready warp and issues its next instruction. Units have fixed latencies (ALU a few cycles, SFU longer); memory requests queue for channels; a per-warp scoreboard stalls a warp whose operands aren't ready. Instruction fetch is not contended in v1.
+    - Pros: GPUs' core idea, switching warps every cycle to hide latency, falls out of the model; it follows Macsim Mini's insight (detailed memory, simple compute); the timeline gets one clear color per warp state (issuing, waiting for memory, waiting for an operand, at a barrier, done); 6× fewer cycles to simulate.
+    - Cons: no visible stages inside an instruction (the Core view can still animate fetch, decode and execute as an explanation, without timing them).
+  - **C. A full pipeline model.**
+    - Pros: most realistic.
+    - Cons: blurs every lesson; far more work; the direction doc already excluded it.
+- **Recommendation:** B; warp scheduling policy as a knob (round-robin by default, greedy-then-oldest later).
+- **Decision:** B. (owner, 2026-12-12)
+
+### C16. ISA design principles and reference pattern (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Raised by the owner with B6 (2026-12-12): what principles did tiny-gpu follow, do production GPUs share design patterns, and which should be our reference, so that the ISA has a direction from day one? The full discussion, with sources, is in [design/isa-rationale.md](isa-rationale.md).
+- **Findings:**
+  - tiny-gpu: a kernel written for one thread, load/store, one small regular format, and just enough instructions for two matrix kernels. We keep all but the last, and its flags register.
+  - NVIDIA, AMD and Apple share the same base (lockstep groups, switched-off threads, shared memory, barriers, and so on). They differ mainly in how they handle divergence, compare results, waiting and kernel arguments.
+- **Options for the reference pattern:**
+  - **A. NVIDIA's.** Pros: one thread's view, the easiest to learn and the most taught; it fits C7, C9, C14 and D3 as decided. Cons: the real encoding is unpublished; no separate instructions for values a whole warp shares.
+  - **B. AMD's.** Pros: fully documented; masks and waits in plain sight. Cons: two register files and mask bookkeeping in every kernel; contradicts C9.
+  - **C. Apple's.** Pros: control flow reads like source code. Cons: no official documents; contradicts C9.
+  - **D. Only what all vendors share.** Pros: tied to nobody. Cons: hides divergence, which we want to show.
+- **Proposed principles:** one thread's program; every instruction earns its place; the shape of a real GPU, smaller; no hidden state; regular; what, not when; room reserved; fully defined.
+- **Recommendation:** A, for patterns only, with the eight principles, and C11's compares into ordinary registers kept as a deliberate difference. About 40 instructions for v1.0.
+- **Decision:** A, NVIDIA's patterns (patterns only), with the eight principles as proposed. Compares keep writing to ordinary registers (C11): the difference from NVIDIA is worth it, since it clearly helps teaching. (owner, 2026-12-12)
+
+### C17. ISA: does `r0` always read as zero? (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found while drafting [isa.md](../docs/isa.md). D3 gave 32 registers but didn't say whether one of them is fixed.
+- **Options:**
+  - **A. `r0` is always 0,** as in RISC-V and MIPS; NVIDIA has a zero register too.
+    - Pros: small constants, copies, negation and ReLU (`FMAX rd, ra, r0`) need no extra instructions; absolute addresses work.
+    - Cons: one rule to learn; 31 registers to use (our largest kernel needs 25).
+  - **B. All 32 are ordinary.**
+    - Pros: no exception to explain.
+    - Cons: needs separate instructions for loading small constants and copying; kernels keep a zero in a register anyway.
+- **Recommendation:** A. The draft and its kernels are written that way.
+- **Decision:** A. (owner, 2026-12-13)
+
+### C18. ISA: grid dimensions, and the thread's own number (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found while drafting [isa.md](../docs/isa.md). C10 fixed the hierarchy, but not whether a grid has one, two or three dimensions, or how a thread learns its number in the whole launch.
+- **Options:**
+  - **A. One dimension, and a `%index` register** with the thread's number in the launch.
+    - Pros: every kernel starts with one clear line; kernels don't mention blocks at all until lesson 7; x and y come from `REM` and `DIV`, which is what lesson 1 teaches.
+    - Cons: NVIDIA's GPUs have no such register; someone moving to CUDA must learn the formula.
+  - **B. One dimension, without `%index`.** The kernel computes block × block size + thread.
+    - Pros: exactly CUDA's idiom.
+    - Cons: three `GET`s, a `MUL` and an `ADD` before anything happens, and blocks must be explained in lesson 1.
+  - **C. Two dimensions,** with x and y registers for thread and block.
+    - Pros: natural for pictures; square tiles are easy.
+    - Cons: twice the registers and a larger launch; the MLP's training kernels have no second dimension.
+- **Recommendation:** A, with B's formula shown in a callout. `%block`, `%thread` and `%blocksize` exist as well.
+- **Decision:** A, with CUDA's formula explained in a callout. (owner, 2026-12-13)
+
+### C19. ISA: instructions that no MVP kernel uses (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The draft has 41 instructions. The six MVP kernels use 32. Principle 2 (C16) says each instruction must earn its place. The other nine are `SUB`, `XOR`, `SHR`, `SRA`, `SLT`, `FMIN`, `FSEQ`, `SQRT` and `BRA`.
+- **Options:**
+  - **A. Keep all 41.**
+    - Pros: learners who write kernels find what they expect.
+    - Cons: bends principle 2 on day one.
+  - **B. Only the 32 in use.**
+    - Pros: the strictest reading.
+    - Cons: no subtraction, no integer less-than and no plain jump. Learners would miss them in their first kernel.
+  - **C. 37: keep the everyday five** (`SUB`, `SHR`, `SLT`, `FMIN`, `BRA`), since lessons ask learners to change kernels, and reserve the codes of `XOR`, `SRA`, `FSEQ` and `SQRT`.
+    - Pros: small, and nothing a beginner misses.
+    - Cons: changes two details decided earlier: `SRA` (C11) and `SQRT` (C14).
+- **Recommendation:** C. A reserved instruction can be added the day a lesson needs it.
+- **Decision:** C. This amends C11 (`SRA`) and C14 (`SQRT`, and `EXP2` and `LOG2`, which no v1.0 kernel uses): their codes are reserved. (owner, 2026-12-13)
+
+### C20. Memory channels of the Big preset (new)
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Found by the D15 performance test. D4 proposed 4 memory channels for every preset. Big has 8 times Standard's lanes, but with 4 channels a cube frame takes about as many cycles: 22,914 against 22,244. Its cores wait for memory 87% of the time. More channels would give 15,585 cycles with 16, and 9,484 with 32.
+- **Options:**
+  - **A. 32 channels on Big,** 4 on Tiny and Standard.
+    - Pros: Big is 2.3 times faster than Standard on the cube, so a bigger machine looks bigger; memory grows with the cores, as in real GPUs.
+    - Cons: 32 queues are many to draw in the memory view; 200 training steps take 3.3 s to simulate instead of 1.4 s (a cube frame gets quicker, 11 ms instead of 16 ms).
+  - **B. 16 channels on Big.**
+    - Pros: fewer queues to draw.
+    - Cons: only 1.4 times faster than Standard.
+  - **C. 4 everywhere.**
+    - Pros: one number; a striking lesson that lanes without memory bandwidth are wasted.
+    - Cons: the showcase preset isn't faster, which looks like a bug to anyone who doesn't know why.
+- **Recommendation:** A. The channel count is a knob (D4), so lesson 3 can still set Big to 4 and show C's effect on purpose.
+- **Decision:** A. (owner, 2026-12-13)
+
+### C21. Coalescing: do a warp's lanes share memory requests? (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighbouring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
+
+  | | One request per lane (draft) | Same word merged | Lines of 8 words merged |
+  |---|---|---|---|
+  | Cube frame | 22,363 cycles | 11,061 | 11,136 |
+  | Training step | 16,709 | 14,553 | 11,935 |
+  | MLP picture | 55,715 | 36,659 | 30,779 |
+  | Cube frame, Big | 8,229 | 2,154 | 2,382 |
+  | Test: neighbouring words | 4,939 | 4,939 | 2,251 |
+  | Test: scattered words | 4,939 | 4,939 | 4,939 |
+  | Test: every 8th word | 17,371 | 17,371 | 4,907 |
+
+  The tests are a small kernel whose lanes each load 16 words in one of these patterns, 4 at a time. Results are bit-identical in all columns, and waiting for memory remains the largest cost on Standard after the change (28% of a cube frame's cycles, about half of the MLP picture's), so lesson 3 keeps its subject. Simulating gets faster, since there are fewer requests: 6.5 ms per cube frame instead of about 10.
+- **Options:**
+  - **A. One request per lane,** as drafted.
+    - Pros: simplest.
+    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighbouring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
+  - **B. Lanes reading the same word share a request.**
+    - Pros: fixes our kernels' traffic; simple to explain.
+    - Cons: still can't show why neighbouring words are better.
+  - **C. Lanes touching the same line of 8 words share a request,** and lines are spread over the channels.
+    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighbouring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
+    - Cons: one more idea to explain; a request now carries several lanes, which the memory view must draw.
+  - **D. Caches.**
+    - Pros: most realistic.
+    - Cons: far more to build and explain; listed under "Room for later" already.
+- **Also proposed:** a queue of 16 requests per core and channel instead of 64, but never fewer than the lanes of a warp (32 on Big). At 8 or 16, "queue full" shows up in the MLP picture (9 to 10% of cycles) at almost no cost in cycles. Fewer places than lanes would let a warp whose lanes all go to one channel wait forever: we hit that in a test.
+- **Recommendation:** C, with the queue as above. The architecture draft is written that way. Lesson 3 can then compare a good and a bad layout of the same data.
+- **Decision:** C: lanes touching the same line of 8 words share a request; queues of 16 requests per core and channel, never fewer than a warp's lanes. (owner, 2026-12-17)
+
+### C22. Registers read before they are written (new)
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** Raised by a design review (2026-12-17). Registers start at 0, so results are the same every time. On a real GPU they hold leftovers, and a kernel that reads one before writing it has a bug that may show only sometimes. Ours hides that bug.
+- **Options:**
+  - **A. Keep 0, with the honesty callout** (isa.md, section 10).
+    - Pros: nothing to build.
+    - Cons: the bug stays invisible.
+  - **B. Keep 0, and the assembler warns,** as the learner types, about a register that may be read before anything is written to it.
+    - Pros: catches the bug at once, with the line; results stay deterministic; no cost in the engine.
+    - Cons: the check has to follow branches and loops, and can warn about a path that never happens.
+  - **C. Keep 0, and the engine flags the first read of a register that thread never wrote.**
+    - Pros: exact: only reads that really happen.
+    - Cons: costs time in every instruction, or works only in a frozen frame.
+  - **D. Fill registers with a fixed "garbage" pattern instead of 0.**
+    - Pros: closer to real hardware, still deterministic.
+    - Cons: wrong results without saying why, which is the worst way for a learner to meet it.
+- **Recommendation:** B.
+- **Decision:** B: registers start at 0, and the assembler warns about a register that may be read before it is written. (owner, 2026-12-17)
+
+---
+
+## D. Engine and tools
+
+### D15. One engine or two? Engine performance target
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The direction doc planned a fast functional mode and a cycle mode that must agree. Rough sizes: a 32×32 cube frame is about 10⁵–10⁶ thread-instructions; 200 MLP training steps about 10⁸.
+- **Options:**
+  - **A. One cycle-accurate engine, run in a Web Worker; "fast" means tracing off.**
+    - Pros: cycle counts are always exact, so every experiment can compare cycles; no equivalence problem (C13); half the engine code. A guess to be measured: plain JavaScript over typed arrays should run tens of millions of thread-instructions per second, so a cube frame takes 10–100 ms.
+    - Cons: a speed ceiling; big runs (training) take seconds, with a progress bar.
+  - **B. Two engines: a functional interpreter (fast) and a cycle engine.**
+    - Pros: faster animation.
+    - Cons: two engines kept equal by tests; fast mode shows estimated cycles, which confuses comparisons.
+  - **C. One engine for timing, plus translation of kernels to JavaScript functions for functional runs.**
+    - Pros: very fast functional runs.
+    - Cons: a code generator to build and debug; the same two-engine equivalence problem as B.
+- **Proposed targets** (checked by a performance spike in v0.0.x, on a mid-range laptop): a 32×32 cube frame in ≤ 100 ms (≥ 10 frames per second); 200 MLP training steps in ≤ 10 s; single-cycle stepping at 60 frames per second in the UI.
+- **Recommendation:** A, with C or WebAssembly (D1) as the fallback if the spike misses its targets.
+- **Decision:** A, with a precise performance test that also tries WebAssembly, to see how much it speeds up the cycles. (owner, 2026-12-12) How the result is used: cross-check, K5.
+- **Result (2026-12-13):** On an M1 Max, a cube frame takes about 10 ms and 200 training steps about 1.4 s in plain JavaScript, on the Standard preset. WebAssembly takes roughly half of that. By K5, plain JavaScript ships. No mid-range laptop has been measured yet. Details: [experiments/perf-test](../experiments/perf-test/README.md).
+
+### D16. Trace storage
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** A frame is roughly 10⁵ cycles and possibly millions of events.
+- **Options:**
+  - **A. Record every event of the whole run.**
+    - Pros: every query is a lookup.
+    - Cons: hundreds of MB for long runs; slows the engine.
+  - **B. Snapshots every N cycles, and re-simulation on demand.**
+    - Pros: small memory, since machine state is small; time travel = restore the nearest snapshot and replay (the engine is deterministic).
+    - Cons: queries over a whole frame need a replay first.
+  - **C. Hybrid:** always on, cheap: per-cycle counters per core (issued, stall reasons, queue depths) and a last-writer shadow per memory word; snapshots for time travel; full event logs only for a **focus window** the learner freezes (one frame, one training step), produced by replaying it with tracing on.
+    - Pros: fast runs stay fast; the frozen moment gets full detail; memory stays bounded.
+    - Cons: two data paths (summaries and events) to keep consistent.
+- **Recommendation:** C, stored in typed arrays.
+- **Decision:** C, in typed arrays. (owner, 2026-12-12) Amended by D22 (2026-12-17): while running, only totals per launch are kept; states per cycle are recorded in a frozen frame.
+
+### D17. Depth of click-to-trace provenance
+
+- **Priority:** P1 · **Status:** Decided
+- **Options:**
+  - **A. Last writer only:** a click on an output finds the thread, instruction and cycle that wrote it.
+    - Pros: cheap: one shadow entry per word.
+    - Cons: the trail stops at the last kernel (a cube pixel never leads back to its triangle or vertices).
+  - **B. Hop by hop:** last writer, plus each thread's read set (the addresses it loaded). From a pixel, the learner clicks through to the triangle data it read, then to the triangle thread that wrote it, then to the vertex threads.
+    - Pros: follows data across kernels at the learner's pace, one mechanism per click; read sets are recorded only in focus windows.
+    - Cons: moderate work; reads must be stored per thread.
+  - **C. Full data-flow graph:** every value's dependencies through registers and memory.
+    - Pros: complete answers.
+    - Cons: expensive; overwhelming to show; more than any lesson needs.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-12)
+
+### D18. Reference implementation for testing
+
+- **Priority:** P2 · **Status:** Decided
+- **Options:**
+  - **A. Golden files only:** expected outputs checked into the repo.
+    - Pros: no extra code.
+    - Cons: who checks the golden files? They only catch changes, not errors.
+  - **B. A second, independent ISA interpreter** (e.g. in Python).
+    - Pros: catches engine bugs independently.
+    - Cons: a second codebase and toolchain; the series keeps its tooling in JavaScript.
+  - **C. Plain-JavaScript reference implementations of each workload** (a simple rasterizer, a simple MLP, a simple N-body using the same float32 math), plus unit tests for each instruction.
+    - Pros: checks the kernels *and* the engine end to end; cheap; runs in `node --test`; the references double as readable explanations.
+    - Cons: not an independent ISA check (the instruction tests cover that).
+- **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-12)
+
+### D19. UI stack and rendering (new)
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The direction doc suggested React or Svelte, PixiJS, React Flow and D3. The series uses plain JavaScript with no build step.
+- **Options:**
+  - **A. Plain JavaScript, the series' own components; Canvas 2D for the output images, big grids and the timeline; SVG for the chip map.**
+    - Pros: no build step; consistent with the series (and reusable patterns from it); full control of per-frame updates.
+    - Cons: we write our own small components.
+  - **B. A light framework usable without a build** (Preact with `htm`, or Lit), vendored and loaded through an import map.
+    - Pros: declarative UI; still no build.
+    - Cons: a new dependency and pattern unlike the rest of the series.
+  - **C. React or Svelte with a bundler**, built in CI for Pages.
+    - Pros: big ecosystems (React Flow, etc.).
+    - Cons: a build step; heavier pages; unlike the series.
+- **Note:** the cube is drawn by the simulated GPU into its framebuffer, so the page needs no 3D library for it. (A 3D view of the chip, as in the series' other simulators, would be a later, optional idea.)
+- **Recommendation:** A.
+- **Decision:** A. The MVP's UI is plain HTML and CSS with Canvas 2D. A 3D view showing the layers and flows of working hardware is considered only after v1.0.0; to keep that possible, views read the machine only through the engine's state and trace interface. (owner, 2026-12-12) One exception: the laptop, the outermost zoom level (U2, 2026-12-17).
+
+### D20. Where the machine lives while the learner steps through it (new)
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** D15 put the engine in a Web Worker, so that long runs don't block the page. But a learner who freezes a frame steps through it, and every view needs the machine's state at once.
+- **Options:**
+  - **A. Only in the Worker; the page gets a copy for each step.**
+    - Pros: one machine, one way to read it; the page never blocks; views can't change the machine by accident. Measured: 0.1 to 0.2 ms per step, 1 to 3 ms to jump anywhere in a frame.
+    - Cons: every step is asynchronous, so lessons and views have to wait for an answer.
+  - **B. Shared memory** (`SharedArrayBuffer`): the page looks straight into the Worker.
+    - Pros: no copies.
+    - Cons: browsers allow it only with special server headers, which GitHub Pages can't set; a view can catch the machine in the middle of a cycle.
+  - **C. In the Worker for long runs, and a second machine on the page for frozen frames.**
+    - Pros: views read it directly, without waiting.
+    - Cons: two machines to hand over and keep equal; on a slow computer the page stutters while it replays.
+- **Recommendation:** A. The measurements take away the reason for B and C.
+- **Decision:** A: the machine lives only in the Worker; the page gets a copy for each step. (owner, 2026-12-17)
+
+### D21. How long a launch takes to start (new)
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** On a real GPU, starting a kernel costs time, often thousands of cycles, and so does copying data from the CPU's memory to the GPU's. Our cube frame has three launches and takes about 11,000 cycles with coalescing (C21). Our workloads write data from the host only at the start, and the cube's angle each frame goes in the launch's arguments.
+- **Options:**
+  - **A. No time.** The next launch starts in the next cycle.
+    - Pros: every cycle shown is the GPU's work; small launches such as the 8 vertices aren't buried.
+    - Cons: hides a real cost, so it needs an honesty callout.
+  - **B. A fixed time,** say 200 cycles.
+    - Pros: shows why real programs avoid many small launches.
+    - Cons: empty stretches in the timeline, with a number we made up.
+  - **C. A knob,** 0 by default.
+    - Pros: both.
+    - Cons: one more knob, which no v1.0 lesson uses.
+  - **D. Host writes cost time too,** say one cycle for every 8 words, shown on the host lane.
+    - Pros: shows why data should stay on the GPU, the point of training there.
+    - Cons: in our workloads it only lengthens the start, which no lesson looks at.
+- **Recommendation:** A for both, with an honesty callout; C or D on the day a lesson needs them.
+- **Decision:** A: neither launches nor host writes take cycles, with an honesty callout; C or D when a lesson needs them. (owner, 2026-12-17)
+
+### D22. What is recorded while running (new)
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** D16 decided on states per core and queue lengths for every cycle, always on, and full events only in a frozen frame. The performance test showed that freezing a frame, which runs it again, takes only about 11 ms. So the always-on history per cycle has little use, and with Big's 32 channels (C20) a million cycles of it take 40 MB.
+- **Options:**
+  - **A. Totals per launch while running; everything per cycle only in a frozen frame.**
+    - Pros: simpler and smaller; only one source for the per-cycle timeline.
+    - Cons: the timeline of a frame appears once it is frozen. While running, the page shows totals.
+  - **B. As D16 says.**
+    - Pros: a per-cycle overview across many frames at once.
+    - Cons: two sources for the same picture, to be kept equal; more memory.
+- **Recommendation:** A. It amends D16; the rest of D16 stays.
+- **Decision:** A: totals per launch while running; everything per cycle only in a frozen frame. This amends D16. (owner, 2026-12-17)
+
+---
+
+## E. Lessons and content
+
+### E19. Lesson authoring format
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's reference is `leibniz-stepped-reckoner`: lessons as JavaScript data (`js/teach/lessons.js`), each a list of steps with an action to run (`do`), a view, parts to highlight, callouts, a text key, and optionally a learner task (`check`, `solve`, `wrong`, the controls it uses) or an `expect` check; texts in one message file per language (`js/l10n/*.js`); tests check every key exists in every language and run every lesson headless. The dock has *Get started*, *Lessons* and *References* tabs.
+- **Options:**
+  - **A. The series' format, as above**, adapted to Glass GPU's subjects (a step highlights threads, cores, warps, addresses or timeline ranges instead of 3D parts, and tasks check machine state, such as "make it finish in under 20,000 cycles").
+    - Pros: proven in the series; typed; testable headless; no build step.
+    - Cons: lessons are written as code, not prose.
+  - **B. Markdown files with a step schema in front matter**, parsed in the page.
+    - Pros: prose-friendly.
+    - Cons: tasks still need code; a parser to maintain; departs from the series.
+  - **C. JSON or YAML with a small condition language for tasks.**
+    - Pros: pure data.
+    - Cons: the condition language grows into a programming language.
+- **Languages:** English and Chinese first, as in the direction doc; more later through the same per-language files. **Changed (owner, 2026-12-17):** v0.0.x in English only, with every text in a language file; all ten languages of the series by the last pre-release before v1.0.0.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-12)
+
+### E20. Who writes the workload kernels, and in what language?
+
+- **Priority:** P1 · **Status:** Decided
+- **Decided so far (owner, 2026-12-09):** the agent writes the workload kernels.
+- **Options for the language:**
+  - **A. Assembly only.**
+    - Pros: closest to the hardware, and every instruction maps to what the views show; fits the P0 audience (the school using `8800-simulator` asked for an assembler); the only tool is the assembler.
+    - Cons: long kernels (MLP training, the rasterizer) are hard for learners to read; "construct" tasks are harder.
+  - **B. A small C-like kernel language of our own**, compiled in the browser (JavaScript, roughly 2–3K lines: parser, structured control flow, simple register allocation, no pointers beyond array indexing, no recursion), with source-line ↔ instruction highlighting.
+    - Pros: readable kernels; traceability extends from source line to cycle; syntax can stay close to CUDA C and shader code, so it transfers.
+    - Cons: a compiler to build, test and document; its output must stay readable, since learners see it.
+  - **C. A WGSL subset.**
+    - Pros: a real web standard; the same source could run on the real GPU (E21).
+    - Cons: WGSL's verbosity (types, attributes, bindings) is a lot for beginners; any subset confuses ("why doesn't this valid WGSL work?").
+  - **D. Block-based (Blockly).**
+    - Pros: friendly for young learners.
+    - Cons: far from GPU practice; poor fit for the P0 audience.
+- **Recommendation:** v1.0 uses A: kernels hand-written in assembly, heavily commented, each with a read-only pseudo-code view alongside. B comes in v1.x, compiling to the same assembly; this also settles D2.
+- **Decision:** A for v1.0: kernels hand-written in assembly, heavily commented, each with a read-only pseudo-code view alongside. B in v1.x, compiling to the same assembly. (owner, 2026-12-12)
+
+### E21. Teaching purpose of the real-GPU panel
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** The owner suggested two purposes: (1) compare the simulator with a real GPU; (2) understand how a real GPU works underneath the simulation.
+- **Assessment:** (2) isn't achievable: WebGPU deliberately exposes nothing of the hardware (no warps, cores or stalls), and its timestamp queries are coarse and often unavailable. (1) works as a **scale contrast**: run the same algorithm in WGSL at full size (a 512×512 cube, 100,000 bodies) in real time, next to our tiny GPU's cycle count for 32×32. With float32 (C7) the images match closely, which is reassuring rather than instructive.
+- **Options:**
+  - **A. Drop it.**
+    - Pros: no scope.
+    - Cons: loses a memorable "your real GPU is this much bigger" moment.
+  - **B. A small "scale contrast" epilogue in v1.x**, shown only where WebGPU is available.
+    - Pros: a strong ending to the lesson path; little code.
+    - Cons: a second implementation of each workload to keep in step.
+- **Recommendation:** not in the MVP; B later if time allows, otherwise A.
+- **Decision:** A: dropped. (owner, 2026-12-12)
+
+---
+
+## U. User interface
+
+### U1. Layout: what is on screen, and where
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The learner needs four views (picture, chip, core, timeline), the lesson and the controls. They have to fit a 1366 × 768 laptop and a phone, where the browser leaves the page about 390 × 664. The [principles](../docs/ui-design.md) pull two ways: "One moment, many views" (P3) wants everything visible, "One new idea at a time" (P7) wants little.
+- **Mockups:** open [experiments/ui-layouts/index.html](../experiments/ui-layouts/index.html) in a browser (no server needed). They work: play, step, click a pixel, a core or the timeline. All three replay the same recorded cube frame. Judge where things are, not colors, shapes or wording; those come later.
+- **The same in all three:** the picture is always on screen, one playhead drives every view, there is one status line, and nothing but the lesson text scrolls.
+- **Options:**
+  - **A. All views at once:** picture on the left, machine beside it (chip or one core), timeline below, lesson dock on the right.
+    - Pros: the link between a pixel and its lane is always in plain sight; the picture stays large (11 px per pixel on the laptop); nothing moves around.
+    - Cons: the machine gets only about 600 px, tight for register values in 8 lanes and for the Big preset; a beginner meets everything at once, unless early lessons leave panes out and the layout then changes between lessons; on a phone the picture shrinks to about 110 px and has no large view.
+  - **B. One stage that zooms:** the stage shows the picture, the chip or one core. When the learner zooms in, the picture shrinks into the corner but stays live and clickable. Timeline below, lesson dock on the right.
+    - Pros: one main thing to look at; "zoom into the picture until you see the lanes" is itself the idea we teach; the machine gets about 800 px; a lesson step only has to say which level it shows; the phone works the same way, with the timeline's details as a fourth level.
+    - Cons: zoomed in, the picture is small (5 px per pixel on the laptop, under 2 on a phone), so picking an exact pixel means going back to the picture; chip and core are never side by side; one more control to learn.
+  - **C. The lesson leads:** an article on the left, and a drawing on the right that changes as the learner scrolls.
+    - Pros: the easiest to start; reads well on a phone.
+    - Cons: the text gets almost half the screen, against "The picture comes first" (P2); scrolling changes the view, so the learner doesn't hold the controls (P5); free play needs a second layout; the least like the rest of the series.
+- **Recommendation:** B, with two additions: the corner picture can be dragged larger, and the zoom is animated, so that the learner sees the chip come out of the picture. Neither is in the mockup yet.
+- **Decision:** B. (owner, 2026-12-17) One correction to the arguments above: the chip is not *inside* the picture, it *makes* the picture. A zoom that makes the chip come out of the picture would show something false (P8). How the zoom gets from one to the other is U2. Reviewed with the laptop added, for every page: it works, with the changes listed in [ui-design.md](../docs/ui-design.md#layout). On a phone, the timeline's details open from the timeline itself rather than being a fourth level, because time is not a place.
+
+### U2. Does the zoom start outside, at a laptop?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labelled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
+- **What it would teach:** where a GPU is, and that the picture and the chip are two different places, joined by memory: the chip computes the pixels, memory holds them, the screen shows them. None of our views says this.
+- **Options:**
+  - **A. No laptop.** The outermost level is the picture.
+    - Pros: nothing to build.
+    - Cons: the jump from picture to chip is unexplained; a beginner never learns where the chip is.
+  - **B. The laptop is the outermost level, and only that level is 3D.** Its screen shows the live picture. Zooming into the screen gives the picture. Zooming into the chip moves the camera until it looks straight down on it; the lid lifts and the flat chip view takes over.
+    - Pros: teaches the point above with something everyone knows; a memorable opening; the views that must be read exactly stay flat.
+    - Cons: about one more view to build; it needs an exception to D19, which put 3D after v1.0.0; one more level to fit on a phone.
+  - **C. 3D all the way down,** chip and cores too.
+    - Pros: the most spectacular.
+    - Cons: perspective and overlap make lanes, registers and colors harder to read; the most work by far, and the hardest to make work on phones and by keyboard.
+- **Rules that would come with B:**
+  - Moving is the learner's choice. The zoom takes a second or two, can be skipped, and becomes a plain cut when motion is turned off. No lesson waits for it.
+  - The picture on the laptop's screen is the real framebuffer, and large enough that the page still opens with the spinning cube (P2).
+  - It is labelled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
+  - No 3D library: a laptop made of a few dozen flat faces can be drawn with Canvas 2D.
+  - Everything else works without it, so it can't hold up a release.
+- **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
+- **Decision:** B. (owner, 2026-12-17) The prototype is put off: the model is simple, so the layout goes first, with a flat stand-in for the laptop. D19 gets one exception: this level is drawn in 3D before v1.0.0, without a library.
+
+### U3. Home: what the page opens with
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The page must open with the spinning cube (P2), offer the lessons to a newcomer, and let others look around. In the series' other simulators, free play is home and lessons are a mode.
+- **Mockups:** open [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) in a browser. It has every page of the app on laptop and phone, with a flat stand-in for the 3D laptop.
+- **Options:**
+  - **A. The simulator itself, already running.** The laptop is on the stage with the cube turning on its screen. The dock says in three sentences what this is, with one button: "Start the first lesson". The screen and the chip can be selected at once, without any lesson. For someone who comes back, the button says "Go on with lesson 1, step 2".
+    - Pros: nothing between the learner and the machine; lessons and free play share one stage, so leaving a lesson loses nothing; like the rest of the series.
+    - Cons: little room to say what the project is about.
+  - **B. A front page first,** with a headline, pictures and a Start button.
+    - Pros: room to explain and to attract.
+    - Cons: something to read before anything happens, against P2; a second page to keep up to date and to translate.
+  - **C. Straight into the first lesson.**
+    - Pros: the newcomer is guided from the first second.
+    - Cons: wrong for everyone who comes back, for teachers, and for those who just want to play.
+- **Recommendation:** A. What the project is about belongs in the README and in the menu's About.
+- **Decision:** A. (owner, 2026-12-17)
+
+### U4. What happens to time when the learner zooms in?
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** At 60 pictures a second the cube takes about 700,000 cycles a second: inside the chip that is only flicker. And while it runs there is nothing to show per cycle, because that is recorded only for a frozen picture (D22).
+- **Options:**
+  - **A. Going in freezes the picture.** Selecting the chip or a core freezes the current picture and opens its timeline. Inside, Play runs through that one picture slowly: at 3,000 cycles a second it takes about 4 seconds. "Full speed" lets the GPU run on, and goes back out to the laptop. The picture can be frozen without going in, too.
+    - Pros: one idea for both: closer in space is slower in time; the learner never meets an empty chip or a grayed button; no new engine work.
+    - Cons: something stops that the learner didn't ask to stop, so the page must say so at that moment.
+  - **B. Freeze first.** Chip and Core are grayed until the learner freezes a picture.
+    - Pros: nothing happens by itself.
+    - Cons: on the first page, the chip we invite people to select would refuse.
+  - **C. The chip also shows something while running,** such as how each core spent its time in the last picture.
+    - Pros: shows the GPU at full speed, useful for training runs.
+    - Cons: a second look for the same cores (P10); more to build and explain.
+- **Recommendation:** A. C can be added later without changing A.
+- **Decision:** A. (owner, 2026-12-17) Going back out keeps the picture frozen, at the same cycle: the learner may only want to look, or to pick another pixel. Only "Full speed" lets the GPU run on.
+
+### U5. Nothing moves by itself
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The owner found in the mockups (2026-12-17) that going to Chip or Core opened the time strip, that going back didn't close it, and that the zoom buttons therefore sat in different places. The same fault was in four more places: the strip changed its height by itself; on a phone the zoom buttons shifted when the small picture appeared, and disappeared behind the lesson list; and "Picture" had two controls.
+- **Decision:** The default layout is the same at every level, running or frozen, in lessons or not. Controls stay where they are; those that can't be used are grayed. Only the learner opens, closes or resizes a part, and it stays as they left it. This is now part of [P12](../docs/ui-design.md#p12-it-feels-like-the-rest-of-the-series). (asked for by the owner, 2026-12-17)
+
+### U6. Visual language: how things look
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** A thread, a warp and a memory request must look the same at every level (P10), from 26 px in the core down to under 4 px on the Big GPU. A color has one meaning and is never the only sign. The hard part is the state of a warp: six of them, shown everywhere.
+- **Mockups:** [experiments/ui-pages/index.html](../experiments/ui-pages/index.html) switches between the three looks, and shows each in gray and as someone with red-green color blindness sees it. "Colors and shapes" is the legend, as it would be in the app.
+- **The same in all three options:**
+  - **Shapes.** A thread is a square, like the pixel it makes. The place it sits in, the lane, is an outline that stays when the thread is gone. A warp is one band around its threads. A memory request is round, and waits in a tube. A core is a box.
+  - **Four groups of colors that never mix.** Orange belongs to the page: what can be pressed, what is chosen, and the moment on the timeline. White outlines are the learner's own selection. The machine has the state colors. The cube's colors appear only inside pictures.
+  - **Motion.** Something that moves goes from one place to another, such as a request from a core to memory. Something that lights up is working. At speeds where one can't follow a single request, nothing travels; only states change.
+  - **Type and icons** as in the rest of the series: Roboto Flex with digits of equal width, and Material Symbols.
+- **Options for the states:**
+  - **A. Light is work.** Color says *where*: teal is computing, blue is memory. Brightness says *whether anything happens*: bright is running, dark is waiting, and an outline is a thread that could go on but is held back. One that waits for memory carries the round dot of a request.
+
+    | State | Look |
+    |---|---|
+    | Running | Bright teal `#78f3cf` |
+    | Waiting for a result (also after a branch) | Dark teal `#2b9c7d` |
+    | Waiting for memory | Dark blue `#1c6ed0`, with a dot |
+    | Ready, not its turn | Gray outline `#a7b5b3` |
+    | Queue full | Violet-blue outline `#9690fb`, with a ring |
+    | No threads | The empty lane |
+
+    - Pros: a rule, not a list to learn; how bright the chip and the timeline are *is* how busy the GPU is; every pair of colors can be told apart with each kind of color blindness (smallest difference 11.5 for red-green, 7.3 for the rare blue-yellow kind), and in gray by brightness and form.
+    - Cons: two teals and two blues look related, which is meant but takes one explanation.
+  - **B. A color for each state:** green, violet, blue, gray, orange.
+    - Pros: familiar from other tools; the states are far apart in full color.
+    - Cons: a list to learn; in gray, running and waiting look the same; the orange for "queue full" collides with the page's own orange.
+  - **C. Patterns:** gray tiles told apart by stripes and crosses.
+    - Pros: needs no color at all.
+    - Cons: stripes blur below about 8 px, so the timeline and the Big GPU need a second system; looks like print, not like a machine at work.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-17)
+
+### U7. One dock, and the player
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The owner asked (2026-12-17) whether two docks, lessons on the right and time controls below, are hard to fit in narrow windows. They are. The mockups had been tried only as a laptop and a phone; at 1024 px the code covered the lanes, and at 768 px the Play button lost its label. The owner suggested putting the lessons below the time controls when narrow, or making the time controls a part of the main view, as the rounded strip in the Leibniz simulator is.
+- **Options:**
+  - **A. Two docks,** with more rules for the widths between.
+    - Pros: nothing to change in the concept.
+    - Cons: two edges that compete for room; the time controls look optional, though nothing works without them; against our own "one dock" (P12).
+  - **B. The time controls float over the stage,** exactly as in the Leibniz simulator.
+    - Pros: the same as the series; the stage keeps its height.
+    - Cons: theirs is one row of buttons. Ours carries a timeline that needs the full width, so it would cover the drawing.
+  - **C. One dock, and a player.** Both of the owner's ideas together. The time controls become **the player**, a rounded card that belongs to the main view, under the stage, like the controls under a video: play, step, and a timeline to drag. It can't be closed. The lessons are then the only dock: beside the main view, or under it when the window is narrower than 900 px or upright, the same rule as in the Leibniz simulator.
+    - Pros: one dock with one edge to drag, so the learner shares out the room with one move; everyone knows a player; one rule for all widths.
+    - Cons: the card's margins cost the timeline about 25 px.
+- **How it adapts,** tested in the mockups at 1366 × 650, 1024 × 640, 768 × 950 and 390 × 664:
+
+  | Page width | Dock | Rail | Core view |
+  |---|---|---|---|
+  | 1200 px and more | Right | Buttons with names beside the icons | Lanes, registers and code |
+  | 900 to 1199 px | Right, a little narrower | Tiles | Lanes, and code or registers |
+  | 600 to 899 px, or upright | Below | Tiles | Lanes, and code or registers |
+  | Under 600 px | Below | A row above the stage | Lanes, code or registers |
+
+  In a narrow player, words go before controls do: first "Play" and "cycle", then the speed, which moves into the opened player. Dragging the dock's edge resizes it; below the main view, a tap on the edge opens it fully, and no drag is ever needed (P11).
+- **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-17)
+
+### U8. The picture view
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The picture is what every learner already understands, so this view must lead from a pixel into the machine. Its question is **"Who made this pixel?"**
+- **Options:**
+  - **A. The picture only,** with the facts of the selected pixel in the status line.
+    - Pros: the largest picture; nothing to learn.
+    - Cons: a dead end. The learner sees that thread 528 made the pixel, but not where its color came from.
+  - **B. The picture and a trail.** Beside the picture, newest first: the pixel, its triangle, and that triangle's three corners. Each is a thread with its core and cycle, and each can be selected. The triangle and corners are outlined on the picture. "Watch this thread" opens the core at that thread's last instruction.
+    - Pros: shows in one look that corners, triangles and pixels are all made by threads on the same cores, which is the main idea of the cube demo; leads on to the core.
+    - Cons: takes about a third of the width; only works for kernels that draw.
+  - **C. The picture with layers** to switch on: which core made each pixel, in which cycle, how many instructions it took.
+    - Pros: patterns at a glance.
+    - Cons: needs colors for the layers, which then compete with the state colors (P10) and the cube's own; answers questions a beginner doesn't have yet.
+- **Details of B:**
+  - While the picture turns, the trail says what to do: "Select a pixel to see who made it." Selecting one freezes the picture (U4).
+  - A pixel that isn't written yet moves the time forward to the moment it is. One that is already there leaves the time alone.
+  - Background pixels have no triangle, and the trail says so.
+  - A triangle or corner selected in the chip view is the selected one here too, if it made any pixel.
+  - On a phone the trail is shorter: the corners are three small buttons.
+- **What the engine must give:** which triangle made a pixel. The kernel doesn't store it. The mockup finds it by repeating the kernel's test, and that agrees with all 1,024 pixels. For the real page: the demo does the same in JavaScript, and a test compares the two.
+- **Found on the way:** in this frame one corner of the cube lies above the picture's top edge, so its outline is cut. The demo's camera should step back a little.
+- **Recommendation:** B. C can come later, as a lesson's comparison rather than a switch.
+- **Decision:** B. (owner, 2026-12-17)
+
+### U9. The chip view
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** This view answers **"Where is the work, and what holds it up?"** Until now it was four boxes of lanes and a thin memory strip, with nothing between them.
+- **Options:**
+  - **A. A floor plan,** like a photo of a chip: cores around the edge, memory in the middle or at the sides.
+    - Pros: looks like a chip.
+    - Cons: suggests a real chip's layout, which we don't simulate (P8); the eye has no direction to follow.
+  - **B. A flow from top to bottom.** Threads waiting for a place, then the cores, then wires, then the memory channels.
+    - Pros: one direction to read; the three places where work can wait are visible at once; the same drawing for all sizes.
+    - Cons: looks like a diagram, not like a chip.
+  - **C. Cores only,** with memory as a number in each core.
+    - Pros: the largest lanes.
+    - Cons: hides the reason why cores wait, which is the point of several lessons.
+- **Details of B:**
+  - **Threads waiting:** one square for each block of threads. A block turns from filled to empty when a core takes it.
+  - **Cores:** every lane of every warp, and the instruction running now. Selecting a lane selects its thread, if lanes are large enough. Selecting a core shows its pixels; the arrow in its corner opens it.
+  - **Wires:** every core reaches every channel. A wire lights up in the cycle a request or its answer uses it, white for the selected warp.
+  - **Memory channels:** above, the requests waiting for the channel; below, a tube as long as the memory delay (24 cycles). A request moves one step per cycle, so waiting for a turn and waiting for memory look different.
+  - **Playing fast:** above 6 cycles per screen frame nobody can follow a request, so wires and tubes show how busy they are instead.
+  - **Big GPU:** 8 cores and 32 channels. The channels stand upright, and the wires are left out: 256 lines would be a gray patch.
+- **What the engine must give:** for a frozen frame, when each request was sent and when its channel took it. In the mockup that is 8,148 requests for the Standard GPU, 8 bytes each, so 64 KB a frame.
+- **What real data already shows:** in the Big GPU all cores read the same triangle at nearly the same time, so one channel is swamped while the others are idle (cycle 900). The owner likes it as a lesson (2026-12-17); see the note in [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons).
+- **Still to check:** the lanes change color on every screen frame while playing fast. Before v1.0.0 this must be tested against the limit for flashing lights, and softened if needed.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-17)
+
+---
+
+### U10. The core view
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** This is the deepest level: one core, its warps, their code and their numbers. It answers **"What does this warp do now, with which numbers, and if it waits, for what?"** The first mockup had a table of registers with a row for each register and a column for each lane. It showed 13 rows, and our kernels use 14 to 25 registers.
+- **Options:**
+  - **A. The big table:** all registers of a warp, in all lanes, scrolling.
+    - Pros: everything in one place.
+    - Cons: up to 200 numbers, 800 on the Big GPU, and no sign of which ones matter now; doesn't fit on a phone.
+  - **B. The instruction as a sum in columns.** Above, the four warps; a lane is a column. Below it, in the same columns, the selected warp's instruction written like a sum: `r11`, `× r4`, `+ r12`, `= r12`, with each lane's own numbers. Under that, all registers of the selected thread only.
+    - Pros: shows the main idea, one instruction and eight sets of numbers, without a word; at most 4 lines of 8 numbers; all registers fit, for one thread.
+    - Cons: to compare a register that the instruction doesn't use across lanes, the learner must select lane after lane.
+  - **C. A drawing of the core's parts:** fetch, decode, registers, arithmetic units, with the instruction passing through.
+    - Pros: looks like the diagrams in textbooks.
+    - Cons: we don't simulate those steps (C15, P8), so most of it would be decoration.
+- **Details of B:**
+  - **Why it waits,** in one line: "Waits for r14: on its way from memory", "Ready, but warp 1 has the turn", "Just branched, finding its next instruction".
+  - **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory. These are the colors of the lanes, so the reason for waiting can be seen on the number itself.
+  - **Lanes that sit out** show a dot instead of numbers. A branch shows "yes" or "no" for each lane.
+  - **The code** marks where each of the core's warps is, one narrow column for each warp. It scrolls only when the line would leave the panel.
+  - **Two ways to move in time,** besides the player: "Next instruction" goes to the next time this warp runs; selecting a line of code goes to the next time this warp reaches it.
+  - **Big GPU:** all 32 lanes are drawn, and numbers for the eight around the selected one.
+  - **On a phone and in a middle-sized window,** code and numbers take turns. On a phone the registers do too.
+- **Numbers without a type:** a register holds 32 bits and doesn't know whether they are a whole number or a fraction. The page goes by the instruction that wrote them. For a load it can only guess from the size. The assembler could do better by looking at how the number is used next; to be decided when it is written.
+- **Checked:** the mockup's numbers are recorded from the test engine. A test takes the numbers shown for the inputs of thousands of instructions, computes them again, and gets the results shown.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-17)
+
+### U11. The timeline
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The timeline is in the player, so it is on screen at every level. It answers **"When did the GPU work, and what held it up the rest of the time?"** The first mockup stacked the shares of all warps. But a core runs one warp per cycle, so a core with four warps that worked in every cycle still looked three quarters dark.
+- **Options:**
+  - **A. The shares of all warps,** as in the first mockup.
+    - Pros: shows everything.
+    - Cons: the brightest possible row is one quarter bright; 13% of the cube frame looked bright although the cores worked in 52% of the cycles.
+  - **B. What each core did.** One row for each core. It is bright where one of its warps runs. If none does, it has the color of the warp that is closest to running. Where one column stands for many cycles, the bright part grows from the bottom, so its height is how busy the core was.
+    - Pros: bright means busy, as U6 promises; makes comparisons visible; a row for each core also fits the Big GPU.
+    - Cons: hides what the other warps did; the close-up shows that.
+  - **C. One curve** for the share of cores at work.
+    - Pros: simple.
+    - Cons: doesn't say what held the cores up, and can't be compared with the lanes.
+- **Details of B:**
+  - **One number for the whole picture:** "Cores work 52% of the time".
+  - **The selected thread** has a white outline from its start to its result.
+  - **"More" opens the close-up:** single cycles, with the selected core on top and its warps below. One look shows the core going on while its warps take turns.
+  - Opening the close-up takes room from the stage. When too little is left for all registers, the core view leaves them out and says so.
+- **What it shows already:** with four warps per core, the cores work in 52% of the cycles; with one, in 16%. That is lesson 3 in two numbers.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-17)
+
+### U12. Lessons: steps, tasks, guesses and comparisons
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The format is decided: lessons are JavaScript data, as in the Leibniz simulator (E19). Open is how they look and behave. Two principles are strict here: a lesson must not be finished by pressing Next (P6), and the learner holds the controls (P5).
+- **Options for going on:**
+  - **A. Next always works.** Tasks are suggestions.
+    - Pros: nobody gets stuck.
+    - Cons: fails P6; many will only read.
+  - **B. Next waits until the task is done,** as in the Leibniz simulator.
+    - Pros: every step is really done.
+    - Cons: a learner who is stuck can only leave.
+  - **C. Next waits, and "Show me" does the task for the learner,** on the same machine, in front of them.
+    - Pros: nobody gets stuck, and everybody sees the thing happen.
+    - Cons: one can press "Show me" every time. But that is still watching the machine, not skipping it.
+- **The four kinds of steps:**
+
+  | Kind | What it does | When it is done |
+  |---|---|---|
+  | **Task** | Asks for one thing on the stage or in the player | The page looks at the machine, not at which button was pressed, so every way to do it counts |
+  | **Guess** | Asks what will happen, with two to four answers | Any guess counts. Then the learner runs it and sees |
+  | **Comparison** | Two GPUs, the same work, the same cycle. Usually with a guess | When the slower one has finished |
+  | **End** | What the learner found out, in three sentences | At once |
+
+- **Details:**
+  - **One card, always in this order:** lesson and progress, title, two or three sentences, and one colored box with what to do. When it is done, the same box turns gray, gets a check mark, and says what happened, with the real numbers.
+  - **A guess comes before the run, and nothing gives the answer away.** Play and the timeline wait for the guess. The total isn't shown, and the timeline has marks for 1×, 2×, 3× and 4× instead of ending where the answer is. The learner's guess is a white mark, and stays there beside the result.
+  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many."
+  - **The controls stay free.** The learner may look anywhere and go on from there. "Start over" brings the step's beginning back. Only "what runs on which GPU" belongs to the lesson, and is grayed.
+  - **The control to use has an orange outline,** if the step is about using it. When finding something is the task, nothing is marked.
+  - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting. Leaving keeps what was done.
+- **This changes one earlier rule.** Views that a lesson hasn't introduced yet were to be left out (Part 2 of the UI design). But U5 says that nothing moves by itself, and a button that appears later moves its neighbors. So they are grayed instead, and say "Comes later in this lesson".
+- **On a phone,** the card is longer than the dock. The bar with "Next" stays in place, and the result scrolls into view. The answers of a guess need a short scroll, or a tap on the dock's edge.
+- **Tried out:** lesson 1 (five steps) and lesson 3 (six steps, with "Everyone wants the same" from [A3](#a3-mvp-scope-and-the-order-of-workloads-and-lessons) as its fifth) work in the mockup, with real data. Their words are drafts.
+- **Recommendation:** C, with the details above.
+- **Decision:** C, with the details above, including graying views that come later in a lesson. (owner, 2026-12-17)
+
+## R. Releases
+
+### R1. How to slice the way to v1.0.0
+
+- **Priority:** P0 · **Status:** Decided
+- **Options:**
+  - **A. By layer:** the whole engine, then the whole page, then all lessons.
+    - Pros: each part is built once.
+    - Cons: the owner sees a working page only near the end, when changes are expensive.
+  - **B. The machine, then one story at a time:** the cube from picture to core, its lessons, then the neural network, then everything that makes it ready for everyone. Seven releases ([plan](mvp-plan.md)).
+    - Pros: from the second release on there is something to try every time; the second workload uses what the first has settled.
+    - Cons: parts of the page are touched again for the neural network.
+  - **C. Every lesson a release,** with just enough engine and page for it.
+    - Pros: something to teach with very early.
+    - Cons: the machine would be built in pieces, and its timing would change under the lessons that measure it.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-17)
+
+### R2. Can learners edit kernels in v1.0.0?
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The architecture prepares for it (the assembler runs in the page, errors stop the run cleanly), but neither the scope (A3) nor the UI design has an editor. Learners can already change the machine: cores, lanes, warps, channels, latency.
+- **Options:**
+  - **A. Yes:** an editor with error messages, "run", and "back to the original".
+    - Pros: the strongest way of "do, don't just watch"; a school using the 8800 simulator asked for an assembler.
+    - Cons: a large part that isn't designed yet; no v1.0 lesson needs it; on a phone it is hard to make good.
+  - **B. No, first thing in v1.1.** In v1.0.0 the code is for reading, with the explanation in plain words.
+    - Pros: v1.0.0 stays within one to two weeks; the editor gets its own design.
+    - Cons: the curious must wait.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-17)
+
+### R3. Are pre-releases published?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The repository is public, and GitHub Pages is switched on but empty. So far everything has been tested only in Chrome on one computer.
+- **Options:**
+  - **A. Yes,** at the final address, from v0.0.2 on. The page says "Preview", and asks search engines not to list it.
+    - Pros: the owner can try every release on real phones, tablets and in Safari; the way of publishing is tested long before v1.0.0.
+    - Cons: somebody may find it early; links from previews may stop working.
+  - **B. Only v1.0.0.**
+    - Pros: a clean first impression.
+    - Cons: phones are tested late, when changes are expensive.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-17)
+
+### R4. What gives way if time runs short?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** A3 says that lesson 3 (waiting for memory) can move to v1.x. Since then it has become the lesson that is furthest along: it works in the mockup, with real numbers.
+- **Options:**
+  - **A. As in A3:** lesson 3 moves.
+    - Pros: nothing to change.
+    - Cons: gives up the lesson that shows best why GPUs are built the way they are, and that costs the least to finish.
+  - **B. The 3D laptop first, then lesson 5** (learning, one step). The flat laptop stays until the 3D one is ready.
+    - Pros: gives up looks before content; v1.0.0 still has a graphics and an AI lesson, as A3 requires.
+    - Cons: changes U2, which wanted the 3D laptop before v1.0.0; without lesson 5 the AI part shows a network working, but not learning.
+- **Recommendation:** B, and only if needed. Nothing suggests so far that it will be.
+- **Decision:** B, and only if needed. (owner, 2026-12-17)
+
+## F. Project operations
+
+### F22. Content license, DCO/CLA, code of conduct
+
+- **Priority:** P1 · **Status:** Decided
+- **Decision:** Follow the series' conventions, as in `leibniz-stepped-reckoner` and `agt30-simulator` (owner, 2026-12-09): **Apache-2.0** for code (JavaScript, build configuration, HTML, CSS); **CC BY-SA 4.0** for content (docs, lessons, research notes, images); the [REUSE](https://reuse.software) specification with a `REUSE.toml` and `LICENSES/`, checked by `reuse lint` in CI; copyright as "2026 glass-gpu contributors". Like the rest of the series: no CLA, DCO or code of conduct for now.
+
+### F23. Research ethics approval for classroom evaluation
+
+- **Priority:** P2 · **Status:** Decided
+- **Decision:** Out of scope (owner, 2026-12-09). Focus on product and tech only.
+
+### F24. Repo layout and spec format
+
+- **Priority:** P1 · **Status:** Decided
+- **Options:**
+  - **A. The series' layout and tooling** (`leibniz-stepped-reckoner`, `agt30-simulator`): `index.html`, `css/`, `js/` split by role, `tests/`, `tools/`, `docs/` (development, conventions, UI design, licensing), `design/` (notes per release, `decisions/`), `vendor/`; pnpm; JSDoc types checked by `tsc`; `node --test`; version stamps; CI runs the checks, then deploys `main` to Pages.
+    - Pros: proven; no build step; the owner's habits and tools carry over.
+    - Cons: none significant.
+  - **B. A monorepo of packages** (engine, assembler, UI) with a bundler.
+    - Pros: the engine could be published to npm as a library.
+    - Cons: a build step; more structure than a project this size needs.
+  - **C. A, with the engine as DOM-free modules** (`js/gpu/`) that run unchanged in the browser, in a Web Worker, in `node --test` and in a small command-line tool (`tools/glass.mjs`: assemble, run, dump a trace).
+    - Pros: A's simplicity, plus a headless engine for tests and debugging.
+    - Cons: a discipline to keep (no DOM imports in `js/gpu/`), checked by a test.
+- **Spec format:** the ISA is defined **once**, as a JavaScript table (mnemonic, format, opcode, unit, latency, semantics function, message key for its description). The assembler, disassembler, the Core view's decode panel, the reference docs (`docs/isa.md`, generated or checked by a tool) and the instruction tests all come from it.
+- **Recommendation:** C, with the ISA table as the single source of truth. Per-release notes as in the series (`design/v0.0.1-notes.md`, …); this tracker stays in `docs/` (moved to `design/` on 2026-12-13, with the other records of how decisions were made).
+- **Decision:** C, with the ISA table as the single source of truth. Pre-compiled WebAssembly modules may be committed, as an accepted exception to "nothing to build", if D15 calls for them. (owner, 2026-12-12)
+
+---
+
+## Carried over from project direction §13
+
+### D1. Engine language
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The direction doc framed it as Rust → WASM or TypeScript; there are more candidates. The hard requirement (D6): a static site on GitHub Pages.
+- **Options:**
+  - **A. Plain JavaScript** (ES modules, JSDoc types checked by `tsc`, no build step), as in the series.
+    - Pros: nothing to build or deploy; same code in the browser, Worker, tests and CLI; easy debugging in browser devtools; modern JITs handle typed-array loops well.
+    - Cons: perhaps 2–5× slower than WebAssembly for the hot loop.
+  - **B. TypeScript, compiled** (`tsc` or esbuild; built in CI).
+    - Pros: type syntax in the code.
+    - Cons: a build step for little gain over JSDoc with `checkJs`.
+  - **C. Rust → WebAssembly** (`wasm-bindgen`), with a JavaScript UI.
+    - Pros: speed and memory control; a native command-line build for free.
+    - Cons: a toolchain and CI build; the `.wasm` must be built or committed; every trace query crosses the JavaScript–WebAssembly boundary; harder to debug and to contribute to.
+  - **D. C or C++ → WebAssembly** (Emscripten).
+    - Pros: speed.
+    - Cons: C's drawbacks, plus a heavier toolchain and weaker safety.
+  - **E. Zig → WebAssembly.**
+    - Pros: small, fast output; a simple toolchain.
+    - Cons: a niche language; few contributors.
+  - **F. AssemblyScript** (TypeScript-like syntax compiled to WebAssembly).
+    - Pros: familiar syntax; WebAssembly speed.
+    - Cons: a small, slowing ecosystem; its own quirks.
+  - **G. Simulating on WebGPU compute shaders.**
+    - Pros: massive parallel speed.
+    - Cons: cycle-level, event-recording, deterministic simulation is a poor fit for GPU compute; hard to debug; not available everywhere.
+- **Recommendation:** A. Keep the engine's state in typed arrays behind a small interface, so that the hot loop could move to WebAssembly (option C) later if the D15 spike misses its targets.
+- **Decision:** A, with the engine's state in typed arrays behind a small interface, so that the hot loop can move to WebAssembly if D15 calls for it. (owner, 2026-12-12)
+
+### D2. Kernel language for learners
+
+- **Priority:** P1 · **Status:** Decided
+- **Decision:** Settled with E20: assembly in v1.0, a small C-like language in v1.x. (owner, 2026-12-12)
+
+### D3. Instruction encoding
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The direction doc proposed a two-word `EXT` instruction to fit new operations into tiny-gpu's full 4-bit opcode space. Without compatibility (B6), the format is free.
+- **Options:**
+  - **A. tiny-gpu's 16-bit format plus a two-word `EXT`** (the direction doc).
+    - Pros: compatible (no longer a goal).
+    - Cons: 8-bit immediates and branch targets; 16 opcodes; variable length.
+  - **B. A fresh 16-bit format.**
+    - Pros: compact; a short hex string per instruction.
+    - Cons: still too small for int and float operations, 16-bit immediates and 32 registers.
+  - **C. Fixed 32-bit instructions.** Sketch: R-type `op(6) rd(5) rs(5) rt(5) ru(5) fn(6)` (`ru` for `SEL` and multiply-add); I-type `op(6) rd(5) rs(5) imm(16)`; branch `op(6) rs(5) –(5) target(16)`.
+    - Pros: one fetch per instruction; 16-bit immediates; up to 64 opcodes plus function codes; few, regular formats for the decode panel to draw; close to real ISAs.
+    - Cons: 8 hex digits per instruction in the binary view.
+  - **D. Variable length (16 or 32 bits).**
+    - Pros: compact common instructions.
+    - Cons: fetch and PC logic get harder to explain and to draw.
+- **Registers:** 32 per thread (5-bit fields), with the assembler reporting how many a kernel uses. The views show only the used ones, and a later lesson can link register count to how many warps fit on a core (occupancy). Special registers (thread index, block index, block size, lane, warp, core, clock) are read with a `MOV`-style instruction and have neutral names.
+- **Recommendation:** C, with 32 registers.
+- **Decision:** C, with 32 registers. (owner, 2026-12-12)
+
+### D4. Warp width and default machine size
+
+- **Priority:** P1 · **Status:** Decided
+- **Options:**
+  - **A. Tiny, fixed** (2 cores × 4 lanes, one warp per core).
+    - Pros: every register fits on screen.
+    - Cons: no latency hiding; workloads are slow to simulate and to watch.
+  - **B. Standard, fixed** (4 cores × 8 lanes, up to 4 warps per core).
+    - Pros: big enough for every lesson, small enough to show lane by lane.
+    - Cons: no "what if it were bigger?" experiments.
+  - **C. Realistic** (warps of 32 lanes).
+    - Pros: matches NVIDIA's warp width.
+    - Cons: too much to show per lane.
+  - **D. Presets plus knobs:** Tiny (2 × 4, 1 warp), Standard (4 × 8, 4 warps per core, the default), Big (8 cores × 32 lanes, for fast showcase runs and "real warps are 32 wide"); the knobs (cores, lanes, warps per core, memory channels, memory latency, scheduler) are shown and changeable where a lesson allows.
+    - Pros: lessons can set exactly the machine they need; the before/after comparisons the direction doc wanted from "classic mode" come from presets.
+    - Cons: more configurations to test (the test suite runs the workloads on each preset).
+- **Proposed memory defaults:** 4 channels, a latency of about 24 cycles, round-robin arbitration; tuned once the timeline makes it visible.
+- **Recommendation:** D.
+- **Decision:** D. (owner, 2026-12-12)
+
+### D5. Lesson-series branding
+
+- **Priority:** P2 · **Status:** Decided
+- **Decision:** Out of scope (owner, 2026-12-09).
+
+### D6. Hosting
+
+- **Priority:** P2 · **Status:** Decided
+- **Decision:** **GitHub Pages first** (owner, 2026-12-09). Baseline: whatever the tech stack, the result must be a static site that GitHub Pages can serve, either with no build step (the series' convention, plain JavaScript) or with a build in CI. A build step is acceptable if plain JavaScript can't meet the needs (see D1).
+
+---
+
+## Doc fixes
+
+### X1. Fix §5.4 "for > 11×11" threshold
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** An 11×11 board needs 2 × 121 + 18 = 260 bytes, which doesn't fit in 256.
+- **Decision:** Fixed (§5.4 now reads "for > 10×10"). At the owner's option (2026-12-09), `project_direction.md` is **frozen** as the research baseline: a banner says so, it is no longer kept in sync, and later documents win where they differ.
+
+### X2. Game of Life board-edge handling
+
+- **Priority:** P2 (Life is planned for v1.x, A3) · **Status:** Decided
+- **Context:** A finite Life board must decide what lies beyond its edges. The 256-byte limit that made this hard is gone with C8.
+- **The standard approaches:**
+  - **A. Dead border:** cells outside the board are always dead.
+    - Pros: the most intuitive; what most textbook exercises use.
+    - Cons: edge threads need bounds checks (branches or `SEL`s); patterns die or freeze at the edges.
+  - **B. Wrap-around (torus):** the left edge joins the right, the top joins the bottom, as in many classic Life programs and Golly's bounded grids.
+    - Pros: no edges at all; gliders fly forever. With a power-of-two width, wrapping is a bitwise AND (`(x + dx) & (W − 1)`): no branches, no division.
+    - Cons: board sizes limited to powers of two (16, 32, 64), which suits our framebuffers anyway.
+  - **C. Halo (ghost) cells:** the board is stored with a one-cell border kept dead (or copied from the opposite edge for a torus), so every thread reads its 8 neighbors without checks.
+    - Pros: the standard technique in GPU stencil codes; a good honesty callout.
+    - Cons: extra memory and indexing; the border must be maintained.
+- **Recommendation:** B, with a callout introducing C as the standard GPU technique.
+- **Decision:** B, with a callout introducing C as the standard GPU technique. (owner, 2026-12-12)

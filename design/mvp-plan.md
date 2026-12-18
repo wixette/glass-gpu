@@ -1,0 +1,78 @@
+# The plan to v1.0.0
+
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 was released on 2026-12-18; v0.0.2 is next.
+
+v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
+
+## The releases
+
+Each pre-release is something the owner can use and judge, on its own branch `dev-v0.x.y`, and ends with a pull request to `main`.
+
+| Release | In one sentence | What is new |
+|---|---|---|
+| **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licences |
+| **v0.0.2** | The cube turns in the browser, and can be frozen | The Worker; the page with rail, player, dock and status line; laptop (flat) and picture with its trail; the timeline |
+| **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU |
+| **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |
+| **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
+| **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers |
+| **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0 |
+
+### Why in this order
+
+- **The machine comes first** because everything the page shows must come from it (P8). Its mistakes are cheapest to find while there is no page.
+- **The cube comes before the neural network** because its data, views and two lessons have been tried in the mockups. What we learn there makes the second workload cheap.
+- **Lessons come before the second workload,** so that the way they work is settled when there are five of them to write.
+- **Languages come last,** when the English texts no longer change. Every text is in a language file from v0.0.2 on, and the made-up language with long words is checked all the time.
+
+## When a release is done
+
+For every release:
+
+- All tests pass, on the developer's computer and on GitHub.
+- It has been tried in Chrome, Firefox and Safari, and at the four sizes of the UI design.
+- The documents in `docs/` say what the program does.
+- The owner has tried it.
+
+And for each one:
+
+| Release | It is done when |
+|---|---|
+| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [architecture.md](../docs/architecture.md) says. The 24,613 instructions are the same) |
+| **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
+| **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
+| **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
+| **v0.0.5** | 200 training steps take less than 10 seconds. The same lesson tests pass for lessons 4 and 5 |
+| **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone |
+
+## What the design documents still lack
+
+Comparing the decisions with the mockups showed some gaps. Each is settled in the release that needs it, and comes to the owner if there is something to choose.
+
+| Gap | Release |
+|---|---|
+| **The kernels in plain words** (E20) have no place in the core view yet. First idea: a switch in the code panel | v0.0.3 |
+| **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. First idea: two sessions in the same Worker | v0.0.4 |
+| **Which triangle made a pixel** isn't stored by the kernel. The demo works it out again in JavaScript, and a test checks it against all pixels (U8) | v0.0.2 |
+| **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |
+| **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10) | v0.0.3 |
+| **The neural network's views:** the trail ends at triangles now, and the training loss has no place to be drawn | v0.0.5 |
+| **The menu:** language, about, and what else | v0.0.2 |
+| **The form of links** to a lesson or a cycle, which can never change once public (P12) | v0.1.0 |
+
+## Time
+
+The goal was one to two weeks (A1). Writing, testing and correcting should take Claude about half an hour to an hour for each release, a rough guess. So the time the owner needs to try and review each one decides the pace: with one release a day it is about a week, and two weeks leave room for surprises.
+
+The biggest risks, and what we do about them:
+
+| Risk | What we do |
+|---|---|
+| Phones and Safari have never been tried | Try them from v0.0.2 on, not at the end |
+| Slow school computers | The machine is fast enough with a wide margin; drawing hasn't been measured. Measure it in v0.0.2 with the processor slowed down |
+| Lessons that are correct but don't teach | The owner plays each one in v0.0.4 and v0.0.5, before it is translated |
+| The 3D laptop looks poor, or takes long | It is separate from everything else, and the flat one already works |
+
+## After v1.0.0
+
+In the order the decisions suggest: writing kernels in the page; Mandelbrot and why threads don't finish together; N-body with shared memory and barriers; the Game of Life; a small C-like language.
