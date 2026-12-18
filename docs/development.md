@@ -1,6 +1,6 @@
 # Development
 
-There is nothing to build: everything is plain JavaScript modules. For the checks you need Node.js 24 (22 or later works) and pnpm.
+There is nothing to build: everything is plain JavaScript modules, which the page loads as they are. For the checks you need Node.js 24 (22 or later works) and pnpm.
 
 ```
 pnpm install
@@ -11,9 +11,31 @@ pnpm test         # everything in tests/
 
 GitHub runs them on every push, together with the license check (`reuse lint`).
 
+## Trying the page
+
+Any web server for the repository's folder will do, for example:
+
+```
+pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000/
+```
+
+`?lang=long` shows the page in the made-up language with long words, which keeps the layouts honest until the other languages come; the menu has it too.
+
+`node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing, also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
+
+Three more commands keep the page's files right:
+
+```
+pnpm vendor       # copies the font and the icons from node_modules into vendor/
+pnpm stamp        # writes the version into every file name the page uses
+pnpm version X.Y.Z  # sets the version, then stamps
+```
+
+Every file the page names carries the version (`?v=` and the version), and its import map gives every module the same, so a cache can't serve an old file after a release. The tests fail while the page and `package.json` disagree, or `vendor/` and `node_modules`. The Worker's modules can't be mapped, so the page renews them itself after a release ([architecture.md](architecture.md), section 6).
+
 ## Trying the machine
 
-Until there is a page, a few lines in Node.js show what it can do. Save them as a `.mjs` file in the repository's root:
+A few lines in Node.js show what the machine can do without the page. Save them as a `.mjs` file in the repository's root:
 
 ```js
 import { PRESETS } from "./js/gpu/config.js";

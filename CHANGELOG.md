@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.2 (2026-12-18)
+
+The cube turns in the browser, and can be frozen.
+
+- The page, as the UI design has it: the top bar with its menu, the rail, the stage, the player with its timeline, the dock and the status line. It fits a small laptop, a small window, a tablet and a phone. The laptop is flat for now; the chip and the core are grayed until v0.0.3.
+- The GPU runs in a Worker, and the page shows each picture it draws: about 20 a second.
+- Freezing runs the picture again and records every cycle, in about 25 ms. The timeline then shows what each core did, and the player plays the frame again at 30, 300 or 3,000 cycles a second, or a cycle at a time.
+- "Who made this pixel?": every pixel leads to its thread, its triangle and the triangle's three corners, each with its core and the cycle its result was written.
+- References: words, colors and shapes, and where this GPU is simpler than a real one. Its order is the same every time; a real GPU's isn't.
+- Every text is in a language file. A made-up language with long words, in the menu, keeps the layouts honest until the other nine languages come.
+- From now on, `main` is published on GitHub Pages as a preview that search engines leave out.
+
 ## 0.0.1 (2026-12-18)
 
 The machine runs, without a page.

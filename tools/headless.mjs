@@ -1,0 +1,108 @@
+// The page in headless Chrome, for tools/try-page.mjs: serves the repository on a free port,
+// starts Chrome at a window size and talks to it over the DevTools protocol. Chrome is found
+// at its usual place, or set CHROME. Taken over from the Leibniz simulator.
+
+import { spawn } from "node:child_process";
+import { createReadStream, mkdtempSync, rmSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+/** @type {Record<string, string>} */
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".asm": "text/plain" };
+
+const CHROME = process.env.CHROME ?? { darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" }[/** @type {string} */ (process.platform)] ?? "google-chrome";
+
+/** @param {number} ms */
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * @typedef {object} Browser
+ * @property {string} site  the page's address
+ * @property {(method: string, params?: object) => Promise<any>} send  a DevTools command
+ * @property {(expression: string) => Promise<any>} evaluate  JavaScript in the page, awaiting a promise
+ * @property {(width: number, height: number) => Promise<void>} resize
+ * @property {(query: string) => Promise<void>} load  loads the page afresh, and waits until it runs
+ * @property {() => Promise<Buffer>} screenshot  a PNG
+ * @property {string[]} errors  what the page threw or logged as errors since the last load
+ * @property {() => Promise<void>} close
+ */
+
+/** @param {{width: number, height: number}} size @returns {Promise<Browser>} */
+export async function openBrowser({ width, height }) {
+  const server = createServer((req, res) => {
+    let file = normalize(join(ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
+    try {
+      if (!file.startsWith(ROOT)) throw new Error();
+      if (statSync(file).isDirectory()) file = join(file, "index.html");
+      statSync(file);
+    } catch {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+  const address = server.address();
+  const site = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}/`;
+
+  const profile = mkdtempSync(join(tmpdir(), "glass-gpu-headless-"));
+  const port = 9300 + Math.floor(Math.random() * 500);
+  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
+  /** @type {{type: string, webSocketDebuggerUrl: string}[] | undefined} */
+  let targets;
+  for (let i = 0; i < 50 && !targets; i++) targets = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json(), () => sleep(200).then(() => undefined));
+  const target = targets?.find((t) => t.type === "page");
+  if (!target) throw new Error(`Chrome did not start (${CHROME}); set CHROME to its path`);
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener("open", r));
+
+  let nextId = 0;
+  /** @type {Map<number, (m: any) => void>} */ const replies = new Map();
+  /** @type {string[]} */ const errors = [];
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(String(e.data));
+    replies.get(m.id)?.(m);
+    replies.delete(m.id);
+    if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+    if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map((/** @type {any} */ a) => a.value ?? a.description).join(" "));
+    if (m.method === "Log.entryAdded" && m.params.entry.level === "error") errors.push(`${m.params.entry.text} ${m.params.entry.url ?? ""}`);
+  });
+  /** @type {Browser["send"]} */
+  const send = (method, params = {}) => new Promise((r) => { const id = ++nextId; replies.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  /** @type {Browser["evaluate"]} */
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text);
+    return r.result?.result?.value;
+  };
+  await send("Runtime.enable");
+  await send("Log.enable");
+  /** @param {number} w @param {number} h */
+  const resize = async (w, h) => { await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); };
+  await resize(width, height);
+
+  return {
+    site, send, evaluate, errors, resize,
+    async load(query) {
+      errors.length = 0;
+      await send("Page.navigate", { url: `${site}${query}` });
+      await sleep(300);
+      for (let i = 0; i < 100; i++) {
+        if (await evaluate("!!(globalThis.glassGpu && glassGpu.timings.pictures.length > 2)").catch(() => false)) break;
+        await sleep(100);
+      }
+    },
+    async screenshot() { return Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"); },
+    async close() {
+      ws.close();
+      await new Promise((r) => (chrome.once("exit", r), chrome.kill()));
+      server.close();
+      rmSync(profile, { recursive: true, force: true });
+    },
+  };
+}

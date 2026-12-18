@@ -138,3 +138,32 @@ export function cubeReference(frame, p) {
     return color;
   });
 }
+
+/**
+ * Which triangle made each pixel, or -1 for the background. The raster kernel keeps only
+ * the color, so this does its work again in JavaScript, step for step and with the same
+ * float32 rounding, from the triangles as the triangle kernel wrote them (U8). The tests
+ * check that it gives the kernel's color for every pixel.
+ * @param {ArrayLike<number>} records  the words at CUBE.triangles: 16 per triangle
+ * @param {number} width
+ * @returns {{triangle: Int8Array, color: Int32Array}}
+ */
+export function trianglesOf(records, width) {
+  const f = Math.fround, bits = new Int32Array(1), float = new Float32Array(bits.buffer);
+  const word = (/** @type {number} */ i) => { bits[0] = records[i]; return float[0]; };
+  const triangle = new Int8Array(width * width).fill(-1), color = new Int32Array(width * width).fill(BACKGROUND);
+  for (let i = 0; i < width * width; i++) {
+    const x = f((i % width) + 0.5), y = f(Math.floor(i / width) + 0.5);
+    let nearest = 0;
+    for (let t = 0; t < TRIANGLES; t++) {
+      const r = t * 16;
+      if (records[r] === 0) continue; // facing away
+      // a*x + b*y + c, as two FMADs: the product is rounded, then the sum
+      const at = (/** @type {number} */ k) => f(f(word(r + k + 1) * y) + f(f(word(r + k) * x) + word(r + k + 2)));
+      if (at(2) < 0 || at(5) < 0 || at(8) < 0) continue;
+      const depth = at(11);
+      if (nearest < depth) { nearest = depth; triangle[i] = t; color[i] = records[r + 1]; }
+    }
+  }
+  return { triangle, color };
+}

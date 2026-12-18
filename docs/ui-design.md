@@ -97,6 +97,7 @@ Checked against each other and against earlier decisions, four points needed set
 
 - **Hidden or grayed (P7, P12)?** Views that a lesson hasn't introduced yet are grayed and say "Comes later in this lesson", because a button that appears later would move its neighbors (U5, U12). Controls are grayed, never hidden. Outside lessons, every view is available.
 - **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
+- **Where we simplify (P8),** References lists it under "Where this GPU is simpler than a real one", and a lesson says it again on the spot. The first entry: our GPU is deterministic, so its threads finish in the same order every time, and a real GPU's don't. A lesson of its own may come after v1.0.0 ([plan](../design/mvp-plan.md#after-v100)).
 - **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
 - **What isn't translated (P1, P11).** Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
 

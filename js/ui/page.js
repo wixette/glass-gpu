@@ -1,0 +1,429 @@
+// The page: its state, and what each control does (docs/ui-design.md, Part 3). The views
+// draw; this decides what they show.
+//
+// While the GPU runs, the page asks the Worker for one frame at a time and shows each
+// result. Freezing runs the frame on the screen again, recording everything; from then on
+// the views read the recording, at the cycle the player is at.
+import { STATE } from "../gpu/machine.js";
+import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t } from "../l10n/l10n.js";
+import { ICONS } from "../../vendor/material-symbols/icons.js";
+import { INDICES } from "../workloads/cube.js";
+import { LAUNCH, frozenCube } from "./frozen.js";
+import { surface } from "./paint.js";
+import { paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
+
+/** @typedef {import("../run/client.js").Client} Client */
+/** @typedef {import("../run/session.js").FrameResult} FrameResult */
+/** @typedef {import("./frozen.js").FrozenCube} FrozenCube */
+/** @typedef {import("./frozen.js").Thread} Thread */
+/** @typedef {import("./views.js").Hit} Hit */
+/** @typedef {import("./views.js").Picture} Picture */
+
+/** Time between two pictures while the GPU runs, at least: about 20 a second. */
+const PACE = 50;
+/** Cycles per second while playing a frozen frame. */
+const SPEEDS = [30, 300, 3000];
+const STORE = "glass-gpu.";
+
+/** @param {string} id */
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const canvas = (/** @type {string} */ id) => /** @type {HTMLCanvasElement} */ ($(id));
+const phone = () => innerWidth < 600;
+const below = () => innerWidth < 900 || innerHeight >= innerWidth;
+const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+
+/** An icon of Material Symbols, as inline SVG. @param {keyof typeof ICONS} name */
+export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
+/**
+ * @param {object} o
+ * @param {Client} o.client  with the cube open
+ * @param {import("../gpu/config.js").Config} o.config
+ * @param {{width: number}} o.params
+ * @param {string} o.preset  the GPU's name: "standard"
+ * @param {string} o.version
+ */
+export function startPage({ client, config, params, preset, version }) {
+  const W = params.width, PIXELS = W * W;
+  const S = {
+    /** The GPU runs at full speed, and the picture turns. */
+    live: true,
+    /** A frozen frame plays on, at the chosen speed. */
+    playing: false,
+    level: /** @type {"laptop" | "picture"} */ ("laptop"),
+    tab: /** @type {"start" | "lessons" | "refs"} */ ("start"),
+    tall: false,
+    menu: false,
+    speed: 2,
+    /** @type {FrameResult | null} the last picture while running */
+    shown: null,
+    /** @type {FrozenCube | null} */
+    view: null,
+    cycle: 0,
+    pixel: (W / 2) * W + W / 2,
+    /** A triangle or a corner chosen in the trail; null when it is the pixel. @type {{launch: number, thread: number} | null} */
+    pick: null,
+    freezing: false,
+  };
+  /** Measured, for the checks of docs/mvp-plan.md: pictures shown while running, and how long freezing took. */
+  const timings = { pictures: /** @type {number[]} */ ([]), freeze: /** @type {number[]} */ ([]) };
+  Object.assign(globalThis, { glassGpu: { state: S, timings } });
+
+  // ---- running and freezing
+  let turning = false;
+  async function turn() {
+    if (turning) return;
+    turning = true;
+    try {
+      while (S.live) {
+        const began = performance.now();
+        const r = await client.run();
+        if (!r || !S.live) break;
+        S.shown = r;
+        timings.pictures.push(performance.now());
+        if (timings.pictures.length > 40) timings.pictures.shift();
+        draw();
+        const rest = PACE - (performance.now() - began);
+        if (rest > 0) await sleep(rest);
+      }
+    } finally { turning = false; }
+  }
+
+  /** Freezes the picture on the screen. @param {() => void} [then] */
+  async function freeze(then) {
+    if (!S.shown || S.freezing) return;
+    S.live = false; S.playing = false; S.freezing = true;
+    client.stop();
+    draw();
+    const began = performance.now();
+    const result = await client.freeze(S.shown.frame);
+    S.freezing = false;
+    if (!result) return;
+    S.view = frozenCube(config, result, W);
+    timings.freeze.push(performance.now() - began);
+    S.cycle = S.view.end - 1;
+    then?.();
+    draw();
+  }
+
+  function fullSpeed() {
+    S.live = true; S.playing = false; S.view = null; S.pick = null;
+    draw();
+    turn();
+  }
+
+  // ---- what is selected
+  /** The selected thread: the pixel's, or the triangle's or corner's chosen in the trail. @returns {Thread | null} */
+  const selected = () => (S.view ? (S.pick ? S.view.thread(S.pick.launch, S.pick.thread) : S.view.thread(LAUNCH.pixels, S.pixel)) : null);
+
+  /** @param {number} c */
+  const seek = (c) => { if (S.view) S.cycle = Math.max(0, Math.min(S.view.end - 1, Math.round(c))); draw(); };
+
+  /** A pixel is chosen. If it isn't written yet, the time moves on to when it is. @param {number} i */
+  function selectPixel(i) {
+    S.pixel = Math.max(0, Math.min(PIXELS - 1, i));
+    S.pick = null;
+    if (S.live) { freeze(); return; }
+    const at = S.view?.written[S.pixel] ?? -1;
+    if (at > S.cycle) { S.playing = false; S.cycle = at; }
+    draw();
+  }
+
+  /** A step of the trail is chosen. @param {number} launch @param {number} thread */
+  function choose(launch, thread) {
+    if (launch === LAUNCH.pixels) return selectPixel(thread);
+    S.pick = { launch, thread };
+    draw();
+  }
+
+  /** What the picture shows: the last frame while running, or the frozen one as it stands. @returns {Picture} */
+  function picture() {
+    const v = S.view, out = S.shown?.output;
+    if (v) return { width: W, at: (i) => (v.written[i] >= 0 && v.written[i] <= S.cycle ? v.color[i] : null) };
+    return { width: W, at: (i) => (out ? out[i] : null) };
+  }
+
+  // ---- drawing
+  /** @type {Hit[]} */ let hits = [];
+
+  function drawView() {
+    hits = [];
+    const s = surface(canvas("view"));
+    if (!s) return;
+    const { g, w, h } = s;
+    if (S.level === "laptop") {
+      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture") });
+      return;
+    }
+    const size = Math.min(w - 20, h - (phone() ? 34 : 48)), x = (w - size) / 2, y = phone() ? 6 : 12;
+    /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
+    if (S.view) {
+      sel.pixel = S.pixel;
+      const tri = S.view.triangle[S.pixel];
+      if (S.pick && tri >= 0) {
+        sel.triangle = INDICES[tri].map((k) => S.view?.corners[k] ?? [0, 0]);
+        if (S.pick.launch === LAUNCH.corners) sel.corner = INDICES[tri].indexOf(S.pick.thread);
+      }
+    }
+    paintPicture(g, x, y, size, picture(), sel);
+    const caption = S.view ? t("picture.done", { done: S.view.done(S.cycle), all: PIXELS }) : t("picture.running");
+    s.g.textAlign = "center";
+    paintText(g, caption, w / 2, y + size + (phone() ? 14 : 18), w - 20);
+    hits.push({ x, y, w: size, h: size, act: (px, py) => selectPixel(Math.min(W - 1, Math.floor((py / size) * W)) * W + Math.min(W - 1, Math.floor((px / size) * W))) });
+  }
+
+  /** @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y @param {number} max */
+  function paintText(g, s, x, y, max) {
+    g.font = '13px "Roboto Flex", system-ui, sans-serif';
+    g.fillStyle = "#a8a8a8";
+    g.textAlign = "center";
+    let out = s;
+    while (out.length > 1 && g.measureText(out).width > max) out = out.slice(0, -2) + "…";
+    g.fillText(out, x, y);
+  }
+
+  function drawTimeline() {
+    const s = surface(canvas("timeline"));
+    if (!s) return;
+    if (S.view) paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected());
+    else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown);
+  }
+
+  function drawThumb() {
+    const s = surface(canvas("thumb"));
+    if (!s) return;
+    const size = Math.min(s.w, s.h) - (phone() ? 2 : 8);
+    paintPicture(s.g, (s.w - size) / 2, (s.h - size) / 2, size, picture());
+  }
+
+  /** The way back from the picture, newest first: the pixel, its triangle, that triangle's corners (U8). */
+  function drawTrail() {
+    const box = $("trail");
+    box.hidden = S.level !== "picture";
+    if (box.hidden) return;
+    if (!S.view) { box.innerHTML = `<p class="small">${t(S.freezing ? "status.freezing" : "trail.live")}</p>`; return; }
+    const trail = S.view.trail(S.pixel), sel = selected();
+    /** @param {Thread} th @param {string} title @param {string} [short] */
+    const step = (th, title, short = title) => `<button data-launch="${th.launch}" data-thread="${th.thread}" class="${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${t("trail.thread", { n: th.thread })}, ${t("trail.where", { core: th.core + 1, cycle: th.made })}"><b>${phone() ? short : title}</b><span>${t("trail.thread", { n: th.thread })}</span><span>${t("trail.where", { core: th.core + 1, cycle: th.made })}</span></button>`;
+    box.innerHTML = `<h3>${t("trail.title")}</h3><ol><li>${step(trail.pixel, t("trail.pixel"))}</li>${trail.triangle
+      ? `<li>${step(trail.triangle, t("trail.triangle"))}</li><li class="three">${phone() ? `<em>${t("trail.corners")}</em>` : ""}${trail.corners.map((c, i) => step(c, t("trail.corner", { n: i + 1 }), String(i + 1))).join("")}</li>`
+      : `<li><p>${t("trail.background")}</p></li>`}</ol><button class="watch" disabled title="${t("trail.watchLater")}">${t("trail.watch")}</button><p class="small later">${t("trail.watchLater")}</p>`;
+  }
+
+  /** A button whose label changes keeps the room of its longest label, so its neighbours stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
+  function label(id, labels, k) {
+    const b = $(id);
+    b.setAttribute("aria-label", labels[k][1]);
+    const html = labels.map(([i, s], n) => `<span style="visibility:${n === k ? "visible" : "hidden"}" aria-hidden="${n !== k}">${icon(i)}<span class="txt">${s}</span></span>`).join("");
+    if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+  }
+
+  function drawControls() {
+    const frozen = !!S.view && !S.freezing;
+    document.body.classList.toggle("atpicture", S.level === "picture");
+    document.body.classList.toggle("tall", S.tall);
+    for (const b of $("levels").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === S.level);
+    for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); }
+    label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
+    label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
+    $("freeze").toggleAttribute("disabled", S.freezing || !S.shown);
+    for (const id of ["play", "back", "step", "speed"]) {
+      $(id).toggleAttribute("disabled", !frozen);
+      $(id).title = frozen ? "" : t("player.freezeFirst");
+    }
+    const end = S.view?.end ?? 0;
+    $("clock").textContent = S.view
+      ? (phone() ? num(S.cycle) : t(canvas("timeline").clientWidth < 760 ? "clock.frozenShort" : "clock.frozen", { cycle: S.cycle, end: end - 1 }))
+      : S.shown ? (phone() ? num(S.shown.cycles) : t(canvas("timeline").clientWidth < 760 ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
+    const th = selected();
+    if (S.freezing) $("status").textContent = t("status.freezing");
+    else if (!S.view || !th) $("status").textContent = t("status.running");
+    else {
+      const name = th.launch === LAUNCH.pixels ? t("name.pixel", { x: S.pixel % W, y: Math.floor(S.pixel / W) })
+        : th.launch === LAUNCH.triangles ? t("name.triangle", { n: th.thread + 1 }) : t("name.corner", { n: th.thread + 1 });
+      const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
+      $("status").textContent = t(phone() ? "status.threadShort" : th.made <= S.cycle ? "status.thread" : "status.threadLater", where);
+    }
+    $("status").setAttribute("aria-live", S.live ? "off" : "polite");
+  }
+
+  function draw() {
+    drawControls();
+    drawThumb();
+    drawTrail();
+    drawView();
+    drawTimeline();
+  }
+
+  // ---- the dock
+  const LESSONS = ["lesson.0", "lesson.1", "lesson.2", "lesson.3", "lesson.4", "lesson.5"];
+  const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel"];
+  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"]];
+  function drawDock() {
+    const sheet = $("sheet");
+    if (S.tab === "start") {
+      sheet.innerHTML = `<h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li></ol><p class="small">${t("start.preview")}</p>`;
+    } else if (S.tab === "lessons") {
+      sheet.innerHTML = `<p class="small">${t("lessons.later")}</p><ul class="list">${LESSONS.map((k, i) => `<li><button disabled><b>${i}. ${t(k)}</b></button></li>`).join("")}</ul>`;
+    } else {
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`;
+      for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
+    }
+    sheet.scrollTop = 0;
+  }
+
+  // ---- texts that are in the page itself
+  function texts() {
+    document.documentElement.lang = locale() === "long" ? "en" : locale();
+    for (const e of document.querySelectorAll("[data-l10n]")) e.textContent = t(/** @type {HTMLElement} */ (e).dataset.l10n ?? "");
+    for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); e.setAttribute("aria-label", s); }
+    for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
+    for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
+    $("setup").textContent = t("setup.what", { gpu: t(`gpu.${preset}`) });
+    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = SPEEDS.map((v, i) => `<option value="${i}" ${i === S.speed ? "selected" : ""}>${t("player.speedOption", { n: v })}</option>`).join("");
+    $("legend").innerHTML = [[STATE.issued, "state.issued"], [STATE.result, "state.result"], [STATE.memory, "state.memory"], [STATE.ready, "state.ready"], [STATE.full, "state.full"], [STATE.empty, "state.empty"]].map(([s, k]) => `<span><canvas data-key="${s}" aria-hidden="true"></canvas>${t(String(k))}</span>`).join("");
+    for (const c of $("legend").querySelectorAll("canvas")) paintKey(/** @type {HTMLCanvasElement} */ (c), Number(/** @type {HTMLElement} */ (c).dataset.key));
+    $("languages").innerHTML = LOCALES.map((l) => `<button role="menuitemradio" aria-checked="${l === locale()}" data-lang="${l}">${LOCALE_NAMES[l]}</button>`).join("");
+    drawDock();
+    draw();
+  }
+
+  // ---- moving between levels, tabs and menus
+  /** @param {"laptop" | "picture"} level */
+  function go(level) { S.level = level; if (phone()) S.tall = false; draw(); }
+
+  $("levels").addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (b && !b.hasAttribute("disabled")) go(/** @type {"laptop" | "picture"} */ (b.dataset.v));
+  });
+  $("tabs").addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (b) { S.tab = /** @type {typeof S.tab} */ (b.dataset.v); drawDock(); drawControls(); }
+  });
+  $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
+  $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
+  $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
+  $("speed").onchange = () => { S.speed = Number(/** @type {HTMLSelectElement} */ ($("speed")).value); };
+  $("trail").addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button[data-launch]");
+    if (b instanceof HTMLElement) choose(Number(b.dataset.launch), Number(b.dataset.thread));
+  });
+
+  // playing a frozen frame: so many cycles a second, until its end
+  let before = 0, carry = 0;
+  /** @param {number} now */
+  function tick(now) {
+    if (!S.playing || !S.view) return;
+    carry += ((now - before) / 1000) * SPEEDS[S.speed];
+    before = now;
+    const d = Math.floor(carry);
+    carry -= d;
+    if (d) seek(S.cycle + d);
+    if (S.cycle >= S.view.end - 1) { S.playing = false; draw(); return; }
+    requestAnimationFrame(tick);
+  }
+  $("play").onclick = () => {
+    if (!S.view) return;
+    S.playing = !S.playing;
+    if (S.playing) {
+      if (S.cycle >= S.view.end - 1) S.cycle = 0;
+      before = performance.now(); carry = 0;
+      requestAnimationFrame(tick);
+    }
+    draw();
+  };
+
+  // the stage: what is drawn there can be selected
+  canvas("view").addEventListener("click", (e) => {
+    const b = canvas("view").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const hit = hits.findLast((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h);
+    hit?.act(x - hit.x, y - hit.y);
+  });
+  canvas("view").addEventListener("keydown", (e) => {
+    if (S.level === "laptop") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("picture"); } return; }
+    const move = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W })[e.key];
+    if (move === undefined) return;
+    e.preventDefault();
+    const x = S.pixel % W;
+    if ((move === -1 && x === 0) || (move === 1 && x === W - 1)) return;
+    selectPixel(S.pixel + move);
+  });
+
+  // the timeline: drag along it to move in time
+  {
+    const c = canvas("timeline");
+    const at = (/** @type {PointerEvent} */ e) => { if (!S.view) return; S.playing = false; seek(((e.clientX - c.getBoundingClientRect().left) / c.clientWidth) * S.view.end); };
+    c.onpointerdown = (e) => { if (!S.view) return; c.setPointerCapture(e.pointerId); at(e); };
+    c.onpointermove = (e) => { if (e.buttons) at(e); };
+    c.addEventListener("keydown", (e) => {
+      if (!S.view) return;
+      const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, PageDown: 100, PageUp: -100 })[e.key];
+      if (d !== undefined) { e.preventDefault(); S.playing = false; seek(S.cycle + d); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); S.playing = false; seek(e.key === "Home" ? 0 : Infinity); }
+    });
+  }
+
+  // the menu: language and About
+  const menu = $("menu");
+  const openMenu = (/** @type {boolean} */ on) => { S.menu = on; menu.hidden = !on; $("menuButton").setAttribute("aria-expanded", String(on)); if (on) /** @type {HTMLElement | null} */ (menu.querySelector("button"))?.focus(); };
+  $("menuButton").onclick = (e) => { e.stopPropagation(); openMenu(!S.menu); };
+  document.addEventListener("click", (e) => { if (S.menu && !menu.contains(/** @type {Node} */ (e.target))) openMenu(false); });
+  menu.addEventListener("keydown", (e) => {
+    const items = [...menu.querySelectorAll("button")], i = items.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+    if (e.key === "Escape") { openMenu(false); $("menuButton").focus(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  menu.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    openMenu(false);
+    if (b.dataset.lang && isLocale(b.dataset.lang)) {
+      setLocale(b.dataset.lang);
+      try { localStorage.setItem(STORE + "language", b.dataset.lang); } catch { /* not kept */ }
+      texts();
+    } else if (b.id === "aboutButton") about();
+  });
+
+  function about() {
+    const d = /** @type {HTMLDialogElement} */ ($("about"));
+    d.innerHTML = `<form method="dialog"><h2 id="aboutTitle">${t("about.title")}</h2><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><button class="go">${t("about.close")}</button></form>`;
+    d.showModal();
+  }
+
+  // the dock's one edge: drag it to share out the room; under the stage, a tap opens it fully
+  {
+    const e = $("edge"), root = document.documentElement.style;
+    /** @type {{x: number, y: number, w: number, h: number, moved: boolean} | null} */ let from = null;
+    const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
+    e.onpointerdown = (p) => { e.setPointerCapture(p.pointerId); const d = /** @type {HTMLElement} */ (document.querySelector(".dock")); from = { x: p.clientX, y: p.clientY, w: d.offsetWidth, h: d.offsetHeight, moved: false }; };
+    e.onpointermove = (p) => {
+      if (!from) return;
+      const dx = from.x - p.clientX, dy = from.y - p.clientY;
+      if (!from.moved && Math.hypot(dx, dy) < 5) return;
+      from.moved = true;
+      if (S.tall) { S.tall = false; draw(); }
+      if (below()) root.setProperty("--dock-h", clamp(from.h + dy, 120, innerHeight - 380) + "px");
+      else root.setProperty("--dock-w", clamp(from.w + dx, 280, innerWidth - 640) + "px");
+    };
+    e.onpointerup = () => { if (from && !from.moved && below()) { S.tall = !S.tall; draw(); } from = null; };
+    e.onkeydown = (k) => {
+      const step = { ArrowLeft: 16, ArrowRight: -16, ArrowUp: 16, ArrowDown: -16 }[k.key];
+      if (step === undefined) return;
+      k.preventDefault();
+      const d = /** @type {HTMLElement} */ (document.querySelector(".dock"));
+      if (below()) root.setProperty("--dock-h", clamp(d.offsetHeight + step, 120, innerHeight - 380) + "px");
+      else root.setProperty("--dock-w", clamp(d.offsetWidth + step, 280, innerWidth - 640) + "px");
+    };
+  }
+
+  new ResizeObserver(() => draw()).observe($("stage"));
+
+  // ---- start: the GPU runs, unless the reader's system asks for less motion
+  try { const l = localStorage.getItem(STORE + "language"); if (l && isLocale(l)) setLocale(l); } catch { /* none kept */ }
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q && isLocale(q)) setLocale(q);
+  texts();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    client.run().then((r) => { if (r) { S.shown = r; freeze(); } });
+  } else turn();
+}

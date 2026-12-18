@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Glass GPU (preview)</title>
+    <meta name="description" content="See inside a GPU: from a turning cube down to every thread and every clock cycle, in the browser." />
+    <!-- A preview until v1.0.0: search engines leave it out (docs/mvp-plan.md, R3). -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1f1f1f" />
+    <link rel="icon" href="images/favicon.svg?v=0.0.2" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/fonts.css?v=0.0.2" />
+    <link rel="stylesheet" href="css/style.css?v=0.0.2" />
+    <!-- Every file name here carries the version (?v=), and so does each module the
+         scripts import, through this map: a release asks for new names, so no cache can
+         serve an old file to a new page. pnpm stamp (tools/stamp.mjs) writes them; do not
+         edit them by hand. -->
+    <script type="importmap">
+    {
+      "imports": {
+        "./js/gpu/asm.js": "./js/gpu/asm.js?v=0.0.2",
+        "./js/gpu/bits.js": "./js/gpu/bits.js?v=0.0.2",
+        "./js/gpu/config.js": "./js/gpu/config.js?v=0.0.2",
+        "./js/gpu/isa.js": "./js/gpu/isa.js?v=0.0.2",
+        "./js/gpu/machine.js": "./js/gpu/machine.js?v=0.0.2",
+        "./js/gpu/semantics.js": "./js/gpu/semantics.js?v=0.0.2",
+        "./js/gpu/sfu.js": "./js/gpu/sfu.js?v=0.0.2",
+        "./js/gpu/trace.js": "./js/gpu/trace.js?v=0.0.2",
+        "./js/l10n/en.js": "./js/l10n/en.js?v=0.0.2",
+        "./js/l10n/l10n.js": "./js/l10n/l10n.js?v=0.0.2",
+        "./js/main.js": "./js/main.js?v=0.0.2",
+        "./js/run/client.js": "./js/run/client.js?v=0.0.2",
+        "./js/run/files.js": "./js/run/files.js?v=0.0.2",
+        "./js/run/session.js": "./js/run/session.js?v=0.0.2",
+        "./js/run/worker.js": "./js/run/worker.js?v=0.0.2",
+        "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.2",
+        "./js/ui/page.js": "./js/ui/page.js?v=0.0.2",
+        "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.2",
+        "./js/ui/views.js": "./js/ui/views.js?v=0.0.2",
+        "./js/workloads/cube.js": "./js/workloads/cube.js?v=0.0.2",
+        "./js/workloads/mlp.js": "./js/workloads/mlp.js?v=0.0.2",
+        "./package.json": "./package.json?v=0.0.2",
+        "./vendor/material-symbols/icons.js": "./vendor/material-symbols/icons.js?v=0.0.2"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <!-- The layout is docs/ui-design.md, Part 3: top bar, rail, stage, player, dock and
+         status line. Texts come from js/l10n (data-l10n: text; data-l10n-tip: tooltip and
+         name for screen readers); data-icon becomes the icon. -->
+    <header class="top">
+      <b class="name" data-l10n="app.name">Glass GPU</b>
+      <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
+      <span class="grow"></span>
+      <button class="quiet" id="setup" disabled aria-describedby="setupLater" data-l10n-title="setup.later"></button>
+      <span id="setupLater" class="hidden-text" data-l10n="setup.later"></span>
+      <div class="menu-box">
+        <button class="quiet" id="menuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <div class="menu-head" data-l10n="menu.language">Language</div>
+          <div id="languages" role="group"></div>
+          <hr />
+          <button role="menuitem" id="aboutButton"><i data-icon="info"></i><span data-l10n="menu.about">About Glass GPU</span></button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <nav class="rail" id="levels" data-l10n-tip="rail.name">
+        <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
+        <button data-v="picture"><canvas id="thumb" aria-hidden="true"></canvas><span data-l10n="rail.picture">Picture</span></button>
+        <button data-v="chip" disabled aria-describedby="railLater" data-l10n-title="rail.later"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
+        <button data-v="core" disabled aria-describedby="railLater" data-l10n-title="rail.later"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
+        <span id="railLater" class="later" data-l10n="rail.later"></span>
+      </nav>
+
+      <section class="stage" id="stage" data-l10n-tip="stage.name">
+        <canvas id="view" tabindex="0" role="img" data-l10n-tip="stage.view"></canvas>
+        <div id="trail" hidden></div>
+      </section>
+
+      <section class="player" data-l10n-tip="player.name">
+        <div class="transport">
+          <button id="freeze" class="go"></button>
+          <button id="play"></button>
+          <button id="back" data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+          <button id="step" data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+          <select id="speed" data-l10n-tip="player.speed"></select>
+          <span class="grow"></span>
+          <output id="clock"></output>
+          <button id="more" disabled data-l10n-tip="player.moreLater"><i data-icon="keyboard_arrow_up"></i><span class="txt" data-l10n="player.more">More</span></button>
+        </div>
+        <canvas id="timeline" tabindex="0" role="img" data-l10n-tip="timeline.name"></canvas>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <aside class="dock" data-l10n-tip="dock.name">
+        <button id="edge" data-l10n-tip="dock.resize"></button>
+        <div class="tabs" id="tabs" role="tablist">
+          <button role="tab" data-v="start" aria-controls="sheet"><span data-l10n="tab.start">Get started</span></button>
+          <button role="tab" data-v="lessons" aria-controls="sheet"><span data-l10n="tab.lessons">Lessons</span></button>
+          <button role="tab" data-v="refs" aria-controls="sheet"><span data-l10n="tab.refs">References</span></button>
+        </div>
+        <div class="sheet" id="sheet" role="tabpanel"></div>
+      </aside>
+    </main>
+
+    <footer class="status" id="status" role="status">Starting the GPU…</footer>
+    <dialog id="about" aria-labelledby="aboutTitle"></dialog>
+    <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
+    <script type="module" src="js/main.js?v=0.0.2"></script>
+  </body>
+</html>
