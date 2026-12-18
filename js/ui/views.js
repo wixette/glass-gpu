@@ -15,6 +15,8 @@ import { LOOK, ORANGE, SELECTED, box, css, paintState, text } from "./paint.js";
  */
 
 const UNWRITTEN = "#2c2c2c";
+/** The thin lines between the pixels, on every screen the picture is on: the laptop's, the picture view's. */
+const GRID = "#0c0c0c";
 /** The corners and triangles the GPU has written (U13): thin and gray, so that neither the cube's colors nor the white of a selection is mistaken for them. */
 const SHAPE = "#d8d8d8";
 
@@ -32,12 +34,19 @@ const SHAPE = "#d8d8d8";
  * @param {Shapes} [shapes]  drawn between the pixels and the selection
  */
 export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
-  const { width } = picture, p = size / width, gap = p > 6 ? 0.6 : 0;
+  const { width } = picture, p = size / width, lines = p > 6;
+  // the edges of the pixels fall on whole pixels of the screen, so every line between them is
+  // the same: one pixel of the screen wide, in the grid's color
+  const m = g.getTransform(), k = m.a || 1, dot = 1 / k;
+  const edge = (/** @type {number} */ v, /** @type {number} */ off) => (Math.round(v * k + off) - off) / k;
+  const xs = Array.from({ length: width + 1 }, (_, i) => edge(x0 + i * p, m.e)), ys = Array.from({ length: width + 1 }, (_, i) => edge(y0 + i * p, m.f));
+  if (lines) { g.fillStyle = GRID; g.fillRect(xs[0], ys[0], xs[width] - xs[0], ys[width] - ys[0]); }
   for (let i = 0; i < width * width; i++) {
-    const c = picture.at(i);
+    const c = picture.at(i), col = i % width, row = Math.floor(i / width);
     g.fillStyle = c === null ? UNWRITTEN : css(c);
     g.globalAlpha = sel.dim?.(i) ? 0.45 : 1;
-    g.fillRect(x0 + (i % width) * p, y0 + Math.floor(i / width) * p, p - gap + (gap ? 0 : 0.4), p - gap + (gap ? 0 : 0.4));
+    const x = xs[col] + (lines && col ? dot : 0), y = ys[row] + (lines && row ? dot : 0);
+    g.fillRect(x, y, xs[col + 1] - x + (lines ? 0 : 0.4), ys[row + 1] - y + (lines ? 0 : 0.4));
   }
   g.globalAlpha = 1;
   if (shapes) paintShapes(g, x0, y0, size / width, shapes);
@@ -102,13 +111,14 @@ function paintShapes(g, x0, y0, p, shapes) {
  * A stand-in for the 3D laptop of v0.1.0: a flat screen, a flat body and the chip.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Picture} picture
  * @param {{openPicture: () => void, openChip: () => void}} acts
+ * @param {Shapes} [shapes]  the corners and triangles written so far, as on the picture view (P10)
  * @returns {Hit[]}
  */
-export function paintLaptop(g, w, h, picture, acts) {
+export function paintLaptop(g, w, h, picture, acts, shapes) {
   const k = Math.min((h - 24) / 400, (w - 24) / 560), X = (/** @type {number} */ x) => w / 2 + x * k, Y = (/** @type {number} */ y) => (h - 400 * k) / 2 + y * k, s = 226 * k;
   box(g, X(-190), Y(0), 380 * k, 262 * k, 14 * k, "#2e2e2e", "#555");
   box(g, X(-178), Y(12), 356 * k, 238 * k, 4, "#0c0c0c");
-  paintPicture(g, X(0) - s / 2, Y(18), s, picture);
+  paintPicture(g, X(0) - s / 2, Y(18), s, picture, {}, shapes);
   g.strokeStyle = ORANGE; g.lineWidth = 2; g.strokeRect(X(0) - s / 2 - 2, Y(18) - 2, s + 4, s + 4);
   g.beginPath(); g.moveTo(X(-190), Y(270)); g.lineTo(X(190), Y(270)); g.lineTo(X(270), Y(400)); g.lineTo(X(-270), Y(400)); g.closePath();
   g.fillStyle = "#333"; g.fill(); g.strokeStyle = "#555"; g.lineWidth = 1; g.stroke();

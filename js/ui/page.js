@@ -303,7 +303,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (!s) return;
     const { g, w, h } = s;
     if (S.level === "laptop") {
-      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") });
+      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, S.view?.shapes(S.cycle));
       return;
     }
     if (S.level === "core") {
