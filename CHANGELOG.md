@@ -9,7 +9,7 @@ You can go inside.
 - The stages' names on the timeline go to where each begins, and so do the keys 1, 2 and 3.
 - References: where triangles become pixels on a real GPU, and how the corners and triangles look.
 - The chip view: blocks of threads waiting for a core, every lane of every warp, the instruction each core runs, the wires, and each memory channel's queue and its tube as long as the memory's delay. Going in freezes the picture. On the Big GPU, one channel is swamped while the others are idle.
-- The GPU can be named in the address: `?gpu=tiny`, `standard` or `big`.
+- Choosing the GPU: the button in the top bar opens a dialog with the three GPUs, and three settings that change one thing each: warps per core, memory channels and the memory delay. The choice is kept in the address (`?gpu=big&warps=1`). The same picture goes on, frozen at the same cycle if it was, so the two GPUs can be compared by eye.
 - "More" opens the close-up under the timeline: single cycles around the moment, the selected core on top and its warps below, so the core can be seen going on while its warps take turns.
 - The core view: the core's warps, and the selected warp's instruction written as a sum in columns, with each lane's own numbers. A number that isn't there yet sits on the color of what it waits for; a line says why the warp waits. Below are all registers of the selected thread, and beside them the code, with where each warp is. "Next instruction" and selecting a line of code move in time. "Watch this thread" in the trail opens it.
 

@@ -36,6 +36,7 @@
         "./js/ui/chip.js": "./js/ui/chip.js?v=0.0.3",
         "./js/ui/core.js": "./js/ui/core.js?v=0.0.3",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.3",
+        "./js/ui/gpu.js": "./js/ui/gpu.js?v=0.0.3",
         "./js/ui/page.js": "./js/ui/page.js?v=0.0.3",
         "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.3",
         "./js/ui/views.js": "./js/ui/views.js?v=0.0.3",
@@ -56,8 +57,7 @@
       <b class="name" data-l10n="app.name">Glass GPU</b>
       <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
       <span class="grow"></span>
-      <button class="quiet" id="setup" disabled aria-describedby="setupLater" data-l10n-title="setup.later"></button>
-      <span id="setupLater" class="hidden-text" data-l10n="setup.later"></span>
+      <button class="quiet" id="setup" aria-haspopup="dialog"></button>
       <div class="menu-box">
         <button class="quiet" id="menuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
         <div class="menu" id="menu" role="menu" hidden>
@@ -116,6 +116,7 @@
 
     <footer class="status" id="status" role="status">Starting the GPU…</footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
+    <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
     <script type="module" src="js/main.js?v=0.0.3"></script>
   </body>

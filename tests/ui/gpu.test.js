@@ -1,0 +1,34 @@
+// The GPU an address names (U14): a preset and three settings, each from its short list.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PRESETS } from "../../js/gpu/config.js";
+import { finish, openSession } from "../../js/run/session.js";
+import { SETTINGS, choiceOf, configOf, searchOf } from "../../js/ui/gpu.js";
+import { cube } from "../../js/workloads/cube.js";
+import { KERNELS } from "../kernels.js";
+
+test("an address names a preset and settings; anything else is left as the preset has it", () => {
+  assert.deepEqual(choiceOf(""), { preset: "standard", changes: {} });
+  assert.deepEqual(choiceOf("?gpu=big&warps=1&delay=96&lang=long"), { preset: "big", changes: { warps: 1, latency: 96 } });
+  assert.deepEqual(choiceOf("?gpu=huge&warps=3&channels=4&delay=-1"), { preset: "standard", changes: {} }, "unknown, not in the list, or the preset's own");
+  assert.equal(searchOf("?lang=long&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=long&channels=1");
+  assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "");
+  for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);
+});
+
+test("every preset with every value of every setting runs the cube, and draws the same picture", () => {
+  const want = finish(openSession({ config: PRESETS.standard, workload: cube, programs: KERNELS }).run()).output;
+  for (const preset of /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS))) for (const s of SETTINGS) for (const v of s.values) {
+    const r = finish(openSession({ config: configOf({ preset, changes: { [s.knob]: v } }), workload: cube, programs: KERNELS }).run());
+    assert.equal(r.failure, null);
+    assert.deepEqual(r.output, want, `${preset}, ${s.knob} ${v}`);
+  }
+});
+
+test("going on from frame n on another GPU shows the same picture", () => {
+  const s = openSession({ config: PRESETS.standard, workload: cube, programs: KERNELS });
+  for (let i = 0; i < 17; i++) finish(s.run());
+  const at17 = finish(s.run()).output;
+  const t = openSession({ config: PRESETS.big, workload: cube, params: cube.from(17, cube.defaults), programs: KERNELS });
+  assert.deepEqual(finish(t.run()).output, at17);
+});

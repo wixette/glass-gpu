@@ -16,6 +16,7 @@ import { createTrace } from "../gpu/trace.js";
  * @typedef {object} Described
  * @property {(p: any) => import("../run/session.js").Command[]} setup
  * @property {(p: any) => Region[]} [regions]
+ * @property {(n: number, p: any) => any} [from]
  * @property {(region: string, read: (address: number) => number, p: any) => Int8Array | Int16Array | Int32Array | null} [madeFrom]
  */
 

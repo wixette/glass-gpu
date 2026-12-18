@@ -1,0 +1,41 @@
+// Which GPU runs (U14): a preset, and three settings that lessons turn, each from a short
+// list. The choice is kept in the page's address, so that a link or a lesson can name it.
+import { PRESETS, configure } from "../gpu/config.js";
+
+/** @typedef {import("../gpu/config.js").Config} Config */
+/** @typedef {keyof typeof PRESETS} Preset */
+
+/** The settings that can be changed, the values each can take, and its name in the address. */
+export const SETTINGS = /** @type {const} */ ([
+  { knob: "warps", key: "warps", values: [1, 2, 4, 8] },
+  { knob: "channels", key: "channels", values: [1, 2, 4, 8, 32] },
+  { knob: "latency", key: "delay", values: [6, 24, 96] },
+]);
+
+/** @typedef {{preset: Preset, changes: Partial<Record<"warps" | "channels" | "latency", number>>}} Choice */
+
+/** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
+export function choiceOf(search) {
+  const q = new URLSearchParams(search), asked = q.get("gpu") ?? "";
+  const preset = /** @type {Preset} */ (asked in PRESETS ? asked : "standard");
+  /** @type {Choice["changes"]} */ const changes = {};
+  for (const s of SETTINGS) {
+    const v = Number(q.get(s.key));
+    if (/** @type {readonly number[]} */ (s.values).includes(v) && v !== PRESETS[preset][s.knob]) changes[s.knob] = v;
+  }
+  return { preset, changes };
+}
+
+/** The address for a choice: the old one, with only what differs from the standard GPU. @param {string} search @param {Choice} c */
+export function searchOf(search, { preset, changes }) {
+  const q = new URLSearchParams(search);
+  q.delete("gpu");
+  for (const s of SETTINGS) q.delete(s.key);
+  if (preset !== "standard") q.set("gpu", preset);
+  for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));
+  const out = q.toString();
+  return out ? `?${out}` : "";
+}
+
+/** @param {Choice} c @returns {Config} */
+export const configOf = ({ preset, changes }) => configure(PRESETS[preset], changes);

@@ -6,10 +6,12 @@
 // the views read the recording, at the cycle the player is at.
 import { disassemble } from "../gpu/asm.js";
 import { STATE, machineState } from "../gpu/machine.js";
-import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t } from "../l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
+import { SETTINGS, searchOf } from "./gpu.js";
+import { PRESETS } from "../gpu/config.js";
 import { frozenFrame } from "./frozen.js";
 import { surface } from "./paint.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
@@ -46,10 +48,11 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
  * @param {{width: number}} o.params
  * @param {Record<string, {words: Int32Array, code: string[]}>} o.programs  the workload's kernels, assembled, and each instruction's line of source
- * @param {string} o.preset  the GPU's name: "standard"
+ * @param {import("./gpu.js").Choice} o.choice  the GPU
+ * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens the workload again on another GPU
  * @param {string} o.version
  */
-export function startPage({ client, config, workload, params, programs, preset, version }) {
+export function startPage({ client, config, workload, params, programs, choice, reopen, version }) {
   const W = params.width, PIXELS = W * W;
   const REGIONS = workload.regions?.(params) ?? [];
   /** A launch's name, from the region its kernel writes. @param {string} kernel */
@@ -426,7 +429,7 @@ export function startPage({ client, config, workload, params, programs, preset, 
     for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); e.setAttribute("aria-label", s); }
     for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
     for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
-    $("setup").textContent = t("setup.what", { gpu: t(`gpu.${preset}`) });
+    $("setup").textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });
     /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = SPEEDS.map((v, i) => `<option value="${i}" ${i === S.speed ? "selected" : ""}>${t("player.speedOption", { n: v })}</option>`).join("");
     $("legend").innerHTML = [[STATE.issued, "state.issued"], [STATE.result, "state.result"], [STATE.memory, "state.memory"], [STATE.ready, "state.ready"], [STATE.full, "state.full"], [STATE.empty, "state.empty"]].map(([s, k]) => `<span><canvas data-key="${s}" aria-hidden="true"></canvas>${t(String(k))}</span>`).join("");
     for (const c of $("legend").querySelectorAll("canvas")) paintKey(/** @type {HTMLCanvasElement} */ (c), Number(/** @type {HTMLElement} */ (c).dataset.key));
@@ -453,6 +456,7 @@ export function startPage({ client, config, workload, params, programs, preset, 
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b) { S.tab = /** @type {typeof S.tab} */ (b.dataset.v); drawDock(); drawControls(); }
   });
+  $("setup").onclick = setup;
   $("panes").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b) { S.pane = /** @type {typeof S.pane} */ (b.dataset.v); draw(); }
@@ -586,6 +590,62 @@ export function startPage({ client, config, workload, params, programs, preset, 
       texts();
     } else if (b.id === "aboutButton") about();
   });
+
+  // ---- what runs, and on which GPU (U14)
+  function setup() {
+    const d = /** @type {HTMLDialogElement} */ ($("gpuDialog"));
+    const radio = (/** @type {string} */ name, /** @type {string} */ value, /** @type {string} */ title, /** @type {string} */ small, /** @type {boolean} */ on, /** @type {boolean} */ off) =>
+      `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${off ? "disabled" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
+    const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset, false); }).join("");
+    const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
+    d.innerHTML = `<form method="dialog"><h2 id="gpuTitle">${t("setup.title")}</h2><fieldset><legend>${t("setup.runs")}</legend>${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { pixels: PIXELS }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
+    /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
+    const fill = (keep) => {
+      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+      for (const s of SETTINGS) {
+        const sel = /** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)), own = PRESETS[preset][s.knob];
+        const was = keep ? Number(sel.value || (choice.changes[s.knob] ?? PRESETS[choice.preset][s.knob])) : own;
+        const values = [...new Set([...s.values, own])].sort((a, b) => a - b);
+        sel.innerHTML = values.map((v) => `<option value="${v}" ${v === was ? "selected" : ""}>${v === own ? t("setup.asChosen", { n: v, gpu: t(`gpu.${preset}`) }) : num(v)}</option>`).join("");
+      }
+    };
+    fill(true);
+    form.addEventListener("change", (e) => { if (/** @type {HTMLInputElement} */ (e.target).name === "gpu") fill(false); });
+    d.onclose = () => {
+      if (d.returnValue !== "done") return;
+      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+      /** @type {import("./gpu.js").Choice} */ const next = { preset, changes: {} };
+      for (const s of SETTINGS) {
+        const v = Number(/** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)).value);
+        if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
+      }
+      if (searchOf("", next) !== searchOf("", choice)) changeGpu(next);
+    };
+    d.returnValue = "";
+    d.showModal();
+  }
+
+  /**
+   * Opens the same picture on another GPU. If it was frozen, it is frozen again at the same
+   * cycle, or the new end if that comes first, so the two can be compared by eye.
+   * @param {import("./gpu.js").Choice} next
+   */
+  async function changeGpu(next) {
+    const frozen = !S.live, frame = S.shown?.frame ?? 0, cycle = S.cycle;
+    S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.freezing = true; S.note = false;
+    client.stop();
+    $("status").textContent = t("status.changing");
+    const opened = await reopen(next, workload.from ? workload.from(frame, params) : params);
+    config = opened.config; params = opened.params; choice = next;
+    history.replaceState(null, "", searchOf(location.search, next) || location.pathname);
+    S.freezing = false;
+    const r = await client.run();
+    if (r) S.shown = r;
+    texts();
+    if (frozen) await freeze(() => { if (S.view) S.cycle = Math.min(cycle, S.view.end - 1); });
+    else { S.live = true; turn(); }
+  }
 
   function about() {
     const d = /** @type {HTMLDialogElement} */ ($("about"));

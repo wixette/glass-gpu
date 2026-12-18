@@ -29,6 +29,7 @@ import { createRecorder, lowerBound } from "../gpu/trace.js";
  * @property {(number: number, params: P) => Command[]} frame
  * @property {(params: P) => {address: number, words: number}} output  the words a frame is about
  * @property {(params: P) => import("../workloads/regions.js").Region[]} [regions]  what its memory holds, for the views (U13)
+ * @property {(n: number, params: P) => P} [from]  parameters whose frame 0 is what frame n is
  * @property {(region: string, read: (address: number) => number, params: P) => Int8Array | Int16Array | Int32Array | null} [madeFrom]
  *   which record of the region named in `from` made each record of a region, where memory alone can't say
  */

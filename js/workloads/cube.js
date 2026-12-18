@@ -88,6 +88,9 @@ export const cube = {
   /** @param {CubeParams} p */
   output: (p) => ({ address: CUBE.image, words: p.width * p.width }),
 
+  /** Parameters whose frame 0 is what frame n is: to go on with the same picture on another GPU. @param {number} n @param {CubeParams} p @returns {CubeParams} */
+  from: (n, p) => ({ ...p, start: angleOf(n, p) }),
+
   /**
    * What the memory holds, and how it looks on the picture (U13): the corners on the
    * screen, the triangles, and the pixels, each written by one kernel.

@@ -116,6 +116,12 @@ dt { font-weight: 600; margin-top: 10px; } dd { margin: 0; color: #c8c8c8; }
 
 dialog { background: #2b2b2b; color: inherit; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+dialog legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+dialog .choice { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; padding: 4px 0; }
+dialog .choice .small { grid-column: 2; }
+dialog .setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 0; }
+dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; }
 dialog h2 { margin: 0 0 10px; font-size: 19px; }
 dialog a { display: inline-flex; align-items: center; gap: 4px; } dialog a .icon { width: 16px; height: 16px; }
 

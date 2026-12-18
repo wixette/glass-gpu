@@ -10,11 +10,13 @@ const root = new URL("../../", import.meta.url);
 const sources = [...readdirSync(new URL("js/ui/", root)).map((f) => `js/ui/${f}`), "js/main.js", "index.html"].map((f) => readFileSync(new URL(f, root), "utf8")).join("\n");
 const prefixes = new Set(Object.keys(en).map((k) => k.split(".")[0]));
 /** Keys the page builds from a name: `word.${w}` and the like. */
-const BUILT = [/^word\.\w+(\.text)?$/, /^gpu\.\w+$/, /^region\.\w+\.\w+$/];
+const BUILT = [/^word\.\w+(\.text)?$/, /^gpu\.\w+$/, /^region\.\w+\.\w+$/, /^setting\.\w+$/];
 
 test("every key the page names is in the English file", () => {
   const named = new Set([...sources.matchAll(/["'`]([a-z]+(?:\.[A-Za-z0-9]+)+)["'`]/g)].map((m) => m[1]).filter((k) => prefixes.has(k.split(".")[0]) && !/\.(js|css|html|svg|json|asm)$/.test(k)));
-  const missing = [...named].filter((k) => !(k in en));
+  // a message with plural forms is named without its form: "key" for "key.one" and "key.other"
+  const missing = [...named].filter((k) => !(k in en) && !(`${k}.other` in en));
+  for (const k of Object.keys(en)) if (/\.(zero|one|two|few|many|other)$/.test(k) && named.has(k.replace(/\.\w+$/, ""))) named.add(k);
   assert.deepEqual(missing, []);
   const unused = Object.keys(en).filter((k) => !named.has(k) && !BUILT.some((r) => r.test(k)) && !sources.includes(`"${k.split(".")[0]}"`));
   assert.deepEqual(unused, [], "messages nobody uses");
