@@ -87,6 +87,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U11 | The timeline | UI | P0 | Decided |
 | U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
 | U13 | The stages before the pixels: showing them, and how general to make it | UI | P2 | Decided |
+| U14 | Choosing and changing the GPU: presets, and which knobs | UI | P1 | Proposed |
+| U15 | The kernels in plain words: where and how | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -103,7 +105,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. The corner and triangle stages will be shown on the picture, from a description each workload gives of its memory (U13, v0.0.3).
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, is being built: the stages on the picture (U13), the chip and the core are done. Proposed: what the GPU dialog offers (U14), and the kernels in plain words (U15).
 
 ---
 
@@ -1088,6 +1090,41 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: designed from one example, it is likely to have the wrong shape; drawing code of its own can show what memory doesn't hold (P8) and look different in each workload (P10); code from learners would run on the page. Much more work.
 - **Recommendation:** Part 1 A, with the timeline jump and the note in References. Part 2 B: the shape is general, but only the kinds the cube needs are built now, and each new kind comes with the workload that needs it, so it is tried on a real example first. In v0.0.3, before lesson 2 (v0.0.4), together with moving the trail onto the same description.
 - **Decision:** Part 1 A, with the timeline jump and the note in References; Part 2 B, with only the kinds the cube needs (points, triangles, image) built now. In v0.0.3, with the trail moved onto the same description ([plan](mvp-plan.md)). (owner, 2026-12-18)
+
+### U14. Choosing and changing the GPU: presets, and which knobs
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** v0.0.3 is to let learners choose and change the GPU. The top bar's button opens a dialog (UI design, Part 3); the mockup had "What runs" (the cube; the neural network grayed until v0.0.5) and "Which GPU" (Tiny, Standard, Big). D4 says the knobs are shown and changeable where a lesson allows. The views now fit all three presets, at all four sizes. Open: whether the dialog has knobs, and which.
+- **Options:**
+  - **A. Presets only,** and what runs. Knobs come with the lessons that change them (v0.0.4).
+    - Pros: least to build and to check; every choice is one that is tested at every size.
+    - Cons: a learner can't try "what if" on their own before the lessons come.
+  - **B. Presets plus every knob** (cores, lanes, warps per core, blocks per core, memory channels, queue, memory delay, and the three instruction delays), under "More settings".
+    - Pros: anything can be tried.
+    - Cons: ten knobs are a lot for a school learner; many combinations the views were never tried with (8 warps of 32 lanes, a delay of 400); some are slow to freeze.
+  - **C. Presets plus the knobs the lessons turn:** warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles), each a short list rather than a free number.
+    - Pros: "what if" where it teaches something: warps hiding memory's delay (lesson 3), a swamped channel, a slow memory; few enough combinations to test them all at every size.
+    - Cons: more than A; the other knobs stay hidden until a lesson needs them.
+- **Either way:** the choice is kept in the address (`?gpu=standard&warps=1`), so a lesson or a link can name it, and the page opens with it. Changing the GPU while frozen freezes the same frame on the new GPU, so the two can be compared by eye; at full speed the cube turns on.
+- **Recommendation:** C.
+- **Decision:** —
+
+### U15. The kernels in plain words: where and how
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** E20 decided that the kernels stay in assembly, "heavily commented, each with a read-only pseudo-code view alongside". The plan's first idea was a switch in the core view's code panel. Today the panel shows each instruction's line of source with its comment.
+- **Options:**
+  - **A. A switch in the code panel: "Instructions" or "Plain words".** Each kernel gets 5 to 10 numbered sentences, written for learners, each covering a run of instructions: for the corners, "1. Which corner is mine? Read its x, y and z. 2. Turn it about the upright axis, by this picture's angle. …". The sentence the selected warp is in is marked, with where the other warps are, as for instructions; selecting a sentence goes to the next time the warp gets there. The sentences are in the language files, so they are translated like every other text; the source marks where each one begins (`;@ 2`), and a test checks that every instruction belongs to exactly one.
+    - Pros: shows what the code is for, which instructions can't; one place, linked both ways; translated with the rest.
+    - Cons: sentences to write and keep in step with the code, for each kernel (the test catches drift).
+  - **B. Better comments beside the instructions,** as now.
+    - Pros: nothing new to build.
+    - Cons: one comment per instruction is too fine for an overview; comments in `.asm` files aren't translated.
+  - **C. Pseudo-code made from the instructions** (`r12 = r10 × r3 + r12`).
+    - Pros: automatic, always in step, nothing to translate.
+    - Cons: says what the instruction says, with symbols; doesn't say what it is for.
+- **Recommendation:** A. On a narrow stage it is one more state of the code pane. The same sentences can later be the steps that lessons 1 and 2 point at.
+- **Decision:** —
 
 ## R. Releases
 
