@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.1 (not yet released)
+## 0.0.1 (2026-12-18)
 
 The machine runs, without a page.
 
