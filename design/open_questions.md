@@ -89,8 +89,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U13 | The stages before the pixels: showing them, and how general to make it | UI | P2 | Decided |
 | U14 | Choosing and changing the GPU: presets, and which knobs | UI | P1 | Decided |
 | U15 | The kernels in plain words: where and how | UI | P1 | Decided |
-| U16 | The code panel: its switch, and what selecting a line does | UI | P1 | Proposed |
-| U17 | Keyboard and focus, across the whole page | UI | P1 | Proposed |
+| U16 | The code panel: its switch, and what selecting a line does | UI | P1 | Decided |
+| U17 | Keyboard and focus, across the whole page | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -107,7 +107,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, is being built: the stages on the picture (U13), the chip and the core are done. Decided: the GPU dialog offers the presets and three settings (U14), and the code panel switches to the kernels in plain words (U15). Proposed after the owner's review: the code panel's switch and what selecting a line does (U16), and keyboard and focus across the page (U17).
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, is being built: the stages on the picture (U13), the chip and the core are done. Decided: the GPU dialog offers the presets and three settings (U14), and the code panel switches to the kernels in plain words (U15). After the owner's review, the code panel is rebuilt in HTML, where selecting a line only marks it (U16), and keys follow focus by seven principles (U17).
 
 ---
 
@@ -1130,7 +1130,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U16. The code panel: its switch, and what selecting a line does
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner reviewed the code panel built in v0.0.3 (2026-12-18) and found:
   1. **The switch reads as a state or as a button.** It shows one word, the name of the *other* view ("Instructions" while plain words are shown). A learner can't tell whether it says what is shown or what pressing it does: a common pitfall.
   2. **One click does two things.** Selecting a line moves time to the next cycle in which the selected warp runs it, and the highlighted line then follows the warp, not the click. The learner can't predict what the click is for.
@@ -1159,11 +1159,11 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: can't be discovered; awkward on touch.
 - **Keys, to match Part 3 A:** with focus in the list, Up and Down move the mark, Home and End go to the first and last line, and Enter is "Later ▸" (Shift+Enter is "◂ Earlier"). The switch is two buttons, reached by Tab. This retires the stage's P key.
 - **Recommendation:** A, A, A. In v0.0.3.
-- **Decision:** —
+- **Decision:** A, A, A: the panel in HTML, a two-part switch with both names shown, and selecting a line only marks it, with "◂ Earlier" and "Later ▸" to move in time. In v0.0.3. (owner, 2026-12-19)
 
 ### U17. Keyboard and focus, across the whole page
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner asked for keyboard and focus principles across all views and panels, including what happens when more than one part wants keys, and when one of them takes free text (the code editor of v1.1, answers in lessons). What exists now grew view by view:
   - Three canvases take keys: the stage, the timeline and the close-up. The stage's arrows mean something different at each level: pixels, cores, or warps and lanes.
   - The stage has letter keys, N and P, at the core level only, and the timeline has digits. None is shown anywhere but in the stage's description for screen readers.
@@ -1205,7 +1205,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **C. Everything now,** K5 included.
     - Cons: keys for lessons, comparing and the neural network would be guessed before those exist.
 - **Recommendation:** the principles K1 to K7 as above, A for when, and K5 decided in v0.1.0.
-- **Decision:** —
+- **Decision:** The principles K1 to K7, applied in v0.0.3 to what exists (A); K5, the player's keys wherever focus is, and the full list of keys in v0.1.0. (owner, 2026-12-19)
 
 ## R. Releases
 
