@@ -2,10 +2,11 @@
 // Standard GPU and hands over to the page (docs/architecture.md, section 6).
 import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
-import { PRESETS } from "./gpu/config.js";
 import { createClient, startWorker } from "./run/client.js";
 import { cube } from "./workloads/cube.js";
+import { choiceOf, configOf } from "./ui/gpu.js";
 import { startPage } from "./ui/page.js";
+import { sentencesOf } from "./ui/plain.js";
 
 const status = /** @type {HTMLElement} */ (document.getElementById("status"));
 
@@ -17,12 +18,17 @@ async function main() {
     const source = await (await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp)).text();
     const p = assemble(source, name);
     if (p.errors.length) throw new Error(`${name}: ${JSON.stringify(p.errors)}`);
-    return [name, { words: p.words, args: p.args }];
+    // each instruction's line of source, for the core view
+    const lines = source.split(/\r?\n/);
+    return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
   })));
   const client = createClient(await startWorker(pkg.version));
-  const preset = "standard";
-  const { config, params } = await client.open({ config: PRESETS[preset], workload: "cube", programs });
-  startPage({ client, config, params, preset, version: pkg.version });
+  // the GPU, as the address names it (U14)
+  const choice = choiceOf(location.search);
+  const { config, params } = await client.open({ config: configOf(choice), workload: "cube", programs });
+  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  const reopen = (c, p) => client.open({ config: configOf(c), workload: "cube", params: p, programs });
+  startPage({ client, config, params, programs, choice, reopen, workload: cube, version: pkg.version });
 }
 
 main().catch((e) => {

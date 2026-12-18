@@ -1,0 +1,154 @@
+// The chip view (docs/ui-design.md, U9): it reads from top to bottom. Threads wait for a
+// core at the top, the cores run them, and their requests go down the wires to the memory
+// channels, where they wait for their turn and then travel through a tube as long as the
+// memory's delay, one step per cycle.
+import { STATE } from "../gpu/machine.js";
+import { num, t } from "../l10n/l10n.js";
+import { LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./paint.js";
+
+/** @typedef {import("./frozen.js").Chip} Chip */
+/** @typedef {import("./frozen.js").Thread} Thread */
+/** @typedef {import("./views.js").Hit} Hit */
+
+/**
+ * What the chip view needs besides the chip.
+ * @typedef {object} ChipLook
+ * @property {import("../gpu/config.js").Config} config
+ * @property {string} stage          the running launch's name
+ * @property {(pc: number) => string} instruction  of the running launch, as text
+ * @property {Thread | null} selected
+ * @property {number} core           the selected core
+ * @property {boolean} done          the cycle is past the frame's end
+ * @property {(core: number) => void} pickCore
+ * @property {(place: number, lane: number) => void} pickLane
+ */
+
+/** Lanes that sit out are gray, as in every view. */
+const IDLE = "#585858";
+
+/**
+ * One warp: a row of lanes, the same at every level (U6). A lane whose thread takes part
+ * in the instruction has the warp's color; one that sits out is gray.
+ * @param {CanvasRenderingContext2D} g @param {{state: number, mask: number}} p @param {number} lanes
+ * @param {number} x @param {number} y @param {number} cell @param {number} gap @param {number} selectedLane  -1 if none
+ */
+export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
+  const pad = Math.min(3, gap), on = p.state !== STATE.empty;
+  if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? "#3c3c3c" : "#2b2b2b");
+  for (let l = 0; l < lanes; l++) {
+    const cx = x + l * (cell + gap), has = on && (p.mask >>> l) & 1;
+    if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : "#333");
+    else if (on && !has) box(g, cx, y, cell, cell, cell / 4, IDLE);
+    else paintState(g, has ? p.state : STATE.empty, cx, y, cell, cell);
+    if (l !== selectedLane) continue;
+    if (cell >= 6) box(g, cx - 2, y - 2, cell + 4, cell + 4, cell / 3, null, SELECTED, 2);
+    else { g.strokeStyle = SELECTED; g.lineWidth = 1.5; g.strokeRect(cx - 1.75, y - 1.75, cell + 3.5, cell + 3.5); }
+  }
+}
+
+/**
+ * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Chip} chip @param {ChipLook} look
+ * @returns {Hit[]}
+ */
+export function paintChip(g, w, h, chip, look) {
+  const { config, selected } = look, { cores, warps, lanes, channels, latency } = config;
+  /** @type {Hit[]} */ const hits = [];
+  const small = w < 480, cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
+  const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? 64 : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
+  const gap = lanes > 8 ? (small ? 0 : 1) : small || w < 560 ? 2 : 3, side = small || lanes > 8 ? 6 : 12, cw = (w - (cols - 1) * sp) / cols;
+  const vg = Math.min(gap + 2, 5), head = small ? 18 : 28, foot = !small && cols <= 4 && rows === 1 ? 24 : 0;
+  const ch0 = (h - hTop - sp - hMem - wires - (rows - 1) * sp) / rows;
+  const cell = Math.max(2, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 26));
+  const bw = lanes * (cell + gap) - gap, bh = warps * (cell + vg) - vg, ch = Math.min(ch0, head + bh + foot + (small ? 8 : 12));
+  // room left over goes to the wires, so that memory is lower and the requests' way is longer
+  const yc = hTop + sp, left = h - (yc + rows * (ch + sp) - sp + wires + hMem), ym = yc + rows * (ch + sp) - sp + wires + Math.max(0, Math.min(left, many ? 40 : 90));
+  const mem = Math.min(hMem, h - ym);
+  /** The selected thread, if it is in a warp place now. */
+  const mine = (() => {
+    if (!selected || look.done || selected.launch !== chip.launch) return null;
+    const place = selected.core * warps + selected.warp, who = chip.places[place]?.who;
+    return who && selected.thread >= who.thread && selected.thread < who.thread + who.threads ? { place, lane: selected.thread - who.thread } : null;
+  })();
+
+  // the threads that wait for a core, a block at a time
+  const lw = small ? 124 : 200, room = w - lw, bx = Math.min(room / Math.max(1, chip.queue.length), small ? 12 : 22), bs = Math.max(1.5, bx - Math.min(4, bx * 0.3)), by = (hTop - bs) / 2;
+  const xb = (/** @type {number} */ k) => lw + k * bx;
+  const waiting = look.done ? t("chip.allDone") : t(small ? "chip.waitingShort" : "chip.waiting", { stage: look.stage, n: chip.waiting });
+  text(g, waiting, 2, hTop / 2, { weight: 600, size: small ? 12 : 14, color: "#d8d8d8", max: lw - 10 });
+  chip.queue.forEach((b, k) => box(g, xb(k), by, bs, bs, bs / 5, b.taken && !look.done ? null : look.done ? null : "#8a8a8a", b.taken || look.done ? (bs < 4 ? null : "#454545") : null));
+
+  // where each core is, and the port its wires leave from
+  const at = (/** @type {number} */ k) => [(k % cols) * (cw + sp), yc + Math.floor(k / cols) * (ch + sp)];
+  const each = (w - (channels - 1) * (many ? 2 : sp)) / channels, mx = (/** @type {number} */ m) => m * (each + (many ? 2 : sp));
+  /** @param {number} a @param {number} b @param {number} u @param {number} v @param {string} color @param {number} width */
+  const line = (a, b, u, v, color, width) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(a, b); g.lineTo(u, v); g.stroke(); };
+  // a block that a core takes in this cycle comes down to it
+  if (!look.done) chip.queue.forEach((b, k) => { if (b.now) line(xb(k) + bs / 2, by + bs, at(b.core)[0] + cw / 2, at(b.core)[1], "#a8a8a8", 2); });
+
+  // wires: every core reaches every channel, and one lights up in the cycle a request or its answer uses it
+  if (many) text(g, t("chip.channels", { n: channels }), 2, ym - wires / 2, { weight: 600, size: small ? 11 : 13, color: "#d8d8d8" });
+  else {
+    const port = (/** @type {number} */ k) => /** @type {[number, number]} */ ([at(k)[0] + cw / 2, at(k)[1] + ch]);
+    for (let k = 0; k < cores; k++) for (let m = 0; m < channels; m++) line(...port(k), mx(m) + each / 2, ym, "#333", 1);
+    if (!look.done) {
+      if (fast) {
+        for (let k = 0; k < cores; k++) for (let m = 0; m < channels; m++) {
+          const v = (chip.wire[k * channels + m] * 8) / chip.span;
+          if (v > 0) { g.globalAlpha = Math.min(1, v); line(...port(k), mx(m) + each / 2, ym, REQUEST, 2); g.globalAlpha = 1; }
+        }
+      } else for (const x of chip.wires) line(...port(x.core), mx(x.channel) + each / 2, ym, mine && x.place === mine.place ? SELECTED : REQUEST, 2);
+    }
+  }
+
+  // the cores
+  for (let k = 0; k < cores; k++) {
+    const [x, y] = at(k), on = k === look.core;
+    box(g, x, y, cw, ch, small ? 7 : 10, "#242424", on ? SELECTED : "#4a4a4a", on ? 2 : 1);
+    text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { color: "#d8d8d8", weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
+    hits.push({ x, y, w: cw, h: ch, act: () => look.pickCore(k) });
+    const wx = x + (cw - bw) / 2, wy = y + head + Math.max(0, (ch - head - foot - bh - 6) / 2);
+    let running = "";
+    for (let i = 0; i < warps; i++) {
+      const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * (cell + vg);
+      paintWarp(g, p, lanes, wx, ty, cell, gap, mine?.place === place ? mine.lane : -1);
+      if (p.issued) running = look.instruction(p.pc);
+      if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))) });
+    }
+    if (foot && !fast) text(g, running || t("chip.idle"), x + side, y + ch - 14, { size: 12, color: running ? LOOK[STATE.issued] : "#8c8c8c", max: cw - 2 * side });
+  }
+
+  // memory: each channel has its queue, and a tube as long as the delay, one step per cycle
+  for (let m = 0; m < channels; m++) {
+    const x = mx(m), now = chip.memory[m], queue = look.done ? [] : fast ? new Array(Math.round(now.waited)).fill(-1) : now.queue, pipe = look.done || fast ? [] : now.pipe;
+    const busy = Math.min(1, now.taken / chip.span);
+    /** @param {number} place @param {number} cx @param {number} cy @param {number} r */
+    const dot = (place, cx, cy, r) => {
+      paintRequest(g, cx, cy, r);
+      if (mine && place === mine.place && r >= 2) { g.beginPath(); g.arc(cx, cy, r + 1.5, 0, 7); g.strokeStyle = SELECTED; g.lineWidth = 1.5; g.stroke(); }
+    };
+    /** @param {number} a @param {number} b @param {number} c @param {number} d @param {number} r */
+    const glow = (a, b, c, d, r) => { if (!fast || look.done) return; g.globalAlpha = 0.1 + 0.9 * busy; box(g, a, b, c, d, r, REQUEST); g.globalAlpha = 1; };
+    if (many) {
+      // upright: the queue on top, the tube below it
+      const qh = mem * 0.3, step = (mem - qh - 6) / latency, d = Math.max(1, Math.min(each - 4, 6)), across = Math.max(1, Math.floor((each - 3) / (d + 1)));
+      const fit = across * Math.max(0, Math.floor((qh - 4) / (d + 1))), tw = Math.max(2, Math.min(each - 4, 10)), tx = x + (each - tw) / 2, ty = ym + qh + 2;
+      box(g, x, ym, each, mem, 3, "#242424", "#3f3f3f");
+      for (let i = 0; i < Math.min(queue.length, fit); i++) dot(queue[i], x + each / 2 + ((i % across) - (Math.min(across, queue.length) - 1) / 2) * (d + 1), ym + qh - 2 - d / 2 - Math.floor(i / across) * (d + 1), d / 2);
+      box(g, tx, ty, tw, mem - qh - 5, tw / 2, "#171717", "#3f3f3f");
+      glow(tx, ty, tw, mem - qh - 5, tw / 2);
+      for (const q of pipe) dot(q.place, x + each / 2, ty + (q.age + 0.5) * step, Math.min(tw / 2 - 0.5, Math.max(1.3, step * 0.6)));
+      continue;
+    }
+    box(g, x, ym, each, mem, small ? 7 : 10, "#242424", "#4a4a4a");
+    const pad = small ? 5 : 12, inner = each - 2 * pad, d = small ? 3.4 : 8, yq = ym + (small ? 10 : 34), yp = ym + mem - (small ? 9 : 16), fit = Math.floor(inner / (d + 2));
+    if (!small) text(g, t(each < 150 ? "chip.channelShort" : "chip.channel", { n: m + 1 }), x + pad, ym + 14, { weight: 600, color: "#d8d8d8", max: inner });
+    for (let i = 0; i < Math.min(queue.length, fit); i++) dot(queue[i], x + pad + d / 2 + i * (d + 2), yq, d / 2);
+    if (queue.length > fit && !small) text(g, `+${num(queue.length - fit)}`, x + each - pad, yq - 12, { size: 11, color: "#a8a8a8", align: "right" });
+    if (!queue.length && !small) text(g, t("chip.nobody"), x + pad, yq, { size: 12, color: "#8c8c8c", max: inner });
+    box(g, x + pad - 2, yp - d / 2 - 2, inner + 4, d + 4, d, "#171717", "#3f3f3f");
+    if (!small) for (let i = 1; i < latency && inner / latency > 2; i++) line(x + pad + (i * inner) / latency, yp + d / 2, x + pad + (i * inner) / latency, yp + d / 2 + 2, "#555", 1);
+    glow(x + pad - 2, yp - d / 2 - 2, inner + 4, d + 4, d);
+    for (const q of pipe) dot(q.place, x + pad + ((q.age + 0.5) * inner) / latency, yp, Math.min(d / 2, inner / latency / 2 + 0.6));
+  }
+  return hits;
+}

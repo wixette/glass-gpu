@@ -3,6 +3,7 @@
 ; tests and the depth as planes a*x + b*y + c, so that a pixel needs only multiply-adds.
 ; Record (14 words of 16): visible, color, 3 edge planes, the 1/z plane.
 .args indices, corners, out, colors, cull, light_x, light_y, light_z
+;@ 1
         GET   r1, %index
         LI    r2, 3
         MUL   r3, r1, r2
@@ -22,6 +23,7 @@
         SHL   r9, r1, r2
         LDC   r4, c[out]
         ADD   r9, r9, r4          ; our record
+;@ 2
 ; The face normal: (p1 - p0) x (p2 - p0)
         LD    r10, [r6+3]
         LD    r11, [r6+4]
@@ -47,6 +49,7 @@
         FMUL  r21, r13, r17
         FMUL  r22, r14, r16
         FSUB  r21, r21, r22       ; nz
+;@ 3
 ; Facing away? The eye is at the origin.
         FMUL  r22, r19, r10
         FMAD  r22, r20, r11, r22
@@ -57,6 +60,7 @@
         BZ    r22, visible
         ST    r0, [r9+0]
         EXIT
+;@ 4
 visible:
 ; Flat shade: 0.2 + 0.8 * max(0, normal . light)
         FMUL  r22, r19, r19
@@ -74,6 +78,7 @@ visible:
         LI    r22, 0.8
         LI    r23, 0.2
         FMAD  r24, r24, r22, r23
+;@ 5
 ; Shade the face's color (two triangles per face) and pack it into one word
         LDC   r4, c[colors]
         LI    r2, 2
@@ -98,6 +103,7 @@ visible:
         LI    r2, 1
         ST    r2, [r9+0]
         ST    r10, [r9+1]
+;@ 6
 ; Screen positions and 1/z of the corners
         LD    r10, [r6+0]         ; x0 y0 1/z0
         LD    r11, [r6+1]
@@ -108,6 +114,7 @@ visible:
         LD    r16, [r8+0]         ; x2 y2 1/z2
         LD    r17, [r8+1]
         LD    r18, [r8+2]
+;@ 7
 ; 1 / (twice the area), so that the three weights add up to 1 inside
         FSUB  r19, r13, r10
         FSUB  r20, r17, r11
@@ -159,6 +166,7 @@ visible:
         FMAD  r23, r20, r18, r23
         FMAD  r24, r21, r18, r24
         FMAD  r25, r22, r18, r25
+;@ 8
         ST    r23, [r9+11]
         ST    r24, [r9+12]
         ST    r25, [r9+13]

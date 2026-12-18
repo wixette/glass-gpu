@@ -4,7 +4,7 @@ See inside a GPU: from a spinning cube, a learning neural network or a swarm of 
 > [!WARNING]
 > **An early preview, not finished.** Glass GPU is built in the open, one pre-release at a time (v0.0.x). Until v1.0.0, anything may change without notice: the instruction set, the kernels, the page, its links and the lessons. Please don't build on it yet. The latest preview runs at https://wixette.github.io/glass-gpu/.
 
-The design is done, and the machine runs and is tested. In the browser, the cube turns and can be frozen, and every pixel leads back to the threads that made it (v0.0.2). The chip, its cores and the lessons come next. The [plan](design/mvp-plan.md) says what comes when, and [docs/development.md](docs/development.md) how to try it.
+The design is done, and the machine runs and is tested. In the browser, the cube turns and can be frozen, and every pixel leads back to the threads that made it (v0.0.2). Inside, the chip and each core can be followed cycle by cycle (v0.0.3). The lessons come next. The [plan](design/mvp-plan.md) says what comes when, and [docs/development.md](docs/development.md) how to try it.
 
 ## What is where
 

@@ -41,6 +41,40 @@ try {
     if (r.cut.length) console.log(`  cut off: ${r.cut.join(", ")}`);
     if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
     if (out) writeFileSync(join(out, `${lang}-${size}.png`), await browser.screenshot());
+
+    // inside: the chip, then the selected thread in its core, with the close-up open
+    for (const level of ["chip", "core"]) {
+      if (level === "chip") await browser.evaluate(`document.querySelector('.rail [data-v=chip]').click()`);
+      else { await browser.evaluate(`document.querySelector('.rail [data-v=picture]').click()`); await sleep(100); await browser.evaluate(`document.querySelector('#trail .watch').click()`); await browser.evaluate(`document.getElementById("more").click()`); }
+      await sleep(600);
+      const inside = await browser.evaluate(`(() => {
+        const page = document.documentElement, cut = [...document.querySelectorAll("button, .status, output")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+        return { level: glassGpu.state.level, machine: !!glassGpu.state.machine, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
+      })()`);
+      if (inside.level !== level) fail(`${lang} ${size}: didn't get to the ${level}`);
+      if (level === "core" && !inside.machine) fail(`${lang} ${size}: the core has no numbers`);
+      if (inside.overflow) fail(`${lang} ${size} ${level}: the page is larger than the window`);
+      if (inside.cut.length) console.log(`  ${level}, cut off: ${inside.cut.join(", ")}`);
+      if (out) writeFileSync(join(out, `${lang}-${size}-${level}.png`), await browser.screenshot());
+    }
+
+    // the code panel by keyboard: mark the warp's line, go to the next time it runs it, and back
+    await browser.evaluate(`document.querySelector("#panes:not([hidden]) [data-v=code]")?.click()`);
+    await sleep(200);
+    const key = (k, shift = false) => browser.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", shiftKey: ${shift}, bubbles: true }))`);
+    await browser.evaluate(`document.querySelector("#code ol").focus()`);
+    const was = await browser.evaluate("glassGpu.state.cycle");
+    await key("ArrowDown");
+    await sleep(150);
+    await key("Enter");
+    await sleep(400);
+    const later = await browser.evaluate("glassGpu.state.cycle");
+    await key("Enter", true);
+    await sleep(400);
+    const keys = await browser.evaluate(`({ focus: document.activeElement === document.querySelector("#code ol"), cycle: glassGpu.state.cycle, mark: glassGpu.state.mark?.row ?? -1 })`);
+    if (!keys.focus || keys.mark < 0 || !(later > was) || !(keys.cycle < later)) fail(`${lang} ${size}: the code panel by keyboard: ${JSON.stringify({ was, later, ...keys })}`);
+    await key("Escape");
+    if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
   }
 
   // playing a frozen frame draws it again, a few cycles at a time

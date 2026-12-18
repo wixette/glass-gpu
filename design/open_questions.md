@@ -87,6 +87,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U11 | The timeline | UI | P0 | Decided |
 | U12 | Lessons: steps, tasks, guesses and comparisons | UI | P0 | Decided |
 | U13 | The stages before the pixels: showing them, and how general to make it | UI | P2 | Decided |
+| U14 | Choosing and changing the GPU: presets, and which knobs | UI | P1 | Decided |
+| U15 | The kernels in plain words: where and how | UI | P1 | Decided |
+| U16 | The code panel: its switch, and what selecting a line does | UI | P1 | Decided |
+| U17 | Keyboard and focus, across the whole page | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -103,7 +107,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. The corner and triangle stages will be shown on the picture, from a description each workload gives of its memory (U13, v0.0.3).
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, is next.
 
 ---
 
@@ -1088,6 +1092,120 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: designed from one example, it is likely to have the wrong shape; drawing code of its own can show what memory doesn't hold (P8) and look different in each workload (P10); code from learners would run on the page. Much more work.
 - **Recommendation:** Part 1 A, with the timeline jump and the note in References. Part 2 B: the shape is general, but only the kinds the cube needs are built now, and each new kind comes with the workload that needs it, so it is tried on a real example first. In v0.0.3, before lesson 2 (v0.0.4), together with moving the trail onto the same description.
 - **Decision:** Part 1 A, with the timeline jump and the note in References; Part 2 B, with only the kinds the cube needs (points, triangles, image) built now. In v0.0.3, with the trail moved onto the same description ([plan](mvp-plan.md)). (owner, 2026-12-18)
+
+### U14. Choosing and changing the GPU: presets, and which knobs
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** v0.0.3 is to let learners choose and change the GPU. The top bar's button opens a dialog (UI design, Part 3); the mockup had "What runs" (the cube; the neural network grayed until v0.0.5) and "Which GPU" (Tiny, Standard, Big). D4 says the knobs are shown and changeable where a lesson allows. The views now fit all three presets, at all four sizes. Open: whether the dialog has knobs, and which.
+- **Options:**
+  - **A. Presets only,** and what runs. Knobs come with the lessons that change them (v0.0.4).
+    - Pros: least to build and to check; every choice is one that is tested at every size.
+    - Cons: a learner can't try "what if" on their own before the lessons come.
+  - **B. Presets plus every knob** (cores, lanes, warps per core, blocks per core, memory channels, queue, memory delay, and the three instruction delays), under "More settings".
+    - Pros: anything can be tried.
+    - Cons: ten knobs are a lot for a school learner; many combinations the views were never tried with (8 warps of 32 lanes, a delay of 400); some are slow to freeze.
+  - **C. Presets plus the knobs the lessons turn:** warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles), each a short list rather than a free number.
+    - Pros: "what if" where it teaches something: warps hiding memory's delay (lesson 3), a swamped channel, a slow memory; few enough combinations to test them all at every size.
+    - Cons: more than A; the other knobs stay hidden until a lesson needs them.
+- **Either way:** the choice is kept in the address (`?gpu=standard&warps=1`), so a lesson or a link can name it, and the page opens with it. Changing the GPU while frozen freezes the same frame on the new GPU, so the two can be compared by eye; at full speed the cube turns on.
+- **Recommendation:** C.
+- **Decision:** C: the presets, plus warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles), kept in the address. (owner, 2026-12-18)
+
+### U15. The kernels in plain words: where and how
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** E20 decided that the kernels stay in assembly, "heavily commented, each with a read-only pseudo-code view alongside". The plan's first idea was a switch in the core view's code panel. Today the panel shows each instruction's line of source with its comment.
+- **Options:**
+  - **A. A switch in the code panel: "Instructions" or "Plain words".** Each kernel gets 5 to 10 numbered sentences, written for learners, each covering a run of instructions: for the corners, "1. Which corner is mine? Read its x, y and z. 2. Turn it about the upright axis, by this picture's angle. …". The sentence the selected warp is in is marked, with where the other warps are, as for instructions; selecting a sentence goes to the next time the warp gets there. The sentences are in the language files, so they are translated like every other text; the source marks where each one begins (`;@ 2`), and a test checks that every instruction belongs to exactly one.
+    - Pros: shows what the code is for, which instructions can't; one place, linked both ways; translated with the rest.
+    - Cons: sentences to write and keep in step with the code, for each kernel (the test catches drift).
+  - **B. Better comments beside the instructions,** as now.
+    - Pros: nothing new to build.
+    - Cons: one comment per instruction is too fine for an overview; comments in `.asm` files aren't translated.
+  - **C. Pseudo-code made from the instructions** (`r12 = r10 × r3 + r12`).
+    - Pros: automatic, always in step, nothing to translate.
+    - Cons: says what the instruction says, with symbols; doesn't say what it is for.
+- **Recommendation:** A. On a narrow stage it is one more state of the code pane. The same sentences can later be the steps that lessons 1 and 2 point at.
+- **Decision:** A: a switch in the code panel between the instructions and 5 to 10 numbered sentences per kernel, in the language files, with a test that every instruction belongs to exactly one sentence. (owner, 2026-12-18)
+
+### U16. The code panel: its switch, and what selecting a line does
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner reviewed the code panel built in v0.0.3 (2026-12-18) and found:
+  1. **The switch reads as a state or as a button.** It shows one word, the name of the *other* view ("Instructions" while plain words are shown). A learner can't tell whether it says what is shown or what pressing it does: a common pitfall.
+  2. **One click does two things.** Selecting a line moves time to the next cycle in which the selected warp runs it, and the highlighted line then follows the warp, not the click. The learner can't predict what the click is for.
+  3. Mouse first, then keys to match.
+- **Also found in the review:**
+  4. The panel is drawn on the canvas. It has no focus of its own, so the keyboard can't reach a line; screen readers get no text; it can't be scrolled by wheel or finger; its text can't be copied. And a canvas can't hold the code a learner will edit in v1.1 (R2).
+  5. The selected warp's current line is a gray band, and each warp's place is a small square in its column. Both follow time. Nothing marks a line the learner chose.
+- **Part 1: how it is built**
+  - **A. HTML beside the canvas,** like the trail: a header and a list of lines (or sentences).
+    - Pros: real focus, keys and screen-reader text; scrolls and copies like any text; the editor of v1.1 can take its place; no wrapping code to write.
+    - Cons: the core view becomes canvas plus HTML, so the two must line up at every size (the trail already does this).
+  - **B. Keep the canvas,** and fix the switch and the clicks.
+    - Pros: least work now.
+    - Cons: keeps the problems of point 4, and the editor of v1.1 must replace it anyway.
+- **Part 2: the switch**
+  - **A. A two-part switch with both names always shown,** "Instructions | Plain words", the shown one filled, as the pane buttons already are (`aria-pressed`). Pressing the other one switches. **Recommended.**
+  - **B. Tabs** above the panel.
+    - Cons: tabs already mean "a different panel" in the dock, while this is the same program in two forms (P10).
+- **Part 3: what selecting a line does**
+  - **A. Selecting a line only marks it.** It gets a white outline, as every selection does (U6), and keeps it while time moves. Moving in time is a separate, labelled act: the marked line shows two buttons, "◂ Earlier" and "Later ▸", meaning the previous or next cycle in which the selected warp runs it. The status line says which warp and which cycle. The current line keeps its gray band and the warps their squares, so "where the warp is" and "what I chose" never look alike. The same works for a sentence of plain words. **Recommended.**
+    - Pros: one act per click, and each is named. A lesson can ask "select the line that waits for memory" without time moving. Going back is possible too.
+    - Cons: two clicks to go somewhere, where there was one.
+  - **B. A click moves time, and says so** ("Go to the next time warp 2 runs this", shown on hover).
+    - Cons: no hover on a phone; still a surprise; no way to just point at a line.
+  - **C. A double-click moves time.**
+    - Cons: can't be discovered; awkward on touch.
+- **Keys, to match Part 3 A:** with focus in the list, Up and Down move the mark, Home and End go to the first and last line, and Enter is "Later ▸" (Shift+Enter is "◂ Earlier"). The switch is two buttons, reached by Tab. This retires the stage's P key.
+- **Recommendation:** A, A, A. In v0.0.3.
+- **Decision:** A, A, A: the panel in HTML, a two-part switch with both names shown, and selecting a line only marks it, with "◂ Earlier" and "Later ▸" to move in time. In v0.0.3. (owner, 2026-12-19)
+
+### U17. Keyboard and focus, across the whole page
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner asked for keyboard and focus principles across all views and panels, including what happens when more than one part wants keys, and when one of them takes free text (the code editor of v1.1, answers in lessons). What exists now grew view by view:
+  - Three canvases take keys: the stage, the timeline and the close-up. The stage's arrows mean something different at each level: pixels, cores, or warps and lanes.
+  - The stage has letter keys, N and P, at the core level only, and the timeline has digits. None is shown anywhere but in the stage's description for screen readers.
+  - At the core level the whole stage is one focus stop. The warps, the sum, the registers and the code are inside it, and the code can't be reached.
+  - Escape only closes the menu.
+- **Proposed principles:**
+  - **K1. Keys go to the part that has focus.** No single key works everywhere. So two parts never compete for a key, and a text field (the editor, a lesson's answer) gets every key it understands.
+  - **K2. One part, one focus stop, in reading order.** Tab goes through the top bar, the rail, the parts of the stage, the player (its buttons, the timeline, the close-up) and the dock. The parts of the stage are separate stops: the picture and the trail; the chip; in a core, the warps and the code. The registers only show, so they aren't a stop.
+  - **K3. The same key does the same thing in every part.**
+    - The arrows move the selection inside the part: a pixel, a core, a warp and lane, a line, a cycle.
+    - Enter or Space does the part's main act: open, or go to.
+    - Home and End go to the first and the last.
+    - Escape leaves: it closes a dialog or the menu, or stops editing.
+    - Letters are left for text, and for the few global keys of K5.
+  - **K4. Editing is entered and left on purpose.** The editor (v1.1) is entered with Enter or a click, and then keeps every key, Tab too, for indenting. Escape gives focus back to the panel, and Tab moves on from there: the "Escape, then Tab" of code editors on the web.
+  - **K5. Keys for the player, wherever focus is:** to be decided with the full list in v0.1.0 (options below). Until then, the player works through its own buttons and the timeline.
+  - **K6. Focus never moves by itself** (U5). It moves only when a dialog or the menu opens, and comes back when it closes. Zooming with the rail keeps focus on the rail.
+  - **K7. Focus can always be seen** (the orange ring), and every stop has a name for screen readers. The keys of a part are in its name, and in References under "Keys".
+- **Options for K5, the player's keys:**
+  - **A. None.** Everything goes through focus.
+    - Pros: no conflicts at all.
+    - Cons: to step a cycle while looking at the core, the learner first tabs to the timeline.
+  - **B. A few unmodified keys,** except while typing in a text field: comma and period step a cycle, K plays or pauses (as in video players).
+    - Pros: the most used acts are always at hand.
+    - Cons: must be learned, and kept clear of letters a lesson may use.
+  - **C. The same few with a modifier** (Alt+, and Alt+.).
+    - Cons: browsers and screen readers claim many such combinations.
+- **When:**
+  - **A. The principles now (K1 to K4, K6, K7), and v0.0.3 follows them for what exists:**
+    - the code panel of U16;
+    - the core view split into the warps and the code as stops;
+    - the letter keys N and P retired, since "Next instruction" and the switch become real buttons;
+    - Escape as in K3.
+
+    K5 and the full list of keys come in v0.1.0, the release for accessibility, once most features exist. **Recommended.**
+  - **B. Only U16's mouse changes now;** all keyboard work moves to v0.1.0, and so does v0.0.3's "everything can be done by keyboard".
+    - Pros: v0.0.3 is done sooner.
+    - Cons: the keys built so far stay as they are, and keep growing view by view until then.
+  - **C. Everything now,** K5 included.
+    - Cons: keys for lessons, comparing and the neural network would be guessed before those exist.
+- **Recommendation:** the principles K1 to K7 as above, A for when, and K5 decided in v0.1.0.
+- **Decision:** The principles K1 to K7, applied in v0.0.3 to what exists (A); K5, the player's keys wherever focus is, and the full list of keys in v0.1.0. (owner, 2026-12-19)
 
 ## R. Releases
 
