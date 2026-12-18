@@ -223,6 +223,8 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 - **"Next instruction"** goes to the next time this warp runs. Selecting a line of code goes to the next time the warp reaches it.
 - For the Big GPU there are numbers for the eight lanes around the selected one.
 
+Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. On the stage, the arrow keys move between warps and lanes, and N goes to the warp's next instruction. Below 760 pixels the numbers and the code take turns; on a phone, the registers too.
+
 ### The timeline
 
 Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It answers **"When did the GPU work, and what held it up the rest of the time?"**

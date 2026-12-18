@@ -10,6 +10,7 @@ You can go inside.
 - References: where triangles become pixels on a real GPU, and how the corners and triangles look.
 - The chip view: blocks of threads waiting for a core, every lane of every warp, the instruction each core runs, the wires, and each memory channel's queue and its tube as long as the memory's delay. Going in freezes the picture. On the Big GPU, one channel is swamped while the others are idle.
 - The GPU can be named in the address: `?gpu=tiny`, `standard` or `big`.
+- The core view: the core's warps, and the selected warp's instruction written as a sum in columns, with each lane's own numbers. A number that isn't there yet sits on the color of what it waits for; a line says why the warp waits. Below are all registers of the selected thread, and beside them the code, with where each warp is. "Next instruction" and selecting a line of code move in time. "Watch this thread" in the trail opens it.
 
 ## 0.0.2 (2026-12-18)
 

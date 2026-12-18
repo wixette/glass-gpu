@@ -200,6 +200,20 @@ export function frozenFrame(config, { recording }, workload, params) {
     pixel: (i, cycle) => (image && image.appears[i] >= 0 && image.appears[i] <= cycle ? image.word(i, 0) & 0xffffff : null),
     /** How many pixels are written by the end of a cycle. @param {number} cycle */
     done: (cycle) => (image ? image.appears.reduce((n, at) => n + (at >= 0 && at <= cycle ? 1 : 0), 0) : 0),
+    /**
+     * The cycle in which a thread's last store was made: its last instruction before its result
+     * is written. -1 if it stored nothing.
+     * @param {Thread} th
+     */
+    lastStore(th) {
+      const { requests, accesses } = recording, info = trace.launches[th.launch];
+      for (let r = lower(requests.queued, info.end) - 1; r >= 0 && requests.queued[r] >= info.start; r--) {
+        if (!requests.store[r]) continue;
+        const stop = r + 1 < requests.access.length ? requests.access[r + 1] : accesses.thread.length;
+        for (let a = requests.access[r]; a < stop; a++) if (accesses.thread[a] === th.thread) return requests.queued[r];
+      }
+      return -1;
+    },
     /** Which region and record a launch's thread wrote. @param {number} launch @param {number} t */
     recordOf: (launch, t) => writtenBy[launch]?.get(t) ?? null,
     /**

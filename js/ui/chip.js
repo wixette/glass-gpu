@@ -29,7 +29,7 @@ const IDLE = "#585858";
 /**
  * One warp: a row of lanes, the same at every level (U6). A lane whose thread takes part
  * in the instruction has the warp's color; one that sits out is gray.
- * @param {CanvasRenderingContext2D} g @param {Chip["places"][number]} p @param {number} lanes
+ * @param {CanvasRenderingContext2D} g @param {{state: number, mask: number}} p @param {number} lanes
  * @param {number} x @param {number} y @param {number} cell @param {number} gap @param {number} selectedLane  -1 if none
  */
 export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {

@@ -34,6 +34,7 @@
         "./js/run/session.js": "./js/run/session.js?v=0.0.3",
         "./js/run/worker.js": "./js/run/worker.js?v=0.0.3",
         "./js/ui/chip.js": "./js/ui/chip.js?v=0.0.3",
+        "./js/ui/core.js": "./js/ui/core.js?v=0.0.3",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.0.3",
         "./js/ui/page.js": "./js/ui/page.js?v=0.0.3",
         "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.3",
@@ -73,13 +74,17 @@
         <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
         <button data-v="picture"><canvas id="thumb" aria-hidden="true"></canvas><span data-l10n="rail.picture">Picture</span></button>
         <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
-        <button data-v="core" disabled aria-describedby="railLater" data-l10n-title="rail.later"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
-        <span id="railLater" class="later" data-l10n="rail.later"></span>
+        <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
       </nav>
 
       <section class="stage" id="stage" data-l10n-tip="stage.name">
         <canvas id="view" tabindex="0" role="img" data-l10n-tip="stage.view"></canvas>
         <div id="trail" hidden></div>
+        <div id="panes" class="panes" role="group" hidden>
+          <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
+          <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
+          <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
+        </div>
       </section>
 
       <section class="player" data-l10n-tip="player.name">

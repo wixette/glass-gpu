@@ -17,7 +17,9 @@ async function main() {
     const source = await (await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp)).text();
     const p = assemble(source, name);
     if (p.errors.length) throw new Error(`${name}: ${JSON.stringify(p.errors)}`);
-    return [name, { words: p.words, args: p.args }];
+    // each instruction's line of source, for the core view
+    const lines = source.split(/\r?\n/);
+    return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()) }];
   })));
   const client = createClient(await startWorker(pkg.version));
   // the GPU can be named in the address: ?gpu=tiny, standard or big
