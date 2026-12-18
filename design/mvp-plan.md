@@ -12,7 +12,7 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 |---|---|---|
 | **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licences |
 | **v0.0.2** | The cube turns in the browser, and can be frozen | The Worker; the page with rail, player, dock and status line; laptop (flat) and picture with its trail; the timeline |
-| **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU |
+| **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU; the corners and triangles on the picture, from each workload's description of its memory (U13) |
 | **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |
 | **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
 | **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers |
@@ -55,6 +55,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 | **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. First idea: two sessions in the same Worker | v0.0.4 |
 | **Which triangle made a pixel** isn't stored by the kernel. Done: the page works it out again in JavaScript (`trianglesOf` in `js/workloads/cube.js`), and a test checks it against every pixel of a turn on every preset (U8) | v0.0.2 |
 | **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |
+| **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; matrix, vector and series with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description | v0.0.3 |
 | **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10) | v0.0.3 |
 | **The neural network's views:** the trail ends at triangles now, and the training loss has no place to be drawn | v0.0.5 |
 | **The menu:** language, about, and what else. Done for now: the language (English, and the made-up one with long words) and About. Turning motion off follows the system's setting | v0.0.2 |
