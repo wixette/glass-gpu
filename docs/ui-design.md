@@ -233,6 +233,7 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 - One number for the whole picture: "Cores work 52% of the time".
 - The selected thread has a white outline, from its start to its result.
 - "More" opens single cycles: the selected core on top, its warps below.
+- Built in v0.0.3: the close-up is a row of the player under the timeline, around the moment, at every size. On a phone it takes its room from the stage rather than lying over it, which keeps the stage's controls where they are (U5). Selecting a cycle in it, or the arrow keys, moves there.
 
 ### Lessons
 

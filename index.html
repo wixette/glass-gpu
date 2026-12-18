@@ -96,9 +96,10 @@
           <select id="speed" data-l10n-tip="player.speed"></select>
           <span class="grow"></span>
           <output id="clock"></output>
-          <button id="more" disabled data-l10n-tip="player.moreLater"><i data-icon="keyboard_arrow_up"></i><span class="txt" data-l10n="player.more">More</span></button>
+          <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip"><i data-icon="keyboard_arrow_up"></i><span class="txt" data-l10n="player.more">More</span></button>
         </div>
         <canvas id="timeline" tabindex="0" role="img" data-l10n-tip="timeline.name"></canvas>
+        <canvas id="closeup" tabindex="0" role="img" data-l10n-tip="closeup.name" hidden></canvas>
         <div class="legend" id="legend"></div>
       </section>
 

@@ -62,9 +62,12 @@ main > * { min-width: 0; min-height: 0; }
 .transport { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .transport button { display: flex; align-items: center; gap: 4px; }
 .transport output { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; }
-#freeze, #play { display: grid; flex: none; }
-#freeze > span, #play > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 5px; }
+#freeze, #play, #more { display: grid; flex: none; }
+#freeze > span, #play > span, #more > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 5px; }
 #timeline { touch-action: none; cursor: col-resize; }
+.more .player { grid-template-rows: 32px 58px var(--closeup-h, 74px) 19px; }
+#closeup { cursor: pointer; }
+#closeup[hidden] { display: none; }
 .legend { display: flex; gap: 2px 16px; flex-wrap: wrap; overflow: hidden; color: var(--dim); font-size: 13px; }
 .legend canvas, .samples canvas { display: inline-block; }
 .legend canvas { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
@@ -146,6 +149,7 @@ dialog a { display: inline-flex; align-items: center; gap: 4px; } dialog a .icon
   .rail .later { display: none; }
   #thumb { width: 36px; }
   .player { margin: 0 8px 8px; padding: 6px 8px; grid-template-rows: 34px 34px; gap: 6px; }
+  .more .player { grid-template-rows: 34px 34px var(--closeup-h, 74px); }
   .legend { display: none; }
   .transport { gap: 5px; } .transport button { padding: 6px 9px; }
   .transport output { flex: none; min-width: 6ch; text-align: right; margin-right: 2px; }

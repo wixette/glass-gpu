@@ -12,7 +12,7 @@ import { paintChip } from "./chip.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
 import { frozenFrame } from "./frozen.js";
 import { surface } from "./paint.js";
-import { paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
+import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
 /** @typedef {import("../run/session.js").FrameResult} FrameResult */
@@ -76,6 +76,8 @@ export function startPage({ client, config, workload, params, programs, preset, 
     freezing: false,
     /** Until the learner selects something, the status line says why the picture stopped (U4). */
     note: false,
+    /** The close-up under the timeline is open (U11). */
+    more: false,
     /** What the core view shows on a narrow stage. @type {"numbers" | "code" | "registers"} */
     pane: "numbers",
     /** The whole machine when the cycle begins and ends, for the core view. @type {{cycle: number, before: ReturnType<typeof machineState>, after: ReturnType<typeof machineState>, buffers: ArrayBuffer[]} | null} */
@@ -301,6 +303,22 @@ export function startPage({ client, config, workload, params, programs, preset, 
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
 
+  /** @type {{from: number, x0: number, cell: number} | null} */ let closeupAt = null;
+  function drawCloseup() {
+    const c = canvas("closeup"), on = S.more && !!S.view;
+    c.hidden = !on;
+    document.body.classList.toggle("more", on);
+    document.documentElement.style.setProperty("--closeup-h", `${16 + (config.warps + 1) * (phone() ? 10 : 12)}px`);
+    closeupAt = null;
+    if (!on || !S.view) return;
+    const s = surface(c);
+    if (!s) return;
+    const th = selected(), core = selectedCore(), who = th && S.view.trace.warpIn(th.core * config.warps + th.warp, S.cycle);
+    // the selected thread's warp, while it is in its place
+    const here = th && who && S.view.trace.launchAt(S.cycle) === th.launch && th.thread >= who.thread && th.thread < who.thread + who.threads;
+    closeupAt = paintCloseup(s.g, s.w, s.h, S.view, config, core, S.cycle, here ? th.warp : -1);
+  }
+
   function drawThumb() {
     const s = surface(canvas("thumb"));
     if (!s) return;
@@ -351,7 +369,9 @@ export function startPage({ client, config, workload, params, programs, preset, 
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
     $("freeze").toggleAttribute("disabled", S.freezing || !S.shown);
-    for (const id of ["play", "back", "step", "speed"]) {
+    label("more", [["keyboard_arrow_up", t("player.more")], ["keyboard_arrow_down", t("player.less")]], S.more ? 1 : 0);
+    $("more").setAttribute("aria-expanded", String(S.more && frozen));
+    for (const id of ["play", "back", "step", "speed", "more"]) {
       $(id).toggleAttribute("disabled", !frozen);
       $(id).title = frozen ? "" : t("player.freezeFirst");
     }
@@ -377,6 +397,7 @@ export function startPage({ client, config, workload, params, programs, preset, 
     drawControls();
     drawThumb();
     drawTrail();
+    drawCloseup();
     drawView();
     drawTimeline();
   }
@@ -437,6 +458,22 @@ export function startPage({ client, config, workload, params, programs, preset, 
     if (b) { S.pane = /** @type {typeof S.pane} */ (b.dataset.v); draw(); }
   });
   $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
+  $("more").onclick = () => { S.more = !S.more; draw(); };
+  {
+    const c = canvas("closeup");
+    c.onpointerdown = (e) => {
+      if (!closeupAt || !S.view) return;
+      const x = e.clientX - c.getBoundingClientRect().left;
+      if (x < closeupAt.x0) return;
+      S.playing = false;
+      seek(closeupAt.from + Math.floor((x - closeupAt.x0) / closeupAt.cell));
+    };
+    c.addEventListener("keydown", (e) => {
+      const d = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, PageDown: 10, PageUp: -10 })[e.key];
+      if (d === undefined || !S.view) return;
+      e.preventDefault(); S.playing = false; seek(S.cycle + d);
+    });
+  }
   $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
   $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
   $("speed").onchange = () => { S.speed = Number(/** @type {HTMLSelectElement} */ ($("speed")).value); };

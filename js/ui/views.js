@@ -2,7 +2,7 @@
 // selection, and the timeline (docs/ui-design.md, Part 3). Everything comes from the
 // simulation: a frame's result while the GPU runs, the recording once it is frozen.
 import { STATE } from "../gpu/machine.js";
-import { percent, t } from "../l10n/l10n.js";
+import { num, percent, t } from "../l10n/l10n.js";
 import { LOOK, ORANGE, SELECTED, box, css, paintState, text } from "./paint.js";
 
 /** @typedef {import("./frozen.js").Frozen} Frozen */
@@ -230,6 +230,31 @@ export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread, names) 
   g.fillRect(x - 1, top - 2, 2, h - top + 2);
   g.beginPath(); g.moveTo(x - 5, top - 7); g.lineTo(x + 5, top - 7); g.lineTo(x, top); g.fill();
   return named;
+}
+
+/**
+ * The close-up under the timeline (U11): single cycles around the moment, with the selected
+ * core on top and its warps below. The core goes on while its warps take turns.
+ * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h
+ * @param {Frozen} view @param {import("../gpu/config.js").Config} config @param {number} core @param {number} cycle @param {number} warp  selected, inside the core; -1 if none
+ * @returns {{from: number, x0: number, cell: number}}  where the cycles are, to select one
+ */
+export function paintCloseup(g, w, h, view, config, core, cycle, warp) {
+  const { warps } = config, top = 14, label = Math.min(84, w * 0.22), rowH = Math.max(6, Math.min(14, (h - top) / (warps + 1))), cell = rowH >= 10 ? 11 : 8;
+  const count = Math.max(1, Math.floor((w - label) / cell)), from = Math.max(view.first, Math.min(view.end - count, cycle - Math.floor(count / 2))), x0 = label;
+  const size = Math.min(cell - 2, rowH - 2);
+  text(g, t("closeup.core", { n: core + 1 }), 0, top + rowH / 2, { size: 12, weight: 600, color: "#d8d8d8", max: label - 6 });
+  for (let k = 0; k < warps; k++) text(g, t("closeup.warp", { n: k + 1 }), 0, top + (k + 1.5) * rowH, { size: 12, color: k === warp ? "#fff" : "#a8a8a8", weight: k === warp ? 600 : 400, max: label - 6 });
+  for (let i = 0; i < count && from + i < view.end; i++) {
+    const c = from + i, x = x0 + i * cell, states = view.trace.statesAt(c);
+    if (c % 10 === 0 && i < count - 2) text(g, num(c), x, 6, { size: 10, color: "#8c8c8c" });
+    paintState(g, view.coreState(c, core), x, top + (rowH - size) / 2, size, size);
+    for (let k = 0; k < warps; k++) paintState(g, states[core * warps + k], x, top + (k + 1) * rowH + (rowH - size) / 2, size, size);
+  }
+  if (warp >= 0) box(g, label - 4, top + (warp + 1) * rowH, w - label + 4, rowH, 3, null, "#555", 1);
+  const x = x0 + (cycle - from) * cell;
+  box(g, x - 1.5, top - 2, size + 3, h - top + 2, 3, null, ORANGE, 2);
+  return { from, x0, cell };
 }
 
 /** The legend under the timeline, one sample for each state. @param {HTMLCanvasElement} c @param {number} state */
