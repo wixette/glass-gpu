@@ -18,6 +18,7 @@ import { LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./
  * @property {(pc: number) => string} instruction  of the running launch, as text
  * @property {Thread | null} selected
  * @property {number} core           the selected core
+ * @property {boolean} [fill]         uses all the height, so that two chips side by side line up
  * @property {boolean} done          the cycle is past the frame's end
  * @property {(core: number) => void} pickCore
  * @property {(place: number, lane: number) => void} pickLane
@@ -34,6 +35,14 @@ const IDLE = "#585858";
  */
 export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
   const pad = Math.min(3, gap), on = p.state !== STATE.empty;
+  if (cell < 1.5) {
+    // no room for single lanes: one bar, as long as the share of them that take part
+    let n = 0;
+    for (let l = 0; l < lanes; l++) n += (p.mask >>> l) & 1;
+    box(g, x, y, lanes * (cell + gap) - gap, Math.max(2, 3 * cell), 1, "#333");
+    if (on) box(g, x, y, ((lanes * (cell + gap) - gap) * n) / lanes, Math.max(2, 3 * cell), 1, LOOK[p.state]);
+    return;
+  }
   if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? "#3c3c3c" : "#2b2b2b");
   for (let l = 0; l < lanes; l++) {
     const cx = x + l * (cell + gap), has = on && (p.mask >>> l) & 1;
@@ -54,14 +63,16 @@ export function paintChip(g, w, h, chip, look) {
   const { config, selected } = look, { cores, warps, lanes, channels, latency } = config;
   /** @type {Hit[]} */ const hits = [];
   const small = w < 480, cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
-  const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? 64 : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
+  const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? Math.max(34, Math.min(64, h * 0.34)) : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
   const gap = lanes > 8 ? (small ? 0 : 1) : small || w < 560 ? 2 : 3, side = small || lanes > 8 ? 6 : 12, cw = (w - (cols - 1) * sp) / cols;
-  const vg = Math.min(gap + 2, 5), head = small ? 18 : 28, foot = !small && cols <= 4 && rows === 1 ? 24 : 0;
+  const vg = Math.min(gap + 2, 5), foot = !small && cols <= 4 && rows === 1 ? 24 : 0;
   const ch0 = (h - hTop - sp - hMem - wires - (rows - 1) * sp) / rows;
-  const cell = Math.max(2, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 26));
+  // two halves of a phone have no room for the cores' names
+  const tight = ch0 < (look.fill && rows > 1 ? 44 : 34), head = tight ? 5 : small ? 18 : 28;
+  const cell = Math.max(0.4, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 26));
   const bw = lanes * (cell + gap) - gap, bh = warps * (cell + vg) - vg, ch = Math.min(ch0, head + bh + foot + (small ? 8 : 12));
   // room left over goes to the wires, so that memory is lower and the requests' way is longer
-  const yc = hTop + sp, left = h - (yc + rows * (ch + sp) - sp + wires + hMem), ym = yc + rows * (ch + sp) - sp + wires + Math.max(0, Math.min(left, many ? 40 : 90));
+  const yc = hTop + sp, left = h - (yc + rows * (ch + sp) - sp + wires + hMem), ym = yc + rows * (ch + sp) - sp + wires + Math.max(0, Math.min(left, look.fill ? Infinity : many ? 40 : 90));
   const mem = Math.min(hMem, h - ym);
   /** The selected thread, if it is in a warp place now. */
   const mine = (() => {
@@ -104,7 +115,7 @@ export function paintChip(g, w, h, chip, look) {
   for (let k = 0; k < cores; k++) {
     const [x, y] = at(k), on = k === look.core;
     box(g, x, y, cw, ch, small ? 7 : 10, "#242424", on ? SELECTED : "#4a4a4a", on ? 2 : 1);
-    text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { color: "#d8d8d8", weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
+    if (!tight) text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { color: "#d8d8d8", weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
     hits.push({ x, y, w: cw, h: ch, act: () => look.pickCore(k) });
     const wx = x + (cw - bw) / 2, wy = y + head + Math.max(0, (ch - head - foot - bh - 6) / 2);
     let running = "";

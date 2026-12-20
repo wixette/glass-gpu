@@ -191,7 +191,7 @@ const overviews = new WeakMap();
  * bottom, as much as the core worked in them (U11). Drawn once for each size.
  * @param {Frozen} view @param {number} cores @param {number} w @param {number} h
  */
-function overview(view, cores, w, h) {
+export function overview(view, cores, w, h) {
   const key = `${w}x${h}`, known = overviews.get(view) ?? new Map();
   overviews.set(view, known);
   const had = known.get(key);

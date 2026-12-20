@@ -42,7 +42,8 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image), and the kernel that writes it (U13). The page draws them, and follows the trail through them, without knowing the workload |
 | `kernels/*.asm` | The kernels. A comment line `;@ n` marks where sentence n of the kernel in plain words begins (U15); the sentences are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of the cube's kernels belongs to exactly one |
-| `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. Lessons will be in `js/teach/` |
+| `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, and `js/ui/lessons.js` writes a lesson's card |
+| `js/teach/lessons.js`, `js/teach/player.js` | The lessons as data (E19), and what counts as done, guessed and kept. They touch no page: they see it as a small "scene", which the page and the tests both provide, so the tests play every lesson |
 
 Three rules keep it clear:
 
@@ -172,10 +173,12 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 | **run:** *n* frames | After each frame: the output words and the totals. A run can be stopped |
 | **freeze:** frame *n* | The recording, handed over without copying |
 | **seek:** cycle *c* | A copy of the machine at *c* |
+| **record:** settings, workload and parameters, programs | The recording of the first frame on another GPU. The one that is open stays as it is |
 
 - **The page sets the pace.** For animation it asks for one frame at a time, so frames can't pile up.
 - **A long run can always be stopped.** The engine runs in slices of a few thousand cycles, inside a launch as well as between frames, and after about 50 ms gives the Worker a moment to see a stop. An endless loop doesn't have to reach the cycle limit first.
 - **Scrubbing stays smooth.** While the learner drags along the timeline, only one seek is under way at a time, and only the newest waiting one is sent next. The copies travel in two buffers, which the page hands back after drawing, so there is nothing for the garbage collector to clean up.
+- **Comparing two GPUs** needs no second machine that stays. A comparison is shown at Picture and Chip, and both are drawn from recordings alone; only a core's numbers need the machine itself. So the Worker runs the other GPU's frame in a session of its own, hands over the recording, and forgets the session.
 - **Learners' kernels** are assembled on the page, so errors appear as they type. The Worker gets only instruction words.
 - **An error in a kernel** (isa.md, section 8) ends the run with a normal answer: what, launch, thread, PC, cycle. The frame can be frozen and looked at up to that cycle. The other cores finish the cycle in which it happened, and the failing warp stays where it is.
 - **A launch stops after 10 million cycles** with "cycle limit": a few seconds. Learners will write endless loops.
@@ -192,7 +195,8 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **Recording:** its counts equal the totals; every load's value is that of the last store accepted before it.
 - **Coalescing:** small kernels with known access patterns make the expected number of requests.
 - **Errors:** every message, and that the machine can be looked at afterwards.
-- **The message channel:** its two ends with a real `MessageChannel` between them, in Node.js; and the page in headless Chrome (`tools/try-page.mjs`).
+- **The message channel:** its two ends with a real `MessageChannel` between them, in Node.js; and the page in headless Chrome (`tools/try-page.mjs`, `tools/try-lessons.mjs`).
+- **Lessons:** every step is played with the controls and with "Show me", without a page; nothing else counts as doing it. The texts have no digits: each number is a placeholder that the lesson measures. What the texts claim about the machine is tested too.
 
 ## 8. Room for later
 

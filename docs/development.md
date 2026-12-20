@@ -23,6 +23,8 @@ pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000
 
 `node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing; opens the picture, the chip and a core with its close-up, and checks that nothing is cut off or larger than the window; also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
 
+`node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Show me", at the same sizes and in both languages. It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away, and that the focus stays in the card. It takes about six minutes, since it watches the runs at their own speed.
+
 Three more commands keep the page's files right:
 
 ```

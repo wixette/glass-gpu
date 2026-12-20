@@ -48,6 +48,23 @@ test("open, run, freeze and seek", async () => {
   } finally { close(); }
 });
 
+test("another GPU's frame is recorded, and the one that is open stays as it is", async () => {
+  const { client, close } = line();
+  try {
+    const { params } = await client.open({ config: PRESETS.standard, workload: "cube", programs });
+    await client.run();
+    const mine = await client.freeze(0), was = await client.seek(5000);
+    const other = await client.record({ config: { ...PRESETS.standard, warps: 1 }, workload: "cube", params, programs });
+    assert.ok(mine && was && other);
+    assert.equal(other.config.warps, 1);
+    assert.deepEqual(other.result.output, mine.output, "the same picture");
+    assert.ok(other.result.cycles > 2 * mine.cycles);
+    assert.equal(other.result.recording.states.length, other.result.cycles * 4);
+    const now = await client.seek(5000);
+    assert.deepEqual(new Uint8Array(/** @type {any} */ (now).copy), new Uint8Array(was.copy));
+  } finally { close(); }
+});
+
 test("a job can be stopped, and the next one is right", async () => {
   const { client, close } = line();
   try {

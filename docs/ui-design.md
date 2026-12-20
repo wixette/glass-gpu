@@ -194,7 +194,7 @@ Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-w
 - **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text.
 - **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
 - **K5. Keys for the player wherever focus is:** decided in v0.1.0, with the full list of keys. Until then the player works through its buttons, the timeline and the close-up.
-- **K6. Focus never moves by itself.** It moves into a dialog or the menu and comes back when it closes. When the part that has it goes away (the trail, when the core opens), the stage takes it.
+- **K6. Focus never moves by itself.** It moves into a dialog or the menu and comes back when it closes. When the part that has it goes away (the trail, when the core opens), the stage takes it. Pressing a button that opens a lesson's step moves it to the step's title.
 - **K7. Focus can always be seen** (the orange ring), and every stop has a name for screen readers that says what its keys do. References lists them all under "Keys".
 
 The keys of v0.0.3:
@@ -278,3 +278,15 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use has an orange outline,** but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
+
+As built in v0.0.4, where the design left something open:
+
+- **The lessons** are lesson 0, "Look inside" (5 steps), 1, "One thread per pixel" (6), 2, "Corners, triangles, pixels" (5), and 3, "Waiting for memory" (6). Every step but lesson 0's begins from the same picture, the first of the turn, on the GPU it names, whatever was on the stage before.
+- **When a step is done, playing stops,** so that the stage shows what the card says. The numbers on the card are kept as they were at that moment.
+- **While a guess is open,** everything that could answer it waits: the player, the timeline, and selecting on the picture. A comparison's scale is set by the longest answer, not by the result, and the clock shows no total.
+- **Another picture:** if the learner lets the GPU run on during a step, the card says so, and "Start over" brings the step's picture back.
+- **Leaving** changes nothing on the stage, except that a comparison ends and its left GPU stays.
+- **In a comparison of memory channels** the marks are 1/8, 1/2 and 1×. The Big GPU with 4 channels stands against its usual 32, which is the machine's limit. Eight times the channels save about 4% of the cycles, because all cores read the same triangles in the same order.
+- **Inside the chip and a core,** the small picture in the rail shows the pixels the selected core makes brightly and the others darker, in lessons and outside them.
+- **Focus:** a new step gives it to the step's title, so that a screen reader reads on from there. After that it stays in the card: when the button that had it goes away, the next one to press takes it (K6).
+- **What is kept** in the browser: which steps are done, the guesses, and where the learner was.

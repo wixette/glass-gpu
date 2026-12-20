@@ -45,6 +45,13 @@ export function createClient(port) {
      * @returns {Promise<{config: import("../gpu/config.js").Config, params: any, blocksize: number}>}
      */
     open: (options) => ask({ type: "open", ...options }),
+    /**
+     * Records the first frame of a workload on another GPU, for a comparison. The one that
+     * is open stays as it is.
+     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * @returns {Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: Recording}} | null>}
+     */
+    record: (options) => ask({ type: "record", ...options }),
     /** Runs a frame: the next one, or one run before. @param {number} [frame] @returns {Promise<FrameResult | null>} */
     run: (frame) => ask({ type: "run", frame }).then((a) => a && a.result),
     /** Runs a frame again, recording everything. @param {number} frame @returns {Promise<(FrameResult & {recording: Recording}) | null>} */

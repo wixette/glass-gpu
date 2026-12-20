@@ -288,8 +288,10 @@ export function paintCore(g, w, h, look) {
   // the selected warp: why it waits, its instruction, and the sum in columns
   let y = top + warps * rowH + (phone ? 4 : 10);
   const [whyKey, whyArgs] = at.why;
-  const nextW = at.next >= 0 ? (phone ? 30 : 160) : 0;
-  text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W - nextW });
+  let nextW = at.next >= 0 ? (phone ? 30 : 160) : 0;
+  const whyW = text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W - nextW });
+  // on a phone its name is there when the reason beside it leaves room
+  if (phone && nextW && W - whyW > 140) nextW = 130;
   if (at.next >= 0) next = { x: x + W - nextW, y: y - 6, w: nextW, h: 28 };
   if (at.pc >= 0 && look.code[at.pc]) {
     y += phone ? 20 : 26;
