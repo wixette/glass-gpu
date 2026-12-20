@@ -91,8 +91,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U15 | The kernels in plain words: where and how | UI | P1 | Decided |
 | U16 | The code panel: its switch, and what selecting a line does | UI | P1 | Decided |
 | U17 | Keyboard and focus, across the whole page | UI | P1 | Decided |
-| U18 | Where the controls for a warp's instructions are | UI | P1 | Proposed |
-| U19 | What amber means | UI | P1 | Proposed |
+| U18 | Where the controls for a warp's instructions are | UI | P1 | Decided |
+| U19 | What amber means | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1211,23 +1211,25 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### U18. Where the controls for a warp's instructions are
 
-- **Status:** Proposed (2026-12-20)
+- **Priority:** P1 · **Status:** Decided
 - **Question:** "Next instruction" looks like text and sits under the warps, but it also moves the line in the code panel beside it (found by the owner in lesson 1, step 4). Reading the code, one can't see what moves it. There is no "Previous instruction". Below 760 pixels, where the numbers and the code take turns, it is missing beside the code altogether.
 - **Candidates:**
   - **A. One strip above both halves** of the core view: "Warp 3: Previous instruction, Next instruction", as real buttons. One control, above everything it changes, at the same place whichever half is shown, and it names the warp it follows. Costs the code panel about two lines of height.
   - **B. In the player,** beside "-1 cycle" and "+1 cycle", since it moves time. All time controls in one place; but it works only in a core, is far from what it changes, and the phone's player is full.
   - **C. In both halves:** one pair under the warps, another in the code panel. Always near; but two controls for one thing, and the code panel already has "Earlier" and "Later" for the marked line.
 - **Recommendation:** A. The step of a phone is short ("Next"), in one row that stays in all three of its views.
+- **Decision:** A. Built in v0.0.4; on a phone the button reads "Instruction", so that it isn't taken for the lesson card's "Next". (owner, 2026-12-20)
 
 ### U19. What amber means
 
-- **Status:** Proposed (2026-12-20)
+- **Priority:** P1 · **Status:** Decided
 - **Question:** amber marks five different things: the main button, what is chosen (level, tab, switch), what can be pressed, the moment now, and the keyboard focus. In a lesson, the outline around the control to use looks the same as the one around the chosen "Instructions" switch, and nearly the same as the focus ring (found by the owner in lesson 1, step 4).
 - **Candidates:**
   - **A. Amber means "act here", and now.** What is chosen turns light gray and white. One button at a time is filled with amber: the next thing to press. In a step that is the control the step asks for, while "Full speed" goes gray; when the step is done, it is the card's "Next". Outside lessons it stays Freeze or Full speed. The thin focus ring and the orange line of the moment stay.
   - **B. Only the lesson's mark changes,** to another color or a label such as "Press here". The smallest change; but it adds one more mark, and the chosen things go on looking like things to press.
   - **C. Only the switches change** to gray. Solves this case; the level buttons and tabs still look like the lesson's mark.
 - **Recommendation:** A. When the part to use isn't a button (the timeline), it keeps an outline, the only one then on the page besides the focus ring.
+- **Decision:** A. (owner, 2026-12-20)
 
 ## R. Releases
 

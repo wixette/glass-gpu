@@ -84,13 +84,20 @@
       </nav>
 
       <section class="stage" id="stage" data-l10n-tip="stage.name">
-        <div id="panes" class="panes" role="group" hidden>
-          <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
-          <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
-          <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
+        <div id="corebar" hidden>
+          <h3 id="coreName"></h3>
+          <div id="steps" role="group" data-l10n-label="core.steps">
+            <span id="stepsWarp"></span>
+            <button id="prev" data-l10n-tip="core.prevTip"><b aria-hidden="true">◂</b> <span class="txt" data-l10n="core.prev">Previous instruction</span></button>
+            <button id="next" data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><span class="brief" data-l10n="core.nextShort">Instruction</span> <b aria-hidden="true">▸</b></button>
+          </div>
+          <div id="panes" class="panes" role="group" hidden>
+            <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
+            <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
+            <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
+          </div>
         </div>
         <canvas id="view" tabindex="0" role="img"></canvas>
-        <button id="next" class="link" hidden data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><b aria-hidden="true">▸</b></button>
         <div id="trail" hidden></div>
         <section id="code" class="code" hidden>
           <div class="head">

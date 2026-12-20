@@ -74,6 +74,19 @@ try {
     const keys = await browser.evaluate(`({ focus: document.activeElement === document.querySelector("#code ol"), cycle: glassGpu.state.cycle, mark: glassGpu.state.mark?.row ?? -1 })`);
     if (!keys.focus || keys.mark < 0 || !(later > was) || !(keys.cycle < later)) fail(`${lang} ${size}: the code panel by keyboard: ${JSON.stringify({ was, later, ...keys })}`);
     await key("Escape");
+
+    // the selected warp's instructions (U18): on through a change of threads and back again, in the same warp place
+    const steps = await browser.evaluate(`(() => {
+      const S = glassGpu.state, v = S.view;
+      const place = () => { const th = S.pick ? v.thread(S.pick.launch, S.pick.thread) : v.image.thread(S.pixel); return th.core + "." + th.warp; };
+      const next = document.getElementById("next"), prev = document.getElementById("prev"), was = [S.cycle, place()], seen = new Set([S.pixel]), away = [];
+      for (let i = 0; i < 400; i++) { next.click(); seen.add(S.pixel); if (place() !== was[1]) away.push(place()); }
+      const far = S.cycle;
+      for (let i = 0; i < 400; i++) prev.click();
+      const r = next.getBoundingClientRect();
+      return { was, far, back: S.cycle, threads: seen.size, away: away.length, visible: r.width > 20 && r.height > 20 };
+    })()`);
+    if (!(steps.far > steps.was[0]) || steps.back !== steps.was[0] || steps.away || steps.threads < 2 || !steps.visible) fail(`${lang} ${size}: the warp's instructions: ${JSON.stringify(steps)}`);
     if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
   }
 

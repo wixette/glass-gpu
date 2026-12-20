@@ -43,7 +43,7 @@ export function cardOf(lessons, player, tick) {
   const say = (/** @type {string} */ part, values = facts) => t(`${name}.${part}`, values);
   const why = player.locked ? "lesson.guessFirst" : step.kind === "guess" ? "lesson.runFirst" : "lesson.doFirst";
   const dots = lesson.steps.map((_, i) => `<i class="${i === at.step ? "now" : player.isDone(at.lesson, i) ? "was" : ""}"></i>`).join("");
-  const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"))}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `class="go" ${end || !player.done ? "disabled" : ""} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
+  const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"))}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `${!end && player.done ? 'class="go"' : "disabled"} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
   const head = `<h2 tabindex="-1">${say("title")}</h2>`;
   if (end) {
     const points = Array.from({ length: step.points ?? 0 }, (_, i) => `<li>${tick}<span>${say(`point${i}`)}</span></li>`).join("");
@@ -54,7 +54,7 @@ export function cardOf(lessons, player, tick) {
   const guessed = entry.guess === undefined ? "" : `<b>${t("lesson.yourGuess")}</b> ${say(`option${entry.guess}`)}.`;
   let turn;
   if (player.done) turn = `<div class="turn done">${tick}<div>${guessed ? `<p class="guessed">${guessed}</p>` : ""}<p>${guessed ? "" : `<b>${t("lesson.done")}</b> `}${say("done", written(entry.values ?? {}))}</p><div class="act">${again}</div></div></div>`;
-  else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p><div class="act">${again}</div></div>`;
+  else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p><div class="act">${button("again", t("lesson.again"), 'class="go"')}</div></div>`;
   else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p><div class="options">${Array.from({ length: step.options ?? 0 }, (_, k) => button("guess", say(`option${k}`), `data-n="${k}"`)).join("")}</div></div>`;
   else if (step.kind === "guess") turn = `<div class="turn"><p class="guessed">${guessed}</p><p>${say("find")}</p><div class="act">${again}${show}</div></div>`;
   else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p><div class="act">${show}</div></div>`;

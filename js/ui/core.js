@@ -186,11 +186,7 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
     why = pc < 0 ? ["why.done", {}] : r !== undefined ? [state === STATE.memory ? "why.memory" : "why.result", { r: `r${r}` }] : ["why.memoryAny", {}];
   }
 
-  // the next cycle this warp issues, in this launch
-  let next = -1;
-  for (let i = i1; i < issues.cycle.length && issues.cycle[i] < info.end; i++) if (issues.warp[i] === place) { next = issues.cycle[i]; break; }
-
-  return { place, state, who, issued, pc, mask, instruction: d, lines, sources, target, why, next, launch, threadOf, lanesOf, on };
+  return { place, state, who, issued, pc, mask, instruction: d, lines, sources, target, why, launch, threadOf, lanesOf, on };
 }
 
 /** @typedef {ReturnType<typeof warpAt>} WarpNow */
@@ -242,8 +238,7 @@ function lower(a, v) {
  */
 
 /**
- * Where the parts of the core view that are HTML go, on the canvas (U16): the code panel, and the
- * "Next instruction" button. Null when they aren't shown.
+ * Where the code panel, which is HTML (U16), goes on the canvas. Null when it isn't shown.
  * @typedef {{x: number, y: number, w: number, h: number} | null} Room
  */
 
@@ -260,18 +255,18 @@ function cell(g, c, x, y, w, { size = 12, color = "#e6e6e6", weight = 400, short
 
 /**
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {CoreLook} look
- * @returns {{hits: Hit[], code: Room, next: Room}}
+ * @returns {{hits: Hit[], code: Room}}
  */
 export function paintCore(g, w, h, look) {
   const { config, warps: all, selected } = look, { lanes, warps } = config, phone = w < 480, narrow = w < 760;
   /** @type {Hit[]} */ const hits = [];
-  /** @type {Room} */ let code = null, next = null;
+  /** @type {Room} */ let code = null;
   const at = all[selected], x = phone ? 4 : 8, codeW = narrow ? 0 : Math.min(300, w * 0.36), W = w - 2 * x - (codeW ? codeW + 12 : 0);
-  // the first line is the core's name, and on a narrow stage the buttons for what it shows (#panes)
+  // the first line is HTML (#corebar): the core's name, the selected warp's instructions (U18),
+  // and on a narrow stage the buttons for what it shows
   const top = 34;
-  text(g, t("chip.core", { n: look.core + 1 }), x, 14, { size: 16, weight: 600, color: "#fff", max: narrow ? W - 250 : W });
-  if (phone && look.pane === "code") return { hits, code: { x, y: top, w: w - 2 * x, h: h - top - 4 }, next };
-  if (phone && look.pane === "registers") { paintRegisters(g, x, top, w - 2 * x, h - top - 4, look); return { hits, code, next }; }
+  if (phone && look.pane === "code") return { hits, code: { x, y: top, w: w - 2 * x, h: h - top - 4 } };
+  if (phone && look.pane === "registers") { paintRegisters(g, x, top, w - 2 * x, h - top - 4, look); return { hits, code }; }
 
   // the core's warps: a lane is a column, the same columns as the sum below
   const left = phone ? 52 : 64, count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
@@ -288,11 +283,7 @@ export function paintCore(g, w, h, look) {
   // the selected warp: why it waits, its instruction, and the sum in columns
   let y = top + warps * rowH + (phone ? 4 : 10);
   const [whyKey, whyArgs] = at.why;
-  let nextW = at.next >= 0 ? (phone ? 30 : 160) : 0;
-  const whyW = text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W - nextW });
-  // on a phone its name is there when the reason beside it leaves room
-  if (phone && nextW && W - whyW > 140) nextW = 130;
-  if (at.next >= 0) next = { x: x + W - nextW, y: y - 6, w: nextW, h: 28 };
+  text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W });
   if (at.pc >= 0 && look.code[at.pc]) {
     y += phone ? 20 : 26;
     text(g, look.code[at.pc].text, x, y, { weight: 600, size: phone ? 13 : 14, color: "#fff", max: W - (count < lanes ? 110 : 0) });
@@ -314,8 +305,8 @@ export function paintCore(g, w, h, look) {
     if (narrow && look.pane === "code") code = { x, y: ry, w: W, h: h - ry - 4 };
     else paintRegisters(g, x, ry, W, h - ry - 4, look);
   }
-  if (codeW) code = { x: w - codeW - x, y: 4, w: codeW, h: h - 8 };
-  return { hits, code, next };
+  if (codeW) code = { x: w - codeW - x, y: top, w: codeW, h: h - top - 4 };
+  return { hits, code };
 }
 
 /** All registers of the selected thread. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look */

@@ -10,7 +10,8 @@ It teaches.
 - The picture has numbers along its edges, so that a pixel's row and column can be read; those of the selected pixel are white.
 - Inside the chip and a core, the small picture shows which pixels the selected core makes, and where the selected one is.
 - The chip view fits the Big GPU into very little room: a warp becomes one bar, as long as the share of its lanes that take part.
-- On a phone, "Next instruction" shows its name where there is room.
+- "Previous instruction" and "Next instruction" are two buttons in one strip above the core's numbers and its code, since they move both. They name the warp they follow, stay with it when other threads take its place, and are there on a narrow screen too, whichever half it shows.
+- Amber now means "act here": one button at a time is filled with it, in a lesson the one the step asks for. What is chosen (the level, the tab, a switch) is light gray.
 - References: registers, stages and memory channels, and how a real GPU's way to memory differs.
 
 ## 0.0.3 (2026-12-19)

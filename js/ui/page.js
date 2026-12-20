@@ -234,23 +234,19 @@ export function startPage({ client, config, workload, params, programs, choice, 
 
   function drawView() {
     hits = [];
-    rooms = { code: null, next: null };
+    codeRoom = null;
     drawRooms();
   }
 
-  /** Where the HTML parts of the core view go, from the last drawing of the canvas. @type {{code: import("./core.js").Room, next: import("./core.js").Room}} */
-  let rooms = { code: null, next: null }, nextCycle = -1;
+  /** Where the code panel goes, from the last drawing of the canvas. @type {import("./core.js").Room} */ let codeRoom = null;
+  /** The warp place whose instructions "Previous" and "Next" go through. */ let stepPlace = -1;
 
-  /** Draws the stage, then puts the HTML parts of the core view where the drawing left room for them. */
+  /** Draws the stage, then puts the code panel where the drawing left room for it. */
   function drawRooms() {
     paintStage();
-    const c = canvas("view");
-    for (const [id, r] of /** @type {const} */ ([["code", rooms.code], ["next", rooms.next]])) {
-      const e = $(id);
-      if (e.hidden !== !r) e.hidden = !r;
-      if (r) e.classList.toggle("short", r.w < 100);
-      if (r) Object.assign(e.style, { left: `${c.offsetLeft + r.x}px`, top: `${c.offsetTop + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
-    }
+    const c = canvas("view"), e = $("code"), r = codeRoom;
+    if (e.hidden !== !r) e.hidden = !r;
+    if (r) Object.assign(e.style, { left: `${c.offsetLeft + r.x}px`, top: `${c.offsetTop + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
   }
 
   // ---- the code panel (U16)
@@ -296,11 +292,24 @@ export function startPage({ client, config, workload, params, programs, choice, 
 
   /** Goes to the cycle before or after this one in which the selected warp runs the marked line, and keeps that warp selected. @param {-1 | 1} dir */
   function goMarked(dir) {
-    const v = S.view, to = dir > 0 ? markWhen.later : markWhen.earlier;
+    goWith(markPlace, dir > 0 ? markWhen.later : markWhen.earlier);
+  }
+
+  /** Goes to the selected warp's instruction before or after this cycle (U18). @param {-1 | 1} dir */
+  function goInstruction(dir) {
+    const v = S.view;
+    if (!v || stepPlace < 0) return;
+    const { earlier, later } = runs(v, v.trace.launchAt(S.cycle), stepPlace, S.cycle, () => true);
+    goWith(stepPlace, dir > 0 ? later : earlier);
+  }
+
+  /** Goes to a cycle and keeps a warp place selected, whichever threads are in it then. @param {number} place @param {number} to */
+  function goWith(place, to) {
+    const v = S.view;
     if (!v || to < 0) return;
     S.playing = false;
     S.cycle = to;
-    const th = selected(), who = v.trace.warpIn(markPlace, to), launch = v.trace.launchAt(to);
+    const th = selected(), who = v.trace.warpIn(place, to), launch = v.trace.launchAt(to);
     if (who && !(th && th.launch === launch && th.thread >= who.thread && th.thread < who.thread + who.threads)) choose(launch, who.thread + Math.min(markLane, who.threads - 1), false);
     else draw();
   }
@@ -338,8 +347,14 @@ export function startPage({ client, config, workload, params, programs, choice, 
       });
       hits = drawn.hits.map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
       const at = (/** @type {import("./core.js").Room} */ r) => r && { ...r, x: r.x + pad, y: r.y + pad };
-      rooms = { code: at(drawn.code), next: at(drawn.next) };
-      nextCycle = warps[sel].next;
+      codeRoom = at(drawn.code);
+      stepPlace = warps[sel].place;
+      // its instructions before and after this cycle (U18)
+      const { earlier, later } = runs(v, launch, stepPlace, cycle, () => true);
+      $("coreName").textContent = t("chip.core", { n: core + 1 });
+      $("stepsWarp").textContent = t("core.warp", { n: sel + 1 });
+      $("prev").toggleAttribute("disabled", earlier < 0);
+      $("next").toggleAttribute("disabled", later < 0);
       if (drawn.code) updateCode(v, launch, kernel, warps, sel, lane);
       g.restore();
       return;
@@ -467,6 +482,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     document.body.classList.toggle("atpicture", S.level === "picture" && !S.other);
     // a narrow core view shows its numbers, its code or (on a phone) its registers in turn
     const narrowCore = S.level === "core" && !!S.view && canvas("view").clientWidth < 760;
+    $("corebar").hidden = S.level !== "core" || !S.view;
     $("panes").hidden = !narrowCore;
     if (!phone() && S.pane === "registers") S.pane = "numbers";
     for (const b of $("panes").querySelectorAll("button")) {
@@ -486,6 +502,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     }
     $("tabs").querySelector("[data-v=lessons]")?.classList.toggle("busy", !!step && S.tab !== "lessons");
     for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
+    // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
+    $("freeze").classList.toggle("go", !step);
     // what runs, and on which GPU, belongs to the lesson (U12)
     $("setup").toggleAttribute("disabled", !!step);
     $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
@@ -710,7 +728,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (b) { S.pane = /** @type {typeof S.pane} */ (b.dataset.v); draw(); }
   });
   $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
-  $("next").onclick = () => { if (nextCycle >= 0) { S.playing = false; seek(nextCycle); } };
+  $("prev").onclick = () => goInstruction(-1);
+  $("next").onclick = () => goInstruction(1);
   $("more").onclick = () => { S.more = !S.more; draw(); };
   {
     const c = canvas("closeup");

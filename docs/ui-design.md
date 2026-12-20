@@ -176,7 +176,8 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 **Colors never change sides**
 
-- **Orange** belongs to the page: what can be pressed, what is chosen, and the moment on the timeline.
+- **Amber** belongs to the page and means "act here", or now ([U19](../design/open_questions.md#u19-what-amber-means)). One button of the stage and player at a time is filled with it: Freeze or Full speed, or in a lesson the control the step asks for; when the step is done, the card's Next. A way into the lessons in Get started is the dock's own. Lighter, as text or a thin line, it marks a place to press that has no button's shape (a stage's name, a link, the laptop's screen), the moment on the timeline, and the focus ring.
+- **Light gray and white** say what is chosen: the level, the tab, a switch.
 - **A white outline** is the learner's own selection, in every view.
 - **Teal and blue** belong to the machine.
 - **The picture's colors** appear only inside pictures.
@@ -248,10 +249,10 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 - **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory.
 - **All registers of the selected thread,** and only of that one. When there is too little room for all of them, the view says so.
 - **The code,** with a narrow column for each warp that marks where it is. It scrolls only when the line would leave the panel.
-- **"Next instruction"** goes to the next time this warp runs. Selecting a line of code goes to the next time the warp reaches it.
+- **One strip above the numbers and the code** ([U18](../design/open_questions.md#u18-where-the-controls-for-a-warps-instructions-are)) names the selected warp and has "Previous instruction" and "Next instruction", which go to the last and the next time it runs one. It stays in that warp's place when other threads take it over, and is there whichever half a narrow stage shows.
 - For the Big GPU there are numbers for the eight lanes around the selected one.
 
-Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. "Next instruction" is a button. Below 760 pixels the numbers and the code take turns; on a phone, the registers too.
+Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. Below 760 pixels the numbers and the code take turns; on a phone, the registers too.
 
 The code panel ([U16](../design/open_questions.md#u16-the-code-panel-its-switch-and-what-selecting-a-line-does), `js/ui/code.js`) is HTML over the room the canvas leaves for it, so it has focus, keys, scrolling and text for screen readers, and the editor of v1.1 can take its place. A switch with both names always shown, "Instructions" and "Plain words", says which is shown ([U15](../design/open_questions.md#u15-the-kernels-in-plain-words-where-and-how): 5 to 10 numbered sentences per kernel). Two things are on its lines, and they never look alike: where the warps are (the selected warp's line in gray, each warp's mark by its line), which follows time; and the line the learner marked, with a white outline, which stays. Selecting a line only marks it. The line under the list says whether the selected warp runs it now, and "◂ Earlier" and "Later ▸" go to the cycles before and after in which it does; their tips name the cycle. The warp stays selected: if a new block of threads is in it by then, its thread in the same lane is selected. Switching keeps the mark: a line becomes its sentence, a sentence its first line.
 
@@ -277,7 +278,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
   - **Comparison:** two GPUs, the same work, the same cycle.
   - **End:** what the learner found out, in three sentences.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
-- **The control to use has an orange outline,** but not when finding something is the task.
+- **The control to use is filled with amber** (the timeline, which isn't a button, gets an outline), but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
 
 As built in v0.0.4, where the design left something open:
