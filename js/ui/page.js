@@ -19,7 +19,7 @@ import { createPlayer, readLog } from "../teach/player.js";
 import { frozenFrame } from "./frozen.js";
 import { cardOf, listOf, wayIn } from "./lessons.js";
 import { surface } from "./paint.js";
-import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRunningTimeline, paintSample } from "./views.js";
+import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
 /** @typedef {import("../run/session.js").FrameResult} FrameResult */
@@ -358,7 +358,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       g.restore();
       return;
     }
-    const size = Math.min(w - 20, h - (phone() ? 34 : 48)), x = (w - size) / 2, y = phone() ? 6 : 12;
+    const ruler = rulerRoom(phone()), size = Math.min(w - ruler.left - 12, h - ruler.top - (phone() ? 28 : 40)), x = (w - size + ruler.left - 6) / 2, y = ruler.top + (phone() ? 1 : 4);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     const v = S.view;
     if (v) {
@@ -372,6 +372,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       }
     }
     paintPicture(g, x, y, size, picture(), sel, v?.shapes(S.cycle));
+    paintRulers(g, x, y, size, W, v ? S.pixel : -1, phone());
     const caption = S.view ? t("picture.done", { done: S.view.done(S.cycle), all: PIXELS }) : t("picture.running");
     s.g.textAlign = "center";
     paintText(g, caption, w / 2, y + size + (phone() ? 14 : 18), w - 20);
@@ -438,8 +439,13 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected();
     /** @param {Thread} th @param {string} title @param {string} [short] */
     const step = (th, title, short = title) => `<button data-launch="${th.launch}" data-thread="${th.thread}" class="${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${t("trail.thread", { n: th.thread })}, ${t("trail.where", { core: th.core + 1, cycle: th.made })}"><b>${phone() ? short : title}</b><span>${t("trail.thread", { n: th.thread })}</span><span>${t("trail.where", { core: th.core + 1, cycle: th.made })}</span></button>`;
-    const items = steps.map(({ held, threads }) => {
+    const items = steps.map(({ held, records, threads }) => {
       const name = held.region.name;
+      // a record of an image is named by its place in it; a phone has that in the status line
+      if (held.region.kind === "image") {
+        const { width } = held.region, r = records[0], short = t(`region.${name}.trail`);
+        return `<li>${step(threads[0], t(`region.${name}.at`, { x: r % width, y: Math.floor(r / width) }), short)}</li>`;
+      }
       if (threads.length === 1) return `<li>${step(threads[0], t(`region.${name}.trail`))}</li>`;
       return `<li class="three">${phone() ? `<em>${t(`region.${name}.group`)}</em>` : ""}${threads.map((th, i) => step(th, t(`region.${name}.trail`, { n: i + 1 }), String(i + 1))).join("")}</li>`;
     });
@@ -502,6 +508,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       : S.shown ? (phone() ? num(S.shown.cycles) : t(canvas("timeline").clientWidth < 760 ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
+    else if (player.ready && player.locked) $("status").textContent = t("status.guess");
     else if (S.other) $("status").textContent = t("status.compare");
     else if (S.note && S.view) $("status").textContent = t(phone() ? "status.frozeToLookShort" : "status.frozeToLook");
     else if (!S.view || !th) $("status").textContent = t("status.running");
@@ -647,7 +654,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (!(b instanceof HTMLButtonElement) || b.disabled || opening) return;
     const { at } = player, n = Number(b.dataset.n);
     switch (b.dataset.do) {
-      case "lesson": { const all = LESSONS[n].steps, next = all.findIndex((_, i) => !player.isDone(n, i)); openStep(n, Math.max(0, next)); break; }
+      // a lesson begins at its first step, wherever it is opened from; going on is Get started's button
+      case "lesson": openStep(n, 0); break;
       case "resume": { const to = player.resume(); if (to) openStep(to.lesson, to.step); break; }
       case "leave": leave("start"); break;
       case "list": leave("lessons"); break;

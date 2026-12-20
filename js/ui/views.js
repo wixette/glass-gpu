@@ -74,6 +74,25 @@ export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
   }
 }
 
+/** The room that the numbers of the rows and columns take, left of the picture and above it. @param {boolean} small */
+export const rulerRoom = (small) => (small ? { left: 18, top: 12 } : { left: 26, top: 18 });
+
+/**
+ * Numbers along the picture's left and top edges, counted from zero, as in the kernels.
+ * Those of the selected pixel are white.
+ * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size @param {number} width  in pixels
+ * @param {number} pixel  the selected one, -1 if none @param {boolean} small
+ */
+export function paintRulers(g, x0, y0, size, width, pixel, small) {
+  const p = size / width, size1 = small ? 10 : 11, apart = small ? 2.5 : 1.7, col = pixel < 0 ? -1 : pixel % width, row = pixel < 0 ? -1 : Math.floor(pixel / width);
+  const marks = (/** @type {number} */ own) => [0, 8, 16, 24, width - 1].filter((v) => v < width && v !== own && (own < 0 || Math.abs(v - own) * p > size1 * apart));
+  const across = (/** @type {number} */ v, on = false) => text(g, num(v), x0 + (v + 0.5) * p, y0 - (small ? 6 : 9), { size: size1, align: "center", weight: on ? 600 : 400, color: on ? "#fff" : "#8c8c8c" });
+  const down = (/** @type {number} */ v, on = false) => text(g, num(v), x0 - 5, y0 + (v + 0.5) * p, { size: size1, align: "right", weight: on ? 600 : 400, color: on ? "#fff" : "#8c8c8c" });
+  for (const v of marks(col)) across(v);
+  for (const v of marks(row)) down(v);
+  if (pixel >= 0) { across(col, true); down(row, true); }
+}
+
 /**
  * The triangles, then the points. A triangle that isn't drawn, because it faces away, is
  * dashed and fainter: its thread wrote only that.

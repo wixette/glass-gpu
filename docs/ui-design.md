@@ -219,6 +219,7 @@ Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). I
 - Selecting a pixel that isn't written yet moves the time forward to the moment it is.
 - While the picture turns, the trail only says what to do. For a background pixel it says that no triangle covers it.
 - **The stages before the pixels** ([U13](../design/open_questions.md#u13-the-stages-before-the-pixels-showing-them-and-how-general-to-make-it)): while frozen, each corner appears on the picture as a dot in the cycle its thread stores it, and each triangle as a thin gray outline when its thread writes it; one that faces away is dashed and fainter. The pixels then fill in under them. The laptop's screen shows them too, since it is the same picture at the same moment (P10); the selection is only on the picture view. Selecting a stage's name on the timeline, or pressing its number, goes to where it begins.
+- **Rows and columns** are numbered along the picture's left and top edges, from zero as in the kernels, and those of the selected pixel are white. The trail and the status line name them in the same words: "row 16, column 16".
 - **The lines between pixels** are the same on every screen the picture is on: #0c0c0c, one pixel of the screen wide, on whole pixels of the screen, so none is blurred into its neighbours. They are drawn, not left as gaps that show whatever is behind.
 - **All of it comes from the workload's description of its memory** (`js/workloads/regions.js`): regions of records, each of a fixed kind, and the kernel that writes them. A kind always looks the same, in every workload (P10), and everything drawn is a word in memory read as the region says (P8). Kinds come with the workload that first needs them: points, triangles and images with the cube; matrices, vectors and series over frames with the neural network.
 
@@ -282,8 +283,10 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 As built in v0.0.4, where the design left something open:
 
 - **The lessons** are lesson 0, "Look inside" (5 steps), 1, "One thread per pixel" (6), 2, "Corners, triangles, pixels" (5), and 3, "Waiting for memory" (6). Every step but lesson 0's begins from the same picture, the first of the turn, on the GPU it names, whatever was on the stage before.
+- **A lesson begins at its first step,** from the list as well as from the end of the lesson before. Going on where one left off is the button in Get started.
+- **A guess is for what can't be seen yet.** What the learner can find by looking is a task, with nothing held back. "Which pixel does thread 300 make?" was first built as a guess, and left the learner with a question and a stage that didn't answer (found by the owner, 2026-12-20).
 - **When a step is done, playing stops,** so that the stage shows what the card says. The numbers on the card are kept as they were at that moment.
-- **While a guess is open,** everything that could answer it waits: the player, the timeline, and selecting on the picture. A comparison's scale is set by the longest answer, not by the result, and the clock shows no total.
+- **While a guess is open,** everything that could answer it waits: the player, the timeline, and selecting on the picture. The status line says so. A comparison's scale is set by the longest answer, not by the result, and the clock shows no total.
 - **Another picture:** if the learner lets the GPU run on during a step, the card says so, and "Start over" brings the step's picture back.
 - **Leaving** changes nothing on the stage, except that a comparison ends and its left GPU stays.
 - **In a comparison of memory channels** the marks are 1/8, 1/2 and 1×. The Big GPU with 4 channels stands against its usual 32, which is the machine's limit. Eight times the channels save about 4% of the cycles, because all cores read the same triangles in the same order.

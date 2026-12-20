@@ -7,6 +7,7 @@ It teaches.
 - Four lessons: "Look inside", "One thread per pixel", "Corners, triangles, pixels" and "Waiting for memory", 22 steps in all. Each step asks for one thing to do or to guess, sees when it is done, whichever way, and then says what happened, with the numbers of that run. "Show me" does it for you, "Start over" begins the step again.
 - Get started offers the first lesson, or the step where you left off. What you have done is kept in the browser.
 - Comparing two GPUs: side by side, the same picture at the same cycle, with two timelines on one scale. Your guess is marked on it, and nothing says how it ends until it has.
+- The picture has numbers along its edges, so that a pixel's row and column can be read; those of the selected pixel are white.
 - Inside the chip and a core, the small picture shows which pixels the selected core makes, and where the selected one is.
 - The chip view fits the Big GPU into very little room: a warp becomes one bar, as long as the share of its lanes that take part.
 - On a phone, "Next instruction" shows its name where there is room.

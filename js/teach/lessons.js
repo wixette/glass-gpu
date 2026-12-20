@@ -67,6 +67,8 @@ import { STATE } from "../gpu/machine.js";
 const CORNERS = 0, TRIANGLES = 1, PIXELS = 2;
 /** A pixel of the cube near the middle: the first of its warp. */
 const PIXEL = 528;
+/** The thread, and so the pixel, to find in lesson 1: on the cube, a few rows and columns away. */
+const WANTED = 300;
 
 /** @param {Scene} s */
 const view = (s) => /** @type {Frozen} */ (s.view);
@@ -170,11 +172,10 @@ export const LESSONS = [
         values: (s) => ({ done: view(s).done(s.cycle) }),
       },
       {
-        id: "number", kind: "guess", level: "picture", knows: ["laptop", "picture"], options: 3,
-        facts: (s) => { const { width } = view(s), thread = 100, x = thread % width, y = Math.floor(thread / width); return { thread, x, y, below: y + 1 }; },
-        right: () => 1,
-        check: (s) => !s.pick && s.pixel === 100,
-        solve: (s) => s.selectPixel(100),
+        id: "number", kind: "task", level: "picture", knows: ["laptop", "picture"],
+        facts: (s) => { const { width } = view(s); return { thread: WANTED, x: WANTED % width, y: Math.floor(WANTED / width), one: 1 }; },
+        check: (s) => !s.pick && s.pixel === WANTED,
+        solve: (s) => s.selectPixel(WANTED),
       },
       {
         id: "core", kind: "task", level: "chip", knows: ["laptop", "picture", "chip"],

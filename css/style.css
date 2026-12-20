@@ -138,7 +138,7 @@ dt { font-weight: 600; margin-top: 10px; } dd { margin: 0; color: #c8c8c8; }
 .bar > .small { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 10px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
 .bar .go { margin-left: auto; }
 .sheet h2[tabindex]:focus { outline: none; }
-.turn { background: #573c00; color: #ffdfb0; border-radius: 8px; padding: 10px 12px; } .turn b { color: #ffc670; } .turn p { margin: 0; }
+.turn { scroll-margin: 108px 0 8px; background: #573c00; color: #ffdfb0; border-radius: 8px; padding: 10px 12px; } .turn b { color: #ffc670; } .turn p { margin: 0; }
 .turn button { background: rgba(255, 255, 255, .13); color: inherit; padding: 4px 10px; white-space: normal; } .turn button:hover:enabled { background: rgba(255, 255, 255, .22); }
 .act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 9px; }
 .turn.done { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; background: #333; color: #e6e6e6; } .turn.done b { color: #fff; }
@@ -211,7 +211,7 @@ dialog a { display: inline-flex; align-items: center; gap: 4px; } dialog a .icon
   .sheet { padding: 8px 14px; } .sheet h2 { font-size: 17px; margin-bottom: 3px; } .sheet p { margin-bottom: 7px; }
   .bar { flex-wrap: nowrap; top: -8px; margin: -8px -14px 2px; padding: 8px 14px 4px; } .bar button { padding: 5px 10px; } .bar .which { display: none; }
   .bar > .small { flex: 1 1 0; min-width: 0; } .bar .small span + span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dots { flex: 0 0 56px; margin: 0; gap: 3px; }
-  .turn { padding: 7px 10px; } .act, .options { margin-top: 5px; gap: 4px; } .turn .options button { padding: 5px 10px; } .points { gap: 4px; margin-bottom: 7px; }
+  .turn { padding: 7px 10px; scroll-margin-top: 48px; } .act, .options { margin-top: 5px; gap: 4px; } .turn .options button { padding: 5px 10px; } .points { gap: 4px; margin-bottom: 7px; }
   .player { margin: 0 8px 8px; padding: 6px 8px; grid-template-rows: 34px 34px; gap: 6px; }
   .more .player { grid-template-rows: 34px 34px var(--closeup-h, 74px); }
   .legend { display: none; }

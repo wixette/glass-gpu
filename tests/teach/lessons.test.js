@@ -28,7 +28,7 @@ const LEARNER = {
   "look.time": { wrong: (s) => s.seek(s.cycle - 10), right: (s) => s.seek(0) },
   "look.chip": { wrong: (s) => s.go("laptop"), right: (s) => s.go("chip") },
   "pixels.play": { wrong: (s) => s.seek(s.cycle + 100), right: (s) => { for (let i = 0; i < 400; i++) s.seek(s.cycle + 10); } },
-  "pixels.number": { wrong: (s) => s.selectPixel(99), right: (s) => { for (let x = 96; x <= 100; x++) s.selectPixel(x); } },
+  "pixels.number": { wrong: (s) => s.selectPixel(299), right: (s) => { while (s.pixel > 303) s.selectPixel(s.pixel - 32); while (s.pixel > 300) s.selectPixel(s.pixel - 1); while (s.pixel < 300) s.selectPixel(s.pixel + 1); } },
   "pixels.core": { wrong: (s) => s.selectPixel(s.pixel + 1), right: (s) => s.pickCore(3) },
   "pixels.step": { wrong: (s) => s.seek(s.cycle + 4), right: (s) => { for (let i = 0; i < 12; i++) s.seek(s.cycle + 1); } },
   "pixels.next": { wrong: (s) => s.selectPixel(s.pixel - 1), right: (s) => s.selectPixel(529) },
@@ -112,7 +112,8 @@ test("the answers are what the machine says, and only one of them is right", () 
   assert.equal(one.view.trace.recording.issues.cycle.length, four.view.trace.recording.issues.cycle.length, "both GPUs run the same instructions");
   const few = frozenOn({ preset: "big", changes: { channels: 4 } }), many = frozenOn({ preset: "big", changes: {} });
   assert.ok(many.view.end < few.view.end && many.view.end > few.view.end * 0.9);
-  assert.equal(four.view.image?.thread(100)?.thread, 100, "thread 100 makes pixel 100");
+  assert.equal(four.view.image?.thread(300)?.thread, 300, "thread 300 makes pixel 300");
+  assert.equal(four.view.trail("pixels", 300).steps.length, 3, "and it is on the cube");
   const tri = four.view.shapes(four.view.end).triangles;
   assert.equal(tri.filter((x) => x.shown).length, tri.length / 2);
 });
@@ -154,7 +155,7 @@ test("a step's question doesn't hold its answer", () => {
 test("leaving, going back and starting over", () => {
   const log = fresh(), { player, enter, scene } = stage(LESSONS, log);
   assert.deepEqual(player.resume(), { lesson: 0, step: 0 });
-  enter(1, 1);
+  enter(2, 1);
   player.guess(2);
   player.solve();
   assert.equal(player.entry.hit, false);
@@ -165,7 +166,7 @@ test("leaving, going back and starting over", () => {
   scene.pickCore(3);
   assert.ok(!player.done);
   // going back keeps what was done, and a guess without its run is made again
-  enter(1, 1);
+  enter(2, 1);
   assert.ok(player.done && !player.locked);
   enter(3, 3);
   player.guess(1);
@@ -177,10 +178,10 @@ test("leaving, going back and starting over", () => {
   // it survives a visit
   const again = stage(LESSONS, readLog(JSON.stringify(log)));
   assert.deepEqual(again.player.resume(), { lesson: 3, step: 3 });
-  assert.ok(again.player.isDone(1, 1));
-  again.enter(1, 1);
+  assert.ok(again.player.isDone(2, 1));
+  again.enter(2, 1);
   again.player.forget();
-  again.enter(1, 1);
+  again.enter(2, 1);
   assert.ok(again.player.locked);
   assert.deepEqual(readLog("{broken"), { entries: {}, last: null });
   // at a lesson's end, the next one that isn't done
