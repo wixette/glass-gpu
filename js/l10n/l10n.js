@@ -63,6 +63,13 @@ export function t(key, params = {}) {
 }
 
 /**
+ * Measured values, ready for t(): a share is written as one, and numbers are left to t().
+ * @param {Record<string, number | {share: number}>} values
+ * @returns {Record<string, string | number>}
+ */
+export const written = (values) => Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === "number" ? v : percent(v.share)]));
+
+/**
  * A message whose form depends on a number n (also the {n} placeholder).
  * @param {string} key @param {number} n @param {Record<string, string | number>} [params]
  */

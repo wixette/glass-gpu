@@ -188,8 +188,29 @@ export function frozenFrame(config, { recording }, workload, params) {
     return { launch, waiting: info.threads - given, queue, places, memory, wires, wire, span, lanes };
   }
 
+  /** @type {number[] | null} */ let coreOfRecord = null;
+
   return {
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
+    /** Which core made each pixel, -1 if none did. */
+    coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),
+    /**
+     * The thread that a core works on in a cycle, of the launch that runs then, or the one
+     * it worked on nearest to it. Null if it has none.
+     * @param {number} core @param {number} cycle
+     * @returns {Thread | null}
+     */
+    nearestOn(core, cycle) {
+      const launch = trace.launchAt(cycle);
+      let best = null, far = Infinity;
+      for (let i = 0; i < trace.launches[launch].threads; i++) {
+        const th = thread(launch, i);
+        if (th.core !== core || th.begun < 0) continue;
+        const d = th.begun <= cycle && (th.made < 0 || cycle <= th.made) ? 0 : Math.min(Math.abs(th.begun - cycle), Math.abs(th.made - cycle));
+        if (d < far) { far = d; best = th; }
+      }
+      return best;
+    },
     /** The picture's width, and its region. */
     width: image?.region.kind === "image" ? image.region.width : 0,
     image,

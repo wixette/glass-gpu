@@ -1,0 +1,74 @@
+// A scene without a page: what js/ui/page.js gives the lessons, made of a session and its
+// recordings alone, so that tests can play every lesson. Time runs only while `play` does.
+import { finish, openSession } from "../../js/run/session.js";
+import { frozenFrame } from "../../js/ui/frozen.js";
+import { configOf, searchOf } from "../../js/ui/gpu.js";
+import { createPlayer } from "../../js/teach/player.js";
+import { cube } from "../../js/workloads/cube.js";
+import { KERNELS } from "../kernels.js";
+
+/** @typedef {import("../../js/teach/lessons.js").Scene} Scene */
+/** @typedef {import("../../js/teach/lessons.js").Choice} Choice */
+
+/** @type {Map<string, {view: import("../../js/ui/frozen.js").Frozen, config: import("../../js/gpu/config.js").Config}>} */
+const frozen = new Map();
+/** The cube frozen on a GPU, as the page does it. @param {Choice} choice @param {number} [frame] */
+export function frozenOn(choice, frame = 0) {
+  const key = `${searchOf("", choice)} ${frame}`, had = frozen.get(key);
+  if (had) return had;
+  const s = openSession({ config: configOf(choice), workload: cube, programs: KERNELS });
+  for (let i = 0; i <= frame; i++) finish(s.run());
+  const made = { view: frozenFrame(s.config, finish(s.freeze(frame)), cube, s.params), config: s.config };
+  frozen.set(key, made);
+  return made;
+}
+
+const STANDARD = /** @type {Choice} */ ({ preset: "standard", changes: {} });
+
+/** @param {import("../../js/teach/lessons.js").Lesson[]} lessons @param {import("../../js/teach/player.js").Log} log */
+export function stage(lessons, log) {
+  let speed = 3000;
+  /** @type {Scene} */
+  const scene = {
+    level: "laptop", live: true, cycle: 0, pixel: 528, pick: null, view: null, other: null, config: configOf(STANDARD),
+    thread: () => (scene.view ? (scene.pick ? scene.view.thread(scene.pick.launch, scene.pick.thread) : scene.view.image?.thread(scene.pixel) ?? null) : null),
+    core: () => scene.thread()?.core ?? 0,
+    go(level) { scene.level = level; player.update(); },
+    freeze() { const f = frozenOn(STANDARD, 7); scene.live = false; scene.view = f.view; scene.config = f.config; scene.cycle = f.view.end - 1; player.update(); },
+    seek(c) { scene.cycle = Math.max(0, Math.min(end() - 1, Math.round(c))); player.update(); },
+    play() { while (scene.cycle < end() - 1 && !player.done) scene.seek(scene.cycle + Math.max(1, Math.round(speed / 60))); },
+    selectPixel(i) {
+      scene.pixel = i; scene.pick = null;
+      const at = scene.view?.image?.appears[i] ?? -1;
+      if (at > scene.cycle) scene.cycle = at;
+      player.update();
+    },
+    choose(launch, thread) {
+      const r = scene.view?.recordOf(launch, thread);
+      if (r && r.held === scene.view?.image) { scene.pixel = r.record; scene.pick = null; } else scene.pick = { launch, thread };
+      player.update();
+    },
+    pickCore(k) { const th = scene.view?.nearestOn(k, scene.cycle); if (th) scene.choose(th.launch, th.thread); },
+  };
+  const end = () => Math.max(scene.view?.end ?? 0, scene.other?.view.end ?? 0);
+  const player = createPlayer(lessons, scene, log);
+
+  /** Opens a step, and brings the machine to where it begins. @param {number} lesson @param {number} n */
+  function enter(lesson, n) {
+    player.open(lesson, n);
+    const step = lessons[lesson].steps[n];
+    scene.pick = null;
+    if (step.live) Object.assign(scene, { live: true, view: null, other: null, level: step.level });
+    else {
+      if (!(step.keep && scene.view && !scene.other)) Object.assign(scene, frozenOn(step.gpu ?? STANDARD));
+      scene.other = step.other ? frozenOn(step.other) : null;
+      scene.live = false;
+      scene.level = step.level;
+      if (step.pixel !== undefined || !step.keep) scene.pixel = step.pixel ?? 528;
+      scene.cycle = step.at?.(scene) ?? end() - 1;
+    }
+    if (step.speed) speed = step.speed;
+    player.begin();
+  }
+  return { scene, player, enter };
+}

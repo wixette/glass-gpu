@@ -1,0 +1,131 @@
+// Playing a lesson: which step it is at, what has been done and guessed, and when Next
+// opens (docs/ui-design.md, "Lessons"; U12). It touches no page: the page and the tests
+// give it the same kind of scene (lessons.js), so both run the same lessons the same way.
+
+/** @typedef {import("./lessons.js").Lesson} Lesson */
+/** @typedef {import("./lessons.js").Step} Step */
+/** @typedef {import("./lessons.js").Scene} Scene */
+/** @typedef {import("./lessons.js").From} From */
+/** @typedef {import("./lessons.js").Values} Values */
+
+/**
+ * What is kept of a step. `values` are the numbers of its last text, as they were measured
+ * when it was done, so that the text stays true when the learner goes on from there.
+ * @typedef {{done?: boolean, guess?: number, hit?: boolean, values?: Values}} Entry
+ */
+/** What is kept between visits. @typedef {{entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
+
+/** Numbers that every text can use: the GPU's and the picture's. @param {Scene} s @returns {Values} */
+export function common(s) {
+  const { cores, lanes, warps, channels, latency, alu } = s.config;
+  const width = s.view?.width ?? 0;
+  return { cores, lanes, warps, channels, latency, alu, width, pixels: width * width };
+}
+
+/**
+ * @param {Lesson[]} lessons
+ * @param {Scene} scene
+ * @param {Log} log  changed in place
+ * @param {() => void} [keep]  called when it has changed
+ */
+export function createPlayer(lessons, scene, log, keep = () => {}) {
+  /** @type {{lesson: number, step: number} | null} */ let at = null;
+  /** @type {From} */ let from = { cycle: 0, pixel: 0, core: 0 };
+  /** @type {Values} */ let facts = {};
+  /** The frozen picture the step began with; null for a step that begins at full speed. @type {Scene["view"]} */ let began = null;
+  let ready = false;
+
+  const key = (/** @type {number} */ l, /** @type {number} */ s) => `${lessons[l].id}.${lessons[l].steps[s].id}`;
+  const step = () => (at ? lessons[at.lesson].steps[at.step] : null);
+  /** @returns {Entry} */
+  const entry = () => (at ? log.entries[key(at.lesson, at.step)] ?? {} : {});
+  /** @param {Entry} change */
+  const note = (change) => { if (at) { log.entries[key(at.lesson, at.step)] = { ...entry(), ...change }; keep(); } };
+  /** A guess comes before the run. */
+  const locked = () => step()?.kind === "guess" && !entry().done && entry().guess === undefined;
+  /** The learner let the GPU run on, or froze another picture. */
+  const away = () => ready && !!began && scene.view !== began;
+
+  const player = {
+    get at() { return at; },
+    get lesson() { return at ? lessons[at.lesson] : null; },
+    get step() { return step(); },
+    get entry() { return entry(); },
+    get facts() { return facts; },
+    get ready() { return ready; },
+    get done() { return !!entry().done; },
+    get locked() { return locked(); },
+    get away() { return away(); },
+    /** Until a comparison is over, nothing on the page may say how it ends. */
+    get secret() { return !!step()?.other && !entry().done; },
+
+    /** Goes to a step. The page then brings the machine to where it begins, and calls `begin`. @param {number} lesson @param {number} n */
+    open(lesson, n) {
+      at = { lesson, step: n };
+      ready = false;
+      log.last = { ...at };
+      // a guess without its run is made again
+      if (!entry().done) delete log.entries[key(lesson, n)];
+      keep();
+    },
+    /** The machine is where the step begins. */
+    begin() {
+      const s = step();
+      if (!s) return;
+      from = { cycle: scene.cycle, pixel: scene.pixel, core: scene.core() };
+      began = s.live ? null : scene.view;
+      facts = { ...common(scene), ...s.facts?.(scene) };
+      ready = true;
+      if (s.kind === "end") note({ done: true });
+    },
+    /** @param {number} k */
+    guess(k) {
+      const s = step();
+      if (s?.kind === "guess" && ready && !entry().done && k >= 0 && k < (s.options ?? 0)) note({ guess: k });
+    },
+    /** Looks at the machine. True if the step has just been done. */
+    update() {
+      const s = step();
+      if (!s?.check || !ready || entry().done || locked() || away()) return false;
+      if (!s.live && !scene.view) return false;
+      if (!s.check(scene, from)) return false;
+      note({ done: true, values: { ...common(scene), ...facts, ...s.values?.(scene, from) }, ...(s.right ? { hit: s.right(scene) === entry().guess } : {}) });
+      return true;
+    },
+    /** "Show me": does the task, on the same machine. */
+    solve() { if (ready && !entry().done && !locked() && !away()) step()?.solve?.(scene, from); },
+    /** "Start over": forgets the step. The page then opens it again. */
+    forget() { if (at) { delete log.entries[key(at.lesson, at.step)]; keep(); } },
+    leave() { at = null; ready = false; began = null; },
+
+    /** @param {number} lesson  how many of its steps are done */
+    doneIn: (lesson) => lessons[lesson].steps.filter((_, s) => log.entries[key(lesson, s)]?.done).length,
+    /** @param {number} lesson @param {number} s */
+    isDone: (lesson, s) => !!log.entries[key(lesson, s)]?.done,
+    /** The lesson's guesses that were run, and how many were right. @param {number} lesson */
+    guesses(lesson) {
+      const all = lessons[lesson].steps.map((_, s) => log.entries[key(lesson, s)]).filter((e) => e?.done && e.guess !== undefined);
+      return { all: all.length, hit: all.filter((e) => e.hit).length };
+    },
+    /** Where a returning learner goes on: the step they were at, or the next lesson. Null when all are done. @returns {{lesson: number, step: number} | null} */
+    resume() {
+      const { last } = log;
+      if (!last || !lessons[last.lesson]?.steps[last.step]) return { lesson: 0, step: 0 };
+      if (last.step < lessons[last.lesson].steps.length - 1) return { ...last };
+      const next = lessons.findIndex((x, l) => player.doneIn(l) < x.steps.length);
+      return next < 0 ? null : { lesson: next, step: 0 };
+    },
+  };
+  return player;
+}
+
+/** A log as it was kept, or a new one if that can't be read. @param {string | null} text @returns {Log} */
+export function readLog(text) {
+  try {
+    const x = JSON.parse(text ?? "");
+    if (x && typeof x.entries === "object" && x.entries) return { entries: x.entries, last: x.last ?? null };
+  } catch { /* none, or damaged */ }
+  return { entries: {}, last: null };
+}
+
+/** @typedef {ReturnType<typeof createPlayer>} Player */

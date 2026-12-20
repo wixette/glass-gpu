@@ -10,7 +10,7 @@ const root = new URL("../../", import.meta.url);
 const sources = [...readdirSync(new URL("js/ui/", root)).map((f) => `js/ui/${f}`), "js/main.js", "index.html"].map((f) => readFileSync(new URL(f, root), "utf8")).join("\n");
 const prefixes = new Set(Object.keys(en).map((k) => k.split(".")[0]));
 /** Keys the page builds from a name: `word.${w}` and the like. */
-const BUILT = [/^word\.\w+(\.text)?$/, /^gpu\.\w+$/, /^region\.\w+\.\w+$/, /^setting\.\w+$/, /^plain\.\w+\.\d+$/, /^keys\.\w+(\.text)?$/];
+const BUILT = [/^word\.\w+(\.text)?$/, /^gpu\.\w+$/, /^region\.\w+\.\w+$/, /^setting\.\w+$/, /^plain\.\w+\.\d+$/, /^keys\.\w+(\.text)?$/, /^step\.\w+\.\w+\.\w+$/, /^lesson\.\d$/, /^compare\.(warps|channels|latency)\.\w+$/];
 
 test("every key the page names is in the English file", () => {
   const named = new Set([...sources.matchAll(/["'`]([a-z]+(?:\.[A-Za-z0-9]+)+)["'`]/g)].map((m) => m[1]).filter((k) => prefixes.has(k.split(".")[0]) && !/\.(js|css|html|svg|json|asm)$/.test(k)));
