@@ -105,6 +105,11 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U29 | The colors of the two kinds of points | UI | P1 | Decided |
 | U30 | Where the network, its points and its error are drawn | UI | P1 | Decided |
 | U31 | What lessons 4 and 5 ask | UI | P1 | Decided |
+| U32 | The lessons as a whole: polish, or build them anew | UI | P0 | Proposed |
+| U33 | How the lessons begin with what a student knows | UI | P0 | Proposed |
+| U34 | New words: one at a time, and at hand | UI | P1 | Proposed |
+| U35 | The neural network without knowing one | UI | P1 | Proposed |
+| U36 | Something to win: a GPU of one's own | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1453,6 +1458,105 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** the guess of lesson 5 compares a whole step, errors and weights, not the errors alone: 7,831 cycles with 1 point and 11,982 with 64. So the lesson says 1.5 times the time, not 1.2.
+
+U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review-v0.0.5.md), after early testers found the learning curve not smooth. All numbers are measured on the real machine, and the screens are in [experiments/lessons-redesign](../experiments/lessons-redesign/).
+
+### U32. The lessons as a whole
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The review found gaps in the order of the ideas, not only in the words: nothing begins with a CPU, a thousand threads come before one, and cores, lanes and warps come nearly at once.
+- **Options:**
+  - **A. Polish.** The six lessons stay; better words, a sentence about CPUs, simpler steps.
+    - Pros: little work; what testers know stays.
+    - Cons: the order stays, and the order is the main fault.
+  - **B. Build them anew around one question: "Why is a GPU so fast?"** Eight shorter lessons. The good steps move to where they are needed.
+    - Pros: one idea for each lesson, and each ends with a question that the next one answers; begins with what the student knows; more to do.
+    - Cons: most texts are new; progress kept from v0.0.5 doesn't carry over.
+  - **C. A primer in front.** Two new lessons for beginners, then the six old ones.
+    - Pros: nothing is lost for those who know more.
+    - Cons: longer, and the cliffs in the old lessons stay behind it.
+- **The eight lessons of B:**
+
+  | # | Lesson | Steps | New idea | From |
+  |---|---|---|---|---|
+  | 0 | **One worker against a GPU** | Freeze, ask a pixel who made it, go back in time. Then a race: when the GPU is done, how far is one worker? *10 of 1,440 pixels* | A GPU is 88 times as fast, with the same clock. How? | 0, new |
+  | 1 | **One worker** | A core you know: follow one thread to its pixel, in plain words. Which pixel is thread 452's? How long for all 1,440, one after the other? | Thread | new, 1 |
+  | 2 | **Many at once** | Four such cores: guess. Eight lanes that share each instruction: guess, then watch it in the core. The thread next door | Core, lane, warp: 4 × 7.5 times | 1, new |
+  | 3 | **Never wait** | Ask memory, and wait 25 cycles. Follow the request. Let another warp work. With one warp and with four: guess | Why several warps: 3 times more. 88 is explained | 3 |
+  | 4 | **From corners to pixels** | Corners, triangles, pixels; the way back from a pixel; why so many threads make pixels | Stage | 2 |
+  | 5 | **A neuron draws a line** | Set a neuron by hand. Find the pixel where it is undecided. No line gets all points: what do more neurons do? Watch the multiply and add | Neuron, weight, network | new, 4 |
+  | 6 | **It teaches itself** | Let the GPU turn all 114 weights. How wrong is it, point by point? Which way does a weight move? One point or 64: guess | Error, training step, batch | 5 |
+  | 7 | **Build your own GPU** | More memory channels: guess. Then a budget, and three goals to reach | Everything has its price | 3, new |
+
+- **Rules for every step,** in addition to U12: one new word at most; no more than about 45 words before the task; each lesson has a guess in its first half; each end asks the question that the next lesson answers; something new on the stage is named before it is used.
+- **Recommendation:** B. About 5 to 8 minutes for each lesson, and an hour in all, as now.
+- **Decision:** –
+
+### U33. How the lessons begin with what a student knows
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** The student knows one processor that does one thing after the other. The machine can be cut down to that: one core, one warp, one lane. It needs 1,456,352 cycles for the cube, and the Standard GPU 16,585. The 88 times are 4.0 (cores) × 7.5 (lanes) × 3.0 (warps).
+- **Options:**
+  - **A. The GPU cut down to one worker,** the same page, program and picture. The lessons build it up again, one part at a time, and keep the score.
+    - Pros: everything is real (P8), and every part shows what it is worth; the core view with one lane looks like the CPU of a textbook, so the view is learned before it gets crowded.
+    - Cons: it isn't a real CPU, which has caches, a faster clock and ways to work ahead. The lesson has to say so on the spot.
+  - **B. A drawn CPU,** in a picture of its own.
+    - Pros: can look like the student's textbook.
+    - Cons: not simulated, so its speed would be made up; one more thing to learn.
+  - **C. Words only:** "on a CPU, this would be a loop".
+    - Pros: cheap.
+    - Cons: nothing to see or to measure.
+- **Recommendation:** A, and it is called "one worker", never "a CPU".
+- **Decision:** –
+
+### U34. New words: one at a time, and at hand
+
+- **Priority:** P1 · **Status:** Proposed
+- **Options:**
+  - **A. A new word is bold where it is explained, and later it can be pressed for its meaning,** in the card. Each step names its new word in the lesson's data, and a test fails if a step has two, or uses one before its turn.
+    - Pros: P7 is checked, not hoped for; help is where the question comes up.
+    - Cons: words that can be pressed must not make the text restless, so only the first one in each step is marked, with a thin dotted line.
+  - **B. A list of words at the end of each lesson.**
+    - Pros: simple.
+    - Cons: too late for the one who is stuck.
+  - **C. As now:** in References.
+- **Also:** the lessons open a program in plain words, and show instructions from lesson 3 on.
+- **Recommendation:** A.
+- **Decision:** –
+
+### U35. The neural network without knowing one
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Lesson 4 takes for granted what a network is. One neuron makes one straight border, from two weights and a shift. The network's own kernels can run with such weights, so nothing has to be faked. No straight line gets more than 59 of the 64 points right.
+- **Options:**
+  - **A. The student is the teacher first.** Three knobs set one neuron, the GPU draws what it says, and the goal is 54 of 64. Then the GPU turns all 114 knobs by itself, and gets all 64.
+    - Pros: a weight is something one has turned, and training is what one has just done by hand; a game with a score.
+    - Cons: three sliders in a lesson's card are a new kind of control; each turn takes the simulated GPU about a tenth of a second.
+  - **B. Drag the border on the picture.**
+    - Pros: more direct.
+    - Cons: hides the weights, which are the point; hard by keyboard and on a phone (P11).
+  - **C. Watch only,** with a better explanation.
+    - Pros: little work.
+    - Cons: the student does nothing.
+- **Recommendation:** A.
+- **Decision:** –
+
+### U36. Something to win: a GPU of one's own
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** After seven lessons, the student knows what each part is for. With made-up prices (a core 6 points, a lane 3, a lane's place for each warp 1, a memory channel 4) and 250 points, 152 designs were tried: 40 draw the cube in fewer than 30,000 cycles, 5 in fewer than 20,000, and 2 in fewer than 18,000.
+- **Options:**
+  - **A. A budget and three goals,** 30,000, 20,000 and 18,000 cycles. The first one finishes the lesson; the others are for those who want more. Each try runs beside the Standard GPU.
+    - Pros: uses everything learned, and has no single way; money for memory channels is wasted, which one finds out by oneself.
+    - Cons: the prices are ours, and the lesson has to say so; cores and lanes become settings.
+  - **B. Free settings and one goal,** without prices.
+    - Pros: simpler.
+    - Cons: the largest GPU always wins, so there is nothing to think about.
+  - **C. No such lesson.** "Everyone wants the same" stays at the end of lesson 3.
+    - Pros: less to build.
+    - Cons: the lessons end with watching.
+- **Recommendation:** A.
+- **Decision:** –
 
 ## R. Releases
 

@@ -15,6 +15,7 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 | **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU; the corners and triangles on the picture, from each workload's description of its memory (U13) |
 | **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |
 | **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
+| **v0.0.6** | It begins where you are | The lessons reviewed and improved for students who know a CPU but no GPU (U32 to U36, proposed) |
 | **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers |
 | **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0 |
 
