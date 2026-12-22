@@ -114,6 +114,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U38 | Where a lesson's buttons are | UI | P0 | Decided |
 | U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Decided |
 | U40 | How a guess turns out | UI | P0 | Decided |
+| U41 | What "Show me" promises | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1645,6 +1646,22 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **This changes U12,** which said: no "wrong". What stays is that any guess counts for going on.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+
+### U41. What "Show me" promises
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner took "Show me" to show where the control is (2026-12-22). It does the task instead. Of the 30 steps with something to do, 20 use one control, which is already marked in amber; in 14 of those it is Play, and there "Show me" is the same as pressing Play. In the other 10, the learner has to find or set something, and nothing is marked on purpose (U12).
+- **Options:**
+  - **A. Call it "Do it for me", and let the control that it uses light up for a moment.** What it does stays.
+    - Pros: the name says what happens; one sees where it was done, and can do it oneself with "Repeat step"; still one button.
+    - Cons: sounds more like giving up than "Show me" does.
+  - **B. Two presses:** the first points at the control, the second does the task.
+    - Pros: does what the owner expected; helps no more than is needed.
+    - Cons: the first press repeats what amber says already, and in the steps where something has to be found, pointing at it is the answer; a button that does two things needs explaining.
+  - **C. Two buttons,** "Where is it?" and "Do it for me".
+    - Pros: both are clear.
+    - Cons: two buttons in the card again (U38), and the first has nothing new to say in 20 steps.
+- **Recommendation:** A.
 
 ## R. Releases
 
