@@ -42,7 +42,7 @@ And for each one:
 | **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
-| **v0.0.5** | 200 training steps take less than 10 seconds. The same lesson tests pass for lessons 4 and 5 |
+| **v0.0.5** | 200 training steps take less than 10 seconds. (The machine takes 1.1 seconds for them, and 9.7 with a picture of each step. The page shows at most 20 pictures a second on purpose, so there they take about 10.) The same lesson tests pass for lessons 4 and 5 |
 | **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone |
 
 ## What the design documents still lack

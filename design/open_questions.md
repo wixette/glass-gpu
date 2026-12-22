@@ -1452,6 +1452,7 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
 - **Options:** **A.** As above. **B.** Leave out step 4 of lesson 4 or step 3 of lesson 5, for shorter lessons. **C.** Something else the owner wants to say.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **As built:** the guess of lesson 5 compares a whole step, errors and weights, not the errors alone: 7,831 cycles with 1 point and 11,982 with 64. So the lesson says 1.5 times the time, not 1.2.
 
 ## R. Releases
 
