@@ -5,7 +5,9 @@ import { floatOf } from "../../js/gpu/bits.js";
 import { PRESETS } from "../../js/gpu/config.js";
 import { createTrace } from "../../js/gpu/trace.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { HUES, MLP, WEIGHTS, data, gradient, loss, mapReference, mlp, pictureReference, right, trainReference, weightsOf } from "../../js/workloads/mlp.js";
+import { frozenFrame, givenPoints } from "../../js/ui/frozen.js";
+import { check } from "../../js/workloads/regions.js";
+import { HUES, MLP, SIZES, WEIGHTS, data, forward, gradient, loss, mapReference, mlp, neuronMaps, pictureReference, pointOf, pushes, right, stepsBefore, trainReference, weightsOf } from "../../js/workloads/mlp.js";
 import { SCREEN } from "../../js/workloads/screen.js";
 import { KERNELS } from "../kernels.js";
 
@@ -77,4 +79,80 @@ test("its picture fills the screen, and shows the plane without stretching it", 
   // the first and the last point are as far from the middle, in both directions
   assert.ok(Math.abs(x + (step * (width - 1)) / 2) < 1e-6 && Math.abs(y + (step * (height - 1)) / 2) < 1e-6);
   assert.ok(samples.every(([a, b]) => Math.abs(a) < -x && Math.abs(b) < -y), "every point of the data is on it");
+});
+
+test("after its steps it begins again with the first weights, and goes on with them on another GPU", () => {
+  const all = { ...mlp.defaults, steps: 6, trained: 3 };
+  const s = openSession({ config: PRESETS.big, workload: mlp, params: all, programs: KERNELS });
+  const seen = Array.from({ length: 9 }, () => weightsOf(finish(s.run()).output));
+  let w = first;
+  const by = [w];
+  for (let i = 0; i < 6; i++) by.push((w = trainReference(w, samples, 0.1)));
+  seen.forEach((x, n) => assert.deepEqual(x, by[stepsBefore(n, all) + 1], `frame ${n}`));
+  // a frame that begins again can be run again, and says what it began with
+  const { watched } = finish(s.freeze(3));
+  assert.deepEqual([watched && weightsOf(watched.before), watched && weightsOf(watched.after)], [first, by[1]]);
+  const t = openSession({ config: PRESETS.tiny, workload: mlp, params: mlp.from(7, all), programs: KERNELS });
+  assert.deepEqual(weightsOf(finish(t.run()).output), seen[7]);
+});
+
+test("a step can learn from fewer points", () => {
+  const s = openSession({ config: PRESETS.standard, workload: mlp, params: { points: 1 }, programs: KERNELS }), r = finish(s.run());
+  assert.deepEqual(weightsOf(r.output), trainReference(first, samples.slice(0, 1), 0.1));
+  assert.equal(r.launches[0].threads, 1);
+});
+
+test("its description of its memory is good, and a frozen step shows the points, their errors and the weights as they change", () => {
+  const params = { ...mlp.defaults, picture: true, trained: 5 };
+  assert.deepEqual(check(mlp.regions(params), mlp.kernels), []);
+  const s = openSession({ config: PRESETS.standard, workload: mlp, params, programs: KERNELS });
+  for (let i = 0; i < 3; i++) finish(s.run());
+  const result = finish(s.freeze(2)), view = frozenFrame(s.config, result, mlp, s.params), [errors, weights, answers, colors] = view.launches;
+  let w = first;
+  for (let i = 0; i < 7; i++) w = trainReference(w, samples, 0.1);
+  const words = (/** @type {number} */ c) => weightsOf(/** @type {Int32Array} */ (view.watchedAt(c))), after = trainReference(w, samples, 0.1);
+  assert.deepEqual(words(errors.end), w, "nothing changes before the second stage");
+  assert.deepEqual(words(view.end), after);
+  const when = [.../** @type {import("../../js/ui/frozen.js").Held} */ (view.held.get("weights")).appears].sort((a, b) => a - b);
+  assert.ok(when[0] > weights.start && when[113] < weights.end);
+  const middle = words(when[57]), changed = middle.filter((x, i) => x === after[i] && x !== w[i]).length;
+  assert.ok(changed >= 58 && changed < 114, `${changed} weights changed by then`);
+  // the points are there from the start, as the CPU wrote them; the errors come as their threads write them
+  const given = givenPoints(mlp, params);
+  assert.equal(given.length, 64);
+  const at = view.shapes(0).points;
+  assert.deepEqual(at.map(({ at: a, color }) => ({ at: a, color })), given);
+  given.forEach(({ at: [x, y], color }, i) => {
+    const [px, py] = pointOf(Math.floor(y) * 48 + Math.floor(x), SCREEN), step = 2.4 / 29;
+    assert.ok(Math.abs(px - samples[i][0]) <= step / 2 + 1e-6 && Math.abs(py - samples[i][1]) <= step / 2 + 1e-6, `point ${i} is on its pixel`);
+    assert.equal(color, i % 2 ? 0x85c814 : 0xf57bec);
+  });
+  const wrong = view.shapes(errors.end).points.filter((p) => p.wrong !== undefined);
+  assert.equal(wrong.length, 64);
+  wrong.forEach((p, i) => { const [a, b] = forward(w, samples[i])[3]; assert.ok(Math.abs((p.wrong ?? 0) - Math.hypot(a - samples[i][2], b - samples[i][3])) < 1e-5); });
+  // from a pixel to its answer
+  const { steps } = view.trail("colors", 700);
+  assert.deepEqual(steps.map((x) => [x.held.region.name, x.records[0], x.threads[0].launch]), [["colors", 700, 3], ["answers", 700, 2]]);
+  assert.equal(floatOf(steps[1].held.word(700, 0)), mapReference(after, SCREEN)[700]);
+  assert.ok(answers.end === colors.start && view.width === 48);
+});
+
+test("the pictures of the neurons, and where each weight pushes an answer, are the network's", () => {
+  let w = first;
+  for (let i = 0; i < 150; i++) w = trainReference(w, samples, 0.1);
+  // on the picture's own points they are the values that the kernel works out
+  const maps = neuronMaps(w, SCREEN, 48, 30);
+  assert.equal(maps.length, SIZES.reduce((a, b) => a + b));
+  for (const i of [0, 47, 700, 1439]) forward(w, pointOf(i, SCREEN)).flat().forEach((v, n) => assert.ok(Math.abs(v - maps[n][i]) < 1e-4, `neuron ${n}, pixel ${i}`));
+  // a weight's push is what it adds to the answer: its size times how fast the answer changes with it
+  for (const i of [100, 700, 1300]) {
+    const point = pointOf(i, SCREEN), push = pushes(w, point), answer = (/** @type {number[]} */ v) => { const [a, b] = forward(v, point, (x) => x)[3]; return b - a; }, h = 1e-6;
+    let bias = 0;
+    push.forEach((p, k) => {
+      if ([0, 24, 96].some((s, l) => k >= s && k < [24, 96, 114][l] && (k - s) % [3, 9, 9][l] === 0)) { assert.equal(p, 0); bias++; return; }
+      const slope = (answer(w.map((v, n) => (n === k ? v + h : v))) - answer(w.map((v, n) => (n === k ? v - h : v)))) / (2 * h);
+      assert.ok(Math.abs(p - w[k] * slope) < 1e-3, `weight ${k} at pixel ${i}: ${p}, ${w[k] * slope}`);
+    });
+    assert.equal(bias, 18);
+  }
 });

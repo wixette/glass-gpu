@@ -28,6 +28,7 @@ import { createRecorder, lowerBound } from "../gpu/trace.js";
  * @property {(params: P) => Command[]} setup  fills the memory, before frame 0. No launches
  * @property {(number: number, params: P) => Command[]} frame
  * @property {(params: P) => {address: number, words: number}} output  the words a frame is about
+ * @property {(params: P) => {address: number, words: number}} [watch]  words that the page wants of every frame besides, as its first launch found them and as the frame left them
  * @property {(params: P) => import("../workloads/regions.js").Region[]} [regions]  what its memory holds, for the views (U13)
  * @property {(n: number, params: P) => P} [from]  parameters whose frame 0 is what frame n is
  * @property {(region: string, read: (address: number) => number, params: P) => Int8Array | Int16Array | Int32Array | null} [madeFrom]
@@ -35,7 +36,7 @@ import { createRecorder, lowerBound } from "../gpu/trace.js";
  */
 
 /** The totals of one launch: see TOTAL in machine.js. @typedef {{kernel: string, threads: number, cycles: number, totals: Int32Array}} LaunchResult */
-/** @typedef {{frame: number, cycles: number, launches: LaunchResult[], output: Int32Array, failure: (Failure & {kernel: string}) | null}} FrameResult */
+/** @typedef {{frame: number, cycles: number, launches: LaunchResult[], output: Int32Array, watched: {before: Int32Array, after: Int32Array} | null, failure: (Failure & {kernel: string}) | null}} FrameResult */
 
 /** Cycles between two chances to be interrupted, and between two copies in a frozen frame. */
 export const SLICE = 4096;
@@ -201,7 +202,9 @@ export function openSession({ config: wanted, workload, params: changes, program
     begin();
     /** @type {LaunchResult[]} */ const launches = [];
     const { now, totals, memory } = machine.state;
-    const size = workload.output(params);
+    const size = workload.output(params), watch = workload.watch?.(params);
+    const look = () => (watch ? memory.slice(watch.address, watch.address + watch.words) : null);
+    /** @type {Int32Array | null} */ let before = null;
     const ended = () => {
       recorder?.ended();
       launches.push({ kernel, threads: now[NOW.threads], cycles: machine.cycle, totals: totals.slice() });
@@ -210,7 +213,10 @@ export function openSession({ config: wanted, workload, params: changes, program
     try {
       yield* advance(until, {
         slice, ended,
-        launched: () => recorder?.launch({ kernel, threads: now[NOW.threads], blocksize: now[NOW.blocksize], number: now[NOW.launch] }),
+        launched: () => {
+          before ??= look();
+          recorder?.launch({ kernel, threads: now[NOW.threads], blocksize: now[NOW.blocksize], number: now[NOW.launch] });
+        },
       });
       if (machine.status === STATUS.running) ended(); // `until` came first
     } finally {
@@ -218,7 +224,8 @@ export function openSession({ config: wanted, workload, params: changes, program
     }
     const { failure } = machine;
     if (fresh && n === frames()) firstLaunch.push(now[NOW.launch] + 1);
-    return { frame: n, cycles: cycle(), launches, output: memory.slice(size.address, size.address + size.words), failure: failure && { ...failure, kernel } };
+    const after = look();
+    return { frame: n, cycles: cycle(), launches, output: memory.slice(size.address, size.address + size.words), watched: before && after && { before, after }, failure: failure && { ...failure, kernel } };
   }
 
   return {

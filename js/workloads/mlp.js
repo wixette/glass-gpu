@@ -29,15 +29,16 @@ export const MLP = {
   image: 36864,
 };
 
-const SIZES = [2, 8, 8, 2];
+/** Neurons in each layer; the first are the inputs. */
+export const SIZES = [2, 8, 8, 2];
 export const POINTS = 64;
 export const WEIGHTS = 114;
 /** Where each layer's weights start. */
-const START = [0, 24, 96];
+export const START = [0, 24, 96];
 /** Where each layer's values and errors are in a record. */
 const VALUES = [1, 3, 11, 19], ERRORS = [0, 21, 29, 37];
-/** The color of each kind of point. */
-export const HUES = [[240, 110, 170], [190, 200, 60]];
+/** The color of each kind of point (U29): #f57bec and #85c814. */
+export const HUES = [[245, 123, 236], [133, 200, 20]];
 /** An answer this far from 0, or farther, has its color at full brightness: it is as far as training aims for. */
 const SURE = 2;
 /** The picture shows the plane from -EDGE to EDGE from top to bottom, and as much more to the sides as it is wider. */
@@ -50,6 +51,8 @@ const plane = ({ width, height }) => { const step = (2 * EDGE) / (height - 1); r
  * @property {boolean} train    each frame is a step of training
  * @property {boolean} picture  each frame draws the picture (after the step, if there is one)
  * @property {number} trained   steps of training the network has had before frame 0
+ * @property {number} steps     after so many steps of training it begins again with the first weights (U28)
+ * @property {number} points    how many of the points a step learns from
  * @property {number} rate      how far a step moves the weights
  * @property {number} width     of the picture, in points
  * @property {number} height
@@ -84,31 +87,43 @@ function table() {
   return out;
 }
 
+/** The weights after a number of steps, each worked out once. @type {{rate: number, after: number[][]}} */
+let known = { rate: NaN, after: [] };
+/** @param {number} n @param {number} rate */
+function trained(n, rate) {
+  const { samples, weights } = data();
+  if (known.rate !== rate) known = { rate, after: [weights] };
+  while (known.after.length <= n) known.after.push(trainReference(known.after[known.after.length - 1], samples, rate));
+  return known.after[n];
+}
+
+/** How many steps the network has had before a frame. @param {number} n @param {MlpParams} p */
+export const stepsBefore = (n, p) => (p.train ? (p.trained + n) % p.steps : p.trained);
+
 /** @satisfies {import("../run/session.js").Workload<MlpParams>} */
 export const mlp = {
   kernels: ["mlp_gradient", "mlp_update", "mlp_infer", "mlp_color"],
 
-  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, rate: 0.1, ...SCREEN }),
+  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, steps: 400, points: POINTS, rate: 0.1, ...SCREEN }),
 
   /** @param {MlpParams} p @returns {Command[]} */
   setup(p) {
-    let { samples, weights } = data();
-    for (let i = 0; i < p.trained; i++) weights = trainReference(weights, samples, p.rate);
     return [
-      { write: MLP.weights, words: weights.map(bitsOf) },
-      { write: MLP.samples, words: samples.flat().map(bitsOf) },
+      { write: MLP.weights, words: trained(p.trained, p.rate).map(bitsOf) },
+      { write: MLP.samples, words: data().samples.flat().map(bitsOf) },
       { write: MLP.table, words: table() },
       { write: MLP.hues, words: HUES.flat().map(bitsOf) },
     ];
   },
 
-  /** @param {number} _number @param {MlpParams} p @returns {Command[]} */
-  frame(_number, p) {
+  /** @param {number} number @param {MlpParams} p @returns {Command[]} */
+  frame(number, p) {
     /** @type {Command[]} */ const out = [];
     if (p.train) {
+      if (number && stepsBefore(number, p) === 0) out.push({ write: MLP.weights, words: data().weights.map(bitsOf) });
       out.push(
-        { launch: "mlp_gradient", threads: POINTS, args: { weights: MLP.weights, samples: MLP.samples, records: MLP.records } },
-        { launch: "mlp_update", threads: WEIGHTS, args: { weights: MLP.weights, table: MLP.table, records: MLP.records, batch: POINTS, rate: bitsOf(p.rate / POINTS) } },
+        { launch: "mlp_gradient", threads: p.points, args: { weights: MLP.weights, samples: MLP.samples, records: MLP.records } },
+        { launch: "mlp_update", threads: WEIGHTS, args: { weights: MLP.weights, table: MLP.table, records: MLP.records, batch: p.points, rate: bitsOf(p.rate / p.points) } },
       );
     }
     if (p.picture) {
@@ -126,7 +141,48 @@ export const mlp = {
 
   /** @param {MlpParams} p */
   output: (p) => (p.picture ? { address: MLP.image, words: p.width * p.height } : { address: MLP.weights, words: WEIGHTS }),
+
+  /** The page draws the network, and works out its error, from its weights (U30). */
+  watch: () => ({ address: MLP.weights, words: WEIGHTS }),
+
+  /** @param {number} n @param {MlpParams} p @returns {MlpParams} */
+  from: (n, p) => ({ ...p, trained: stepsBefore(n, p) }),
+
+  /**
+   * What the memory holds: the points, which the CPU wrote; in a step of training, each
+   * point's errors and the weights; in a picture, the network's answers and their colors.
+   * @param {MlpParams} p
+   * @returns {import("./regions.js").Region[]}
+   */
+  regions(p) {
+    const at = plane(p), pixels = p.width * p.height, place = { stride: 4, x: 0, y: 1, plane: at };
+    /** @type {import("./regions.js").Region[]} */ const out = [
+      { name: "samples", kind: "points", by: "", address: MLP.samples, count: p.points, ...place, sort: { word: 3, colors: HUES.map(([r, g, b]) => (r << 16) | (g << 8) | b) } },
+    ];
+    if (p.train) {
+      out.push(
+        { name: "errors", kind: "points", by: "mlp_gradient", address: MLP.records, count: p.points, stride: 40, x: 1, y: 2, plane: at, wrong: [ERRORS[3], ERRORS[3] + 1] },
+        { name: "weights", kind: "numbers", by: "mlp_update", address: MLP.weights, count: WEIGHTS, stride: 1 },
+      );
+    }
+    if (p.picture) {
+      out.push(
+        { name: "answers", kind: "map", by: "mlp_infer", address: MLP.map, count: pixels, stride: 1, width: p.width },
+        { name: "colors", kind: "image", by: "mlp_color", address: MLP.image, count: pixels, stride: 1, width: p.width, from: "answers" },
+      );
+    }
+    return out;
+  },
+
+  /** Each pixel is colored by its own answer. @param {string} region @param {(address: number) => number} _read @param {MlpParams} p */
+  madeFrom: (region, _read, p) => (region === "colors" ? Int16Array.from({ length: p.width * p.height }, (_, i) => i) : null),
 };
+
+/** The point of the plane that a pixel shows, as the kernel works it out. @param {number} i @param {{width: number, height: number}} size */
+export function pointOf(i, size) {
+  const f = Math.fround, at = plane(size), step = f(at.step);
+  return [i % size.width, Math.floor(i / size.width)].map((v, k) => f(f(v * step) + f([at.x, at.y][k])));
+}
 
 // The same in plain JavaScript (D18), rounding to float32 after every step as the kernels do.
 // With `round` left out of `gradient` it computes in double precision, so that a test can
@@ -134,8 +190,8 @@ export const mlp = {
 
 /** @typedef {(v: number) => number} Round */
 
-/** The values of all layers for one point. @param {number[]} w @param {number[]} point @param {Round} r */
-function forward(w, point, r) {
+/** The values of all layers for one point. @param {number[]} w @param {number[]} point @param {Round} [r] */
+export function forward(w, point, r = Math.fround) {
   const values = [point.slice(0, 2)];
   for (let l = 0; l < 3; l++) {
     values.push(Array.from({ length: SIZES[l + 1] }, (_, j) => {
@@ -177,15 +233,14 @@ export function gradient(w, samples, r = (v) => v) {
 
 /** The weights after one more step. @param {number[]} w @param {number[][]} samples @param {number} rate */
 export function trainReference(w, samples, rate) {
-  const f = Math.fround, g = gradient(w, samples, f), step = f(rate / POINTS);
+  const f = Math.fround, g = gradient(w, samples, f), step = f(rate / samples.length);
   return w.map((v, i) => f(v - f(g[i] * step)));
 }
 
 /** The network's answers for every point of the picture. @param {number[]} w @param {{width: number, height: number}} size */
 export function mapReference(w, size) {
-  const f = Math.fround, { width, height } = size, at = plane(size), start = [f(at.x), f(at.y)], step = f(at.step);
-  return Float32Array.from({ length: width * height }, (_, i) => {
-    const [a, b] = forward(w, [i % width, Math.floor(i / width)].map((v, k) => f(f(v * step) + start[k])), f)[3];
+  return Float32Array.from({ length: size.width * size.height }, (_, i) => {
+    const [a, b] = forward(w, pointOf(i, size))[3];
     return b - a;
   });
 }
@@ -208,3 +263,54 @@ export const right = (w, samples) => samples.filter((s) => { const [a, b] = forw
 
 /** The weights in a copy of the output. @param {Int32Array} words */
 export const weightsOf = (words) => Array.from(words.subarray(0, WEIGHTS), floatOf);
+
+/**
+ * What each neuron says of the whole plane: for each of the 20 (inputs, two layers, outputs),
+ * `width` × `height` values. The picture's own edges, with fewer points in between.
+ * @param {ArrayLike<number>} w @param {{width: number, height: number}} size  the picture's @param {number} width @param {number} height
+ */
+export function neuronMaps(w, size, width, height) {
+  const at = plane(size), all = SIZES.reduce((a, b) => a + b), points = width * height, out = Array.from({ length: all }, () => new Float32Array(points));
+  const dx = (at.step * (size.width - 1)) / (width - 1), dy = (at.step * (size.height - 1)) / (height - 1), value = new Float64Array(all);
+  for (let i = 0; i < points; i++) {
+    value[0] = at.x + (i % width) * dx;
+    value[1] = at.y + Math.floor(i / width) * dy;
+    let k = 0, from = 0, to = SIZES[0];
+    for (let l = 0; l < 3; l++) {
+      for (let j = 0; j < SIZES[l + 1]; j++) {
+        let sum = w[k++];
+        for (let n = 0; n < SIZES[l]; n++) sum += w[k++] * value[from + n];
+        value[to + j] = l < 2 && sum < 0 ? 0 : sum;
+      }
+      from = to;
+      to += SIZES[l + 1];
+    }
+    for (let n = 0; n < all; n++) out[n][i] = value[n];
+  }
+  return out;
+}
+
+/**
+ * Where each weight pushes the answer for one point: its share of it, above 0 toward the
+ * second kind, below 0 toward the first. 0 if nothing goes through it: its input is 0, or
+ * its neuron's sum is below 0. In the order of the weights; the biases are 0 here.
+ * @param {number[]} w @param {number[]} point
+ */
+export function pushes(w, point) {
+  const values = forward(w, point), out = new Float64Array(WEIGHTS);
+  /** How much the answer changes with each neuron of the next layer. */
+  let slope = [-1, 1];
+  for (let l = 2; l >= 0; l--) {
+    const inner = new Array(SIZES[l]).fill(0);
+    for (let j = 0; j < SIZES[l + 1]; j++) {
+      const open = l === 2 || values[l + 1][j] > 0 ? slope[j] : 0;
+      for (let i = 0; i < SIZES[l]; i++) {
+        const k = START[l] + j * (SIZES[l] + 1) + 1 + i;
+        out[k] = w[k] * values[l][i] * open;
+        inner[i] += w[k] * open;
+      }
+    }
+    slope = inner;
+  }
+  return out;
+}
