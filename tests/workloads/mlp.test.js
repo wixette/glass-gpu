@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { floatOf } from "../../js/gpu/bits.js";
 import { PRESETS } from "../../js/gpu/config.js";
+import { createTrace } from "../../js/gpu/trace.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { WEIGHTS, data, gradient, loss, mlp, pictureReference, right, trainReference, weightsOf } from "../../js/workloads/mlp.js";
+import { HUES, MLP, WEIGHTS, data, gradient, loss, mapReference, mlp, pictureReference, right, trainReference, weightsOf } from "../../js/workloads/mlp.js";
 import { SCREEN } from "../../js/workloads/screen.js";
 import { KERNELS } from "../kernels.js";
 
@@ -47,7 +48,24 @@ test("the picture is identical to the reference on every preset", () => {
   const both = openSession({ config: PRESETS.big, workload: mlp, params: { picture: true, trained: 19 }, programs: KERNELS });
   const { output, launches } = finish(both.run());
   assert.deepEqual(output, expected);
-  assert.deepEqual(launches.map((l) => l.kernel), ["mlp_gradient", "mlp_update", "mlp_infer"]);
+  assert.deepEqual(launches.map((l) => l.kernel), ["mlp_gradient", "mlp_update", "mlp_infer", "mlp_color"]);
+});
+
+test("a pixel's hue is the network's answer, and its brightness how far the answer is from 0", () => {
+  let weights = first;
+  for (let i = 0; i < 100; i++) weights = trainReference(weights, samples, 0.1);
+  const map = mapReference(weights, mlp.defaults), picture = pictureReference(weights, mlp.defaults);
+  const s = openSession({ config: PRESETS.standard, workload: mlp, params: { train: false, picture: true, trained: 100 }, programs: KERNELS });
+  const { recording } = finish(s.freeze(finish(s.run()).frame)), stores = createTrace(s.config, recording).storesOf(0);
+  assert.deepEqual(Float32Array.from(map, (_, i) => floatOf(/** @type {{value: number}} */ (stores.get(MLP.map + i)).value)), map, "the kernel's answers");
+  const parts = (/** @type {number} */ c) => [c >> 16, (c >> 8) & 255, c & 255];
+  let kinds = 0;
+  map.forEach((v, i) => {
+    const kind = v > 0 ? 1 : 0, shade = 0.2 + 0.8 * Math.min(Math.abs(v) / 2, 1);
+    kinds |= 1 << kind;
+    parts(picture[i]).forEach((c, k) => assert.ok(Math.abs(c - HUES[kind][k] * shade) <= 1.01, `pixel ${i}`));
+  });
+  assert.equal(kinds, 3, "both kinds are on it");
 });
 
 test("its picture fills the screen, and shows the plane without stretching it", () => {

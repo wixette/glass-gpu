@@ -9,7 +9,7 @@ import { KERNELS, program } from "../kernels.js";
 const real = (source) => Array.from(program(source).words, disassemble);
 
 test("every kernel survives disassembly and assembly, and gives no warning", () => {
-  assert.deepEqual(Object.keys(KERNELS), ["mlp_gradient", "mlp_infer", "mlp_update", "raster", "triangle", "vertex"]);
+  assert.deepEqual(Object.keys(KERNELS), ["mlp_color", "mlp_gradient", "mlp_infer", "mlp_update", "raster", "triangle", "vertex"]);
   for (const [name, kernel] of Object.entries(KERNELS)) {
     assert.deepEqual(program(listing(kernel.words)).words, kernel.words, name);
     assert.deepEqual(kernel.warnings, [], name);

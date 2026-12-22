@@ -1,6 +1,8 @@
 // A small neural network (an MLP) that learns to tell two kinds of points apart: the
 // CPU's side. It has 2 inputs, two layers of 8 neurons, and 2 outputs. A frame can be a
-// step of training, a picture of what the network thinks of every point, or both.
+// step of training, a picture of what the network says of every point, or both. A picture
+// takes two launches: the network's answers, one number per point, and then their colors,
+// by a small kernel that is no part of the network (U26).
 import { bitsOf, floatOf } from "../gpu/bits.js";
 import { cosine, sine } from "../gpu/sfu.js";
 import { SCREEN } from "./screen.js";
@@ -19,8 +21,12 @@ export const MLP = {
   records: 2048,
   /** 8 words for each thread of the picture. */
   work: 8192,
-  /** The picture: one float per point of the plane, above 0 for the second kind. */
-  image: 32768,
+  /** Two colors, 3 floats each: red, green, blue, 0 to 255. */
+  hues: 1280,
+  /** The network's answers: one float per point of the plane, above 0 for the second kind. */
+  map: 32768,
+  /** The picture: one word per pixel, 0xRRGGBB. */
+  image: 36864,
 };
 
 const SIZES = [2, 8, 8, 2];
@@ -30,6 +36,10 @@ export const WEIGHTS = 114;
 const START = [0, 24, 96];
 /** Where each layer's values and errors are in a record. */
 const VALUES = [1, 3, 11, 19], ERRORS = [0, 21, 29, 37];
+/** The color of each kind of point. */
+export const HUES = [[240, 110, 170], [190, 200, 60]];
+/** An answer this far from 0, or farther, has its color at full brightness: it is as far as training aims for. */
+const SURE = 2;
 /** The picture shows the plane from -EDGE to EDGE from top to bottom, and as much more to the sides as it is wider. */
 const EDGE = 1.2;
 /** The point that the first pixel shows, and how far apart the points are. @param {{width: number, height: number}} size */
@@ -76,7 +86,7 @@ function table() {
 
 /** @satisfies {import("../run/session.js").Workload<MlpParams>} */
 export const mlp = {
-  kernels: ["mlp_gradient", "mlp_update", "mlp_infer"],
+  kernels: ["mlp_gradient", "mlp_update", "mlp_infer", "mlp_color"],
 
   defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, rate: 0.1, ...SCREEN }),
 
@@ -88,6 +98,7 @@ export const mlp = {
       { write: MLP.weights, words: weights.map(bitsOf) },
       { write: MLP.samples, words: samples.flat().map(bitsOf) },
       { write: MLP.table, words: table() },
+      { write: MLP.hues, words: HUES.flat().map(bitsOf) },
     ];
   },
 
@@ -104,7 +115,10 @@ export const mlp = {
       const { x, y, step } = plane(p);
       out.push({
         launch: "mlp_infer", threads: p.width * p.height,
-        args: { weights: MLP.weights, work: MLP.work, width: p.width, image: MLP.image, start_x: bitsOf(x), start_y: bitsOf(y), step: bitsOf(step) },
+        args: { weights: MLP.weights, work: MLP.work, width: p.width, map: MLP.map, start_x: bitsOf(x), start_y: bitsOf(y), step: bitsOf(step) },
+      }, {
+        launch: "mlp_color", threads: p.width * p.height,
+        args: { map: MLP.map, image: MLP.image, hues: MLP.hues, gain: bitsOf(1 / SURE) },
       });
     }
     return out;
@@ -167,12 +181,21 @@ export function trainReference(w, samples, rate) {
   return w.map((v, i) => f(v - f(g[i] * step)));
 }
 
-/** The picture. @param {number[]} w @param {{width: number, height: number}} size */
-export function pictureReference(w, size) {
+/** The network's answers for every point of the picture. @param {number[]} w @param {{width: number, height: number}} size */
+export function mapReference(w, size) {
   const f = Math.fround, { width, height } = size, at = plane(size), start = [f(at.x), f(at.y)], step = f(at.step);
-  return Int32Array.from({ length: width * height }, (_, i) => {
+  return Float32Array.from({ length: width * height }, (_, i) => {
     const [a, b] = forward(w, [i % width, Math.floor(i / width)].map((v, k) => f(f(v * step) + start[k])), f)[3];
-    return bitsOf(f(b - a));
+    return b - a;
+  });
+}
+
+/** The picture: the answers as colors. @param {number[]} w @param {{width: number, height: number}} size */
+export function pictureReference(w, size) {
+  const f = Math.fround;
+  return Int32Array.from(mapReference(w, size), (v) => {
+    const shade = f(f(Math.min(f(Math.abs(v) * f(1 / SURE)), 1) * f(0.8)) + f(0.2));
+    return HUES[v > 0 ? 1 : 0].reduce((sum, part) => (sum << 8) | Math.trunc(f(part * shade)), 0);
   });
 }
 

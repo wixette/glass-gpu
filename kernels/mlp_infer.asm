@@ -1,7 +1,8 @@
-; MLP inference: one thread per point of the plane. The network is 2-8-8-2.
+; MLP inference: one thread per point of the plane. The network is 2-8-8-2. Each writes one
+; number: above 0 for the second kind of point, below 0 for the first.
 ; Weights, per layer and per neuron: the bias, then one weight per input.
 ; Each thread keeps the neuron values of the layer it is computing in 8 words of its own.
-.args weights, work, width, image, start_x, start_y, step
+.args weights, work, width, map, start_x, start_y, step
         GET   r1, %index
         LDC   r2, c[width]
         REM   r3, r1, r2
@@ -101,7 +102,7 @@ layer3:
         ADDI  r10, r10, -1
         BNZ   r10, layer3
         FSUB  r14, r14, r13       ; score: class 1 minus class 0
-        LDC   r2, c[image]
+        LDC   r2, c[map]
         ADD   r2, r2, r1
         ST    r14, [r2+0]
         EXIT

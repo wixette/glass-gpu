@@ -4,6 +4,8 @@
 
 It learns.
 
+- The neural network's answers become a picture by a small kernel of their own: a pixel's hue says which kind of point the network sees there, its brightness how strongly it leans that way. The network's kernels have nothing in them that isn't the network.
+
 ## 0.0.4 (2026-12-22)
 
 It teaches.
