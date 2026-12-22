@@ -98,6 +98,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
 | U23 | The one filled button is the next step | UI | P1 | Decided |
 | U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
+| U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1299,6 +1300,34 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 - **Tried:** A, on the running page, in six windows from 667 × 340 to 1366 × 650 ([rail.png](../experiments/ui-picture-window/rail.png), [sizes.png](../experiments/ui-picture-window/sizes.png)). It fits in all of them.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22) Built in v0.0.4. When the rail gets lower, it gives up the line under the picture first, then size, then the names of the levels.
+
+### U25. The shape of the picture: square, or as wide as a laptop's screen?
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner's point (2026-12-22): on the laptop, the picture is a square with an amber edge in the middle of a black screen, and no real laptop shows that. The cause is not the drawing but the workload: the cube is drawn as 32 × 32 pixels, and one number, `width`, stands for both sides. The 3D laptop of v0.1.0 would inherit it.
+- **Tried** in a throwaway copy (Standard GPU, one picture). All sizes below are 16:10 but the first, and the kernels gave the right color for every pixel. Pictures: [experiments/ui-screen-shape/laptops.png](../experiments/ui-screen-shape/laptops.png).
+
+  | Size | Pixels | Cycles | Pixels on the cube | One pixel on the Picture level, at 1366 × 650 and 390 × 664 |
+  |---|---|---|---|---|
+  | 32 × 32 (now) | 1,024 | 11,762 | 455 | 10.8 and 4.0 px |
+  | 40 × 25 | 1,000 | 11,505 | 277 | 13.3 and 3.9 px |
+  | 48 × 30 | 1,440 | 16,390 | 399 | 11.1 and 3.2 px |
+  | 64 × 40 | 2,560 | 26,969 | 713 | 8.3 and 2.4 px |
+
+- **Options:**
+  - **A. A window on a desktop.** The picture stays 32 × 32, and the laptop shows it in a program's window with a title bar.
+    - Pros: only the laptop's drawing changes; a program's window can have any shape.
+    - Cons: the picture gets smaller where it should come first (P2); the desktop around it is a picture that our GPU didn't make, which has to be said (P8); the Picture level still shows a square.
+  - **B. The whole screen, 48 × 30.** The picture is 16:10 everywhere, and the laptop's lid is drawn to fit it.
+    - Pros: the screen shows exactly what the GPU made, to its edges; the cube is about as large and as fine as now; the Picture level uses its wide stage better.
+    - Cons: 39% more cycles for a picture; on an upright phone a pixel is a fifth smaller, so harder to hit; a block of 32 threads is no longer one row, so a core's bright rows in the small picture become shorter pieces.
+  - **C. The whole screen, 40 × 25.** As B, for the same work as now.
+    - Cons: the cube has 40% fewer pixels, and looks coarse; pieces of rows, as in B.
+  - **D. The whole screen, 64 × 40.** As B, but finer. A block is half a row.
+    - Cons: 2.3 times the cycles, so a slower page and a denser timeline; pixels are too small to select on a phone.
+- **What B, C and D need:** a `height` beside `width`; the vertex kernel takes the center as two numbers, which is one more instruction (the pixel kernel stays as it is); the picture's views, the two pixels that the lessons choose, and the tests. The neural network's picture is 32 × 32 as well, and its kernel would need a start for each direction.
+- **When:** before the neural network's page (v0.0.5) and the 3D laptop (v0.1.0), since both build on the shape.
+- **Recommendation:** B.
 
 ## R. Releases
 
