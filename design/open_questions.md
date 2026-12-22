@@ -120,6 +120,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U44 | Keys for the player, wherever the focus is | UI | P1 | Decided |
 | U45 | Working without a network | UI | P1 | Decided |
 | U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
+| U47 | A laptop that can be turned, and looks like one | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1776,6 +1777,29 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A, only for the lanes, never for texts. The measurement becomes a tool, `tools/try-flashes.mjs`, so that later changes are checked too.
 - **Decision:** A, only for the lanes. (owner, 2026-12-23)
 - **As built** (2026-12-23): `js/ui/fade.js` mixes the numbers a lane is drawn with; the warps of the chip, the core and the comparison use it. `tools/try-flashes.mjs` measures it: with the cube at 1920 × 940, the worst was 13.5 large flashes a second and is now 1.5, which is the turning cube itself on the picture view, not the lanes.
+
+### U47. A laptop that can be turned, and looks like one
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner (2026-12-23): the laptop can't be turned or zoomed like the models of the 8800 and Leibniz simulators, and its drawing is too simple; low-poly is fine, but it should look like a laptop. Today's one (U2) has real 3D coordinates, but it is a few dozen flat faces on a 2D canvas, painted from the back to the front in an order that is right from one side only. The other two simulators use three.js with a model made in Blender (2.6 and 4.2 MB), lights and shadows.
+- **Prototype:** [experiments/laptop-3d](../experiments/laptop-3d/), to be turned by hand; `laptops.png` compares. The laptop is made in code: rounded, chamfered aluminium, a full keyboard, speakers, a pad, a hinge, sockets, feet, a cube on the lid's back. About 22,000 triangles, made in 20 ms.
+- **Options for the drawing:**
+  - **A. Our own small renderer in WebGL,** without a library, for this one model.
+    - Pros: 7 KB with the model, compressed; as smooth as three.js to look at; draws in 0.4 ms, and in 19 ms on a computer without a graphics chip; Chrome, Firefox and WebKit draw it the same; stays without dependencies (B5, D19); the way into the screen can still end on the picture view's own pixels.
+    - Cons: about 250 lines of our own to maintain; no cast shadows, only a soft one under the laptop.
+  - **B. three.js,** as in the other two simulators.
+    - Pros: known from there, with its controls; cast shadows and richer reflections; ready for more 3D later.
+    - Cons: 420 KB more, compressed, which doubles the page (now about 370 KB with its fonts), for one picture; 66 ms a drawing without a graphics chip; the first library, against B5.
+  - **C. The 2D canvas, with a better model.**
+    - Pros: works everywhere.
+    - Cons: no depth, so the order of thousands of faces has to be worked out for every angle; no smooth light.
+- **With A or B:**
+  - **The chip moves** from the middle to the right palm rest, under a window, where laptops have a sticker, since a laptop needs its pad. It is a little smaller (88 instead of 104 units).
+  - **By hand:** drag to turn, the wheel or a pinch to zoom, within limits. A press without dragging still goes into the screen or the chip. Three small buttons, −, + and "Reset view", for those who can't drag. Keys: arrows turn, + and − zoom, Home resets, Enter opens the picture as now. On a phone one finger turns it. This is an exception to "only the dock's edge and the timeline are dragged".
+  - **The names** ("Shows the picture", "Makes the picture") stand upright beside a thin line to their part, so that they can be read at every angle.
+  - It never turns by itself, and leaving the laptop and coming back puts it as it was at first.
+  - **Without WebGL** (rare) the page shows today's drawing.
+- **Recommendation:** A, with all of the above.
 
 ## R. Releases
 
