@@ -188,10 +188,59 @@ export function frozenFrame(config, { recording }, workload, params) {
     return { launch, waiting: info.threads - given, queue, places, memory, wires, wire, span, lanes };
   }
 
+  /** @type {number[] | null} */ let coreOfRecord = null;
+
+  /** Is a thread in its core in a cycle? @param {Thread} th @param {number} cycle */
+  const isIn = (th, cycle) => {
+    const who = trace.launchAt(cycle) === th.launch ? trace.warpIn(th.core * warps + th.warp, cycle) : null;
+    return !!who && th.thread >= who.thread && th.thread < who.thread + who.threads;
+  };
+
   return {
+    isIn,
+    /**
+     * A thread that is in a core in a cycle, one that still works on its result if there is
+     * one. Null if the core is empty.
+     * @param {number} core @param {number} cycle
+     * @returns {Thread | null}
+     */
+    threadIn(core, cycle) {
+      const near = this.nearestOn(core, cycle);
+      if (near && isIn(near, cycle)) return near;
+      for (let k = 0; k < warps; k++) {
+        const who = trace.warpIn(core * warps + k, cycle);
+        if (who) return thread(trace.launchAt(cycle), who.thread);
+      }
+      return null;
+    },
+    /** The cycle to see a thread at work in: its last store, or where it begins if it stored nothing. @param {Thread} th @returns {number} */
+    workOf(th) {
+      const at = this.lastStore(th);
+      return at >= 0 ? at : th.begun;
+    },
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
-    /** The picture's width, and its region. */
+    /** Which core made each pixel, -1 if none did. */
+    coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),
+    /**
+     * The thread that a core works on in a cycle, of the launch that runs then, or the one
+     * it worked on nearest to it. Null if it has none.
+     * @param {number} core @param {number} cycle
+     * @returns {Thread | null}
+     */
+    nearestOn(core, cycle) {
+      const launch = trace.launchAt(cycle);
+      let best = null, far = Infinity;
+      for (let i = 0; i < trace.launches[launch].threads; i++) {
+        const th = thread(launch, i);
+        if (th.core !== core || th.begun < 0) continue;
+        const d = th.begun <= cycle && (th.made < 0 || cycle <= th.made) ? 0 : Math.min(Math.abs(th.begun - cycle), Math.abs(th.made - cycle));
+        if (d < far) { far = d; best = th; }
+      }
+      return best;
+    },
+    /** The picture's size, and its region. */
     width: image?.region.kind === "image" ? image.region.width : 0,
+    height: image?.region.kind === "image" ? image.region.count / image.region.width : 0,
     image,
     /** How much of the time the cores issued an instruction, from 0 to 1. */
     busy: issued / Math.max(1, (end - first) * cores),

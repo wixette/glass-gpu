@@ -5,8 +5,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-17 |
-| **Branch** | `dev-v0.0.1` |
+| **Last updated** | 2026-12-22 |
+| **Branch** | `dev-v0.0.4` |
 
 ## How to use this doc
 
@@ -91,6 +91,16 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U15 | The kernels in plain words: where and how | UI | P1 | Decided |
 | U16 | The code panel: its switch, and what selecting a line does | UI | P1 | Decided |
 | U17 | Keyboard and focus, across the whole page | UI | P1 | Decided |
+| U18 | Where the controls for a warp's instructions are | UI | P1 | Decided |
+| U19 | What amber means | UI | P1 | Decided |
+| U20 | One frame, and the same three places at every level | UI | P0 | Decided |
+| U21 | The palette: glass, seen from its edge | UI | P1 | Decided |
+| U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
+| U23 | The one filled button is the next step | UI | P1 | Decided |
+| U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
+| U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
+| U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
+| U27 | How the dock uses its width when it is below the machine | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -107,7 +117,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, is next.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). Next is v0.0.5, the neural network, whose picture gets a coloring kernel of its own (U26).
 
 ---
 
@@ -854,6 +864,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: a second look for the same cores (P10); more to build and explain.
 - **Recommendation:** A. C can be added later without changing A.
 - **Decision:** A. (owner, 2026-12-17) Going back out keeps the picture frozen, at the same cycle: the learner may only want to look, or to pick another pixel. Only "Full speed" lets the GPU run on.
+- **Mended in v0.0.4** (2026-12-22): the learner did meet an empty chip, since freezing stops in the last cycle, when all threads have left. Going in now moves the time to when the selected thread is at work, unless the learner chose the moment. Freezing itself still shows the finished picture: stopping it halfway would show the chip at work too, but Laptop and Picture would lose the picture the learner has just stopped, and the pixels to ask about. And a core now opens on a thread that is in it; keeping the selection and moving the time instead is what "Watch this thread" does.
 
 ### U5. Nothing moves by itself
 
@@ -1206,6 +1217,168 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: keys for lessons, comparing and the neural network would be guessed before those exist.
 - **Recommendation:** the principles K1 to K7 as above, A for when, and K5 decided in v0.1.0.
 - **Decision:** The principles K1 to K7, applied in v0.0.3 to what exists (A); K5, the player's keys wherever focus is, and the full list of keys in v0.1.0. (owner, 2026-12-19)
+
+### U18. Where the controls for a warp's instructions are
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** "Next instruction" looks like text and sits under the warps, but it also moves the line in the code panel beside it (found by the owner in lesson 1, step 4). Reading the code, one can't see what moves it. There is no "Previous instruction". Below 760 pixels, where the numbers and the code take turns, it is missing beside the code altogether.
+- **Candidates:**
+  - **A. One strip above both halves** of the core view: "Warp 3: Previous instruction, Next instruction", as real buttons. One control, above everything it changes, at the same place whichever half is shown, and it names the warp it follows. Costs the code panel about two lines of height.
+  - **B. In the player,** beside "-1 cycle" and "+1 cycle", since it moves time. All time controls in one place; but it works only in a core, is far from what it changes, and the phone's player is full.
+  - **C. In both halves:** one pair under the warps, another in the code panel. Always near; but two controls for one thing, and the code panel already has "Earlier" and "Later" for the marked line.
+- **Recommendation:** A. The step of a phone is short ("Next"), in one row that stays in all three of its views.
+- **Decision:** A. Built in v0.0.4; on a phone the button reads "Instruction", so that it isn't taken for the lesson card's "Next". (owner, 2026-12-20)
+
+### U19. What amber means
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** amber marks five different things: the main button, what is chosen (level, tab, switch), what can be pressed, the moment now, and the keyboard focus. In a lesson, the outline around the control to use looks the same as the one around the chosen "Instructions" switch, and nearly the same as the focus ring (found by the owner in lesson 1, step 4).
+- **Candidates:**
+  - **A. Amber means "act here", and now.** What is chosen turns light gray and white. One button at a time is filled with amber: the next thing to press. In a step that is the control the step asks for, while "Full speed" goes gray; when the step is done, it is the card's "Next". Outside lessons it stays Freeze or Full speed. The thin focus ring and the orange line of the moment stay.
+  - **B. Only the lesson's mark changes,** to another color or a label such as "Press here". The smallest change; but it adds one more mark, and the chosen things go on looking like things to press.
+  - **C. Only the switches change** to gray. Solves this case; the level buttons and tabs still look like the lesson's mark.
+- **Recommendation:** A. When the part to use isn't a button (the timeline), it keeps an outline, the only one then on the page besides the focus ring.
+- **Decision:** A. (owner, 2026-12-20) Which button is filled once the picture is frozen was changed by U23.
+
+U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left them to the agent on 2026-12-22, so they are decided and built, but can be opened again when the owner has seen them.
+
+### U20. One frame, and the same three places at every level
+
+- **Priority:** P0 · **Status:** Decided
+- **Question:** each level lays out the stage by a rule of its own, and "Who made this pixel?" is placed relative to the picture, so it wanders when the window changes. What does everything stand on?
+- **Candidates:**
+  - **A. A fixed frame.** The rail, the stage and the player are one framed part. In the stage, every level has a bar on top, a view, and a panel on the right edge if it needs one. Costs the laptop and the chip 44 px of height for the bar.
+  - **B. Mend each level:** align the trail to the picture's top, center the chip. The smallest change; but four rules stay, and the next view brings a fifth.
+  - **C. Panels that float** and can be moved, as in a drawing program. Flexible; but the learner has to tidy up, it doesn't work on a phone, and it breaks U5.
+- **Recommendation:** A. The bar pays for its height: it takes the actions that had no place, such as opening a core.
+- **Decision:** A, as principle P13. The dock goes below in narrow or upright windows; a phone on its side keeps it on the right. (agent, for the owner, 2026-12-22)
+
+### U21. The palette: glass, seen from its edge
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** the page is dark but flat: neutral grays, close to each other. Which colors make it finer, without touching the colors that mean something?
+- **Candidates:**
+  - **A. Green-blue darks in steps of depth,** as the edge of a thick pane of glass. It fits the name, sits beside the machine's teal and blue, and sets off the page's amber.
+  - **B. Navy with violet,** as many developer tools have. Modern, but seen everywhere, and close to "queue full" (`#9690fb`).
+  - **C. Black with glowing colors.** Striking; but glow would stop meaning "at work", and thin lines tire the eyes.
+- **Recommendation:** A.
+- **Decision:** A. The states' colors stay as they were in U6. The only glow is the frame's edge while the GPU runs, and a slight one on running threads. An idle lane is a neutral gray, so that it isn't taken for a dim teal one. (agent, for the owner, 2026-12-22)
+
+### U22. Type, sizes, and one look for each control
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** all controls look alike, whatever they do, and type and distances have no common measure.
+- **Candidates:**
+  - **A. A small set of our own:** a look for each kind of control, five sizes of type, multiples of 4 px. Titles are set wider with the width axis of the series' font.
+  - **B. A second typeface** for titles. More character; but another font to load, and one that has all ten languages is hard to find.
+  - **C. A ready-made component library.** Complete; but the page would look like many others, and it has no build step and no framework (D19).
+- **Recommendation:** A. The font files with the width axis replace the ones without.
+- **Decision:** A. The kinds are listed in [ui-design.md](../docs/ui-design.md#visual-language). (agent, for the owner, 2026-12-22)
+
+### U23. The one filled button is the next step
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** U19 fills Freeze or Full speed with amber outside lessons. Once the picture is frozen, the loudest button then leads out of what the learner has just opened. And on the first screen, the first lesson's button is filled as well.
+- **Candidates:**
+  - **A. Freeze, then Play.** The filled button is always what leads on: stop it, then watch it slowly. "Full speed" becomes a button like the others.
+  - **B. Leave it as in U19.** The fill stays on one button, which changes its name.
+  - **C. Fill nothing once frozen.** Calm; but a learner who has just pressed Freeze gets no hint of what to do.
+- **Recommendation:** A. The way into the lessons gets an amber edge and a light wash: to be found, but quieter than the machine's next step.
+- **Decision:** A. In lessons nothing changes: the control the step asks for is filled, then the card's "Next". (agent, for the owner, 2026-12-22)
+
+### U24. The small live picture: a button of the rail, or a part of its own?
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** the rail's second button is the live picture (U1, P2). Raised by the owner on 2026-12-22: among three icons, it doesn't look like a fourth choice of the same kind; and since it changes with what is selected, pressing "Chip" changes the look of "Picture". Both are so. That one press changes up to four things in the button: its pixels become dim or bright, a white mark appears, a mesh of dark lines appears, and since U4 was mended the time moves, so part of the picture is gone. Nothing says what any of it means. A row of live previews is common where every item is one (slides, windows, video calls); one among icons isn't.
+- **What has to stay:** the picture is on screen at every level (P2), and lesson 1 uses it to show which pixels a core makes.
+- **Candidates:**
+  - **A. A window of its own at the foot of the rail,** as the map in a strategy game: always in the same corner, under a line, and not a button. The rail gets four buttons of one kind, with an icon for Picture. A line under the window says what it shows: "Live", "576 of 1,024 done", "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons; on narrow rails and phones the line is left out.
+    - Pros: each part does one thing; the window may change as much as it likes, since it is a display; it takes no room from the stage.
+    - Cons: on the Picture level it repeats the stage; on narrow rails the buttons get lower, and on a phone held sideways they lose their names.
+  - **B. A window over a corner of the stage.** Closest to the games. But it covers part of the drawing, and the chip and the core use all of theirs; it breaks P13.
+  - **C. In the player, left of the timeline,** as the picture at that moment. The meaning is the clearest, since the picture is what the time makes. But the timeline loses a sixth of its width, and an upright phone has no room for it.
+  - **D. It stays a button, but shows only the finished picture.** The smallest change. But the bright pixels of a core need another place, and one button still looks unlike the others.
+- **With any of them:** the white mark is there at every level, not only inside the chip; and the mesh goes: it was never meant, the dimmed pixels overlap by a fraction of their width.
+- **Tried:** A, on the running page, in six windows from 667 × 340 to 1366 × 650 ([rail.png](../experiments/ui-picture-window/rail.png), [sizes.png](../experiments/ui-picture-window/sizes.png)). It fits in all of them.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22) Built in v0.0.4. When the rail gets lower, it gives up the line under the picture first, then size, then the names of the levels.
+
+### U25. The shape of the picture: square, or as wide as a laptop's screen?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's point (2026-12-22): on the laptop, the picture is a square with an amber edge in the middle of a black screen, and no real laptop shows that. The cause is not the drawing but the workload: the cube is drawn as 32 × 32 pixels, and one number, `width`, stands for both sides. The 3D laptop of v0.1.0 would inherit it.
+- **Tried** in a throwaway copy (Standard GPU, one picture). All sizes below are 16:10 but the first, and the kernels gave the right color for every pixel. Pictures: [experiments/ui-screen-shape/laptops.png](../experiments/ui-screen-shape/laptops.png).
+
+  | Size | Pixels | Cycles | Pixels on the cube | One pixel on the Picture level, at 1366 × 650 and 390 × 664 |
+  |---|---|---|---|---|
+  | 32 × 32 (now) | 1,024 | 11,762 | 455 | 10.8 and 4.0 px |
+  | 40 × 25 | 1,000 | 11,505 | 277 | 13.3 and 3.9 px |
+  | 48 × 30 | 1,440 | 16,390 | 399 | 11.1 and 3.2 px |
+  | 64 × 40 | 2,560 | 26,969 | 713 | 8.3 and 2.4 px |
+
+- **Options:**
+  - **A. A window on a desktop.** The picture stays 32 × 32, and the laptop shows it in a program's window with a title bar.
+    - Pros: only the laptop's drawing changes; a program's window can have any shape.
+    - Cons: the picture gets smaller where it should come first (P2); the desktop around it is a picture that our GPU didn't make, which has to be said (P8); the Picture level still shows a square.
+  - **B. The whole screen, 48 × 30.** The picture is 16:10 everywhere, and the laptop's lid is drawn to fit it.
+    - Pros: the screen shows exactly what the GPU made, to its edges; the cube is about as large and as fine as now; the Picture level uses its wide stage better.
+    - Cons: 39% more cycles for a picture; on an upright phone a pixel is a fifth smaller, so harder to hit; a block of 32 threads is no longer one row, so a core's bright rows in the small picture become shorter pieces.
+  - **C. The whole screen, 40 × 25.** As B, for the same work as now.
+    - Cons: the cube has 40% fewer pixels, and looks coarse; pieces of rows, as in B.
+  - **D. The whole screen, 64 × 40.** As B, but finer. A block is half a row.
+    - Cons: 2.3 times the cycles, so a slower page and a denser timeline; pixels are too small to select on a phone.
+- **What B, C and D need:** a `height` beside `width`; the vertex kernel takes the center as two numbers, which is one more instruction (the pixel kernel stays as it is); the picture's views, the two pixels that the lessons choose, and the tests. The neural network's picture is 32 × 32 as well, and its kernel would need a start for each direction.
+- **When:** before the neural network's page (v0.0.5) and the 3D laptop (v0.1.0), since both build on the shape.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-22) Built in v0.0.4, for the neural network's kernel too. The size is fixed: the page shows what happens inside a GPU, not what happens between it and a screen. And the page has to say so: the size belongs to the laptop's screen, not to the GPU (`js/workloads/screen.js`; the machine knows nothing of it). References has a part "The GPU and the screen", and lesson 1 says how many pixels a real screen has.
+
+### U26. What does the screen show when a workload makes no picture?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Asked by the owner on 2026-12-22, together with U25: the neural network (v0.0.5) and learners' own workloads (v1.1) may work out numbers that are no picture. Is every workload tied to 48 × 30? And what do the laptop's screen and the Picture level show then?
+- **What is so already:** the GPU isn't tied to any size. A launch may have any number of threads, and they may write anywhere in memory. Only a picture for the screen has a fixed size. Training the network has 64 and 114 threads and writes 114 weights. Its map of the plane is made by the GPU, one thread per point, but as one number per point, not as a color.
+- **Options:**
+  - **A. The screen shows only colors that a kernel wrote.** A workload that wants a picture has a kernel that writes 48 × 30 colors; the network's map kernel would write colors instead of numbers. Weights and the training loss are drawn beside the screen, never on it, as the page's drawings of memory (U13). A workload without a picture leaves the screen dark, with a line that says why, and the Picture level shows its numbers in memory instead.
+    - Pros: one rule, and it is true (P8): what is on the screen, the GPU made; "Who made this pixel?" works for every picture.
+    - Cons: a few more instructions in the map kernel; a learner has to write colors to see a picture.
+  - **B. The page may turn numbers into colors on the screen,** and says so beside it.
+    - Pros: no kernel has to deal with colors; the numbers stay as they are for the trail.
+    - Cons: the screen then shows something the GPU didn't make, and the learner has to know which is which.
+  - **C. No laptop and no Picture level for such workloads.** The page opens on the chip.
+    - Pros: nothing to explain.
+    - Cons: the page's fixed places are gone (P13), and with them the thing that everything leads back to (P2).
+- **When:** before the neural network's page (v0.0.5).
+- **Recommendation:** A.
+- **Decision:** A, with a coloring kernel of its own. (owner, 2026-12-22) To be built with the neural network in v0.0.5.
+  - **The network's kernels stay as they are.** The map kernel writes one number per point: above 0 for the second kind, below 0 for the first. A fourth, small kernel, one thread per pixel, reads that number and writes a color. So the network's program has nothing in it that isn't the network, and "Who made this pixel?" shows both steps: the thread that chose the color, and the one that worked out the answer. It costs one more short launch for each picture, not measured yet.
+  - **What the colors mean:** a pixel's place is the input, a point of the plane. Its hue is the network's answer, one for each kind of point. Its brightness is how strongly the network leans that way, which is not a probability. Where the hues meet, the network is undecided: the decision boundary. Which hues is open; they must differ from the colors of the GPU's states and from amber, and be told apart with every kind of color blindness.
+  - **The texts say that the coloring is our addition,** made so that the answers can be seen, and no part of a neural network (P8).
+
+### U27. How the dock uses its width when it is below the machine
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Raised by the owner on 2026-12-22. Texts in the dock are at most 68 characters wide and stand at its left edge. At the right of the machine that is good. Below it, the dock is wide and low: in a window of 1024 × 1100, a paragraph uses 545 of its 1,006 px, and the rest is empty, while what is there to read has to be scrolled in 244 px of height.
+- **Tried** in a throwaway copy, in that window. Heights are of the whole text, in px; 244 are seen at once. Pictures: [experiments/ui-dock-width](../experiments/ui-dock-width/).
+
+  | | Get started | Lessons | A step | References |
+  |---|---|---|---|---|
+  | Now | 446 | 327 | 295 | 3,200 |
+  | A. In the middle | 446 | 327 | 295 | 3,200 |
+  | B. As wide as the dock | 351 | 327 | 275 | 2,777 |
+  | C. Two columns | 303 | 244, all of it | 244, all of it | 2,128 |
+
+- **Options:**
+  - **A. One column, in the middle.**
+    - Pros: one rule of CSS; looks balanced.
+    - Cons: the room stays empty, only on two sides; as much to scroll as now; the text stands on no edge (P13).
+  - **B. One column, as wide as the dock.**
+    - Pros: as simple.
+    - Cons: lines of up to about 150 characters are hard to read; short texts still leave the right half empty; a lesson's time is far from its name.
+  - **C. Two columns when the dock has room for them** (560 px or more), one otherwise. Get started: what it is, beside what to try. A step: what it explains, beside what to do. Lessons, words, topics and keys: two in a row, read from left to right, so nobody has to scroll back up for a second column.
+    - Pros: uses the width that is there to save the height that isn't; lines stay short; a step's task is seen without scrolling. It depends on the dock's own width, so a dock at the right that was dragged wide gets it too.
+    - Cons: parts of the texts need a box around them, so a little more HTML; in a very wide dock the two columns stop growing (1,120 px).
+- **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-22) Built in v0.0.4, from 540 px of room for the text on, so that every dock below the machine has it but a phone's. Together with it, a press on the edge of a dock at the right makes it wide enough for two columns, as far as the window has room, and another puts it back. Until then that edge could only be dragged or moved by keyboard, and WCAG 2.2 (2.5.7) asks for a way without dragging.
 
 ## R. Releases
 

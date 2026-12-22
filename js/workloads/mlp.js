@@ -3,6 +3,7 @@
 // step of training, a picture of what the network thinks of every point, or both.
 import { bitsOf, floatOf } from "../gpu/bits.js";
 import { cosine, sine } from "../gpu/sfu.js";
+import { SCREEN } from "./screen.js";
 
 /** @typedef {import("../run/session.js").Command} Command */
 
@@ -29,8 +30,10 @@ export const WEIGHTS = 114;
 const START = [0, 24, 96];
 /** Where each layer's values and errors are in a record. */
 const VALUES = [1, 3, 11, 19], ERRORS = [0, 21, 29, 37];
-/** The picture shows the plane from -EDGE to EDGE. */
+/** The picture shows the plane from -EDGE to EDGE from top to bottom, and as much more to the sides as it is wider. */
 const EDGE = 1.2;
+/** The point that the first pixel shows, and how far apart the points are. @param {{width: number, height: number}} size */
+const plane = ({ width, height }) => { const step = (2 * EDGE) / (height - 1); return { x: (-step * (width - 1)) / 2, y: -EDGE, step }; };
 
 /**
  * @typedef {object} MlpParams
@@ -38,7 +41,8 @@ const EDGE = 1.2;
  * @property {boolean} picture  each frame draws the picture (after the step, if there is one)
  * @property {number} trained   steps of training the network has had before frame 0
  * @property {number} rate      how far a step moves the weights
- * @property {number} width     points per side of the picture
+ * @property {number} width     of the picture, in points
+ * @property {number} height
  */
 
 /** The points and the first weights. The same every time, in every browser. */
@@ -74,7 +78,7 @@ function table() {
 export const mlp = {
   kernels: ["mlp_gradient", "mlp_update", "mlp_infer"],
 
-  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, rate: 0.1, width: 32 }),
+  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, rate: 0.1, ...SCREEN }),
 
   /** @param {MlpParams} p @returns {Command[]} */
   setup(p) {
@@ -97,16 +101,17 @@ export const mlp = {
       );
     }
     if (p.picture) {
+      const { x, y, step } = plane(p);
       out.push({
-        launch: "mlp_infer", threads: p.width * p.width,
-        args: { weights: MLP.weights, work: MLP.work, width: p.width, image: MLP.image, start: bitsOf(-EDGE), step: bitsOf((2 * EDGE) / (p.width - 1)) },
+        launch: "mlp_infer", threads: p.width * p.height,
+        args: { weights: MLP.weights, work: MLP.work, width: p.width, image: MLP.image, start_x: bitsOf(x), start_y: bitsOf(y), step: bitsOf(step) },
       });
     }
     return out;
   },
 
   /** @param {MlpParams} p */
-  output: (p) => (p.picture ? { address: MLP.image, words: p.width * p.width } : { address: MLP.weights, words: WEIGHTS }),
+  output: (p) => (p.picture ? { address: MLP.image, words: p.width * p.height } : { address: MLP.weights, words: WEIGHTS }),
 };
 
 // The same in plain JavaScript (D18), rounding to float32 after every step as the kernels do.
@@ -162,11 +167,11 @@ export function trainReference(w, samples, rate) {
   return w.map((v, i) => f(v - f(g[i] * step)));
 }
 
-/** The picture. @param {number[]} w @param {number} width */
-export function pictureReference(w, width) {
-  const f = Math.fround, start = f(-EDGE), step = f((2 * EDGE) / (width - 1));
-  return Int32Array.from({ length: width * width }, (_, i) => {
-    const [a, b] = forward(w, [i % width, Math.floor(i / width)].map((v) => f(f(v * step) + start)), f)[3];
+/** The picture. @param {number[]} w @param {{width: number, height: number}} size */
+export function pictureReference(w, size) {
+  const f = Math.fround, { width, height } = size, at = plane(size), start = [f(at.x), f(at.y)], step = f(at.step);
+  return Int32Array.from({ length: width * height }, (_, i) => {
+    const [a, b] = forward(w, [i % width, Math.floor(i / width)].map((v, k) => f(f(v * step) + start[k])), f)[3];
     return bitsOf(f(b - a));
   });
 }

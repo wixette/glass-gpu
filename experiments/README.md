@@ -9,3 +9,6 @@ Throwaway code that tested a design decision. **The simulator is not here**: it 
 | [coalescing](coalescing/) | Should a warp's lanes share memory requests? |
 | [ui-layouts](ui-layouts/) | Where do the views go on the screen? Open `index.html`; `record.mjs` writes the frame it replays (`data.js`). |
 | [ui-pages](ui-pages/) | Does the chosen layout hold every page, with the laptop, on four screen sizes and with long words? And how do threads, warps and their states look? What do the picture, chip and core views and the timeline show? How do lessons work? Same two files to start from. |
+| [ui-picture-window](ui-picture-window/) | Should the small live picture be a button of the rail, or a part of its own? `rail.png`: the rail in the same seven moments, as it is (above) and as proposed (below). `sizes.png`: the proposal in six windows. |
+| [ui-screen-shape](ui-screen-shape/) | Should the cube's picture stay square, or fill the laptop's screen? `laptops.png`: the laptop as it is, with a window on a desktop, and with three pictures of the screen's shape. |
+| [ui-dock-width](ui-dock-width/) | How does the dock use its width when it is below the machine? Each picture has four: as it is and in the middle (above), as wide as the dock and in two columns (below). |

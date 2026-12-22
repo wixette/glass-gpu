@@ -28,7 +28,9 @@ async function main() {
   const { config, params } = await client.open({ config: configOf(choice), workload: "cube", programs });
   /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
   const reopen = (c, p) => client.open({ config: configOf(c), workload: "cube", params: p, programs });
-  startPage({ client, config, params, programs, choice, reopen, workload: cube, version: pkg.version });
+  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  const record = (c, p) => client.record({ config: configOf(c), workload: "cube", params: p, programs });
+  startPage({ client, config, params, programs, choice, reopen, record, workload: cube, version: pkg.version });
 }
 
 main().catch((e) => {

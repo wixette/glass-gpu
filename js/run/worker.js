@@ -16,6 +16,7 @@ import { mlp } from "../workloads/mlp.js";
  *   | {id: number, type: "run", frame?: number}
  *   | {id: number, type: "freeze", frame: number}
  *   | {id: number, type: "seek", cycle: number, into?: ArrayBuffer}
+ *   | {id: number, type: "record", config: import("../gpu/config.js").Config, workload: keyof typeof WORKLOADS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}
  *   | {id: number, type: "stop"}} Request
  */
 
@@ -24,6 +25,7 @@ import { mlp } from "../workloads/mlp.js";
  * @typedef {{id: number, type: "ready", config: import("../gpu/config.js").Config, params: object, blocksize: number}
  *   | {id: number, type: "frame", result: FrameResult}
  *   | {id: number, type: "frozen", result: FrameResult & {recording: Recording}}
+ *   | {id: number, type: "recorded", config: import("../gpu/config.js").Config, result: FrameResult & {recording: Recording}}
  *   | {id: number, type: "state", cycle: number, kernel: string, start: number, copy: ArrayBuffer}
  *   | {id: number, type: "stopped"}
  *   | {id: number, type: "error", message: string}} Answer
@@ -55,6 +57,11 @@ export function createServer(post, { later = (go) => setTimeout(go, 0) } = {}) {
       session = openSession({ config: m.config, workload: /** @type {any} */ (workload), params: m.params, programs: m.programs });
       post({ id: m.id, type: "ready", config: session.config, params: /** @type {object} */ (session.params), blocksize: session.blocksize });
       return null;
+    }
+    if (m.type === "record") {
+      // another GPU, only for its first frame: the one that is open stays as it is
+      const other = openSession({ config: m.config, workload: /** @type {any} */ (WORKLOADS[m.workload]), params: m.params, programs: m.programs });
+      return { work: other.freeze(0), done: (result) => post({ id: m.id, type: "recorded", config: other.config, result }, buffersOf(result.recording)) };
     }
     if (!session) throw new Error("nothing is open");
     if (m.type === "run") return { work: session.run(m.frame), done: (result) => post({ id: m.id, type: "frame", result }) };

@@ -66,7 +66,7 @@ test("every load got the value of the last store accepted before it", () => {
 test("from a pixel back to the cube's corners, one hop at a time", () => {
   for (const config of Object.values(PRESETS)) {
     const { trace, result } = freezeCube(config);
-    const pixel = 16 * 32 + 16, color = result.output[pixel];
+    const pixel = 15 * 48 + 24, color = result.output[pixel];
     const pixelStore = trace.writerOf(CUBE.image + pixel);
     assert.ok(pixelStore);
     assert.deepEqual([pixelStore.launch, pixelStore.thread, pixelStore.value], [2, pixel, color]);

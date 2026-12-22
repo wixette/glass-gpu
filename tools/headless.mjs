@@ -3,7 +3,7 @@
 // at its usual place, or set CHROME. Taken over from the Leibniz simulator.
 
 import { spawn } from "node:child_process";
-import { createReadStream, mkdtempSync, rmSync, statSync } from "node:fs";
+import { createReadStream, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
@@ -51,11 +51,18 @@ export async function openBrowser({ width, height }) {
   const site = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}/`;
 
   const profile = mkdtempSync(join(tmpdir(), "glass-gpu-headless-"));
-  const port = 9300 + Math.floor(Math.random() * 500);
-  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
   /** @type {{type: string, webSocketDebuggerUrl: string}[] | undefined} */
   let targets;
-  for (let i = 0; i < 50 && !targets; i++) targets = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json(), () => sleep(200).then(() => undefined));
+  // Chrome picks a free port and writes it down, so that several can run at once, each with its own
+  for (let i = 0; i < 50 && !targets; i++) {
+    try {
+      const port = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
+      targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    } catch {
+      await sleep(200);
+    }
+  }
   const target = targets?.find((t) => t.type === "page");
   if (!target) throw new Error(`Chrome did not start (${CHROME}); set CHROME to its path`);
   const ws = new WebSocket(target.webSocketDebuggerUrl);

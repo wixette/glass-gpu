@@ -1,9 +1,11 @@
 // The neural network: its kernels against the reference, bit for bit, on every preset.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { floatOf } from "../../js/gpu/bits.js";
 import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { WEIGHTS, data, gradient, loss, mlp, pictureReference, right, trainReference, weightsOf } from "../../js/workloads/mlp.js";
+import { SCREEN } from "../../js/workloads/screen.js";
 import { KERNELS } from "../kernels.js";
 
 const { samples, weights: first } = data();
@@ -36,7 +38,7 @@ test("training is identical to the reference on every preset, and it learns", ()
 test("the picture is identical to the reference on every preset", () => {
   let weights = first;
   for (let i = 0; i < 20; i++) weights = trainReference(weights, samples, 0.1);
-  const expected = pictureReference(weights, 32);
+  const expected = pictureReference(weights, mlp.defaults);
   for (const config of Object.values(PRESETS)) {
     const s = openSession({ config, workload: mlp, params: { train: false, picture: true, trained: 20 }, programs: KERNELS });
     assert.deepEqual(finish(s.run()).output, expected);
@@ -46,4 +48,15 @@ test("the picture is identical to the reference on every preset", () => {
   const { output, launches } = finish(both.run());
   assert.deepEqual(output, expected);
   assert.deepEqual(launches.map((l) => l.kernel), ["mlp_gradient", "mlp_update", "mlp_infer"]);
+});
+
+test("its picture fills the screen, and shows the plane without stretching it", () => {
+  const { width, height } = mlp.defaults, [c] = mlp.frame(0, { ...mlp.defaults, train: false, picture: true });
+  assert.deepEqual({ width, height }, SCREEN);
+  if (!("launch" in c)) throw new Error("not a launch");
+  const [x, y, step] = [c.args.start_x, c.args.start_y, c.args.step].map(floatOf);
+  assert.equal(c.threads, width * height);
+  // the first and the last point are as far from the middle, in both directions
+  assert.ok(Math.abs(x + (step * (width - 1)) / 2) < 1e-6 && Math.abs(y + (step * (height - 1)) / 2) < 1e-6);
+  assert.ok(samples.every(([a, b]) => Math.abs(a) < -x && Math.abs(b) < -y), "every point of the data is on it");
 });

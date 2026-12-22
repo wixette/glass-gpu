@@ -1,10 +1,11 @@
 // Drawing on canvases: the one look of every state, at every size (docs/ui-design.md,
 // Visual language), and text that never leaves the room it is given.
 import { STATE } from "../gpu/machine.js";
+import { THEME } from "./theme.js";
 
 /** The machine's colors: teal computes, blue is memory. Bright works, dark waits, an outline is held back. */
 export const LOOK = {
-  [STATE.empty]: "#262626",
+  [STATE.empty]: "#121e21",
   [STATE.issued]: "#78f3cf",
   [STATE.ready]: "#a7b5b3",
   [STATE.memory]: "#1c6ed0",
@@ -14,12 +15,18 @@ export const LOOK = {
 };
 /** Requests: round dots. */
 export const REQUEST = "#5b9df0";
-/** The page's own color: what can be pressed, what is chosen, and the moment on the timeline. */
-export const ORANGE = "#ffb340";
+/** The page's own color: where to act, and the moment on the timeline (U19). */
+export const AMBER = THEME.amber;
+/** A lane whose thread sits out: a gray of no color, so that it is never taken for a state. */
+export const IDLE = "#565c5e";
+/** The outline of a lane without a thread. */
+const LANE = "#35474c";
 /** The learner's selection, in every view. */
 export const SELECTED = "#fff";
 
 export const FONT = '"Roboto Flex", system-ui, sans-serif';
+/** For instructions: the same faces as --code in css/style.css. */
+export const CODE = 'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace';
 
 /**
  * A canvas, sized for the screen's pixels and cleared. Null if it has no room.
@@ -37,16 +44,16 @@ export function surface(c) {
   return { g, w, h };
 }
 
-/** @param {number} size @param {number} [weight] */
-export const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
+/** @param {number} size @param {number} [weight] @param {string} [face] */
+export const font = (size, weight = 400, face = FONT) => `${weight} ${size}px ${face}`;
 
 /**
  * Text that shrinks to "…" rather than leave its room. Returns its width.
  * @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y
- * @param {{size?: number, color?: string, align?: CanvasTextAlign, weight?: number, max?: number}} [o]
+ * @param {{size?: number, color?: string, align?: CanvasTextAlign, weight?: number, max?: number, face?: string}} [o]
  */
-export function text(g, s, x, y, { size = 13, color = "#e6e6e6", align = "left", weight = 400, max = 1e4 } = {}) {
-  g.font = font(size, weight);
+export function text(g, s, x, y, { size = 13, color = THEME.text, align = "left", weight = 400, max = 1e4, face = FONT } = {}) {
+  g.font = font(size, weight, face);
   g.fillStyle = color;
   g.textAlign = align;
   let out = s;
@@ -61,7 +68,7 @@ export function text(g, s, x, y, { size = 13, color = "#e6e6e6", align = "left",
 /**
  * A rounded box, filled, outlined, or both.
  * @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {number} r
- * @param {string | null} fill @param {string | null} [stroke] @param {number} [lw]
+ * @param {string | CanvasGradient | null} fill @param {string | null} [stroke] @param {number} [lw]
  */
 export function box(g, x, y, w, h, r, fill, stroke = null, lw = 1) {
   if (w <= 0 || h <= 0) return;
@@ -85,10 +92,14 @@ export function paintRequest(g, x, y, r, full = true) {
  */
 export function paintState(g, state, x, y, w, h) {
   const square = w === h, r = square ? Math.min(5, w / 4) : 1, m = Math.min(w, h);
-  if (state === STATE.empty) { if (m >= 5 && square) box(g, x + 0.5, y + 0.5, w - 1, h - 1, r, null, "#454545"); return; }
+  if (state === STATE.empty) { if (m >= 5 && square) box(g, x + 0.5, y + 0.5, w - 1, h - 1, r, null, LANE); return; }
   const hollow = (state === STATE.ready || state === STATE.full) && m >= 5;
   if (hollow) { const lw = m >= 12 ? 2 : 1.4; box(g, x + lw / 2, y + lw / 2, w - lw, h - lw, r, null, LOOK[state], lw); }
-  else box(g, x, y, w, h, r, LOOK[state]);
+  else {
+    // light is work: a running thread shines a little on what is around it
+    if (state === STATE.issued && square && m >= 9) box(g, x - 2, y - 2, w + 4, h + 4, r + 2, "rgba(120, 243, 207, .2)");
+    box(g, x, y, w, h, r, LOOK[state]);
+  }
   if (square && w >= 11 && (state === STATE.memory || state === STATE.full)) paintRequest(g, x + w / 2, y + h / 2, w / 5, state === STATE.memory);
 }
 

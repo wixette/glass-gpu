@@ -12,4 +12,5 @@ export const WORKER_FILES = [
   "../gpu/trace.js",
   "../workloads/cube.js",
   "../workloads/mlp.js",
+  "../workloads/screen.js",
 ];

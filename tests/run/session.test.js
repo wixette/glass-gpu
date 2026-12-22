@@ -107,7 +107,7 @@ test("a kernel that fails can be frozen and looked at", () => {
 });
 
 test("an endless loop stops at the cycle limit, and gives way on the way there", () => {
-  const endless = { ...KERNELS, vertex: program(`.args corners, out, angle_y, angle_x, distance, scale, center\nloop: BRA loop`) };
+  const endless = { ...KERNELS, vertex: program(`.args corners, out, angle_y, angle_x, distance, scale, center_x, center_y\nloop: BRA loop`) };
   const s = open({ programs: endless, cycleLimit: 20000 });
   const run = s.run();
   let pauses = 0, step = run.next();

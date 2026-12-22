@@ -3,7 +3,7 @@
 // how many pictures a second the cube turns at and how long freezing takes, checks every
 // pixel's trail against the recording, and saves a screenshot of each size.
 //
-//     node tools/try-page.mjs [folder for the screenshots]
+//     node tools/try-page.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
 //
 // It fails if the page throws, or misses a target.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -11,13 +11,14 @@ import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
-const out = process.argv[2];
+const out = process.argv[2], only = process.argv[3]?.split(",");
 if (out) mkdirSync(out, { recursive: true });
 const browser = await openBrowser({ width: 1366, height: 650 });
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
 try {
   for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+    if (only && !only.includes(`${lang}-${size}`)) continue;
     await browser.resize(w, h);
     await browser.load(`?lang=${lang}`);
     await sleep(1500);
@@ -30,7 +31,7 @@ try {
     await browser.evaluate(`(() => { const c = document.getElementById("view"), b = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent("click", { clientX: b.left + b.width / 2 + 4, clientY: b.top + b.height * 0.45, bubbles: true })); })()`);
     await sleep(300);
     const r = await browser.evaluate(`(() => {
-      const S = glassGpu.state, cut = [...document.querySelectorAll("button, .status, output, .tabs button, #trail span, #trail b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+      const S = glassGpu.state, cut = [...document.querySelectorAll("button:not(#edge), .status, output, .tabs button, #trail span, #trail b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
       const page = document.documentElement;
       return { freeze: glassGpu.timings.freeze.at(-1), pixel: S.pixel, trail: document.getElementById("trail").innerText.replace(/\\s+/g, " ").slice(0, 160), status: document.getElementById("status").textContent, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
     })()`);
@@ -48,7 +49,7 @@ try {
       else { await browser.evaluate(`document.querySelector('.rail [data-v=picture]').click()`); await sleep(100); await browser.evaluate(`document.querySelector('#trail .watch').click()`); await browser.evaluate(`document.getElementById("more").click()`); }
       await sleep(600);
       const inside = await browser.evaluate(`(() => {
-        const page = document.documentElement, cut = [...document.querySelectorAll("button, .status, output")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+        const page = document.documentElement, cut = [...document.querySelectorAll("button:not(#edge), .status, output")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
         return { level: glassGpu.state.level, machine: !!glassGpu.state.machine, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
       })()`);
       if (inside.level !== level) fail(`${lang} ${size}: didn't get to the ${level}`);
@@ -74,6 +75,19 @@ try {
     const keys = await browser.evaluate(`({ focus: document.activeElement === document.querySelector("#code ol"), cycle: glassGpu.state.cycle, mark: glassGpu.state.mark?.row ?? -1 })`);
     if (!keys.focus || keys.mark < 0 || !(later > was) || !(keys.cycle < later)) fail(`${lang} ${size}: the code panel by keyboard: ${JSON.stringify({ was, later, ...keys })}`);
     await key("Escape");
+
+    // the selected warp's instructions (U18): on through a change of threads and back again, in the same warp place
+    const steps = await browser.evaluate(`(() => {
+      const S = glassGpu.state, v = S.view;
+      const place = () => { const th = S.pick ? v.thread(S.pick.launch, S.pick.thread) : v.image.thread(S.pixel); return th.core + "." + th.warp; };
+      const next = document.getElementById("next"), prev = document.getElementById("prev"), was = [S.cycle, place()], seen = new Set([S.pixel]), away = [];
+      for (let i = 0; i < 400; i++) { next.click(); seen.add(S.pixel); if (place() !== was[1]) away.push(place()); }
+      const far = S.cycle;
+      for (let i = 0; i < 400; i++) prev.click();
+      const r = next.getBoundingClientRect();
+      return { was, far, back: S.cycle, threads: seen.size, away: away.length, visible: r.width > 20 && r.height > 20 };
+    })()`);
+    if (!(steps.far > steps.was[0]) || steps.back !== steps.was[0] || steps.away || steps.threads < 2 || !steps.visible) fail(`${lang} ${size}: the warp's instructions: ${JSON.stringify(steps)}`);
     if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
   }
 
@@ -88,6 +102,40 @@ try {
   console.log(`playing for a second at 3,000 cycles/s: cycle ${played[0]}, ${played[1]} pixels done`);
   if (!(played[0] > 2000 && played[0] < 4500)) fail("playing doesn't keep its speed");
   if (out) writeFileSync(join(out, "playing.png"), await browser.screenshot());
+
+  // going in shows the GPU at work (U4), and a core opens on a thread that is in it
+  const goTo = (level) => browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
+  const until = async (what) => { for (let i = 0; i < 60 && !(await browser.evaluate(what)); i++) await sleep(50); };
+  const inside = () => browser.evaluate(`(() => {
+    const S = glassGpu.state, v = S.view, th = S.pick ? v.thread(S.pick.launch, S.pick.thread) : v.image.thread(S.pixel);
+    return { cycle: S.cycle, last: v.end - 1, busy: [...v.trace.statesAt(S.cycle)].some((x) => x), core: th.core, thread: th.thread, isIn: v.isIn(th, S.cycle), status: document.getElementById("status").textContent };
+  })()`);
+  const start = async (frozen) => { await browser.load("?lang=en"); await until("!!glassGpu.state.shown"); if (frozen) { await browser.evaluate(`document.getElementById("freeze").click()`); await until("!!glassGpu.state.view"); } };
+  for (const frozen of [true, false]) for (const level of ["chip", "core"]) {
+    await start(frozen);
+    await goTo(level);
+    await until("!!glassGpu.state.view");
+    await sleep(200);
+    const r = await inside();
+    if (!r.busy || !r.isIn || r.cycle >= r.last) fail(`${level}, ${frozen ? "after Freeze" : "while running"}: nothing to see: ${JSON.stringify(r)}`);
+    if (out) writeFileSync(join(out, `in-${level}-${frozen ? "frozen" : "running"}.png`), await browser.screenshot());
+  }
+  // a moment the learner chose stays, with the core's thread changed to one that is in it
+  await start(true);
+  await browser.evaluate(`glassGpu.state.cycle = 4000; document.getElementById("step").click()`);
+  await goTo("chip");
+  const before = await inside();
+  await browser.evaluate(`document.getElementById("openCore").click()`);
+  await sleep(300);
+  const opened = await inside();
+  if (before.isIn || before.cycle !== 4001 || opened.cycle !== 4001 || !opened.isIn || opened.core !== before.core || !opened.status.includes(String(opened.thread))) fail(`opening a core without the selected thread: ${JSON.stringify({ before, opened })}`);
+  if (out) writeFileSync(join(out, "in-core-other.png"), await browser.screenshot());
+  // so does the end, if the learner went there
+  await start(true);
+  await browser.evaluate(`document.getElementById("timeline").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }))`);
+  await goTo("chip");
+  const ended = await inside();
+  if (ended.cycle !== ended.last) fail(`the end that the learner chose didn't stay: ${JSON.stringify(ended)}`);
 
   // a slow computer: the processor four and six times slower
   for (const rate of [4, 6]) {

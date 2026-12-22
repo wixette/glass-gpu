@@ -28,7 +28,7 @@ test("the triangle worked out again gives the kernel's color for every pixel, a 
     for (let i = 0; i < 20; i++) {
       const { output } = finish(s.freeze(i));
       const { memory } = machineState(s.config, finish(s.seek(Infinity)).copy);
-      const { triangle, color } = trianglesOf(memory.subarray(CUBE.triangles, CUBE.triangles + TRIANGLES * 16), s.params.width);
+      const { triangle, color } = trianglesOf(memory.subarray(CUBE.triangles, CUBE.triangles + TRIANGLES * 16), s.params);
       assert.deepEqual(color, output, `${config.cores} cores, frame ${i}`);
       for (let p = 0; p < output.length; p++) assert.equal(triangle[p] < 0, output[p] === BACKGROUND);
     }
@@ -99,7 +99,7 @@ test("the corners and triangles appear on the picture as their threads write the
     for (const { record, at: [x, y] } of afterCorners.points) {
       const words = [0, 1].map((w) => trace.writerOf(CUBE.screen + record * 8 + w));
       assert.equal(view.held.get("corners")?.appears[record], Math.max(...words.map((a) => a?.accepted ?? Infinity)));
-      assert.ok(x > 0.5 && x < 31.5 && y > 0.5 && y < 31.5);
+      assert.ok(x > 0.5 && x < s.params.width - 0.5 && y > 0.5 && y < s.params.height - 0.5);
     }
     // a triangle's corners are the points it was made from
     for (const x of all.triangles) assert.deepEqual(x.corners, INDICES[x.record].map((k) => view.pointAt("corners", k)));
@@ -142,5 +142,29 @@ test("the chip in a cycle has every instruction, block and request where the rec
     const c = Math.floor((view.first + view.end) / 2), fast = view.chipAt(c, 50);
     const took = Array.from({ length: s.config.channels }, (_, m) => [...requests.accepted].filter((a, r) => a > c - 50 && a <= c && requests.channel[r] === m).length);
     assert.deepEqual(fast.memory.map((m) => m.taken), took);
+  }
+});
+
+test("a thread's moment to be seen at work has it in its core, on every preset", () => {
+  for (const config of Object.values(PRESETS)) {
+    const { view } = frozen(open(config), 0);
+    view.launches.forEach((l, launch) => {
+      for (let i = 0; i < l.threads; i++) {
+        const th = view.thread(launch, i), at = view.workOf(th);
+        assert.ok(at >= th.begun && at < view.end - 1 && view.isIn(th, at), `${config.cores} cores, launch ${launch}, thread ${i}, cycle ${at}`);
+      }
+    });
+  }
+});
+
+test("a core names a thread that is in it in any cycle, and none only when it is empty", () => {
+  for (const config of Object.values(PRESETS)) {
+    const { view } = frozen(open(config), 0);
+    for (let cycle = view.first; cycle < view.end; cycle += 97) for (let core = 0; core < config.cores; core++) {
+      const th = view.threadIn(core, cycle), any = view.trace.statesAt(cycle).subarray(core * config.warps, (core + 1) * config.warps).some((s) => s !== STATE.empty);
+      assert.equal(!!th, any, `${config.cores} cores, core ${core}, cycle ${cycle}`);
+      if (th) assert.ok(th.core === core && view.isIn(th, cycle));
+    }
+    assert.equal(view.threadIn(0, view.end - 1), null, "in the last cycle everyone has left");
   }
 });
