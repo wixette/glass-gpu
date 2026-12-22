@@ -4,29 +4,38 @@
 // way, whatever the workload; anything it draws is memory, read as the region says.
 //
 // The kinds grow one at a time, each with the workload that needs it first: points,
-// triangles and images with the cube; matrices, vectors and series over frames with the
-// neural network (v0.0.5).
+// triangles and images with the cube; maps, plain numbers, and points of two sorts with
+// the neural network.
 
 /**
  * A region of memory: `count` records of `stride` words from `address`, written by the
- * kernel `by`.
+ * kernel `by`; or by the CPU, before the first frame, if `by` is empty.
  * @typedef {{name: string, by: string, address: number, count: number, stride: number}} Records
+ * @typedef {{x: number, y: number, step: number}} Plane
  */
 
 /**
- * @typedef {Records & {kind: "points", x: number, y: number}} Points
- *   positions on the picture, in pixels, at words `x` and `y` of each record
+ * @typedef {Records & {kind: "points", x: number, y: number, plane?: Plane, sort?: {word: number, colors: number[]}, wrong?: number[]}} Points
+ *   positions on the picture, in pixels, at words `x` and `y` of each record. With `plane`
+ *   they are places in a plane instead, whose point (plane.x, plane.y) the first pixel
+ *   shows, and `step` more each next one. `sort`: a word that is above 0 for the second of
+ *   two kinds of points, and their colors. `wrong`: words that say how wrong the point is;
+ *   the record is there once they are written
  * @typedef {Records & {kind: "triangles", corners: string, indices: number, shown: number}} Triangles
  *   each record a triangle whose three corners are records of the region `corners`, their
  *   numbers in a list of 3 words per triangle at `indices`. Word `shown` is 0 for a
  *   triangle that isn't drawn
  * @typedef {Records & {kind: "image", width: number, from?: string}} Image
  *   one word per pixel, 0xRRGGBB, row by row; `from` names the region its pixels are made from
- * @typedef {Points | Triangles | Image} Region
+ * @typedef {Records & {kind: "map", width: number}} Map
+ *   one float per pixel, row by row: not a color yet
+ * @typedef {Records & {kind: "numbers"}} Numbers
+ *   numbers that have no place on the picture
+ * @typedef {Points | Triangles | Image | Map | Numbers} Region
  */
 
 /** The kinds there are now. */
-export const KINDS = ["points", "triangles", "image"];
+export const KINDS = ["points", "triangles", "image", "map", "numbers"];
 
 /**
  * Which region and record an address is in, or null.
@@ -51,14 +60,14 @@ export function check(regions, kernels) {
   const names = new Set(regions.map((r) => r.name));
   regions.forEach((r, i) => {
     if (!KINDS.includes(r.kind)) out.push(`${r.name}: no kind ${r.kind}`);
-    if (!kernels.includes(r.by)) out.push(`${r.name}: no kernel ${r.by}`);
+    if (r.by && !kernels.includes(r.by)) out.push(`${r.name}: no kernel ${r.by}`);
     if (!(r.count > 0 && r.stride > 0)) out.push(`${r.name}: no records`);
     for (const other of regions.slice(i + 1)) {
       if (r.address < other.address + other.count * other.stride && other.address < r.address + r.count * r.stride) out.push(`${r.name} and ${other.name} overlap`);
     }
     if (r.kind === "triangles" && !names.has(r.corners)) out.push(`${r.name}: no region ${r.corners}`);
     if (r.kind === "image" && r.from && !names.has(r.from)) out.push(`${r.name}: no region ${r.from}`);
-    if (r.kind === "image" && r.count % r.width) out.push(`${r.name}: not a whole number of rows`);
+    if ((r.kind === "image" || r.kind === "map") && r.count % r.width) out.push(`${r.name}: not a whole number of rows`);
   });
   return out;
 }

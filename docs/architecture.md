@@ -41,9 +41,9 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else. `js/run/files.js` lists the Worker's files |
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `js/workloads/screen.js` | The size of the laptop's screen, 48 × 30 pixels, and so of every workload's picture (U25). Only workloads import it; the machine and the session know no sizes of pictures |
-| `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image), and the kernel that writes it (U13). The page draws them, and follows the trail through them, without knowing the workload |
+| `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image, map, numbers), and the kernel that writes it, if it isn't the CPU (U13). The page draws them, and follows the trail through them, without knowing the workload |
 | `kernels/*.asm` | The kernels. A comment line `;@ n` marks where sentence n of the kernel in plain words begins (U15); the sentences are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of the cube's kernels belongs to exactly one |
-| `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, and `js/ui/lessons.js` writes a lesson's card |
+| `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, `js/ui/network.js` the neural network and its error, and `js/ui/lessons.js` writes a lesson's card |
 | `js/teach/lessons.js`, `js/teach/player.js` | The lessons as data (E19), and what counts as done, guessed and kept. They touch no page: they see it as a small "scene", which the page and the tests both provide, so the tests play every lesson |
 
 Three rules keep it clear:
@@ -112,16 +112,19 @@ Between launches the only state is global memory. That makes history cheap (sect
 
 ## 4. Workloads
 
-A workload is data and two functions:
+A workload is data and two functions, and may have a third:
 
 ```js
 setup(params)         // → commands that fill the memory at the start
 frame(number, params) // → commands for one frame
+watch(params)         // → the part of the memory that the page wants to see after every frame, too
 ```
 
 There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. A launch that names no block size gets the largest that a core has room for. The commands run strictly one after another, and take no cycles of their own (D21): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
 
 The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterwards, and never feed back.
+
+The neural network has the third function, for its weights. The page gets them as they were when the frame's first launch began and as they are at its end. From them it draws the network and works out the error.
 
 ## 5. Time: running, freezing, going back
 
@@ -171,7 +174,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 | The page asks | The Worker answers |
 |---|---|
 | **open:** settings, workload and parameters, programs | Ready |
-| **run:** *n* frames | After each frame: the output words and the totals. A run can be stopped |
+| **run:** *n* frames | After each frame: the output words, the watched words and the totals. A run can be stopped |
 | **freeze:** frame *n* | The recording, handed over without copying |
 | **seek:** cycle *c* | A copy of the machine at *c* |
 | **record:** settings, workload and parameters, programs | The recording of the first frame on another GPU. The one that is open stays as it is |

@@ -14,8 +14,10 @@ import { createTrace } from "../gpu/trace.js";
 /**
  * What the frozen frame needs to know of a workload.
  * @typedef {object} Described
+ * @property {any} defaults
  * @property {(p: any) => import("../run/session.js").Command[]} setup
  * @property {(p: any) => Region[]} [regions]
+ * @property {(p: any) => {address: number, words: number}} [watch]
  * @property {(n: number, p: any) => any} [from]
  * @property {(region: string, read: (address: number) => number, p: any) => Int8Array | Int16Array | Int32Array | null} [madeFrom]
  */
@@ -47,11 +49,11 @@ export const NEAREST = [STATE.issued, STATE.full, STATE.ready, STATE.result, STA
 
 /**
  * @param {Config} config
- * @param {{cycles: number, recording: Recording}} result  from the session's `freeze`
+ * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null}} result  from the session's `freeze`
  * @param {Described} workload
  * @param {object} params  the workload's
  */
-export function frozenFrame(config, { recording }, workload, params) {
+export function frozenFrame(config, { recording, watched }, workload, params) {
   const trace = createTrace(config, recording), { first, end } = trace, { cores, warps } = config;
   const threads = trace.launches.map((_, l) => trace.threadsOf(l));
   const stores = trace.launches.map((_, l) => trace.storesOf(l));
@@ -62,11 +64,10 @@ export function frozenFrame(config, { recording }, workload, params) {
     return { launch, thread: i, core: Math.floor(place / warps), warp: place % warps, lane: t.lane[i], begun: t.begun[i], made: t.made[i] };
   };
 
-  // memory as the frame left it: the last store, or else what the CPU wrote before the first frame
-  /** @type {Map<number, number>} */ const host = new Map();
-  for (const command of workload.setup(params)) {
-    if ("write" in command) Array.from(command.words).forEach((w, k) => host.set(command.write + k, w));
-  }
+  // memory as the frame left it: the last store, or else what was there before: what the CPU
+  // wrote, and the words that change from frame to frame
+  const host = written(workload, params), watch = watched ? workload.watch?.(params) : undefined;
+  watched?.before.forEach((w, k) => host.set((watch?.address ?? 0) + k, w));
   /** @param {number} address */
   const read = (address) => {
     for (let l = stores.length - 1; l >= 0; l--) { const s = stores[l].get(address); if (s) return s.value; }
@@ -85,12 +86,13 @@ export function frozenFrame(config, { recording }, workload, params) {
         if (k >= 0 && k < words) { when[k] = s.accepted; writer[k] = s.thread; }
       }
     }
-    // the word whose writing makes a record appear
-    const keys = region.kind === "points" ? [region.x, region.y] : region.kind === "triangles" ? [region.shown] : [0];
+    // the words whose writing makes a record appear
+    const keys = region.kind === "points" ? region.wrong ?? [region.x, region.y] : region.kind === "triangles" ? [region.shown] : [0];
     const appears = new Int32Array(region.count), by = new Int32Array(region.count).fill(-1);
     for (let r = 0; r < region.count; r++) {
       const at = keys.map((w) => when[r * region.stride + w]);
-      appears[r] = at.includes(-1) ? -1 : Math.max(...at);
+      // what the CPU wrote is there from the start
+      appears[r] = !region.by ? first : at.includes(-1) ? -1 : Math.max(...at);
       by[r] = writer[r * region.stride + keys[0]];
     }
     /** @type {Held} */
@@ -122,8 +124,7 @@ export function frozenFrame(config, { recording }, workload, params) {
 
   /** A point's place on the picture. @param {Held} h @param {number} r @returns {[number, number]} */
   const pointAt = (h, r) => {
-    const p = /** @type {import("../workloads/regions.js").Points} */ (h.region);
-    return [floatOf(h.word(r, p.x)), floatOf(h.word(r, p.y))];
+    return pointOf(/** @type {import("../workloads/regions.js").Points} */ (h.region), r, read).at;
   };
   /** A triangle's corners: records of its corner region. @param {Held} h @param {number} r */
   const cornersOf = (h, r) => {
@@ -273,13 +274,15 @@ export function frozenFrame(config, { recording }, workload, params) {
      * @param {number} cycle
      */
     shapes(cycle) {
-      /** @type {{name: string, record: number, at: [number, number]}[]} */ const points = [];
+      /** @type {(ReturnType<typeof pointOf> & {name: string, record: number})[]} */ const points = [];
       /** @type {{name: string, record: number, corners: [number, number][], shown: boolean}[]} */ const triangles = [];
       for (const h of held.values()) {
         const { region } = h;
+        // how wrong a point was is over once the next stage has used it
+        if (region.kind === "points" && region.wrong && trace.launchAt(cycle) > h.launch + 1) continue;
         for (let r = 0; r < region.count; r++) {
           if (h.appears[r] < 0 || h.appears[r] > cycle) continue;
-          if (region.kind === "points") points.push({ name: region.name, record: r, at: pointAt(h, r) });
+          if (region.kind === "points") points.push({ name: region.name, record: r, ...pointOf(region, r, read) });
           if (region.kind === "triangles") {
             const of = held.get(region.corners);
             if (of) triangles.push({ name: region.name, record: r, corners: cornersOf(h, r).map((k) => pointAt(of, k)), shown: h.word(r, region.shown) !== 0 });
@@ -287,6 +290,13 @@ export function frozenFrame(config, { recording }, workload, params) {
         }
       }
       return { points, triangles };
+    },
+    /** The watched words as they are by the end of a cycle. @param {number} cycle */
+    watchedAt(cycle) {
+      if (!watched || !watch) return null;
+      const out = watched.before.slice();
+      for (const of of stores) out.forEach((_, k) => { const s = of.get(watch.address + k); if (s && s.accepted <= cycle) out[k] = s.value; });
+      return out;
     },
     /** Where a point record is on the picture. @param {string} name @param {number} r */
     pointAt: (name, r) => { const h = held.get(name); return h ? pointAt(h, r) : null; },
@@ -316,6 +326,37 @@ export function frozenFrame(config, { recording }, workload, params) {
       return { steps, none };
     },
   };
+}
+
+/** What the CPU writes before the first frame, by address. @param {Described} workload @param {object} params */
+function written(workload, params) {
+  /** @type {Map<number, number>} */ const out = new Map();
+  for (const command of workload.setup(params)) {
+    if ("write" in command) Array.from(command.words).forEach((w, k) => out.set(command.write + k, w));
+  }
+  return out;
+}
+
+/**
+ * A point, as its record says: where it is on the picture, in pixels; its color, if there
+ * are two sorts; and how wrong it is, if the record says that.
+ * @param {import("../workloads/regions.js").Points} p @param {number} r @param {(address: number) => number} read
+ */
+function pointOf(p, r, read) {
+  const word = (/** @type {number} */ w) => floatOf(read(p.address + r * p.stride + w)), x = word(p.x), y = word(p.y);
+  return {
+    at: /** @type {[number, number]} */ (p.plane ? [(x - p.plane.x) / p.plane.step + 0.5, (y - p.plane.y) / p.plane.step + 0.5] : [x, y]),
+    ...(p.sort && { color: p.sort.colors[word(p.sort.word) > 0 ? 1 : 0] }),
+    ...(p.wrong && { wrong: Math.hypot(...p.wrong.map(word)) }),
+  };
+}
+
+/** The points that the CPU wrote, for the picture while the GPU runs. @param {Described} workload @param {object} params */
+export function givenPoints(workload, params) {
+  const mine = (workload.regions?.(params) ?? []).filter((r) => r.kind === "points" && !r.by);
+  if (!mine.length) return [];
+  const host = written(workload, params), read = (/** @type {number} */ a) => host.get(a) ?? 0;
+  return mine.flatMap((r) => Array.from({ length: r.count }, (_, k) => pointOf(/** @type {import("../workloads/regions.js").Points} */ (r), k, read)));
 }
 
 /** @param {ArrayLike<number>} a @param {number} v  the first place where a[i] >= v, in a sorted array */

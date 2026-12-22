@@ -2,10 +2,11 @@
 // recordings alone, so that tests can play every lesson. Time runs only while `play` does.
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
-import { configOf, searchOf } from "../../js/ui/gpu.js";
+import { disassemble } from "../../js/gpu/asm.js";
+import { RUNS, configOf, searchOf } from "../../js/ui/gpu.js";
 import { PIXEL } from "../../js/teach/lessons.js";
 import { createPlayer } from "../../js/teach/player.js";
-import { cube } from "../../js/workloads/cube.js";
+import { learned, stepsBefore } from "../../js/workloads/mlp.js";
 import { KERNELS } from "../kernels.js";
 
 /** @typedef {import("../../js/teach/lessons.js").Scene} Scene */
@@ -13,13 +14,16 @@ import { KERNELS } from "../kernels.js";
 
 /** @type {Map<string, {view: import("../../js/ui/frozen.js").Frozen, config: import("../../js/gpu/config.js").Config}>} */
 const frozen = new Map();
-/** The cube frozen on a GPU, as the page does it. @param {Choice} choice @param {number} [frame] */
-export function frozenOn(choice, frame = 0) {
-  const key = `${searchOf("", choice)} ${frame}`, had = frozen.get(key);
+/** What runs, as the page runs it. @param {Choice} choice @param {object} [params] */
+const open = (choice, params) => { const { workload, params: own } = RUNS[choice.runs ?? "cube"]; return { workload, s: openSession({ config: configOf(choice), workload: /** @type {any} */ (workload), params: { ...own, ...params }, programs: KERNELS }) }; };
+
+/** The cube or the network frozen on a GPU, as the page does it. @param {Choice} choice @param {number} [frame] @param {object} [params] */
+export function frozenOn(choice, frame = 0, params = {}) {
+  const key = `${searchOf("", choice)} ${frame} ${JSON.stringify(params)}`, had = frozen.get(key);
   if (had) return had;
-  const s = openSession({ config: configOf(choice), workload: cube, programs: KERNELS });
+  const { workload, s } = open(choice, params);
   for (let i = 0; i <= frame; i++) finish(s.run());
-  const made = { view: frozenFrame(s.config, finish(s.freeze(frame)), cube, s.params), config: s.config };
+  const made = { view: frozenFrame(s.config, finish(s.freeze(frame)), workload, /** @type {object} */ (s.params)), config: s.config };
   frozen.set(key, made);
   return made;
 }
@@ -28,10 +32,15 @@ const STANDARD = /** @type {Choice} */ ({ preset: "standard", changes: {} });
 
 /** @param {import("../../js/teach/lessons.js").Lesson[]} lessons @param {import("../../js/teach/player.js").Log} log */
 export function stage(lessons, log) {
-  let speed = 3000;
+  let speed = 3000, opened = "";
   /** @type {Scene} */
   const scene = {
-    level: "laptop", live: true, cycle: 0, pixel: PIXEL, pick: null, view: null, other: null, config: configOf(STANDARD),
+    level: "laptop", live: true, cycle: 0, pixel: PIXEL, pick: null, view: null, other: null, learned: null, config: configOf(STANDARD),
+    code: (kernel, pc) => disassemble(KERNELS[kernel].words[pc]) ?? "",
+    run(trained) {
+      const { s } = open({ ...STANDARD, runs: "mlp" }, { trained }), p = /** @type {any} */ (s.params);
+      for (let n = 0; n < p.steps && !player.done; n++) { const { watched } = finish(s.run()); if (watched) scene.learned = { step: stepsBefore(n, p) + 1, ...learned(watched.after) }; player.update(); }
+    },
     thread: () => (scene.view ? (scene.pick ? scene.view.thread(scene.pick.launch, scene.pick.thread) : scene.view.image?.thread(scene.pixel) ?? null) : null),
     core: () => scene.thread()?.core ?? 0,
     go(level) { scene.level = level; player.update(); },
@@ -46,6 +55,7 @@ export function stage(lessons, log) {
     },
     choose(launch, thread) {
       const r = scene.view?.recordOf(launch, thread);
+      if (r?.held.region.kind === "map") scene.pixel = r.record;
       if (r && r.held === scene.view?.image) { scene.pixel = r.record; scene.pick = null; } else scene.pick = { launch, thread };
       player.update();
     },
@@ -57,17 +67,20 @@ export function stage(lessons, log) {
   /** Opens a step, and brings the machine to where it begins. @param {number} lesson @param {number} n */
   function enter(lesson, n) {
     player.open(lesson, n);
-    const step = lessons[lesson].steps[n];
+    const { runs } = lessons[lesson], step = lessons[lesson].steps[n], gpu = { ...(step.gpu ?? STANDARD), ...(runs && { runs }) }, params = step.params ?? {}, key = JSON.stringify([gpu, params]);
     scene.pick = null;
+    scene.learned = null;
     if (step.live) Object.assign(scene, { live: true, view: null, other: null, level: step.level });
     else {
-      if (!(step.keep && scene.view && !scene.other)) Object.assign(scene, frozenOn(step.gpu ?? STANDARD));
-      scene.other = step.other ? frozenOn(step.other) : null;
+      if (!(step.keep && scene.view && !scene.other && key === opened)) Object.assign(scene, frozenOn(gpu, 0, params));
+      scene.other = step.other ? frozenOn({ ...step.other, ...(runs && { runs }) }, 0, step.otherParams ?? params) : null;
       scene.live = false;
       scene.level = step.level;
       if (step.pixel !== undefined || !step.keep) scene.pixel = step.pixel ?? PIXEL;
+      if (step.pick) scene.pick = step.pick(scene);
       scene.cycle = step.at?.(scene) ?? end() - 1;
     }
+    opened = key;
     if (step.speed) speed = step.speed;
     player.begin();
   }

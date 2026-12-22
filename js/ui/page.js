@@ -6,17 +6,20 @@
 // the views read the recording, at the cycle the player is at.
 import { disassemble } from "../gpu/asm.js";
 import { STATE, machineState } from "../gpu/machine.js";
-import { LOCALES, LOCALE_NAMES, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, dec, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
-import { SETTINGS, searchOf } from "./gpu.js";
+import { RUNS, SETTINGS, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { LESSONS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
-import { frozenFrame } from "./frozen.js";
+import { frozenFrame, givenPoints } from "./frozen.js";
+import { floatOf } from "../gpu/bits.js";
+import { POINTS, WEIGHTS, learned, stepsBefore } from "../workloads/mlp.js";
+import { KIND, paintCurve, paintNetwork } from "./network.js";
 import { cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
@@ -55,22 +58,30 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {object} o
  * @param {Client} o.client  with the workload open
  * @param {import("../gpu/config.js").Config} o.config
- * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
  * @param {{width: number, height: number}} o.params  the picture's size among them
  * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
- *   the workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
- * @param {import("./gpu.js").Choice} o.choice  the GPU
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens the workload again on another GPU
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame on another GPU, for a comparison
+ *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
+ * @param {import("./gpu.js").Choice} o.choice  what runs, and on which GPU
+ * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
+ * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
  * @param {string} o.version
  */
-export function startPage({ client, config, workload, params, programs, choice, reopen, record, version }) {
+export function startPage({ client, config, params, programs, choice, reopen, record, version }) {
   const W = params.width, H = params.height, PIXELS = W * H, MIDDLE = Math.floor(H / 2) * W + Math.floor(W / 2);
-  /** The parameters the page began with: lessons use their first frame. */
-  const HOME = params;
-  const REGIONS = workload.regions?.(params) ?? [];
+  /** @type {import("./frozen.js").Described} */ let workload = RUNS[choice.runs ?? "cube"].workload;
+  /** What runs, and how it differs from what the page shows by itself, as one text. @param {import("./gpu.js").Choice} c @param {object} [p] */
+  const keyOf = (c, p = {}) => JSON.stringify([c.runs ?? "cube", p]);
+  /**
+   * What the session was opened with: from the start, or going on from another GPU. It is
+   * `free` if it is what the page shows by itself; a lesson may ask for something else.
+   */
+  let opened = { key: keyOf(choice), free: true };
+  /** Is the network learning, a step in each frame? */
+  const learns = () => choice.runs === "mlp" && /** @type {any} */ (params).train;
+  /** The points that are on the picture from the start: what the CPU wrote. */
+  let given = givenPoints(workload, params);
   /** A launch's name, from the region its kernel writes. @param {string} kernel */
-  const stageName = (kernel) => { const r = REGIONS.find((x) => x.by === kernel); return r ? t(`region.${r.name}.stage`) : t("launch.other"); };
+  const stageName = (kernel) => { const r = workload.regions?.(params).find((x) => x.by === kernel); return r ? t(`region.${r.name}.stage`) : t("launch.other"); };
   /** @type {import("./views.js").Label[]} */ let stageLabels = [];
   const S = {
     /** The GPU runs at full speed, and the picture turns. */
@@ -105,6 +116,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     pane: "numbers",
     /** The whole machine when the cycle begins and ends, for the core view. @type {{cycle: number, before: ReturnType<typeof machineState>, after: ReturnType<typeof machineState>, buffers: ArrayBuffer[]} | null} */
     machine: null,
+    /** The network after the last frame: how many steps it has had, and what it can do. @type {{step: number, error: number, right: number, all: number} | null} */
+    learned: null,
     /** The second GPU of a comparison, on the right. @type {import("./compare.js").Side | null} */
     other: null,
   };
@@ -112,6 +125,20 @@ export function startPage({ client, config, workload, params, programs, choice, 
   /** Measured, for the checks of docs/mvp-plan.md: pictures shown while running, and how long freezing took. */
   const timings = { pictures: /** @type {number[]} */ ([]), freeze: /** @type {number[]} */ ([]) };
   Object.assign(globalThis, { glassGpu: { state: S, timings } });
+
+  /** The network's error after 0, 1, 2 … steps, as far as it was seen. @type {Float64Array} */
+  let curve = new Float64Array(0);
+  /** A frame is on the screen. @param {FrameResult} r */
+  function shown(r) {
+    S.shown = r;
+    S.learned = null;
+    if (choice.runs !== "mlp" || !r.watched) return;
+    const p = /** @type {import("../workloads/mlp.js").MlpParams} */ (/** @type {any} */ (params)), before = stepsBefore(r.frame, p);
+    S.learned = { step: before + (p.train ? 1 : 0), ...learned(r.watched.after) };
+    if (curve.length !== p.steps + 1) curve = new Float64Array(p.steps + 1).fill(NaN);
+    if (Number.isNaN(curve[before])) curve[before] = learned(r.watched.before).error;
+    curve[S.learned.step] = S.learned.error;
+  }
 
   // ---- running and freezing
   let turning = false;
@@ -123,7 +150,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
         const began = performance.now();
         const r = await client.run();
         if (!r || !S.live) break;
-        S.shown = r;
+        shown(r);
         timings.pictures.push(performance.now());
         if (timings.pictures.length > 40) timings.pictures.shift();
         draw();
@@ -143,7 +170,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const result = await client.freeze(frame);
     S.freezing = false;
     if (!result) return;
-    S.shown = result;
+    shown(result);
     S.view = frozenFrame(config, result, workload, params);
     timings.freeze.push(performance.now() - began);
     S.cycle = S.view.end - 1; S.fresh = true;
@@ -164,6 +191,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
   }
 
   function fullSpeed() {
+    // after a lesson the machine may have something of its own open: then it begins again
+    if (!opened.free && !player.step) { openOn(choice).then(() => { S.freezing = false; fullSpeed(); }); return; }
     S.live = true; S.playing = false; S.view = null; S.pick = null; S.note = false; S.machine = null; S.other = null;
     if (S.level === "chip" || S.level === "core") S.level = "laptop";
     draw();
@@ -173,6 +202,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- what is selected
   /** The selected thread: the pixel's, or the triangle's or corner's chosen in the trail. @returns {Thread | null} */
   const selected = () => (S.view ? (S.pick ? S.view.thread(S.pick.launch, S.pick.thread) : S.view.image?.thread(S.pixel) ?? null) : null);
+
+  /** How many points a step of training learns from: what a comparison can differ in. @returns {number | undefined} */
+  const pointsNow = () => /** @type {any} */ (params).points;
 
   /** Where the time ends: with the slower of two GPUs, in a comparison. */
   const end = () => Math.max(S.view?.end ?? 0, S.other?.view.end ?? 0);
@@ -198,6 +230,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (player.locked) return;
     const place = S.view?.recordOf(launch, thread);
     if (place && place.held === S.view?.image) return selectPixel(place.record, jump);
+    // what will become a pixel is that pixel's too
+    if (place?.held.region.kind === "map") S.pixel = place.record;
     S.pick = { launch, thread }; S.note = false;
     draw();
   }
@@ -246,6 +280,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (v) return { width: W, height: H, at: (i) => v.pixel(i, S.cycle) };
     return { width: W, height: H, at: (i) => (out ? out[i] : null) };
   }
+  /** What is over the pixels: what the frozen frame has written so far, or else what is always there. */
+  const shapes = () => S.view?.shapes(S.cycle) ?? { points: given, triangles: [] };
 
   // ---- drawing
   /** @type {Hit[]} */ let hits = [];
@@ -356,7 +392,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (!s) return;
     const { g, w, h } = s;
     if (S.other && S.view && (S.level === "picture" || S.level === "chip")) {
-      paintCompare(g, w, h, [{ view: S.view, config }, S.other], {
+      paintCompare(g, w, h, [{ view: S.view, config, points: pointsNow() }, S.other], {
         level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(SPEEDS[S.speed] / 60)) : 1, stageName,
         instruction: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
       });
@@ -366,7 +402,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       const v = S.view, at = Math.min(S.cycle, (v?.end ?? 1) - 1);
       // the chip's cores as they are now; at full speed they work faster than one can see, and are lit
       const cores = Array.from({ length: config.cores }, (_, k) => (v ? v.coreState(at, k) : S.shown ? STATE.issued : STATE.empty));
-      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, cores, v?.shapes(S.cycle));
+      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, cores, shapes());
       return;
     }
     if (S.level === "core") {
@@ -429,7 +465,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
         if (picked.held === corners.held) sel.corner = corners.records.indexOf(picked.record);
       }
     }
-    paintPicture(g, x, y, size, picture(), sel, v?.shapes(S.cycle));
+    paintPicture(g, x, y, size, picture(), sel, shapes());
     paintRulers(g, x, y, size, params, v ? S.pixel : -1, phone());
     /** The pixel under a place on the picture. @param {number} px @param {number} py */
     const pixelAt = (px, py) => [Math.min(W - 1, Math.floor((px / size) * W)), Math.min(H - 1, Math.floor((py / tall) * H))];
@@ -451,8 +487,11 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (!s) return;
     stageLabels = [];
     span = null;
-    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [{ view: S.view, config }, S.other], S.cycle, { secret: player.secret, marks: player.step?.marks, guess: player.entry.guess });
+    const name = t(!S.view && learns() ? "learn.name" : "timeline.name");
+    if (canvas("timeline").getAttribute("aria-label") !== name) canvas("timeline").setAttribute("aria-label", name);
+    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [{ view: S.view, config, points: pointsNow() }, S.other], S.cycle, { secret: player.secret, marks: player.step?.marks, guess: player.entry.guess });
     else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
+    else if (S.learned && learns()) paintCurve(s.g, s.w, s.h, curve, S.learned, clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
 
@@ -481,7 +520,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const size = widthIn(s.w - 6, s.h - 6, params);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     // where the selected pixel is, at every level; inside the chip, also which pixels the selected core makes
-    if (v && !S.other && !S.pick) sel.pixel = S.pixel;
+    if (v && !S.other && (!S.pick || v.recordOf(S.pick.launch, S.pick.thread)?.held.region.kind === "map")) sel.pixel = S.pixel;
     if (v && !S.other && inside) {
       const cores = v.coresOf(), core = selectedCore();
       sel.dim = (i) => cores[i] !== core;
@@ -495,9 +534,14 @@ export function startPage({ client, config, workload, params, programs, choice, 
       const c = S.shown?.output[S.pixel] ?? 0;
       return `<i class="glyph" style="background:#${(c & 0xffffff).toString(16).padStart(6, "0")};box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)"></i>`;
     }
+    // an answer that isn't a color yet: a dot in the color of the kind it is for
+    if (kind === "map") return `<i class="glyph dot" style="background:${KIND[answer() > 0 ? 1 : 0]}"></i>`;
     const shape = kind === "triangles" ? '<path d="M7 2 12.6 12H1.4Z"/>' : '<circle cx="7" cy="7" r="3.6"/>';
     return `<svg class="glyph" viewBox="0 0 14 14" data-of="${th.thread}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
   }
+
+  /** The network's answer for the selected pixel: above 0 for the second kind of points. */
+  const answer = () => floatOf(S.view?.held.get("answers")?.word(S.pixel, 0) ?? 0);
 
   let trailHtml = "";
   /**
@@ -509,9 +553,11 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const box = $("trail");
     box.hidden = S.level !== "picture" || !!S.other;
     if (box.hidden) return;
+    // the network has its place under the way back, whether it runs or not (U30)
+    const net = choice.runs === "mlp" ? `<li class="net"><b></b><canvas role="img" aria-label="${t("net.label")}"></canvas><p>${t(S.view ? "net.legend" : "net.legendLive")}</p></li>` : "";
     const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${t("trail.watchTip")}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
     const set = (/** @type {string} */ html) => {
-      if (html === trailHtml) return;
+      if (html === trailHtml) { drawNetwork(); return; }
       // the row that had the focus keeps it
       const had = /** @type {HTMLElement | null} */ (document.activeElement), row = had && box.contains(had) ? had : null;
       const key = row ? (row.dataset.launch ? `[data-launch="${row.dataset.launch}"][data-thread="${row.dataset.thread}"]` : ".watch") : "", scroll = box.querySelector("ol")?.scrollTop ?? 0;
@@ -519,15 +565,16 @@ export function startPage({ client, config, workload, params, programs, choice, 
       const list = box.querySelector("ol");
       if (list) list.scrollTop = scroll;
       if (key) /** @type {HTMLElement | null} */ (box.querySelector(key) ?? box.querySelector(".row"))?.focus({ preventScroll: true });
+      drawNetwork();
     };
-    if (!S.view?.image) { set(`${head}<ol><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li></ol>${foot(false)}`); return; }
+    if (!S.view?.image) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li>${net}</ol>${foot(false)}`); return; }
     const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone() || box.clientWidth <= 200;
     // a narrow and low panel has one line for each thread (css/style.css): the pixel's place is in the status line
-    const tight = box.clientWidth < 272 && box.clientHeight < 292;
+    const tight = box.clientWidth < 272 && box.clientHeight < (net ? 480 : 292);
     /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
     const step = (th, kind, title, { short = title, one = false } = {}) => {
       const who = t("trail.thread", { n: th.thread }), where = t("trail.where", { core: th.core + 1, cycle: th.made });
-      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small || (tight && kind === "image") ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
+      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small || (tight && kind !== "triangles" && !one) ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
     };
     const items = steps.map(({ held, records, threads }) => {
       const { name, kind } = held.region;
@@ -536,12 +583,25 @@ export function startPage({ client, config, workload, params, programs, choice, 
         const { width } = held.region, r = records[0];
         return `<li>${step(threads[0], kind, t(`region.${name}.at`, { x: r % width, y: Math.floor(r / width) }), { short: t(`region.${name}.trail`) })}</li>`;
       }
+      if (kind === "map") return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`, { value: dec(answer(), 2) }), { short: `<i>${dec(answer(), 2)}</i><i>${t(`region.${name}.trailShort`)}</i>` })}</li>`;
       if (threads.length === 1) return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`))}</li>`;
       const each = threads.map((th, i) => step(th, kind, t(`region.${name}.trail`, { n: i + 1 }), { short: String(i + 1), one: true }));
       return small ? `<li class="three"><em>${t(`region.${name}.group`)}</em>${each.join("")}</li>` : each.map((x, i) => `<li class="${i ? "" : "more"}">${x}</li>`).join("");
     });
     if (none) items.push(`<li><p>${t(`region.${none}.none`)}</p></li>`);
-    set(`${head}<ol>${items.join("")}</ol>${foot(true)}`);
+    set(`${head}<ol class="${net ? "withnet" : ""}">${items.join("")}${net}</ol>${foot(true)}`);
+  }
+
+  /** The network in the picture's panel, as it is in this cycle: its weights change while it learns. */
+  function drawNetwork() {
+    const c = /** @type {HTMLCanvasElement | null} */ ($("trail").querySelector(".net canvas")), now = S.learned;
+    if (!c || !now) return;
+    const words = S.view ? S.view.watchedAt(S.cycle) : S.shown?.watched?.after, title = /** @type {HTMLElement} */ (c.previousElementSibling);
+    // a step is over when its last weight has changed
+    const changed = S.view?.held.get("weights")?.appears, over = !changed || changed.every((at) => at <= S.cycle);
+    title.textContent = tn("net.title", over ? now.step : now.step - 1);
+    const s = words && surface(c);
+    if (s) paintNetwork(s.g, s.w, s.h, words, S.view ? S.pixel : -1, { width: W, height: H });
   }
 
   /** A button whose label changes keeps the room of its longest label, so its neighbours stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
@@ -629,12 +689,12 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
-    else if (S.other) $("status").textContent = t("status.compare");
+    else if (S.other) $("status").textContent = t(S.other.points ? "status.comparePoints" : "status.compare");
     else if (S.note && S.view) $("status").textContent = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
-      const r = place?.record ?? th.thread, width = region?.kind === "image" ? region.width : 1;
+      const r = place?.record ?? th.thread, width = region?.kind === "image" || region?.kind === "map" ? region.width : 1;
       const name = region ? t(`region.${region.name}.name`, { n: r + 1, x: r % width, y: Math.floor(r / width) }) : t("trail.thread", { n: th.thread });
       const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
       $("status").textContent = t(phone() ? "status.threadShort" : th.made <= S.cycle ? "status.thread" : "status.threadLater", where);
@@ -660,18 +720,19 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- the dock
   const TICK = icon("check");
   const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
+  const NETWORK = ["what", "learns", "read", "colors", "page", "real"];
   const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
-  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
+  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
   function drawDock() {
-    const sheet = $("sheet");
+    const sheet = $("sheet"), net = choice.runs === "mlp";
     if (S.tab === "start") {
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p class="small">${t("start.preview")}</p></div></div>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t(net ? "start.textNetwork" : "start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t(net ? "start.step2Network" : "start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p><button data-do="run">${t(net ? "start.toCube" : "start.toNetwork")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
       sheet.innerHTML = listOf(LESSONS, player, TICK);
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.network")}</h2><div class="pairs">${NETWORK.map((k) => `<div><h3>${t(`network.${k}`)}</h3><p>${t(`network.${k}.text`, { points: POINTS, weights: WEIGHTS, steps: RUNS.mlp.workload.defaults.steps })}</p></div>`).join("")}</div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -683,7 +744,15 @@ export function startPage({ client, config, workload, params, programs, choice, 
   /** What the lessons see of the page, and can do on it. @type {import("../teach/lessons.js").Scene} */
   const scene = {
     get level() { return S.level; }, get live() { return S.live; }, get cycle() { return S.cycle; }, get pixel() { return S.pixel; }, get pick() { return S.pick; },
-    get view() { return S.view; }, get config() { return config; }, get other() { return S.other; },
+    get view() { return S.view; }, get config() { return config; }, get other() { return S.other; }, get learned() { return S.learned; },
+    code: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
+    // on the way it is on, but further along: the same network, after so many steps
+    run: async (trained) => {
+      if (opening || S.freezing) return;
+      await openOn(choice, { trained }, { key: `${keyOf(choice)} from ${trained}`, free: true });
+      S.freezing = false;
+      fullSpeed();
+    },
     thread: selected, core: selectedCore, go, freeze: () => { freeze(); }, pickCore,
     seek: (c) => { S.playing = false; seek(c); },
     play: () => { if (!S.playing) play(); },
@@ -716,27 +785,29 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (opening || S.freezing) return;
     opening = true;
     try {
-      const step = LESSONS[lesson].steps[n], gpu = step.gpu ?? STANDARD;
+      const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = step.params ?? {}, key = keyOf({ ...STANDARD, runs }, p);
+      /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
       S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null;
       if (step.live) {
-        if (!runsOn(gpu)) { await openOn(gpu, HOME); S.freezing = false; }
+        if (!runsOn(gpu) || opened.key !== key || (step.anew && S.shown?.frame)) await open();
         S.level = step.level;
         if (!S.live) fullSpeed();
       } else {
-        if (!(step.keep && S.view && !S.other && runsOn(gpu))) {
-          const same = S.view && runsOn(gpu) && params === HOME && S.shown?.frame === 0;
-          if (!same) {
-            if (!(runsOn(gpu) && params === HOME)) { await openOn(gpu, HOME); S.freezing = false; }
-            await freeze(undefined, 0);
-          }
+        // a step that goes on may do so with any picture of what it is about
+        const kept = step.keep && S.view && !S.other && runsOn(gpu) && (opened.key === key || (opened.free && key === keyOf(gpu)));
+        if (!kept && !(S.view && runsOn(gpu) && opened.key === key && S.shown?.frame === 0)) {
+          if (!(runsOn(gpu) && opened.key === key)) await open();
+          await freeze(undefined, 0);
         }
         const old = S.other;
         S.other = null;
-        if (step.other) S.other = await otherGpu(step.other, old);
+        if (step.other) S.other = await otherGpu({ ...gpu, ...step.other }, step.otherParams ?? p, old);
         if (!S.view) return;
         S.level = step.level; S.pane = "numbers"; S.pick = null;
         if (step.pixel !== undefined || !step.keep) S.pixel = step.pixel ?? MIDDLE;
+        if (step.pick) S.pick = step.pick(scene);
         S.cycle = step.at?.(scene) ?? end() - 1; S.fresh = !step.at; S.note = false;
       }
       if (step.speed) S.speed = SPEEDS.indexOf(step.speed);
@@ -748,15 +819,16 @@ export function startPage({ client, config, workload, params, programs, choice, 
     } finally { opening = false; }
   }
 
-  /** The second GPU of a comparison, recorded once for each step. @param {import("./gpu.js").Choice} c @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
-  async function otherGpu(c, old) {
-    if (old && searchOf("", c) === otherKey) return old;
+  /** The second GPU of a comparison, recorded once for each step. @param {import("./gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
+  async function otherGpu(c, p, old) {
+    const key = searchOf("", c) + keyOf(c, p);
+    if (old && key === otherKey) return old;
     S.freezing = true;
     draw();
-    const r = await record(c, HOME);
+    const r = await record(c, p), all = { ...workload.defaults, ...RUNS[c.runs ?? "cube"].params, ...p };
     S.freezing = false;
-    otherKey = searchOf("", c);
-    return r && { config: r.config, view: frozenFrame(r.config, r.result, workload, HOME) };
+    otherKey = key;
+    return r && { config: r.config, view: frozenFrame(r.config, r.result, workload, all), points: all.points };
   }
   let otherKey = "";
 
@@ -766,7 +838,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     S.tab = tab; S.playing = false;
     if (S.other) { S.other = null; S.cycle = Math.min(S.cycle, (S.view?.end ?? 1) - 1); }
     drawDock();
-    draw();
+    if (S.live && !opened.free) fullSpeed(); else draw();
   }
 
   $("sheet").addEventListener("click", (e) => {
@@ -785,6 +857,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       case "again": if (at) { player.forget(); openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
       case "show": player.solve(); draw(); break;
+      case "run": change({ preset: choice.preset, changes: choice.changes, ...(choice.runs ? {} : { runs: "mlp" }) }); break;
     }
   });
 
@@ -799,7 +872,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     for (const e of $("levels").querySelectorAll("button")) e.setAttribute("aria-label", e.textContent?.trim() ?? "");
     for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
     for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
-    /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });
+    setupText();
     speeds();
     // a tab's bold label takes no more room than its plain one (css/style.css)
     for (const e of $("tabs").querySelectorAll("span")) e.dataset.text = e.textContent ?? "";
@@ -809,6 +882,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
     drawDock();
     draw();
   }
+
+  /** What runs, and on which GPU, on the button that changes it. */
+  const setupText = () => { /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(choice.runs && phone() ? "setup.whatNetworkShort" : `setup.what${choice.runs ? "Network" : ""}${Object.keys(choice.changes).length ? "Changed" : ""}`, { gpu: t(`gpu.${choice.preset}`) }); };
 
   /** The speeds, in few words when the player is narrow. */
   const narrowPlayer = () => $("timeline").clientWidth < 600;
@@ -1030,11 +1106,11 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- what runs, and on which GPU (U14)
   function setup() {
     const d = /** @type {HTMLDialogElement} */ ($("gpuDialog"));
-    const radio = (/** @type {string} */ name, /** @type {string} */ value, /** @type {string} */ title, /** @type {string} */ small, /** @type {boolean} */ on, /** @type {boolean} */ off) =>
-      `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${off ? "disabled" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
-    const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset, false); }).join("");
+    const radio = (/** @type {string} */ name, /** @type {string} */ value, /** @type {string} */ title, /** @type {string} */ small, /** @type {boolean} */ on) =>
+      `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
+    const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset); }).join("");
     const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { width: W, height: H }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
@@ -1051,39 +1127,50 @@ export function startPage({ client, config, workload, params, programs, choice, 
     d.onclose = () => {
       if (d.returnValue !== "done") return;
       const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
-      /** @type {import("./gpu.js").Choice} */ const next = { preset, changes: {} };
+      /** @type {import("./gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
       for (const s of SETTINGS) {
         const v = Number(/** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)).value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
       }
-      if (searchOf("", next) !== searchOf("", choice)) changeGpu(next);
+      if (!runsOn(next)) change(next);
     };
     d.returnValue = "";
     d.showModal();
   }
 
   /**
-   * Opens the same picture on another GPU. If it was frozen, it is frozen again at the same
-   * cycle, or the new end if that comes first, so the two can be compared by eye.
+   * Opens the same picture on another GPU, or something else to run. If it is the same
+   * picture and it was frozen, it is frozen again at the same cycle, or the new end if that
+   * comes first, so the two can be compared by eye.
    * @param {import("./gpu.js").Choice} next
    */
-  async function changeGpu(next) {
-    const frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
-    await openOn(next, workload.from ? workload.from(frame, params) : params);
+  async function change(next) {
+    if (S.freezing || opening) return;
+    const same = next.runs === choice.runs, frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
+    const was = { ...opened }, p = same && workload.from ? workload.from(frame, params) : {};
+    await openOn(next, p, same ? { key: `${was.key} from ${frame}`, free: was.free } : undefined);
+    if (!same && (S.level === "chip" || S.level === "core")) S.level = "laptop";
     const r = await client.run();
     S.freezing = false;
-    if (r) S.shown = r;
-    if (frozen) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
+    if (r) shown(r);
+    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
+    else if (matchMedia("(prefers-reduced-motion: reduce)").matches) await freeze();
     else { S.live = true; turn(); }
   }
 
-  /** Stops everything, and opens the workload on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("./gpu.js").Choice} next @param {any} p */
-  async function openOn(next, p) {
-    S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.other = null; S.freezing = true; S.note = false;
+  /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("./gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
+  async function openOn(next, p = {}, as) {
+    S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.other = null; S.mark = null; S.freezing = true; S.note = false;
     client.stop();
     $("status").textContent = t("status.changing");
-    const opened = await reopen(next, p);
-    config = opened.config; params = p === HOME ? HOME : opened.params; choice = next;
+    const now = await reopen(next, p);
+    // the picture and the network of what ran before are over
+    S.learned = null;
+    if (next.runs !== choice.runs) S.shown = null;
+    config = now.config; params = now.params; choice = next;
+    workload = RUNS[choice.runs ?? "cube"].workload;
+    opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length };
+    given = givenPoints(workload, params);
     history.replaceState(null, "", searchOf(location.search, next) || location.pathname);
     texts();
   }
@@ -1131,7 +1218,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     };
   }
 
-  new ResizeObserver(() => { if (short !== narrowPlayer()) { short = narrowPlayer(); speeds(); } draw(); }).observe($("stage"));
+  new ResizeObserver(() => { if (short !== narrowPlayer()) { short = narrowPlayer(); speeds(); } setupText(); draw(); }).observe($("stage"));
 
   // ---- start: the GPU runs, unless the reader's system asks for less motion
   try { const l = localStorage.getItem(STORE + "language"); if (l && isLocale(l)) setLocale(l); } catch { /* none kept */ }
@@ -1139,6 +1226,6 @@ export function startPage({ client, config, workload, params, programs, choice, 
   if (q && isLocale(q)) setLocale(q);
   texts();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    client.run().then((r) => { if (r) { S.shown = r; freeze(); } });
+    client.run().then((r) => { if (r) { shown(r); freeze(); } });
   } else turn();
 }

@@ -167,6 +167,8 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #trail .row.sel { background: var(--control); border-color: #fff; }
 #trail .row b, #trail .row span { overflow: hidden; text-overflow: ellipsis; }
 #trail .row b { font-weight: 600; }
+/* a name and a number: where there is no room for both, the name goes to a second line, which isn't seen */
+#trail .row b:has(i) { display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; column-gap: 4px; height: 1lh; } #trail .row b i { font-style: normal; }
 #trail .row span { font-size: var(--t2); color: var(--text2); }
 #trail .row .at { grid-column: 2 / 4; color: var(--text3); }
 #trail .one { padding: 5px 10px; grid-template-columns: 14px minmax(0, 1fr) auto auto; }
@@ -174,6 +176,14 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #trail .glyph { grid-row: 1; width: 14px; height: 14px; display: block; overflow: visible; background: var(--panel); border-radius: 3px; }
 #trail .row.sel .glyph { background: var(--control); } #trail .row:hover:not(.sel) .glyph { background: var(--raised); }
 #trail p { margin: 0; padding: 4px 4px 0; color: var(--text2); }
+#trail .dot { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+/* the neural network (U30): it takes the room that the threads leave */
+#trail .withnet { display: flex; flex-direction: column; } #trail .withnet li { flex: none; }
+#trail .withnet .net { flex: 1 1 0; min-height: 50px; max-height: 460px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+#trail .net::before { display: none; }
+#trail .net b { flex: none; padding: 0 4px; font-size: var(--t2); font-weight: 600; line-height: 16px; }
+#trail .net canvas { flex: 1 1 0; min-height: 0; width: 100%; contain: size; }
+#trail .net p { flex: none; padding: 0 4px; font-size: var(--t1); line-height: 15px; color: var(--text3); }
 #trail .watch { width: 100%; } #trail .watch .txt { overflow: hidden; text-overflow: ellipsis; }
 
 /* very little room: the three corners in one row, as buttons */
@@ -192,6 +202,12 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
   #trail .row { padding-block: 4px; } #trail .row:not(.one) { grid-template-columns: 14px minmax(0, 1fr) auto; } #trail .row:not(.one) :is(b, span) { grid-column: auto; } #trail .row .at { display: none; }
   #trail li + li { margin-top: 2px; } #trail li + li::before, #trail li + li.more::before { top: -10px; height: 16px; }
 }
+@container side (max-height: 479px) {
+  #trail .withnet .row { padding-block: 4px; } #trail .withnet .row:not(.one) { grid-template-columns: 14px minmax(0, 1fr) auto; } #trail .withnet .row:not(.one) :is(b, span) { grid-column: auto; } #trail .withnet .row .at { display: none; }
+  #trail .withnet li + li { margin-top: 2px; } #trail .withnet li + li::before, #trail .withnet li + li.more::before { top: -10px; height: 16px; }
+}
+@container side (max-height: 419px) { #trail .net p { display: none; } }
+@container side (max-height: 291px) { #trail .net b { display: none; } #trail .withnet .net { margin-top: 4px; } }
 @container side (max-height: 211px) { #trail > header { display: none; } #trail ol { padding-top: 6px; } #trail footer { padding-block: 4px 8px; } }
 
 /* the code panel of the core view (U16): the stage's panel, or, when it is narrow, a part of the view */
@@ -289,7 +305,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .sheet > .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); margin: -16px -16px 8px; padding: 16px 16px 10px; }
 .dots { display: flex; gap: 4px; flex: 1 0 100%; }
 .dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--control); } .dots .was { background: var(--text3); } .dots .now { background: #fff; }
-.bar > .small { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
+.bar > .small { flex: 1 0 100%; min-width: 0; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
 .bar [data-do=next] { margin-left: auto; min-width: 72px; } .bar [data-do=leave] { margin-left: -12px; }
 .sheet h2[tabindex]:focus { outline: none; }
 .turn { scroll-margin: 116px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }

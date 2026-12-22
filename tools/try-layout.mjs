@@ -52,7 +52,7 @@ const LOOK = `(() => {
     all.selectNodeContents(e);
     return all.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth) + 0.05;
   };
-  const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt, #trail .row b")]
+  const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt, #trail .row b, #trail .row b i:first-child")]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && short(e)).map((e) => e.textContent.trim().slice(0, 24));
   for (const e of document.querySelectorAll(".rail button")) if (e.scrollHeight > e.clientHeight + 1) wrong.push(e.textContent.trim() + " is too high for its button");
   const rail = at("#levels"), mini = at("#mini"), says = document.getElementById("miniText");
@@ -75,11 +75,11 @@ const HOLD = `(() => {
 })()`;
 
 let failed = 0;
-/** @param {string} lang */
-async function sweep(lang) {
+/** @param {string} lang @param {string} run  what runs: "" is the cube */
+async function sweep(lang, run) {
   const browser = await openBrowser({ width: 1366, height: 650 });
   try {
-    await browser.load(`?lang=${lang}`);
+    await browser.load(`?lang=${lang}${run && `&run=${run}`}`);
     for (const frozen of [false, true]) {
       if (frozen) {
         await browser.evaluate(`document.getElementById("freeze").click()`);
@@ -98,8 +98,8 @@ async function sweep(lang) {
           if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
           if (!wrong.length) continue;
           failed++;
-          console.log(`FAIL ${lang} ${w} × ${h}, ${level}${frozen ? "" : ", running"}: ${wrong.join("; ")}`);
-          if (out) writeFileSync(join(out, `${lang}-${w}x${h}-${level}.png`), await browser.screenshot());
+          console.log(`FAIL ${lang} ${run} ${w} × ${h}, ${level}${frozen ? "" : ", running"}: ${wrong.join("; ")}`);
+          if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-${level}.png`), await browser.screenshot());
         }
       }
     }
@@ -114,7 +114,7 @@ async function sweep(lang) {
     const columns = `new Set([...document.querySelectorAll("#sheet .halves > *")].map((e) => Math.round(e.getBoundingClientRect().left))).size`;
     const width = `document.querySelector(".dock").offsetWidth`;
     /** @param {string} where @param {string} wrong */
-    const fail = (where, wrong) => { failed++; console.log(`FAIL ${lang} ${where}: ${wrong}`); };
+    const fail = (where, wrong) => { failed++; console.log(`FAIL ${lang} ${run} ${where}: ${wrong}`); };
     await browser.evaluate(`document.querySelector("#tabs [data-v=start]").click()`);
     for (const [w, h, below, wide] of [[390, 664, 1, 1], [600, 700, 2, 2], [1024, 1300, 2, 2], [1000, 560, 1, 1], [1024, 640, 1, 1], [1200, 800, 1, 1], [1366, 650, 1, 2], [1920, 1000, 1, 2]]) {
       await browser.resize(w, h);
@@ -132,7 +132,7 @@ async function sweep(lang) {
         await sleep(60);
         const { wrong, cut } = await browser.evaluate(LOOK);
         if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
-        if (wrong.length) { fail(`${w} × ${h}, wide dock, ${level}`, wrong.join("; ")); if (out) writeFileSync(join(out, `${lang}-${w}x${h}-wide-${level}.png`), await browser.screenshot()); }
+        if (wrong.length) { fail(`${w} × ${h}, wide dock, ${level}`, wrong.join("; ")); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-wide-${level}.png`), await browser.screenshot()); }
       }
       await press(await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return r.left + r.width / 2; })()`));
       const back = await browser.evaluate(width);
@@ -151,11 +151,11 @@ async function sweep(lang) {
         const cut = [...document.querySelectorAll(".rail button")].filter((e) => e.getClientRects().length && e.scrollHeight > e.clientHeight + 1);
         return cut.length ? "cut off: " + cut.map((e) => e.textContent.trim()).join(", ") : "";
       })()`);
-      if (wrong) { failed++; console.log(`FAIL ${lang} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}-${w}x${h}-lifted.png`), await browser.screenshot()); }
+      if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-lifted.png`), await browser.screenshot()); }
     }
-    if (browser.errors.length) { failed++; console.log(`FAIL ${lang}: ${browser.errors.join("; ")}`); }
+    if (browser.errors.length) { failed++; console.log(`FAIL ${lang} ${run}: ${browser.errors.join("; ")}`); }
   } finally { await browser.close(); }
 }
-await Promise.all([sweep("en"), sweep("long")]);
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in both languages: all right`);
+await Promise.all(["en", "long"].flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in both languages, with the cube and the network: all right`);
 process.exit(failed ? 1 : 0);

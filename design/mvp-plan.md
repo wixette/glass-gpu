@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4 on 2026-12-22; v0.0.5, the neural network, is next.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4 and v0.0.5 on 2026-12-22; v0.1.0, which makes it ready for everyone, is next.
 
 v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
 
@@ -42,7 +42,7 @@ And for each one:
 | **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
-| **v0.0.5** | 200 training steps take less than 10 seconds. The same lesson tests pass for lessons 4 and 5 |
+| **v0.0.5** | 200 training steps take less than 10 seconds. (The machine takes 1.1 seconds for them, and 9.7 with a picture of each step. The page shows at most 20 pictures a second on purpose, so there they take about 10.) The same lesson tests pass for lessons 4 and 5 |
 | **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone |
 
 ## What the design documents still lack
@@ -55,9 +55,9 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 | **Comparing two GPUs** needs two machines at once. The architecture has one per Worker. Solved in v0.0.4: the Worker records the other GPU's frame in a session of its own, and a comparison is drawn from the two recordings | v0.0.4 |
 | **Which triangle made a pixel** isn't stored by the kernel. Done: the page works it out again in JavaScript (`trianglesOf` in `js/workloads/cube.js`), and a test checks it against every pixel of a turn on every preset (U8) | v0.0.2 |
 | **The cube's corners** could lie outside the picture. Done: the camera stepped back from 4 to 4.75, and a test turns the cube through all angles | v0.0.1 |
-| **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; matrix, vector and series with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description. Done: `js/workloads/regions.js`, and `js/ui/frozen.js` no longer knows the cube | v0.0.3 |
+| **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; map and numbers with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description. Done: `js/workloads/regions.js`, and `js/ui/frozen.js` no longer knows the cube | v0.0.3 |
 | **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10). Done for v0.0.3 in the page: a register is read as a fraction when every instruction that writes it makes one, as a whole number when none does, and otherwise by its size (`registersOf` and `looksFloat` in `js/ui/core.js`). The assembler's way stays open | v0.0.3 |
-| **The neural network's views:** its regions need the kinds matrix, vector and series (U13), and the training loss has no place to be drawn. Decided (U26): the screen shows only colors that a kernel wrote, so the network's map gets a small coloring kernel of its own; weights and the loss are drawn beside the screen; and a workload without a picture leaves it dark and says why | v0.0.5 |
+| **The neural network's views:** its regions need kinds of their own (U13), and the training loss has no place to be drawn. Decided (U26): the screen shows only colors that a kernel wrote, so the network's map gets a small coloring kernel of its own; weights and the loss are drawn beside the screen; and a workload without a picture leaves it dark and says why. Done (U28 to U31): the error is a curve in the player, and the network is drawn in the picture's panel, by `js/ui/network.js` | v0.0.5 |
 | **The menu:** language, about, and what else. Done for now: the language (English, and the made-up one with long words) and About. Turning motion off follows the system's setting | v0.0.2 |
 | **The form of links** to a lesson or a cycle, which can never change once public (P12) | v0.1.0 |
 

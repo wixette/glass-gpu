@@ -1,4 +1,4 @@
-// The kernels in plain words (U15): every instruction of the cube's kernels belongs to
+// The kernels in plain words (U15): every instruction of the kernels belongs to
 // exactly one sentence, and every sentence is in the English file.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,10 +6,11 @@ import { test } from "node:test";
 import { assemble } from "../../js/gpu/asm.js";
 import en from "../../js/l10n/en.js";
 import { sentencesOf } from "../../js/ui/plain.js";
+import { mlp } from "../../js/workloads/mlp.js";
 import { cube } from "../../js/workloads/cube.js";
 
-test("every instruction of the cube's kernels is in exactly one sentence, and every sentence has words", () => {
-  for (const name of cube.kernels) {
+test("every instruction of the kernels is in exactly one sentence, and every sentence has words", () => {
+  for (const name of [...cube.kernels, ...mlp.kernels]) {
     const source = readFileSync(new URL(`../../kernels/${name}.asm`, import.meta.url), "utf8"), p = assemble(source, name);
     const { of, count, errors } = sentencesOf(source, p.lines);
     assert.deepEqual(errors, [], name);

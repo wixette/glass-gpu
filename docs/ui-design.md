@@ -140,7 +140,7 @@ Laptop ─┬─ its screen: Picture
 - **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press or Enter on the edge gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
 - **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
 - **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is behind the top bar's two buttons.
-- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube; the neural network grayed until v0.0.5), the three presets, and three settings each from a short list: warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the Standard GPU (`?gpu=big&warps=1&delay=96`). Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
+- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and three settings each from a short list: warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the cube on the Standard GPU (`?run=network&gpu=big&warps=1&delay=96`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
 - **Narrow windows:** see the table below. In a narrow player, words go before controls do: every control is there at every size. When there is no room beside the buttons, the clock stands above the timeline's right end.
 - Only the dock, the panel's list and a dialog scroll, never the page.
@@ -164,7 +164,7 @@ What a panel or the player shows depends on its own width, not on the window's, 
 Left for the views to solve:
 
 - **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
-- **Not in the mockups yet:** the training loss, which would go into the player while running, and editing a kernel.
+- **Not in the mockups yet:** editing a kernel.
 
 ### Home and time
 
@@ -223,7 +223,7 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 - **Light gray and white** say what is chosen: the level, the tab, a switch.
 - **A white outline** is the learner's own selection, in every view.
 - **Teal and blue** belong to the machine.
-- **The picture's colors** appear only inside pictures.
+- **The picture's colors** appear only inside pictures. The neural network's pink `#f57bec` and green `#85c814` ([U29](../design/open_questions.md#u29-the-colors-of-the-two-kinds-of-points)) are on its picture and in its drawing, and always mean the two kinds of points.
 
 **Motion:** something that moves goes from one place to another, such as a request from a core to memory. Something that lights up is working. When time runs too fast to follow a single request, nothing travels; only states change.
 
@@ -289,7 +289,21 @@ Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). I
 - **The picture is as large as the laptop's screen,** 48 × 30 pixels, for every workload that draws ([U25](../design/open_questions.md#u25-the-shape-of-the-picture-square-or-as-wide-as-a-laptops-screen)). The size belongs to the screen, not to the GPU, and the texts say it so: a kernel is told the width as an argument, and the machine knows of no picture. References explains it under "The GPU and the screen": where the picture is, why it has this size, and that a GPU doesn't always make one. On the laptop the picture fills the screen to its edges.
 - **Rows and columns** are numbered along the picture's left and top edges, from zero as in the kernels, and those of the selected pixel are white. The trail and the status line name them in the same words: "row 15, column 24".
 - **The lines between pixels** are the same on every screen the picture is on: #0c0c0c, one pixel of the screen wide, on whole pixels of the screen, so none is blurred into its neighbours. They are drawn, not left as gaps that show whatever is behind.
-- **All of it comes from the workload's description of its memory** (`js/workloads/regions.js`): regions of records, each of a fixed kind, and the kernel that writes them. A kind always looks the same, in every workload (P10), and everything drawn is a word in memory read as the region says (P8). Kinds come with the workload that first needs them: points, triangles and images with the cube; matrices, vectors and series over frames with the neural network.
+- **All of it comes from the workload's description of its memory** (`js/workloads/regions.js`): regions of records, each of a fixed kind, and the kernel that writes them. A kind always looks the same, in every workload (P10), and everything drawn is a word in memory read as the region says (P8). Kinds come with the workload that first needs them: points, triangles and images with the cube; maps (numbers that become an image), plain numbers and points of two sorts with the neural network.
+
+### The neural network
+
+Decided on 2026-12-22 ([U26](../design/open_questions.md#u26-what-does-the-screen-show-when-a-workload-makes-no-picture), [U28 to U31](../design/open_questions.md#u28-what-the-neural-network-does-while-it-runs)), built in v0.0.5 (`js/workloads/mlp.js`, `js/ui/network.js`). It learns to tell two kinds of points apart, pink and green.
+
+- **It learns while you watch.** Every frame is a step of training and its picture, in four stages: Errors, Weights, Answers, Colors. After 400 steps, about 20 seconds, it begins again with its first weights.
+- **On the picture** is what the network says of every place: the hue is the kind, the brightness how sure it is, and the dark seam is where it is undecided. Only the last stage, a kernel of ours that is no part of the network, makes colors of the answers, and the texts say so. The 64 points it learns from lie on the picture in the color they should get, with a light ring. A point on the wrong ground is a mistake one can see.
+- **While a frozen step finds its errors,** each point gets a circle in the cycle its thread writes its error: the larger, the more wrong. The circles go when the next stage is over, since they are about the weights from before.
+- **The network is drawn in the picture's panel,** under the pixel and its answer, and never on the picture. It has no grids and no plain numbers:
+  - **A line** is a weight, as wide as the weight is large. With a pixel selected, its color is the side to which it pushes that pixel's answer; it is gray and faint if nothing goes through it. Exactly: the weight, times how much the answer would change with it.
+  - **A neuron** is a small picture of the whole plane, bright where its value is large. In the first layer these are straight edges, in the second they are put together, and at the right are the two outputs in their colors. A white edge says that the neuron has something to say about the selected pixel, whose place is a white dot in each.
+  - While the network runs no pixel is selected, so the lines are gray. In a frozen step the drawing changes in the cycles in which the weights are written.
+- **The error** is a curve in the player while the network learns, where the timeline is once it is frozen, with the number of steps and of points that are right.
+- **What the page works out itself** is the curve and the drawing of the network, from the weights that it finds in the GPU's memory after each frame. References says so.
 
 ### The chip view
 

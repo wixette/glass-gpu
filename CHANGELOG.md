@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.5 (2026-12-22)
+
+It learns.
+
+- The neural network's answers become a picture by a small kernel of their own: a pixel's hue says which kind of point the network sees there, its brightness how strongly it leans that way. The network's kernels have nothing in them that isn't the network.
+- The neural network runs on the page: choose it in the dialog for what runs, or in Get started. Every frame is a step of training and its picture, so one sees it learn; after 400 steps it begins again.
+- The network is drawn beside its picture. A line is a weight, as wide as it is large, and its color is the side to which it pushes the selected pixel's answer. A neuron is a small picture of everything it says, which takes shape while it learns.
+- While it learns, the player shows its error as a curve. The points it learns from lie on the picture, and in a frozen step each gets a circle that says how wrong the network is there.
+- Lesson 4, "A neural network on a GPU": from a color to the thread that asked the network, to a single multiply and add.
+- Lesson 5, "Learning, one step": the errors, the weights, and why networks learn from many points at once.
+- The four kernels of the network can be read in plain words.
+- References explains the network: what it does, how it is drawn, what the page adds, and where it is simpler than a real one.
+
 ## 0.0.4 (2026-12-22)
 
 It teaches.
