@@ -74,13 +74,17 @@ export function paintChip(g, w, h, chip, look) {
 function paintAll(g, w, h, chip, look) {
   const { config, selected } = look, { cores, warps, lanes, channels, latency } = config;
   /** @type {Hit[]} */ const hits = [];
-  const small = w < 480, cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
+  const cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
+  // little room: a narrow stage, or one too low for a core's name over its warps
+  const small = w < 480 || (h - 64 - (many ? 128 : 114) - (rows - 1) * 12) / rows < 36 + warps * 3;
   const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? Math.max(34, Math.min(64, h * 0.34)) : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
   const gap = lanes > 8 ? (small ? 0 : 1) : small || w < 560 ? 2 : 3, side = small || lanes > 8 ? 6 : 12, cw = (w - (cols - 1) * sp) / cols;
-  const vg = Math.min(gap + 2, 5), foot = !small && cols <= 4 && rows === 1 ? 28 : 0;
+  const vg = Math.min(gap + 2, 5);
   const ch0 = (h - hTop - sp - hMem - wires - (rows - 1) * sp) / rows;
   // two halves of a phone have no room for the cores' names
   const tight = ch0 < (look.fill && rows > 1 ? 44 : 34), head = tight ? 5 : small ? 18 : 28;
+  // the running instruction stands below the warps, if they leave it a line of its own
+  const foot = !small && rows === 1 && ch0 >= head + 36 + warps * 6 + (warps - 1) * vg ? 28 : 0;
   const cell = Math.max(0.4, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 32));
   const bw = lanes * (cell + gap) - gap, bh = warps * (cell + vg) - vg, ch = Math.min(ch0, head + bh + foot + (small ? 8 : 12));
   // room left over goes to the wires first, so that the requests' way is longer; then the chip
