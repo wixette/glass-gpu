@@ -101,10 +101,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
 | U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
 | U27 | How the dock uses its width when it is below the machine | UI | P1 | Decided |
-| U28 | What the neural network does while it runs | UI | P1 | Proposed |
-| U29 | The colors of the two kinds of points | UI | P1 | Proposed |
-| U30 | Where the network, its points and its error are drawn | UI | P1 | Proposed |
-| U31 | What lessons 4 and 5 ask | UI | P1 | Proposed |
+| U28 | What the neural network does while it runs | UI | P1 | Decided |
+| U29 | The colors of the two kinds of points | UI | P1 | Decided |
+| U30 | Where the network, its points and its error are drawn | UI | P1 | Decided |
+| U31 | What lessons 4 and 5 ask | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1388,7 +1388,7 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
 
 ### U28. What the neural network does while it runs
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The cube turns for as long as the page is open. What does the network do? A frame can be a step of training, a picture of the answers, or both. Both take 59,950 cycles on Standard, in four launches (errors, weights, answers, colors), and about 50 ms to simulate, so the page shows about 20 a second. The network begins with 32 of 64 points right, has 56 after 50 steps, 61 after 200 and all 64 after 300.
 - **Options:**
   - **A. It learns while you watch.** Every frame is a step of training and its picture. After 400 steps, about 20 seconds, it begins again with the first weights. A lesson may open it trained and without training.
@@ -1398,10 +1398,11 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
     - Pros: each is simpler; the first has only the answers and their colors.
     - Cons: the trained one is a picture that never changes, so running it shows nothing; two names to choose from before one knows the difference.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U29. The colors of the two kinds of points
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Left open by U26. The hue is the only thing that tells the kinds apart, since brightness says how sure the network is. So the two must differ in hue with every kind of color blindness. Measured as the distance of the hues (OKLab × 100), the smallest of normal sight and three simulated kinds of color blindness; and the distance to the nearest color of the GPU's states, in normal sight.
 - **Options:**
 
@@ -1411,10 +1412,11 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
   | **B. Orange and blue** `#f08a2c`, `#5b96fa` | about 27 | about 7 | Calmer, and known from other pages about neural networks; but the blue is close to "waiting for memory" and to violet, "queue full", and the orange to amber, "act here" |
 
 - **Recommendation:** A, since a color on this page means one thing (P10), and the chip is one click from the picture. B is the nicer picture; the cube has a yellow and a blue face too, so it wouldn't be the first exception.
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U30. Where the network, its points and its error are drawn
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** U26 says that weights and the error are drawn beside the screen, never on it.
 - **The network,** in the picture's panel, under the pixel and its answer, for the selected pixel:
   - **A. As circles and lines:** a circle is a neuron, brighter the larger its value; a line is a weight, thicker the larger it is, dashed below 0.
@@ -1426,10 +1428,14 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
 - **The 64 points** lie on the picture as small dots with a light ring, in the color they should get, as the cube's corners lie on its picture. So a dot on the wrong ground is a mistake one can see.
 - **The error** over the steps is a curve in the player while the network runs, where the timeline is once it is frozen: that place is empty then. With it: the step, and how many points are right. The page works the error out from the weights that the GPU left in memory, and says so.
 - **Recommendation:** A for the network, B later for a lesson on matrices; the points and the error as described.
+- **Decision:** A, the points and the error as described, but with a richer picture of the network, while it learns and when it has learned: no grids and no plain numbers. The owner pointed to visualizers that draw weights as lines of different widths or colors. (owner, 2026-12-22) So:
+  - **A line's width** is the size of its weight.
+  - **A line's color** says where it pushes the selected pixel's answer: to the first kind's color or to the second's. It is gray if it carries nothing, and while the network runs, when no pixel is selected.
+  - **A neuron is a small picture** of the whole plane, bright where the neuron's value is large. In the first layer these are straight edges, in the second they are combined, and at the right is the answer. While the network learns, one sees them take shape.
 
 ### U31. What lessons 4 and 5 ask
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** A3 names their subjects. All numbers are measured on Standard.
 - **Lesson 4, "A neural network on a GPU"** (trained, without training: answers and colors):
   1. *Find:* a pixel where the network is undecided. The two colors are its answers; the dark seam between them is the decision boundary.
@@ -1445,6 +1451,7 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
   5. What you found out: the same two stages, with billions of weights, train a language model.
 - **Options:** **A.** As above. **B.** Leave out step 4 of lesson 4 or step 3 of lesson 5, for shorter lessons. **C.** Something else the owner wants to say.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
 
 ## R. Releases
 
