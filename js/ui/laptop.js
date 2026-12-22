@@ -1,38 +1,20 @@
-// The laptop, the outermost level (U2), and the way from it to the picture and the chip.
-// It is the only thing on the page in 3D: a few dozen flat faces, drawn on the canvas
-// without a library. Its screen shows the GPU's own picture, and its chip the GPU's cores.
-//
-// Lengths are in units of the model: x to the right, y up, z towards whoever sits at it.
-// The hinge is at zero, and the screen is 360 wide.
+// The laptop on the page, the outermost level (U2, U47), and the way from it to the picture and
+// the chip. js/scene draws it with three.js; here are the names and the outlines over it, and
+// what can be selected. Until three.js is there, and where the browser has no WebGL, a simpler
+// drawing of a few dozen flat faces has its place: the same laptop, seen from the same side.
 import { STATE } from "../gpu/machine.js";
 import { t } from "../l10n/l10n.js";
-import { AMBER, LOOK, css, font, text } from "./paint.js";
+import { BODY, CHIP, LEAN, LID, SCREEN, cameraOf, onChip, onLid, onScreen, outline, restPose, seesChip, seesScreen } from "../scene/pose.js";
+import { AMBER, LOOK, box, css, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { GRID, UNWRITTEN, paintShapes } from "./views.js";
 
-/** @typedef {[number, number, number]} P3 */
-/** @typedef {[number, number]} P2 */
+/** @typedef {import("../scene/pose.js").P3} P3 */
+/** @typedef {import("../scene/pose.js").P2} P2 */
+/** @typedef {import("../scene/pose.js").Pose} Pose */
+/** @typedef {import("../scene/pose.js").Camera} Camera */
 /** @typedef {import("./views.js").Picture} Picture */
 /** @typedef {import("./views.js").Hit} Hit */
-
-/**
- * From where the laptop is seen: the place looked at, which is at `cx`, `cy` on the canvas,
- * the turn around it and the height above it (radians), and how many pixels a unit has there.
- * @typedef {{target: P3, yaw: number, pitch: number, scale: number, cx: number, cy: number}} Pose
- */
-
-/** How far away the eye is. It never moves nearer, it only sees larger, so nothing is ever behind it. */
-const EYE = 1500;
-/** How far the lid leans back. */
-const LEAN = 0.27;
-const LID = { half: 196, high: 273, thick: 7 };
-const BODY = { half: 204, deep: 262, thick: 13 };
-const SCREEN = { wide: 360, bottom: 31 };
-/** The chip, where other laptops have the part one moves the pointer with. */
-export const CHIP = { side: 104, z: 196, high: 7 };
-const KEYS = { rows: 5, columns: 13, from: 16, to: 122, half: 180, high: 3 };
-/** Where the light comes from. */
-const LIGHT = unit([-0.35, 0.8, 0.5]);
 
 /** @param {P3} a @param {P3} b @returns {P3} */
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -45,84 +27,81 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 /** @param {P3} a @returns {P3} */
 function unit(a) { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; }
 
-/** A place on the lid: across from its middle, up from the hinge, and out of its front. @param {number} u @param {number} v @param {number} [out] @returns {P3} */
-const onLid = (u, v, out = 0) => [u, 5 + v * Math.cos(LEAN) + out * Math.sin(LEAN), -5 - v * Math.sin(LEAN) + out * Math.cos(LEAN)];
-/** A place on the screen, from its top left corner (0, 0) to its bottom right one (1, 1). @param {number} a @param {number} b @param {{width: number, height: number}} picture */
-export const onScreen = (a, b, { width, height }) => onLid((a - 0.5) * SCREEN.wide, SCREEN.bottom + ((1 - b) * SCREEN.wide * height) / width);
-/** A place on the chip's upper side, likewise. @param {number} a @param {number} b @returns {P3} */
-export const onChip = (a, b) => [(a - 0.5) * CHIP.side, CHIP.high, CHIP.z + (b - 0.5) * CHIP.side];
+// ---- where the names go: beside the laptop where the stage is wide, else above and below it
+const NAMES = /** @type {const} */ (["laptop.shows", "laptop.makes"]);
+/** @param {number} w @param {number} h */
+const nameSize = (w, h) => (Math.min(w, h) < 260 ? 12 : 13);
+/** Is there room at the side? @param {CanvasRenderingContext2D} g @param {number} w @param {number} h */
+function atSide(g, w, h) {
+  g.font = font(nameSize(w, h), 600);
+  const wide = Math.max(...NAMES.map((n) => g.measureText(t(n)).width)) + 44;
+  return { wide, fits: w - h * 1.1 > wide };
+}
+/** The laptop as it stands on the stage at first, with room for the names. @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @returns {Pose} */
+export function homePose(g, w, h) {
+  const { wide, fits } = atSide(g, w, h);
+  return restPose(w, h, fits ? { right: wide } : { above: 22, below: 22 });
+}
 
 /**
- * What a pose sees: where a place is on the canvas, and whether a face is turned to the eye.
- * @param {Pose} pose
+ * The names, upright however the laptop is turned, each at the end of a thin line from its part
+ * to outside the laptop.
+ * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Camera} cam @param {Picture} picture @param {{screen: boolean, chip: boolean}} sees
  */
-export function cameraOf({ target, yaw, pitch, scale, cx, cy }) {
-  const sy = Math.sin(yaw), co = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-  /** @type {P3} */ const to = [sy * cp, sp, co * cp];
-  /** @type {P3} */ const right = [co, 0, -sy];
-  /** @type {P3} */ const up = [-sy * sp, cp, -co * sp];
-  const eye = plus(target, [to[0] * EYE, to[1] * EYE, to[2] * EYE]);
-  return {
-    scale,
-    /** @param {P3} p @returns {P2} */
-    at(p) { const q = minus(p, target), k = (scale * EYE) / (EYE - dot(q, to)); return [cx + dot(q, right) * k, cy - dot(q, up) * k]; },
-    /** @param {P3} place @param {P3} normal */
-    sees: (place, normal) => dot(normal, minus(eye, place)) > 0,
-  };
+function paintNames(g, w, h, cam, picture, sees) {
+  const size = nameSize(w, h), side = atSide(g, w, h).fits, shape = outline(cam), high = size + 9;
+  /** Where a straight line from a place leaves the laptop. @param {P2} p @param {0 | 1} axis  0: to the right, 1: up or down @param {1 | -1} way */
+  const leaves = (p, axis, way) => shape.reduce((far, a, i) => {
+    const b = shape[(i + 1) % shape.length], o = 1 - axis;
+    if (a[o] > p[o] === b[o] > p[o]) return far;
+    const at = a[axis] + ((b[axis] - a[axis]) * (p[o] - a[o])) / (b[o] - a[o]);
+    return way > 0 ? Math.max(far, at) : Math.min(far, at);
+  }, p[axis]);
+  /** @type {number[]} */ const taken = [];
+  for (const part of /** @type {const} */ (["screen", "chip"])) {
+    if (!sees[part]) continue;
+    const name = t(part === "screen" ? "laptop.shows" : "laptop.makes"), corners = (part === "screen" ? [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => onScreen(a, b, picture)) : [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => onChip(a, b))).map(cam.at);
+    // from the middle of the edge that is nearest to the name
+    const edges = corners.map((a, i) => { const b = corners[(i + 1) % 4]; return /** @type {P2} */ ([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); });
+    const last = (/** @type {0 | 1} */ axis, /** @type {1 | -1} */ way) => edges.reduce((best, e) => (e[axis] * way > best[axis] * way ? e : best));
+    g.font = font(size, 600);
+    const wide = g.measureText(name).width + 14;
+    /** @type {1 | -1} */ let way = part === "screen" ? -1 : 1;
+    if (side) {
+      // at the right, unless the line would cross much of the laptop and the way to the left is shorter
+      const a = last(0, 1), b = last(0, -1), right = leaves(a, 0, 1) - a[0], left = b[0] - leaves(b, 0, -1);
+      way = right > left + 60 && leaves(b, 0, -1) - wide - 22 > 0 ? -1 : 1;
+    }
+    const from = last(side ? 0 : 1, way);
+    let x, y;
+    if (side) {
+      x = way > 0 ? Math.min(w - wide - 4, leaves(from, 0, 1) + 18) : leaves(from, 0, -1) - 18 - wide; y = Math.max(high / 2 + 3, Math.min(h - high / 2 - 3, from[1]));
+      if (taken.length && Math.abs(taken[0] - y) < high + 3) y = taken[0] + (y < taken[0] ? -1 : 1) * (high + 3);
+      taken.push(y);
+    } else { x = Math.max(4, Math.min(w - wide - 4, from[0] - wide / 2)); y = Math.max(high / 2 + 1, Math.min(h - high / 2 - 1, leaves(from, 1, way) + way * (high / 2 + 3))); }
+    const to = /** @type {P2} */ (side ? [way > 0 ? x : x + wide, y] : [from[0], y - (way * high) / 2]);
+    if ((side ? to[0] - from[0] : to[1] - from[1]) * way > 6) {
+      g.beginPath(); g.moveTo(...from); g.lineTo(...to); g.strokeStyle = AMBER; g.globalAlpha = 0.7; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
+      g.beginPath(); g.arc(...from, 2, 0, 7); g.fillStyle = AMBER; g.fill();
+    }
+    g.globalAlpha = 0.82; box(g, x, y - high / 2, wide, high, 5, THEME.well); g.globalAlpha = 1;
+    text(g, name, x + 7, y + 0.5, { size, weight: 600, color: THEME.text });
+  }
 }
-/** @typedef {ReturnType<typeof cameraOf>} Camera */
 
+// ---- the simpler drawing
+/** Where the light comes from. */
+const LIGHT = unit([-0.45, 0.75, 0.5]);
+const KEYS = { rows: 5, columns: 14, from: 24, to: 138, half: 152, high: 3 };
+/** @param {Camera} cam @param {P3} place @param {P3} normal */
+const sees = (cam, place, normal) => dot(normal, minus(cam.from, place)) > 0;
 /** A sheet with its corners cut off, counterclockwise seen from the side that `on` faces. @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {number} cut @param {(x: number, y: number) => P3} on */
 const sheet = (x0, y0, x1, y1, cut, on) => [[x0 + cut, y0], [x1 - cut, y0], [x1, y0 + cut], [x1, y1 - cut], [x1 - cut, y1], [x0 + cut, y1], [x0, y1 - cut], [x0, y0 + cut]].map(([x, y]) => on(x, y));
-const lidSheet = sheet(-LID.half, 0, LID.half, LID.high, 11, (x, y) => onLid(x, y, -LID.thick));
-const bodySheet = sheet(-BODY.half, -BODY.deep, BODY.half, 0, 11, (x, y) => [x, -BODY.thick, -y]);
+const lidSheet = sheet(-LID.half, 0, LID.half, LID.high, 9, (x, y) => onLid(x, y, -LID.thick));
+const bodySheet = sheet(-BODY.half, -BODY.deep, BODY.half, 0, 9, (x, y) => [x, -BODY.thick, -y]);
 /** A flat square on the deck. @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {number} y @returns {P3[]} */
 const flat = (x0, z0, x1, z1, y) => [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]];
 const lidOut = /** @type {P3} */ ([0, LID.thick * Math.sin(LEAN), LID.thick * Math.cos(LEAN)]);
-
-/**
- * The laptop as it stands on the stage: seen from a little to the left and above, as large
- * as the room lets it be.
- * @param {number} w @param {number} h @param {number} [beside]  room to leave at its right, if there is any @returns {Pose}
- */
-export function restPose(w, h, beside = 0) {
-  /** @type {Pose} */ const pose = { target: [0, 95, 60], yaw: -0.3, pitch: 0.46, scale: 1, cx: 0, cy: 0 };
-  const cam = cameraOf(pose), all = [...lidSheet, ...lidSheet.map((p) => plus(p, lidOut)), ...bodySheet, ...bodySheet.map((p) => plus(p, [0, BODY.thick, 0]))].map(cam.at);
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const scale = Math.max(0.05, Math.min((w - 24) / (x1 - x0), (h - 20) / (y1 - y0), 2.4));
-  const left = Math.min(beside, Math.max(0, w - 24 - scale * (x1 - x0))) / 2;
-  return { ...pose, scale, cx: w / 2 - left - (scale * (x0 + x1)) / 2, cy: h / 2 - (scale * (y0 + y1)) / 2 };
-}
-/** The names' size on a laptop of this scale. @param {number} k */
-const labelSize = (k) => Math.max(11, Math.min(15, 13 * k));
-/** Where the chip's name begins, and whether it has room there, on the deck. */
-const NAME = CHIP.side / 2 + 13;
-/** @param {CanvasRenderingContext2D} g @param {number} k  the scale @returns {{wide: number, fits: boolean}} */
-function chipName(g, k) {
-  g.font = font(labelSize(k));
-  const wide = g.measureText(t("laptop.makes")).width;
-  return { wide, fits: wide <= (BODY.half - NAME - 8) * k };
-}
-/** The same, with room beside the laptop for names that don't fit on it. @param {CanvasRenderingContext2D} g @param {number} w @param {number} h */
-export function namedPose(g, w, h) {
-  const pose = restPose(w, h), { wide, fits } = chipName(g, pose.scale);
-  return fits ? pose : restPose(w, h, wide + 16);
-}
-/**
- * Straight in front of the screen, where the picture is exactly where the picture view has it.
- * @param {{x: number, y: number, w: number, h: number}} room  the picture's place there @param {{width: number, height: number}} picture @returns {Pose}
- */
-export const screenPose = (room, picture) => ({ target: onScreen(0.5, 0.5, picture), yaw: 0, pitch: LEAN, scale: room.w / SCREEN.wide, cx: room.x + room.w / 2, cy: room.y + room.h / 2 });
-/** Straight above the chip. @param {number} w @param {number} h @returns {Pose} */
-export const chipPose = (w, h) => ({ target: onChip(0.5, 0.5), yaw: 0, pitch: Math.PI / 2, scale: (Math.min(w, h) * 0.86) / CHIP.side, cx: w / 2, cy: h / 2 });
-/** On the way from one pose to another. @param {Pose} a @param {Pose} b @param {number} t  0 to 1 @returns {Pose} */
-export function between(a, b, t) {
-  const k = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = (/** @type {number} */ x, /** @type {number} */ y) => x + (y - x) * k;
-  return {
-    target: [mix(a.target[0], b.target[0]), mix(a.target[1], b.target[1]), mix(a.target[2], b.target[2])],
-    yaw: mix(a.yaw, b.yaw), pitch: mix(a.pitch, b.pitch), scale: a.scale * (b.scale / a.scale) ** k, cx: mix(a.cx, b.cx), cy: mix(a.cy, b.cy),
-  };
-}
 
 /** Between two of the page's colors. @param {string} a @param {string} b @param {number} k */
 function mixed(a, b, k) {
@@ -130,7 +109,7 @@ function mixed(a, b, k) {
   return css([16, 8, 0].reduce((sum, n) => sum | (Math.round(((x >> n) & 255) * (1 - k) + ((y >> n) & 255) * k) << n), 0));
 }
 /** How a face of the case looks in the light. @param {P3} normal */
-const metal = (normal) => mixed(THEME.panel, "#48626a", Math.max(0, dot(unit(normal), LIGHT)) ** 1.4 * 0.8 + 0.06);
+const metal = (normal) => mixed("#3c4a4e", "#93a3a8", Math.max(0, dot(unit(normal), LIGHT)));
 
 /** @param {CanvasRenderingContext2D} g @param {P2[]} points @param {string | CanvasGradient | null} fill @param {string | null} [stroke] @param {number} [wide] */
 function face(g, points, fill, stroke = null, wide = 1) {
@@ -150,9 +129,9 @@ function solid(g, cam, base, up, look = metal, edge = THEME.edge) {
   const top = base.map((p) => plus(p, up));
   base.forEach((p, i) => {
     const next = (i + 1) % base.length, normal = cross(minus(base[next], p), up);
-    if (cam.sees(p, normal)) face(g, [p, base[next], top[next], top[i]].map(cam.at), look(normal), edge);
+    if (sees(cam, p, normal)) face(g, [p, base[next], top[next], top[i]].map(cam.at), look(normal), edge);
   });
-  if (cam.sees(top[0], up)) face(g, top.map(cam.at), look(up), edge);
+  if (sees(cam, top[0], up)) face(g, top.map(cam.at), look(up), edge);
 }
 
 /** The picture on the screen: each pixel where it is, seen from the side. @param {CanvasRenderingContext2D} g @param {Camera} cam @param {Picture} picture @param {import("./views.js").Shapes} [shapes] */
@@ -173,84 +152,75 @@ function paintScreen(g, cam, picture, shapes) {
   return corners;
 }
 
-/** The chip on the deck, and its cores, as many as this GPU has. @param {CanvasRenderingContext2D} g @param {Camera} cam @param {number[]} cores  what each does now */
+/** How one of the chip's cores looks: what it does now, in the colors of the lanes. @param {number} state */
+const coreLook = (state) => (state === STATE.empty ? { fill: null, line: THEME.edge } : state === STATE.ready || state === STATE.full ? { fill: null, line: LOOK[state] } : { fill: LOOK[state], line: null });
+
+/** @param {CanvasRenderingContext2D} g @param {Camera} cam @param {number[]} cores */
 function paintChipOn(g, cam, cores) {
-  const n = cores.length, columns = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / columns), pitch = 0.78 / columns, cell = pitch * 0.78, half = CHIP.side / 2;
-  // light is work: it falls on the deck around the chip
-  const busy = cores.filter((s) => s === STATE.issued).length / n;
-  if (busy) {
-    const [x, y] = cam.at([0, 0, CHIP.z]), r = cam.scale * CHIP.side * 1.15, low = Math.max(0.3, Math.hypot(...minus2(cam.at([0, 0, CHIP.z + 10]), [x, y])) / (cam.scale * 10));
-    g.save(); g.translate(x, y); g.scale(1, low);
-    const glow = g.createRadialGradient(0, 0, r * 0.4, 0, 0, r);
-    glow.addColorStop(0, `rgba(120, 243, 207, ${0.24 * busy})`); glow.addColorStop(1, "rgba(120, 243, 207, 0)");
-    g.fillStyle = glow; g.fillRect(-r, -r, 2 * r, 2 * r);
-    g.restore();
-  }
-  solid(g, cam, flat(-half, CHIP.z - half, half, CHIP.z + half, 0), [0, CHIP.high, 0], (normal) => (normal[1] > 0 ? THEME.well : THEME.page), THEME.edge);
+  const n = cores.length, columns = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / columns), pitch = 0.74 / columns, cell = pitch * 0.82, h = CHIP.side / 2;
+  solid(g, cam, flat(CHIP.x - h, CHIP.z - h, CHIP.x + h, CHIP.z + h, 0), [0, CHIP.high, 0], () => THEME.page, null);
   cores.forEach((state, i) => {
-    const x = 0.5 + ((i % columns) - columns / 2) * pitch + (pitch - cell) / 2, y = 0.5 + (Math.floor(i / columns) - rows / 2) * pitch + (pitch - cell) / 2;
-    const tile = [onChip(x, y), onChip(x + cell, y), onChip(x + cell, y + cell), onChip(x, y + cell)].map(cam.at);
-    if (state === STATE.empty) face(g, tile, null, THEME.edge);
-    else if (state === STATE.ready || state === STATE.full) face(g, tile, null, LOOK[state], 1.5);
-    else face(g, tile, LOOK[state]);
+    const x = 0.5 + ((i % columns) - columns / 2) * pitch + (pitch - cell) / 2, y = 0.5 + (Math.floor(i / columns) - rows / 2) * pitch + (pitch - cell) / 2, { fill, line } = coreLook(state);
+    face(g, [onChip(x, y), onChip(x + cell, y), onChip(x + cell, y + cell), onChip(x, y + cell)].map(cam.at), fill, line, 1.2);
   });
-  return [onChip(0, 0), onChip(1, 0), onChip(1, 1), onChip(0, 1)].map(cam.at);
-}
-/** @param {P2} a @param {P2} b @returns {P2} */
-const minus2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
-
-/**
- * Text that lies on the laptop: along a direction there, and upright, so that it can be read.
- * @param {CanvasRenderingContext2D} g @param {Camera} cam @param {string} s @param {P3} from @param {P3} along @param {P3 | null} up  null: upright on the page @param {Parameters<typeof text>[4]} o
- */
-function write(g, cam, s, from, along, up, o) {
-  const [x, y] = cam.at(from), a = minus2(cam.at(plus(from, along)), [x, y]), l = Math.hypot(...a), b = up ? minus2([x, y], cam.at(plus(from, up))) : /** @type {P2} */ ([0, 1]), m = Math.hypot(...b);
-  g.save();
-  g.transform(a[0] / l, a[1] / l, b[0] / m, b[1] / m, x, y);
-  text(g, s, 0, 0, o);
-  g.restore();
 }
 
-/**
- * The laptop. The two places to go to have an amber edge, and their names are on the laptop
- * itself, unless it is too small for them.
- * @param {CanvasRenderingContext2D} g @param {number} w @param {Pose} pose @param {Picture} picture
- * @param {number[]} cores  what each core does now
- * @param {import("./views.js").Shapes} [shapes]  the corners and triangles written so far, as on the picture view (P10)
- * @param {boolean} [names]  false on the way, where nobody reads
- * @returns {{screen: P2[], chip: P2[]}}  where the two places are
- */
-export function paintLaptop(g, w, pose, picture, cores, shapes, names = true) {
-  const cam = cameraOf(pose), k = pose.scale, label = { size: labelSize(k), color: THEME.text2 };
+/** @param {CanvasRenderingContext2D} g @param {Camera} cam @param {Picture} picture @param {number[]} cores @param {import("./views.js").Shapes} [shapes] */
+function paintFlat(g, cam, picture, cores, shapes) {
   g.lineJoin = "round";
   // the lid, and on it the screen
   solid(g, cam, lidSheet, lidOut);
-  const inset = 7, tall = (SCREEN.wide * picture.height) / picture.width;
-  face(g, sheet(-SCREEN.wide / 2 - inset, SCREEN.bottom - inset, SCREEN.wide / 2 + inset, SCREEN.bottom + tall + inset, 3, onLid).map(cam.at), "#030606");
-  const screen = paintScreen(g, cam, picture, shapes);
-  face(g, screen, null, AMBER, 1.5);
-  // the body, with its keys and the chip
+  const tall = (SCREEN.wide * picture.height) / picture.width;
+  face(g, sheet(-LID.half + 4, 6, LID.half - 4, SCREEN.bottom + tall + 11, 7, onLid).map(cam.at), "#030606");
+  face(g, paintScreen(g, cam, picture, shapes), null, AMBER, 1.5);
+  // the body, with its keys, the pad and the chip
   solid(g, cam, bodySheet, [0, BODY.thick, 0]);
-  if (cam.sees([0, 0, 0], [0, 1, 0])) {
-    face(g, flat(-KEYS.half - 4, KEYS.from - 4, KEYS.half + 4, KEYS.to + 4, 0).map(cam.at), THEME.panel);
-    const dx = (2 * KEYS.half) / KEYS.columns, dz = (KEYS.to - KEYS.from) / KEYS.rows;
-    for (let r = 0; r < KEYS.rows; r++) for (let c = 0; c < KEYS.columns; c++) {
-      // the last row has a space bar, as wide as five keys
-      if (r === KEYS.rows - 1 && c > 4 && c < 9) continue;
-      const wide = r === KEYS.rows - 1 && c === 4 ? 5 : 1, x = -KEYS.half + c * dx, z = KEYS.from + r * dz;
-      solid(g, cam, flat(x + 2, z + 2, x + wide * dx - 2, z + dz - 2, 0), [0, KEYS.high, 0], (normal) => (normal[1] > 0 ? THEME.control : THEME.page), null);
-    }
+  if (!sees(cam, [0, 0, 0], [0, 1, 0])) return;
+  face(g, flat(-KEYS.half - 5, KEYS.from - 5, KEYS.half + 5, KEYS.to + 5, 0).map(cam.at), "#0c1214");
+  const dx = (2 * KEYS.half) / KEYS.columns, dz = (KEYS.to - KEYS.from) / KEYS.rows;
+  for (let r = 0; r < KEYS.rows; r++) for (let c = 0; c < KEYS.columns; c++) {
+    // the last row has a space bar, as wide as five keys
+    if (r === KEYS.rows - 1 && c > 4 && c < 9) continue;
+    const wide = r === KEYS.rows - 1 && c === 4 ? 5 : 1, x = -KEYS.half + c * dx, z = KEYS.from + r * dz;
+    solid(g, cam, flat(x + 1.5, z + 1.5, x + wide * dx - 1.5, z + dz - 1.5, 0), [0, KEYS.high, 0], (normal) => (normal[1] > 0 ? THEME.control : THEME.page), null);
   }
-  const chip = paintChipOn(g, cam, cores);
-  face(g, chip, null, AMBER, 1.5);
-  if (names) {
-    // under the picture, or beside a laptop too small for it
-    if (20 * k >= label.size) write(g, cam, t("laptop.shows"), onLid(0, 12), [10, 0, 0], minus(onLid(0, 10), onLid(0, 0)), { ...label, align: "center", max: SCREEN.wide * k * 0.92 });
-    else { const [x, y] = cam.at(onLid(LID.half, LID.high * 0.55)); text(g, t("laptop.shows"), x + 9, y, { ...label, max: w - x - 14 }); }
-    if (chipName(g, k).fits) write(g, cam, t("laptop.makes"), [NAME, 0, CHIP.z], [10, 0, 0], null, label);
-    else { const x = cam.at([BODY.half, 0, BODY.deep - 11])[0], y = cam.at(onChip(1, 0.5))[1]; text(g, t("laptop.makes"), x + 9, y, { ...label, max: w - x - 14 }); }
-  }
-  return { screen, chip };
+  face(g, flat(-76, 152, 76, 252, 0).map(cam.at), "#7e8d92");
+  paintChipOn(g, cam, cores);
+  face(g, [onChip(0, 0), onChip(1, 0), onChip(1, 1), onChip(0, 1)].map(cam.at), null, AMBER, 1.5);
+}
+
+/** The last picture that three.js was given, as bytes. @type {Uint8Array | null} */ let bytes = null;
+/** @param {Picture} picture */
+function rgbaOf({ width, height, at }) {
+  const n = width * height, none = parseInt(UNWRITTEN.slice(1), 16);
+  if (bytes?.length !== n * 4) bytes = new Uint8Array(n * 4).fill(255);
+  for (let i = 0; i < n; i++) { const c = at(i) ?? none; bytes[i * 4] = c >> 16; bytes[i * 4 + 1] = (c >> 8) & 255; bytes[i * 4 + 2] = c & 255; }
+  return bytes;
+}
+
+/**
+ * The laptop. The two places to go to have an amber edge and a name.
+ * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Pose} pose
+ * @param {object} o
+ * @param {import("../scene/stage.js").Stage | null} o.stage  three.js, once it is there
+ * @param {Picture} o.picture
+ * @param {number[]} o.cores  what each core does now
+ * @param {import("./views.js").Shapes} [o.shapes]  the corners and triangles written so far, as on the picture view (P10)
+ * @param {boolean} [o.names]  false on the way, where nobody reads
+ * @returns {{screen: P2[] | null, chip: P2[] | null}}  where the two places are, if they can be seen
+ */
+export function paintLaptop(g, w, h, pose, { stage, picture, cores, shapes, names = true }) {
+  const cam = cameraOf(pose), corners = /** @type {P2[]} */ ([[0, 0], [1, 0], [1, 1], [0, 1]]);
+  const screenAt = corners.map(([a, b]) => onScreen(a, b, picture)), chipAt = corners.map(([a, b]) => onChip(a, b));
+  const seen = { screen: seesScreen(cam.from) && screenAt.every(cam.before), chip: seesChip(cam.from) && chipAt.every(cam.before) };
+  if (stage?.works) {
+    stage.laptop.show(rgbaOf(picture), picture.width, picture.height, GRID);
+    stage.laptop.work(cores.map(coreLook), cores.filter((s) => s === STATE.issued).length / Math.max(1, cores.length));
+    g.drawImage(stage.draw(pose, w, h), 0, 0, w, h);
+    if (shapes && seen.screen) paintShapes(g, ([x, y]) => cam.at(onScreen(x / picture.width, y / picture.height, picture)), (cam.scale * SCREEN.wide) / picture.width, shapes);
+  } else paintFlat(g, cam, picture, cores, shapes);
+  if (names) paintNames(g, w, h, cam, picture, seen);
+  return { screen: seen.screen ? screenAt.map(cam.at) : null, chip: seen.chip ? chipAt.map(cam.at) : null };
 }
 
 /** Whether a place is inside a shape. @param {P2[]} shape @param {number} x @param {number} y */

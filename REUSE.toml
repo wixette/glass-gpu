@@ -17,6 +17,12 @@ SPDX-License-Identifier = "Apache-2.0"
 
 # Vendored, copied unchanged from npm (pnpm vendor); each keeps its LICENSE.
 [[annotations]]
+path = "vendor/three/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2010-2026 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "vendor/roboto-flex/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2017 The Roboto Flex Project Authors"

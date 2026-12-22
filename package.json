@@ -28,6 +28,8 @@
     "@fontsource-variable/roboto-flex": "5.3.0",
     "@material-symbols/svg-400": "0.51.0",
     "@types/node": "24.19.2",
+    "@types/three": "0.186.0",
+    "three": "0.186.1",
     "typescript": "7.0.2"
   }
 }

@@ -1,6 +1,7 @@
 // The type check, `pnpm typecheck`. It reads the JSDoc in the JavaScript and checks
 // it against the code, strictly; nothing is compiled, and the pages run the files as
-// they are.
+// they are. "three" resolves to node_modules here, and to vendor/ in the browser (the
+// import map); tests/vendor.test.js keeps the two the same.
 {
   "compilerOptions": {
     "allowJs": true,

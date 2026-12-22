@@ -44,13 +44,15 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image, map, numbers), and the kernel that writes it, if it isn't the CPU (U13). The page draws them, and follows the trail through them, without knowing the workload |
 | `kernels/*.asm` | The kernels. A comment line `;@ n` marks where sentence n of the kernel in plain words begins (U15); the sentences are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of the cube's kernels belongs to exactly one |
 | `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, `js/ui/network.js` the neural network and its error, and `js/ui/lessons.js` writes a lesson's card |
+| `js/scene/` | The laptop in 3D (U47). `pose.js`: its sizes and the camera, as plain numbers; `laptop.js`: the model as one group of three.js, which any scene could take; `stage.js`: the renderer, the light and the controls. It draws on a canvas of its own, which `js/ui/laptop.js` copies into the view, under the names |
 | `js/teach/lessons.js`, `js/teach/player.js` | The lessons as data (E19), and what counts as done, guessed and kept. They touch no page: they see it as a small "scene", which the page and the tests both provide, so the tests play every lesson |
 
-Three rules keep it clear:
+Four rules keep it clear:
 
 1. `js/gpu/` imports nothing from outside itself.
 2. Nothing in `js/gpu/`, `js/run/session.js` or `js/workloads/` touches the page or the Worker, so all of it runs in `node --test`.
-3. Views read only copies of the machine and recordings, never the machine itself (D19). A later 3D view gets the same data.
+3. Views read only copies of the machine and recordings, never the machine itself (D19). The laptop's model gets the same data.
+4. three.js is imported only in `js/scene/laptop.js` and `js/scene/stage.js`, and the page loads those by itself, after the rest: it works before they are there, and without them.
 
 **One definition per instruction.** Each computing instruction is one function, such as `ADD: (r, d, a, b) => { regs[r + d] = regs[r + a] + regs[r + b]; }`. A hand-written `switch`, as in the performance test, is only 1 to 8% faster in Chrome's and Safari's engines. One table that reads like the specification is worth more than that.
 
@@ -189,7 +191,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 
 **After a release.** The series puts the version into file names through the page's import map, which doesn't reach into a Worker. We tested it: after a release the Worker went on using its old files from the browser's cache. A version in the Worker's own address doesn't help, as we tested: it isn't passed on to the files it imports. Bundling them into one file would need a build step (D1). So when the version differs from the one at the last visit, the page asks the server whether the Worker's files have changed (`fetch` with `cache: 'no-cache'`), which also renews the cache, and only then starts the Worker. On other visits it costs nothing. A test computes the list of those files from their imports, so it can't fall behind.
 
-**Without a network** ([U45](../design/open_questions.md#u45-working-without-a-network)). The service worker `sw.js` keeps a copy of every file of the site (about 0.8 MB) after the first visit:
+**Without a network** ([U45](../design/open_questions.md#u45-working-without-a-network)). The service worker `sw.js` keeps a copy of every file of the site (about 3 MB, of which three.js is half; 0.85 MB sent, compressed) after the first visit:
 
 - **The page comes from the network** if it answers within 3 seconds, and from the copy otherwise. So whoever is online always has the newest release, and no message about updates is needed.
 - **The other files come from the copy** if the version in their name is the copy's. The Worker's files have none in theirs: they come from the copy unless the page that was opened last is of another version, which is so once after a release.

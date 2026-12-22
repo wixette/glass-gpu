@@ -24,7 +24,8 @@ import { KIND, paintCurve, paintNetwork } from "./network.js";
 import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { between, chipPose, hitOf, inside, namedPose, paintLaptop, screenPose } from "./laptop.js";
+import { between, chipPose, screenPose } from "../scene/pose.js";
+import { hitOf, homePose, inside, paintLaptop } from "./laptop.js";
 import { hashOf, placeOf } from "./link.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
 
@@ -371,9 +372,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Where the pointer is on the stage. @type {{x: number, y: number} | null} */ let pointer = null;
   /** Outlines what a click would select. While something plays, what is under the pointer changes too fast for it. */
   function drawHover() {
-    const c = canvas("view"), box = $("hover"), hit = pointer && !S.playing && !player.locked ? hitAt(pointer.x, pointer.y) : undefined;
+    const c = canvas("view"), box = $("hover"), hit = pointer && !S.playing && !player.locked && !stage?.held ? hitAt(pointer.x, pointer.y) : undefined;
     box.hidden = !hit;
-    c.style.cursor = hit ? "pointer" : "";
+    c.style.cursor = hit ? "pointer" : byHand() ? (stage?.held ? "grabbing" : "grab") : "";
     if (!hit || !pointer) return;
     const r = hit.spot?.(pointer.x - hit.x, pointer.y - hit.y) ?? hit;
     box.classList.toggle("sharp", r.w < 40 && S.level === "picture");
@@ -450,15 +451,26 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /**
    * On the way between the laptop and the level that is on now (U2). The level has changed
    * already, so nothing waits for it; any press or key ends it.
-   * @type {{level: Level, start: number, out: boolean, pose: import("./laptop.js").Pose, last: HTMLCanvasElement} | null}
+   * @type {{level: Level, start: number, out: boolean, pose: import("../scene/pose.js").Pose, last: HTMLCanvasElement} | null}
    */
   let trip = null;
-  /** From where the laptop is seen, or would be: where the picture and the chip on it have their place on the stage. @type {import("./laptop.js").Pose | null} */ let seen = null;
+  /** From where the laptop is seen, or would be: where the picture and the chip on it have their place on the stage. @type {import("../scene/pose.js").Pose | null} */ let seen = null;
+  /**
+   * The laptop in three.js (U47), once it is there: the page doesn't wait for it, and does without
+   * it where there is no WebGL.
+   * @type {import("../scene/stage.js").Stage | null}
+   */
+  let stage = null;
+  import("../scene/stage.js").then(({ createStage }) => { stage = createStage({ changed: () => { if (S.level === "laptop") drawView(); }, still: STILL.matches }); Object.assign(/** @type {any} */ (globalThis).glassGpu, { stage }); draw(); }).catch(() => { /* the simpler drawing stays */ });
+  /** By hand, on the laptop only: turn it, move it, and see it larger. */
+  const byHand = () => (S.level === "laptop" && !S.other && stage?.works ? stage : null);
   /** The chip's cores as they are now; at full speed they work faster than one can see, and are lit. */
   const coresNow = () => Array.from({ length: config.cores }, (_, k) => (S.view ? S.view.coreState(Math.min(S.cycle, S.view.end - 1), k) : S.shown ? STATE.issued : STATE.empty));
   /** Sets out, if there is something to see on the way. @param {Level} from */
   function setOut(from) {
     trip = null;
+    // whoever comes back finds the laptop as it was at first
+    if (from !== S.level && S.level === "laptop") stage?.reset(true);
     const c = canvas("view"), last = document.createElement("canvas");
     if (from === S.level || (from !== "laptop" && S.level !== "laptop") || !seen || S.other || STILL.matches || !c.width || !c.height) return;
     last.width = c.width; last.height = c.height;
@@ -466,8 +478,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     trip = { level: S.level, start: performance.now(), out: S.level === "laptop", pose: seen, last };
     requestAnimationFrame(onTheWay);
   }
-  function onTheWay() {
+  function onTheWay(/** @type {number} */ time) {
     if (!trip) return;
+    stage?.pace(time);
     drawView();
     requestAnimationFrame(onTheWay);
   }
@@ -481,7 +494,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     scene.width = Math.round(w * k); scene.height = Math.round(h * k);
     const to = /** @type {CanvasRenderingContext2D} */ (scene.getContext("2d"));
     to.scale(k, k); to.textBaseline = "middle"; to.fillStyle = THEME.well; to.fillRect(0, 0, w, h);
-    paintLaptop(to, w, between(trip.pose, seen, at), picture(), coresNow(), shapes(), false);
+    paintLaptop(to, w, h, between(trip.pose, seen, at), { stage, picture: picture(), cores: coresNow(), shapes: shapes(), names: false });
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     // at the picture's or the chip's end, the laptop and the flat view turn into each other
@@ -511,10 +524,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       return;
     }
     if (S.level === "laptop") {
-      seen = namedPose(g, w, h);
+      const home = homePose(g, w, h);
+      seen = stage?.works ? stage.look(home, w, h) : home;
       if (trip) return;
-      const { screen, chip } = paintLaptop(g, w, seen, picture(), coresNow(), shapes());
-      hits = [hitOf(screen, () => go("picture")), hitOf(chip, () => go("chip"))];
+      const { screen, chip } = paintLaptop(g, w, h, seen, { stage, picture: picture(), cores: coresNow(), shapes: shapes() });
+      hits = [...(screen ? [hitOf(screen, () => go("picture"))] : []), ...(chip ? [hitOf(chip, () => go("chip"))] : [])];
       return;
     }
     if (S.level !== "picture") seen = chipPose(w, h);
@@ -732,13 +746,21 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** The clock stands above the timeline, not beside the buttons: as in css/style.css. */
   const clockAbove = () => $("timeline").clientWidth <= 560;
 
+  const camera = $("camera");
+  camera.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button"), it = byHand();
+    if (!b || !it) return;
+    if (b.dataset.do === "home") it.reset(); else it.zoom(b.dataset.do === "in" ? 1.25 : 1 / 1.25);
+  });
+
   /** The bar above the view: its name, what it shows now, and what can be done with it. */
   function drawBar() {
     const v = S.view, at = S.level, core = selectedCore();
     $("viewbar").classList.toggle("incore", at === "core" && !!v);
     $("viewTitle").textContent = at === "core" && v ? t("chip.core", { n: core + 1 }) : t(`rail.${at}`);
     $("viewText").hidden = at === "core" && !!v;
-    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t("view.laptop") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
+    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t(byHand() ? "view.laptop" : "view.laptop.still") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
+    camera.hidden = !byHand();
     const open = $("openCore");
     open.hidden = at !== "chip" || !v || !!S.other;
     const says = t("chip.open", { n: core + 1 }), span = /** @type {HTMLElement} */ (open.firstElementChild);
@@ -752,6 +774,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     drawBar();
     const frozen = !!S.view && !S.freezing, step = player.step, use = step && !player.done && !player.locked && !player.away ? step.use : undefined;
     document.body.classList.toggle("live", S.live);
+    // a drag turns the laptop; elsewhere the view is only pressed
+    stage?.drag(byHand() ? canvas("view") : null);
     // the panel at the stage's right: the trail of the picture, or the code of a core
     document.body.classList.toggle("hasside", (S.level === "picture" && !S.other) || codeBeside());
     // a narrow core view shows its numbers, its code or (on a phone) its registers in turn
@@ -1255,10 +1279,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   // the stage: what is drawn there can be selected, and shows it under the pointer
   const hitAt = (/** @type {number} */ x, /** @type {number} */ y) => hits.findLast((h) => (h.shape ? inside(h.shape, x, y) : x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h));
   /** Whether the press under way has only ended the trip. */ let arrived = false;
-  addEventListener("pointerdown", (e) => { arrived = !!trip && e.target === canvas("view"); arrive(); }, true);
+  /** Where the press under way began, and whether it has become a drag. */ let pressed = { x: 0, y: 0, moved: false };
+  addEventListener("pointerdown", (e) => { arrived = !!trip && e.target === canvas("view"); if (e.isPrimary) pressed = { x: e.clientX, y: e.clientY, moved: false }; else pressed.moved = true; arrive(); }, true);
+  addEventListener("pointermove", (e) => { if (e.buttons && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 5) pressed.moved = true; }, true);
   addEventListener("keydown", arrive, true);
   canvas("view").addEventListener("click", (e) => {
-    if (arrived) return;
+    // the end of a drag is no press
+    if (arrived || (pressed.moved && byHand())) return;
     const b = canvas("view").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hit = hitAt(x, y);
     hit?.act(x - hit.x, y - hit.y);
   });
@@ -1270,7 +1297,19 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   canvas("view").addEventListener("pointerleave", () => { pointer = null; drawHover(); });
   canvas("view").addEventListener("keydown", (e) => {
     if (S.other) return;
-    if (S.level === "laptop") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("picture"); } return; }
+    if (S.level === "laptop") {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("picture"); return; }
+      const it = byHand(), d = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
+      if (!it || e.ctrlKey || e.metaKey || e.altKey) return;
+      // as if one took hold of it: it follows the arrow
+      if (d) { if (e.shiftKey) it.move(d[0] * 40, d[1] * 40); else it.turn(-d[0] * 0.2, d[1] * 0.14); }
+      else if (e.key === "+" || e.key === "=") it.zoom(1.25);
+      else if (e.key === "-" || e.key === "_") it.zoom(1 / 1.25);
+      else if (e.key === "Home") it.reset();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (S.level === "core") {
       if (!S.view || !S.machine) return;
       const th = selected();

@@ -11,7 +11,7 @@ The design is done, and the machine runs and is tested. In the browser, the cube
 | Folder | What it holds |
 |---|---|
 | [index.html](index.html), [js/](js/), [kernels/](kernels/), [css/](css/) | The simulator: the GPU in `js/gpu/`, what runs it in `js/run/`, the two demos in `js/workloads/`, and their programs for the GPU in `kernels/`; the page in `js/ui/`, its texts in `js/l10n/` |
-| [vendor/](vendor/) | The font and the icons, copied from npm |
+| [vendor/](vendor/) | three.js, the font and the icons, copied from npm |
 | [tests/](tests/), [tools/](tools/) | The checks, and the tools that keep the page's files right |
 | [docs/](docs/) | What is true now, kept up to date: the [instruction set](docs/isa.md), the [engine's architecture](docs/architecture.md), the [UI design](docs/ui-design.md) and [how to develop](docs/development.md) |
 | [design/](design/) | How we got there: the [questions and decisions](design/open_questions.md), the [thinking behind the instruction set](design/isa-rationale.md), and the first [research report](design/project_direction.md), now frozen; and the [plan to v1.0.0](design/mvp-plan.md) |

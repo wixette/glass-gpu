@@ -10,8 +10,8 @@
 //
 // - each local file a page names by src or href gets ?v=<version> (its stylesheet and
 //   its main script);
-// - its import map gives every module the same: every .js file in js/ and vendor/, and
-//   package.json, which About reads. The map turns each into the versioned name, for that
+// - its import map gives every module the same: the bare names ("three", "three/addons/…"),
+//   every .js file in js/ and vendor/, and package.json, which About reads. The map turns each into the versioned name, for that
 //   page alone;
 // - each local file a stylesheet names by url() (the font files) gets the same, in
 //   css/ (STYLESHEETS);
@@ -99,7 +99,9 @@ export function stamp(html, page, version, modules) {
     return m ? `${attr}="${m[1]}${v}"` : whole;
   });
   /** @type {Record<string, string>} */
-  const imports = {};
+  const imports = { three: url("vendor/three/build/three.module.js") + v };
+  const addons = "vendor/three/examples/jsm/";
+  for (const file of modules) if (file.startsWith(addons)) imports[`three/addons/${file.slice(addons.length)}`] = url(file) + v;
   for (const file of modules) imports[url(file)] = url(file) + v;
   const json = JSON.stringify({ imports }, null, 2).replace(/\n/g, "\n    ");
   const block = /(<script type="importmap">\n    )[\s\S]*?(\n    <\/script>)/;

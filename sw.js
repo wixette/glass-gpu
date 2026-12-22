@@ -37,6 +37,9 @@ const FILES = [
   "js/run/files.js",
   "js/run/session.js",
   "js/run/worker.js",
+  "js/scene/laptop.js",
+  "js/scene/pose.js",
+  "js/scene/stage.js",
   "js/teach/lessons.js",
   "js/teach/player.js",
   "js/ui/chip.js",
@@ -75,6 +78,9 @@ const FILES = [
   "vendor/roboto-flex/files/roboto-flex-latin-ext-wdth-normal.woff2",
   "vendor/roboto-flex/files/roboto-flex-latin-wdth-normal.woff2",
   "vendor/roboto-flex/files/roboto-flex-vietnamese-wdth-normal.woff2",
+  "vendor/three/build/three.core.js",
+  "vendor/three/build/three.module.js",
+  "vendor/three/examples/jsm/controls/OrbitControls.js",
 ];
 
 const HOME = new URL("./", self.location.href).href;

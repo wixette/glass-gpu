@@ -248,7 +248,7 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 | Row | A thread in the trail, a lesson in the list | The whole row is pressed; the chosen one has a white outline |
 | Dialog | Choosing the GPU, About | A title, a cross, the main act at the right of its foot |
 
-**What can be selected and dragged** follows what every app does. What is there to read can be selected and copied: the dock's texts, the program, the status line, a dialog's paragraphs. Controls, names and readings can't, so no press or drag on them marks text by accident. Only links can be dragged out of the page, and only the dock's edge and the timeline are there to be dragged. `tools/try-layout.mjs` checks it.
+**What can be selected and dragged** follows what every app does. What is there to read can be selected and copied: the dock's texts, the program, the status line, a dialog's paragraphs. Controls, names and readings can't, so no press or drag on them marks text by accident. Only links can be dragged out of the page, and only the dock's edge, the timeline and the laptop are there to be dragged. `tools/try-layout.mjs` checks it.
 
 **What can be pressed shows it:** the pointer becomes a hand, and the pixel, core or lane under it gets a thin light outline. A press beside a dialog closes it, like its cross and Escape, and changes nothing.
 
@@ -270,7 +270,7 @@ The keys:
 |---|---|
 | Anywhere in the machine | K: play or pause; comma: a cycle back; period: a cycle on |
 | Rail | Arrows: the levels; Home, End: the first and the last; Enter: open it |
-| Stage, laptop | Enter: the picture |
+| Stage, laptop | Enter: the picture; arrows: turn it; Shift and arrows: move it; + and −: zoom; Home: as it was at first |
 | Stage, picture | Arrows: the selected pixel |
 | Trail | Up, Down: its threads; Home, End: the first and the last; Enter: select it |
 | Stage, chip | Arrows: the selected core; Home, End: the first and the last; Enter: open it |
@@ -296,10 +296,12 @@ A field that is missing or wrong is left as the page has it. From v1.0.0 on the 
 
 ### The laptop
 
-Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0 (`js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**
+Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0, and since [U47](../design/open_questions.md#u47-a-laptop-that-can-be-turned-and-looks-like-one) a model that can be turned (`js/scene/`, `js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**
 
-- It is the only thing in 3D: flat faces on the canvas, without a library, seen from a little to the left and above. It isn't any real laptop.
-- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip** below the keys has as many cores as this GPU, each in the color of what it does now. Light falls on the deck around it while cores run. Both have an amber edge, and their names are on the laptop, or beside it where it is too small for them.
+- It is the only thing in 3D, drawn with three.js as in the 8800 and Leibniz simulators, so that the models of the series could stand in one scene one day. It is low-poly, made in code, and isn't any real laptop.
+- **By hand** it is turned with a drag, moved with the other button or two fingers, and zoomed with the wheel or a pinch, within limits: never from underneath, and never out of sight. A press without a drag selects. Three buttons in the bar, "Reset view", − and +, and the keys do the same. It never turns by itself, and whoever leaves it and comes back finds it as it was at first.
+- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip**, under a window in the right palm rest, has as many cores as this GPU, each in the color of what it does now. Light falls on the deck around it while cores run. Both have an amber edge, and their names stand upright beside a thin line to them, at every angle. What can't be seen has no name and can't be selected.
+- **Without WebGL,** and for the moment until three.js is there, a simpler drawing with the same proportions has its place. It can't be turned, and the buttons for it aren't shown. A slow computer gets the model without cast shadows and in fewer pixels.
 - **Going in and out** moves the eye. Into the screen, it ends straight in front of it, with every pixel exactly where the picture view has it; into the chip, straight above it. The level changes at once, and only the drawing takes its 0.9 seconds, so nothing waits for it. Any press or key ends it, and with less motion asked for, there is none.
 
 ### The picture view

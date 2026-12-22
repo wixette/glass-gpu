@@ -30,7 +30,7 @@ pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000
 Three more commands keep the page's files right:
 
 ```
-pnpm vendor       # copies the font and the icons from node_modules into vendor/
+pnpm vendor       # copies three.js, the font and the icons from node_modules into vendor/
 pnpm stamp        # writes the version into every file name the page uses
 pnpm version X.Y.Z  # sets the version, then stamps
 ```

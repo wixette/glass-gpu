@@ -20,6 +20,8 @@
     <script type="importmap">
     {
       "imports": {
+        "three": "./vendor/three/build/three.module.js?v=0.1.0",
+        "three/addons/controls/OrbitControls.js": "./vendor/three/examples/jsm/controls/OrbitControls.js?v=0.1.0",
         "./js/gpu/asm.js": "./js/gpu/asm.js?v=0.1.0",
         "./js/gpu/bits.js": "./js/gpu/bits.js?v=0.1.0",
         "./js/gpu/config.js": "./js/gpu/config.js?v=0.1.0",
@@ -35,6 +37,9 @@
         "./js/run/files.js": "./js/run/files.js?v=0.1.0",
         "./js/run/session.js": "./js/run/session.js?v=0.1.0",
         "./js/run/worker.js": "./js/run/worker.js?v=0.1.0",
+        "./js/scene/laptop.js": "./js/scene/laptop.js?v=0.1.0",
+        "./js/scene/pose.js": "./js/scene/pose.js?v=0.1.0",
+        "./js/scene/stage.js": "./js/scene/stage.js?v=0.1.0",
         "./js/teach/lessons.js": "./js/teach/lessons.js?v=0.1.0",
         "./js/teach/player.js": "./js/teach/player.js?v=0.1.0",
         "./js/ui/chip.js": "./js/ui/chip.js?v=0.1.0",
@@ -58,7 +63,10 @@
         "./js/workloads/regions.js": "./js/workloads/regions.js?v=0.1.0",
         "./js/workloads/screen.js": "./js/workloads/screen.js?v=0.1.0",
         "./package.json": "./package.json?v=0.1.0",
-        "./vendor/material-symbols/icons.js": "./vendor/material-symbols/icons.js?v=0.1.0"
+        "./vendor/material-symbols/icons.js": "./vendor/material-symbols/icons.js?v=0.1.0",
+        "./vendor/three/build/three.core.js": "./vendor/three/build/three.core.js?v=0.1.0",
+        "./vendor/three/build/three.module.js": "./vendor/three/build/three.module.js?v=0.1.0",
+        "./vendor/three/examples/jsm/controls/OrbitControls.js": "./vendor/three/examples/jsm/controls/OrbitControls.js?v=0.1.0"
       }
     }
     </script>
@@ -104,6 +112,11 @@
           <div class="viewbar" id="viewbar">
             <h2 id="viewTitle"></h2>
             <p id="viewText"></p>
+            <div id="camera" class="group" role="group" data-l10n-label="camera.name" hidden>
+              <button data-do="home" data-l10n-tip="camera.home"><i data-icon="home"></i></button>
+              <button data-do="out" data-l10n-tip="camera.out"><i data-icon="zoom_out"></i></button>
+              <button data-do="in" data-l10n-tip="camera.in"><i data-icon="zoom_in"></i></button>
+            </div>
             <button id="openCore"><span></span><i data-icon="chevron_right"></i></button>
             <div id="steps" role="group" data-l10n-label="core.steps" hidden>
               <span id="stepsWarp"></span>

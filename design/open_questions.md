@@ -120,7 +120,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U44 | Keys for the player, wherever the focus is | UI | P1 | Decided |
 | U45 | Working without a network | UI | P1 | Decided |
 | U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
-| U47 | A laptop that can be turned, and looks like one | UI | P1 | Proposed |
+| U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -148,7 +148,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | ID | Decision |
 |---|---|
 | A3 | MVP v1.0.0 = Get started + four lessons: the cube (one thread per pixel; vertices → triangles → pixels), waiting for memory, and the MLP (decision boundary; one training step). Then Mandelbrot, N-body and Life in 1.x. |
-| B5 | Build everything from scratch; no dependencies, no outreach. Credit tiny-gpu as an inspiration under References. |
+| B5 | Build everything from scratch; no dependencies (but three.js, for the laptop: U47), no outreach. Credit tiny-gpu as an inspiration under References. |
 | B6 | No compatibility. Our own ISA (its principles: C16); a "Tiny" preset gives tiny-gpu's scale. |
 | C7 | 32-bit registers holding int32 or float32, with separate integer and float instructions. Constants via `LUI` + `ORI`, wrapped in an `LI` pseudo-instruction. |
 | C8 | Separate program memory (4K instructions) with absolute 16-bit branch targets; word-addressed 32-bit data memory (64K words global, 4K words shared per core); no calls in v1; a 64-word constant bank per launch (K3). |
@@ -164,7 +164,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
 | D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
 | D18 | Plain-JavaScript reference implementations of each workload, plus per-instruction unit tests. No second ISA interpreter. |
-| D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so no 3D library is needed. |
+| D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so it needs no 3D library; the laptop has three.js (U47). |
 | E19 | The series' format (as in `leibniz-stepped-reckoner`): lessons as JavaScript data with steps, highlights and checked tasks; texts in per-language message files; every lesson run headless in tests. |
 | E20 / D2 | v1.0: assembly, written by the agent, heavily commented, with a read-only pseudo-code view. v1.x: a small C-like kernel language compiled in the browser, with source-line ↔ instruction mapping. |
 | E21 | Dropped: no real-GPU panel. |
@@ -1780,7 +1780,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U47. A laptop that can be turned, and looks like one
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner (2026-12-23): the laptop can't be turned or zoomed like the models of the 8800 and Leibniz simulators, and its drawing is too simple; low-poly is fine, but it should look like a laptop. Today's one (U2) has real 3D coordinates, but it is a few dozen flat faces on a 2D canvas, painted from the back to the front in an order that is right from one side only. The other two simulators use three.js with a model made in Blender (2.6 and 4.2 MB), lights and shadows.
 - **Prototype:** [experiments/laptop-3d](../experiments/laptop-3d/), to be turned by hand; `laptops.png` compares. The laptop is made in code: rounded, chamfered aluminium, a full keyboard, speakers, a pad, a hinge, sockets, feet, a cube on the lid's back. About 22,000 triangles, made in 20 ms.
 - **Options for the drawing:**
@@ -1800,6 +1800,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - It never turns by itself, and leaving the laptop and coming back puts it as it was at first.
   - **Without WebGL** (rare) the page shows today's drawing.
 - **Recommendation:** A, with all of the above.
+- **Decision:** B, with all that comes with it. (owner, 2026-12-23) The simulators of the series may be combined one day, as in a computer museum for education. With the same 3D library everywhere, their models and renderers can then stand in one scene. So the laptop is an object of its own, which knows nothing of the page. This makes three.js the one exception to B5 and D19.
+- **As built** (2026-12-23): three.js 0.186.1, as in the Leibniz simulator, with its OrbitControls. The page loads it after the rest and shows the simpler drawing until then. The model is one group without any knowledge of the page (`js/scene/laptop.js`); its sizes and the camera are plain numbers (`js/scene/pose.js`), so the ways into the screen and the chip still end on the flat views' own pixels. The shadow is drawn once, since neither the light nor the parts move. Without a graphics chip, or where a frame of a movement takes longer than 45 ms, the shadow and the fine pixels go. Two fingers, or the other mouse button, move the laptop, as in the series.
 
 ## R. Releases
 

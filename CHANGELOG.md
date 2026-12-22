@@ -4,7 +4,7 @@
 
 It is ready for everyone.
 
-- The laptop is a real one in 3D, drawn without a library, with the GPU's own picture on its screen and its cores on the chip.
+- The laptop is a real model in 3D, with the GPU's own picture on its screen and its cores on the chip, which has moved to the right palm rest. Drag to turn it, use the wheel or two fingers to zoom, or the buttons and keys. It is drawn with three.js, like the models of the other simulators of the series.
 - Selecting its screen or its chip goes there: into the screen until the picture is the picture view's, or down onto the chip. It takes less than a second, any press or key ends it, and it is left out if the system asks for less motion.
 - While the GPU plays, a lane fades from one state to the next instead of jumping, so nothing flashes, at any speed. When it stands still, the colors are exact.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
