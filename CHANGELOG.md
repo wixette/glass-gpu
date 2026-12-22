@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.5 (not released yet)
+
+It learns.
+
 ## 0.0.4 (2026-12-22)
 
 It teaches.

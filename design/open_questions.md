@@ -6,7 +6,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 |---|---|
 | **Started** | 2026-12-09 |
 | **Last updated** | 2026-12-22 |
-| **Branch** | `dev-v0.0.4` |
+| **Branch** | `dev-v0.0.5` |
 
 ## How to use this doc
 
