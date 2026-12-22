@@ -23,7 +23,8 @@ import { KIND, paintCurve, paintNetwork } from "./network.js";
 import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
+import { between, chipPose, hitOf, inside, namedPose, paintLaptop, screenPose } from "./laptop.js";
+import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
 /** @typedef {import("../run/session.js").FrameResult} FrameResult */
@@ -49,6 +50,10 @@ const side = matchMedia("(max-height: 520px) and (orientation: landscape)");
 const phone = () => innerWidth < 600 && !side.matches;
 /** The dock is under the machine, not beside it. */
 const below = () => (innerWidth < 900 || innerHeight >= innerWidth) && !side.matches;
+/** The reader's system asks for less motion. */
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+/** How long the way between the laptop and what is on or in it takes, in ms. */
+const TRIP = 900;
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
 /** An icon of Material Symbols, as inline SVG. @param {keyof typeof ICONS} name */
@@ -369,6 +374,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (!hit || !pointer) return;
     const r = hit.spot?.(pointer.x - hit.x, pointer.y - hit.y) ?? hit;
     box.classList.toggle("sharp", r.w < 40 && S.level === "picture");
+    box.classList.toggle("shape", !!hit.shape);
+    box.innerHTML = hit.shape ? `<svg><polygon points="${hit.shape.map(([x, y]) => `${x - r.x + 1},${y - r.y + 1}`).join(" ")}"/></svg>` : "";
     Object.assign(box.style, { left: `${c.offsetLeft + r.x - 1}px`, top: `${c.offsetTop + r.y - 1}px`, width: `${r.w + 2}px`, height: `${r.h + 2}px` });
   }
 
@@ -437,10 +444,60 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     else draw();
   }
 
+  /**
+   * On the way between the laptop and the level that is on now (U2). The level has changed
+   * already, so nothing waits for it; any press or key ends it.
+   * @type {{level: Level, start: number, out: boolean, pose: import("./laptop.js").Pose, last: HTMLCanvasElement} | null}
+   */
+  let trip = null;
+  /** From where the laptop is seen, or would be: where the picture and the chip on it have their place on the stage. @type {import("./laptop.js").Pose | null} */ let seen = null;
+  /** The chip's cores as they are now; at full speed they work faster than one can see, and are lit. */
+  const coresNow = () => Array.from({ length: config.cores }, (_, k) => (S.view ? S.view.coreState(Math.min(S.cycle, S.view.end - 1), k) : S.shown ? STATE.issued : STATE.empty));
+  /** Sets out, if there is something to see on the way. @param {Level} from */
+  function setOut(from) {
+    trip = null;
+    const c = canvas("view"), last = document.createElement("canvas");
+    if (from === S.level || (from !== "laptop" && S.level !== "laptop") || !seen || S.other || STILL.matches || !c.width || !c.height) return;
+    last.width = c.width; last.height = c.height;
+    last.getContext("2d")?.drawImage(c, 0, 0);
+    trip = { level: S.level, start: performance.now(), out: S.level === "laptop", pose: seen, last };
+    requestAnimationFrame(onTheWay);
+  }
+  function onTheWay() {
+    if (!trip) return;
+    drawView();
+    requestAnimationFrame(onTheWay);
+  }
+  /** Arrives at once. */
+  function arrive() { if (trip) { trip = null; drawView(); } }
+  /** @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {number} at  0 to 1 */
+  function paintTrip(g, w, h, at) {
+    if (!trip || !seen) return;
+    hits = []; codeRoom = null;
+    const k = devicePixelRatio || 1, scene = document.createElement("canvas");
+    scene.width = Math.round(w * k); scene.height = Math.round(h * k);
+    const to = /** @type {CanvasRenderingContext2D} */ (scene.getContext("2d"));
+    to.scale(k, k); to.textBaseline = "middle"; to.fillStyle = THEME.well; to.fillRect(0, 0, w, h);
+    paintLaptop(to, w, between(trip.pose, seen, at), picture(), coresNow(), shapes(), false);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // at the picture's or the chip's end, the laptop and the flat view turn into each other
+    if (trip.out) { g.drawImage(scene, 0, 0); g.globalAlpha = Math.max(0, 1 - at / 0.25); g.drawImage(trip.last, 0, 0); }
+    else { g.globalAlpha = Math.min(1, (1 - at) / 0.25); g.drawImage(scene, 0, 0); }
+    g.restore();
+  }
+
   function paintStage() {
     const s = surface(canvas("view"));
     if (!s) return;
-    const { g, w, h } = s;
+    const at = trip ? (performance.now() - trip.start) / TRIP : 1;
+    if (at >= 1 || trip?.level !== S.level || S.other) trip = null;
+    seen = null;
+    paintLevel(s);
+    paintTrip(s.g, s.w, s.h, at);
+  }
+  /** @param {{g: CanvasRenderingContext2D, w: number, h: number}} s */
+  function paintLevel({ g, w, h }) {
     if (S.other && S.view && (S.level === "picture" || S.level === "chip")) {
       paintCompare(g, w, h, [left(S.view), S.other], {
         level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(S.speed / 60)) : 1, stageName,
@@ -449,12 +506,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       return;
     }
     if (S.level === "laptop") {
-      const v = S.view, at = Math.min(S.cycle, (v?.end ?? 1) - 1);
-      // the chip's cores as they are now; at full speed they work faster than one can see, and are lit
-      const cores = Array.from({ length: config.cores }, (_, k) => (v ? v.coreState(at, k) : S.shown ? STATE.issued : STATE.empty));
-      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, cores, shapes());
+      seen = namedPose(g, w, h);
+      if (trip) return;
+      const { screen, chip } = paintLaptop(g, w, seen, picture(), coresNow(), shapes());
+      hits = [hitOf(screen, () => go("picture")), hitOf(chip, () => go("chip"))];
       return;
     }
+    if (S.level !== "picture") seen = chipPose(w, h);
     if (S.level === "core") {
       const v = S.view, m = S.machine;
       if (!v || !m) { wait(g, w, h); fetchMachine(); return; }
@@ -503,6 +561,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const ruler = rulerRoom(phone()), margin = phone() ? 6 : 14;
     const size = widthIn(w - ruler.left - 2 * margin, h - ruler.top - 2 * margin, params), tall = (size * H) / W;
     const x = Math.round((w - size + ruler.left) / 2), y = Math.round((h - tall + ruler.top) / 2);
+    seen = screenPose({ x, y, w: size, h: tall }, params);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     const v = S.view;
     if (v) {
@@ -1074,6 +1133,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   function go(level) {
     const from = S.level;
     S.level = level;
+    setOut(from);
     if (phone()) S.tall = false;
     // going into the chip freezes the picture: inside, a cycle at a time is all there is to see (U4)
     if ((level === "chip" || level === "core") && S.live) { S.note = "froze"; freeze(); }
@@ -1175,8 +1235,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   // the stage: what is drawn there can be selected, and shows it under the pointer
-  const hitAt = (/** @type {number} */ x, /** @type {number} */ y) => hits.findLast((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h);
+  const hitAt = (/** @type {number} */ x, /** @type {number} */ y) => hits.findLast((h) => (h.shape ? inside(h.shape, x, y) : x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h));
+  /** Whether the press under way has only ended the trip. */ let arrived = false;
+  addEventListener("pointerdown", (e) => { arrived = !!trip && e.target === canvas("view"); arrive(); }, true);
+  addEventListener("keydown", arrive, true);
   canvas("view").addEventListener("click", (e) => {
+    if (arrived) return;
     const b = canvas("view").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hit = hitAt(x, y);
     hit?.act(x - hit.x, y - hit.y);
   });
@@ -1330,7 +1394,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     S.freezing = false;
     if (r) shown(r);
     if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
-    else if (matchMedia("(prefers-reduced-motion: reduce)").matches) await freeze();
+    else if (STILL.matches) await freeze();
     else { S.live = true; turn(); }
   }
 
@@ -1403,7 +1467,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const q = new URLSearchParams(location.search).get("lang");
   if (q && isLocale(q)) setLocale(q);
   texts();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (STILL.matches) {
     client.run().then((r) => { if (r) { shown(r); freeze(); } });
   } else turn();
 }

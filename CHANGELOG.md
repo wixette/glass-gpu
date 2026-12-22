@@ -4,6 +4,9 @@
 
 It is ready for everyone.
 
+- The laptop is a real one in 3D, drawn without a library, with the GPU's own picture on its screen and its cores on the chip.
+- Selecting its screen or its chip goes there: into the screen until the picture is the picture view's, or down onto the chip. It takes less than a second, any press or key ends it, and it is left out if the system asks for less motion.
+
 ## 0.0.6 (2026-12-22)
 
 It begins where you are.

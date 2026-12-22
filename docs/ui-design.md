@@ -281,6 +281,14 @@ The keys of v0.0.4:
 | Tabs | Left, Right: the next one; Home, End: the first and the last |
 | Menu | Up, Down: the items; Home, End: the first and the last; Escape: close it |
 
+### The laptop
+
+Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0 (`js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**
+
+- It is the only thing in 3D: flat faces on the canvas, without a library, seen from a little to the left and above. It isn't any real laptop.
+- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip** below the keys has as many cores as this GPU, each in the color of what it does now. Light falls on the deck around it while cores run. Both have an amber edge, and their names are on the laptop, or beside it where it is too small for them.
+- **Going in and out** moves the eye. Into the screen, it ends straight in front of it, with every pixel exactly where the picture view has it; into the chip, straight above it. The level changes at once, and only the drawing takes its 0.9 seconds, so nothing waits for it. Any press or key ends it, and with less motion asked for, there is none.
+
 ### The picture view
 
 Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). It answers **"Who made this pixel?"**

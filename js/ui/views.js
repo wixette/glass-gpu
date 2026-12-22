@@ -1,5 +1,5 @@
-// What the stage and the player draw: the laptop (flat for now), the picture with its
-// selection, and the timeline (docs/ui-design.md, Part 3). Everything comes from the
+// What the stage and the player draw: the picture with its selection, and the timeline;
+// the laptop is in js/ui/laptop.js (docs/ui-design.md, Part 3). Everything comes from the
 // simulation: a frame's result while the GPU runs, the recording once it is frozen.
 import { STATE } from "../gpu/machine.js";
 import { HUES } from "../workloads/mlp.js";
@@ -11,8 +11,8 @@ import { THEME } from "./theme.js";
 /** @typedef {import("./frozen.js").Thread} Thread */
 /**
  * A place on a canvas that does something when selected. `spot` is the part of it under the
- * pointer, if it has parts, such as a pixel of the picture.
- * @typedef {{x: number, y: number, w: number, h: number, act: (x: number, y: number) => void, spot?: (x: number, y: number) => {x: number, y: number, w: number, h: number}}} Hit
+ * pointer, if it has parts, such as a pixel of the picture; `shape` its corners, if it is no box.
+ * @typedef {{x: number, y: number, w: number, h: number, act: (x: number, y: number) => void, spot?: (x: number, y: number) => {x: number, y: number, w: number, h: number}, shape?: [number, number][]}} Hit
  */
 
 /**
@@ -20,14 +20,14 @@ import { THEME } from "./theme.js";
  * @typedef {{width: number, height: number, at: (i: number) => number | null}} Picture
  */
 
-const UNWRITTEN = "#263034";
+export const UNWRITTEN = "#263034";
 /** A color most of the way down to the well's. @param {string} color  as #rrggbb */
 function darker(color) {
   const a = parseInt(color.slice(1), 16), b = parseInt(THEME.well.slice(1), 16);
   return css([16, 8, 0].reduce((sum, n) => sum | (Math.round(((a >> n) & 255) * 0.45 + ((b >> n) & 255) * 0.55) << n), 0));
 }
 /** The thin lines between the pixels, on every screen the picture is on: the laptop's, the picture view's. */
-const GRID = "#0c0c0c";
+export const GRID = "#0c0c0c";
 /** The corners and triangles the GPU has written (U13): thin and gray, so that neither the cube's colors nor the white of a selection is mistaken for them. */
 const SHAPE = "#d3dcdd";
 
@@ -72,7 +72,7 @@ export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
     const x = xs[col] + (lines && col ? dot : 0), y = ys[row] + (lines && row ? dot : 0);
     g.fillRect(x, y, xs[col + 1] - x + (lines ? 0 : 0.4), ys[row + 1] - y + (lines ? 0 : 0.4));
   }
-  if (shapes) paintShapes(g, x0, y0, size / width, shapes);
+  if (shapes) paintShapes(g, ([x, y]) => [x0 + x * p, y0 + y * p], p, shapes);
   if (sel.triangle) {
     const at = (/** @type {number[]} */ c) => /** @type {[number, number]} */ ([x0 + c[0] * p, y0 + c[1] * p]);
     g.lineJoin = "round";
@@ -119,10 +119,9 @@ export function paintRulers(g, x0, y0, size, { width, height }, pixel, small) {
 /**
  * The triangles, then the points. A triangle that isn't drawn, because it faces away, is
  * dashed and fainter: its thread wrote only that.
- * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} p  size of a pixel @param {Shapes} shapes
+ * @param {CanvasRenderingContext2D} g @param {(c: [number, number]) => [number, number]} at  where a place on the picture is drawn @param {number} p  size of a pixel @param {Shapes} shapes
  */
-function paintShapes(g, x0, y0, p, shapes) {
-  const at = (/** @type {[number, number]} */ c) => /** @type {[number, number]} */ ([x0 + c[0] * p, y0 + c[1] * p]);
+export function paintShapes(g, at, p, shapes) {
   g.save();
   g.lineJoin = "round";
   g.strokeStyle = SHAPE;
@@ -161,43 +160,6 @@ function paintShapes(g, x0, y0, p, shapes) {
     g.lineWidth = 1.5; g.stroke();
   }
   g.restore();
-}
-
-/**
- * A stand-in for the 3D laptop of v0.1.0: a flat screen, a flat body, and the chip with its
- * cores. The two places to go to have an amber edge, and their names are on the laptop
- * itself, so that they have the same room at every size.
- * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Picture} picture
- * @param {{openPicture: () => void, openChip: () => void}} acts
- * @param {number[]} cores  what each core does now
- * @param {Shapes} [shapes]  the corners and triangles written so far, as on the picture view (P10)
- * @returns {Hit[]}
- */
-export function paintLaptop(g, w, h, picture, acts, cores, shapes) {
-  // as large as fits, and then a little smaller, so that the picture fills the screen to its edges
-  const H = 384, WIDE = 360, room = Math.min((h - 24) / H, (w - 24) / 580, 2.2), s = widthIn(WIDE * room, Infinity, picture), k = s / WIDE, X = (/** @type {number} */ x) => w / 2 + x * k, Y = (/** @type {number} */ y) => (h - H * k) / 2 + y * k;
-  const dpr = devicePixelRatio || 1, tall = (s * picture.height) / picture.width;
-  const label = { size: Math.max(11, Math.min(15, 13 * k)), color: THEME.text2 };
-  const metal = (/** @type {number} */ from, /** @type {number} */ to, /** @type {string} */ a, /** @type {string} */ b) => { const m = g.createLinearGradient(0, Y(from), 0, Y(to)); m.addColorStop(0, a); m.addColorStop(1, b); return m; };
-  // the lid
-  box(g, X(-196), Y(0), 392 * k, 276 * k, 14 * k, null, THEME.edge, 2);
-  box(g, X(-196), Y(0), 392 * k, 276 * k, 14 * k, metal(0, 276, THEME.control, THEME.raised));
-  box(g, X(-186), Y(12), 372 * k, tall + 12 * k, 5 * k, "#030606");
-  const px = Math.round((X(0) - s / 2) * dpr) / dpr, py = Math.round(Y(18) * dpr) / dpr;
-  paintPicture(g, px, py, s, picture, {}, shapes);
-  box(g, px - 1.5, py - 1.5, s + 3, tall + 3, 3, null, AMBER, 1.5);
-  // under the picture, or beside a laptop too small for it
-  if (22 * k >= label.size + 2) text(g, t("laptop.shows"), X(0), Y(262), { ...label, align: "center", max: 360 * k });
-  else text(g, t("laptop.shows"), X(196) + 10, Y(132), { ...label, max: w - X(196) - 16 });
-  // the body
-  g.beginPath(); g.moveTo(X(-196), Y(281)); g.lineTo(X(196), Y(281)); g.lineTo(X(276), Y(H)); g.lineTo(X(-276), Y(H)); g.closePath();
-  g.fillStyle = metal(281, H, THEME.raised, THEME.control); g.fill(); g.strokeStyle = THEME.edge; g.lineWidth = 1; g.stroke();
-  // the chip, which can be opened: its cores, as many as this GPU has
-  const c = 78 * k, cx = X(0) - c / 2, cy = Y(293), n = cores.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), pitch = (c * 0.74) / cols, cell = pitch * 0.76;
-  box(g, cx, cy, c, c, 8 * k, THEME.well, AMBER, 1.5);
-  cores.forEach((state, i) => paintState(g, state, X(0) + ((i % cols) - cols / 2) * pitch + (pitch - cell) / 2, cy + c / 2 + (Math.floor(i / cols) - rows / 2) * pitch + (pitch - cell) / 2, cell, cell));
-  text(g, t("laptop.makes"), cx + c + 12 * k, cy + c / 2, { ...label, max: Math.max(175 * k, k < 0.6 ? w - cx - c - 12 * k - 6 : 0) });
-  return [{ x: X(-196), y: Y(0), w: 392 * k, h: 276 * k, act: acts.openPicture, spot: () => ({ x: px - 1.5, y: py - 1.5, w: s + 3, h: tall + 3 }) }, { x: cx, y: cy, w: c * 2.6, h: c, act: acts.openChip, spot: () => ({ x: cx, y: cy, w: c, h: c }) }];
 }
 
 /** A launch's place above the timeline, where selecting its name goes to its start. @typedef {{x: number, w: number, launch: number}} Label */
@@ -369,12 +331,12 @@ export function paintSample(c, what) {
   else if (what === "selected") { paintState(g, STATE.memory, 36, y - 12, 24, 24); box(g, 34, y - 14, 28, 28, 7, null, SELECTED, 2); }
   else if (what === "shapes") {
     g.fillStyle = "#101820"; g.fillRect(0, 0, w, h);
-    paintShapes(g, 0, 0, 1, { triangles: [{ corners: [[10, 36], [40, 8], [52, 38]], shown: true }, { corners: [[52, 38], [40, 8], [86, 14]], shown: false }], points: [[10, 36], [40, 8], [52, 38], [86, 14]].map((at) => ({ at: /** @type {[number, number]} */ (at) })) });
+    paintShapes(g, (c) => c, 1, { triangles: [{ corners: [[10, 36], [40, 8], [52, 38]], shown: true }, { corners: [[52, 38], [40, 8], [86, 14]], shown: false }], points: [[10, 36], [40, 8], [52, 38], [86, 14]].map((at) => ({ at: /** @type {[number, number]} */ (at) })) });
   }
   else if (what === "sorts" || what === "wrong") {
     g.fillStyle = "#101820"; g.fillRect(0, 0, w, h);
     const at = [[16, 26], [48, 18], [80, 28]].map((c, i) => ({ at: /** @type {[number, number]} */ (c.map((v) => v / 10)), color: (HUES[i % 2][0] << 16) | (HUES[i % 2][1] << 8) | HUES[i % 2][2] }));
-    paintShapes(g, 0, 0, 10, { triangles: [], points: what === "sorts" ? at : [...at, ...at.map((p, i) => ({ at: p.at, wrong: [0.3, 1, 2][i] }))] });
+    paintShapes(g, ([x, y]) => [x * 10, y * 10], 10, { triangles: [], points: what === "sorts" ? at : [...at, ...at.map((p, i) => ({ at: p.at, wrong: [0.3, 1, 2][i] }))] });
   }
   else if (what === "now") { for (let i = 0; i < 12; i++) paintState(g, i < 5 ? STATE.memory : i % 3 ? STATE.result : STATE.issued, 6 + i * 7, y - 9, 6, 18); g.strokeStyle = AMBER; g.lineWidth = 2; g.strokeRect(6 + 5 * 7 - 1.5, y - 12, 9, 24); }
   else { const s = Number(what); paintState(g, s, 4, y - 12, 24, 24); paintState(g, s, 38, y - 6, 12, 12); for (let i = 0; i < 5; i++) paintState(g, s, 60 + i * 7, y - 9, 6, 18); }

@@ -116,6 +116,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U40 | How a guess turns out | UI | P0 | Decided |
 | U41 | What "Show me" promises | UI | P1 | Decided |
 | U42 | What "Do it for me" is for while something runs | UI | P1 | Decided |
+| U43 | Links to a lesson or a cycle | UI | P0 | Proposed |
+| U44 | Keys for the player, wherever the focus is | UI | P1 | Proposed |
+| U45 | Working without a network | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -844,6 +847,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - Everything else works without it, so it can't hold up a release.
 - **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
 - **Decision:** B. (owner, 2026-12-17) The prototype is put off: the model is simple, so the layout goes first, with a flat stand-in for the laptop. D19 gets one exception: this level is drawn in 3D before v1.0.0, without a library.
+- **As built** (v0.1.0, `js/ui/laptop.js`): one camera for everything, so that the way into the screen ends with every pixel exactly where the picture view has it, and a test checks that. The way takes 0.9 seconds. The chip has the place of the pad below the keys, with as many cores as this GPU has. Nothing else moves, and nothing can be turned by dragging: only the dock's edge and the timeline are dragged.
 
 ### U3. Home: what the page opens with
 
@@ -1683,6 +1687,60 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** also while a GPU of one's own draws the picture (U36). In steps where the learner has to find or do something while the GPU runs, such as freezing it or setting a neuron, the button stays, since it does something. "Watch it learn" no longer says "Your turn".
+
+### U43. Links to a lesson or a cycle
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** A teacher wants to give a class a lesson, or one moment inside the GPU. Once v1.0.0 is out, a link's fields can never change their meaning (P12). What runs and on which GPU is in the address already, since v0.0.3: `?run=network&gpu=tiny&lanes=4`. The 8800 and AGT-30 simulators name a view in the part after `#`: `#view=screen`. A picture is found again by its number, since every run is the same (C13).
+- **What a link can't promise:** if a kernel or the machine's timing changes in a later release, cycle 8,249 is another moment. The fields keep their meaning; what the GPU does then may not be the same.
+- **Options for the form:**
+  - **A. What runs after `?`, as now, and where one is after `#`, by name:** `?gpu=tiny#lesson=wait`, or `#view=core&picture=37&cycle=8249&thread=744`.
+    - Pros: like the other simulators; one can read it, and write it by hand; going to another place needs no new loading; the addresses of today go on working.
+    - Cons: long for a moment (about 60 characters).
+  - **B. All of it after `?`.**
+    - Pros: one place for everything.
+    - Cons: unlike the other simulators; every change of place would load the page again.
+  - **C. One short code,** such as `#m=3kf9a`.
+    - Pros: short.
+    - Cons: nobody can read or correct it, and its inside is a contract too.
+- **Options for a lesson:**
+  - **1. The lesson, by its name** (`wait`), not its number, so that lessons can be put in another order. It opens at its first step, or where the learner left off.
+  - **2. A step too** (`wait.four`). Cons: it goes past the steps that Next waits for, and a step's text counts on what the ones before it explained. It can be added later, since adding a field breaks nothing.
+- **Options for how one gets a link:**
+  - **i. "Copy link" in the menu.** In a lesson it copies the lesson; with a frozen picture, this moment; otherwise what runs. The address bar stays as it is.
+  - **ii. The address bar always follows.** Cons: it changes all the time while one drags along the timeline, and it is hard to tell what a copied address holds.
+- **Recommendation:** A, 1 and i. The format goes into one module without a page, with tests that hold it, as in the other simulators.
+
+### U44. Keys for the player, wherever the focus is
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** This is K5, left open in U17. To step a cycle while looking at a core, one must first tab to the timeline or its buttons. The accessibility guidelines (WCAG 2.2, 2.1.4, level A) allow a key without Ctrl or Alt only if it can be turned off or changed, or if it works only while its own part has the focus, since programs for speech control press such keys by accident.
+- **Options:**
+  - **A. None,** as now.
+    - Pros: no conflicts, nothing to learn.
+    - Cons: many presses of Tab for what is done most.
+  - **B. Three keys everywhere on the page:** K plays or pauses, comma goes a cycle back, period a cycle on, as in video players.
+    - Pros: always at hand, in a lesson's text too.
+    - Cons: needs a switch in the menu to turn them off, and care with every text field to come (the editor of v1.1).
+  - **C. The same three keys, while the focus is anywhere in the machine's frame:** the rail, the stage, the player. Not in the dock, the menu or a dialog.
+    - Pros: no switch needed; the editor and the lessons can use every key; the player belongs to the stage, so its keys do too.
+    - Cons: right after "Next" in a lesson the focus is in the dock, so one goes to the stage first, by a press on it or with Tab.
+  - **D. The same with Alt.** Cons: browsers and screen readers use many of these themselves.
+- **Recommendation:** C.
+
+### U45. Working without a network
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** v0.1.0 is done when "the page works without a network after the first visit". The whole page is about 0.8 MB, uncompressed. It needs a service worker: a small script that the browser keeps, and which answers for the site. None of the series' simulators has one. The risk is a page that stays old because the script gives out its own copy.
+- **Options:**
+  - **A. The network first for the page, its own copy first for the rest.** `index.html` comes from the network whenever there is one, and names its files with their version, so whoever is online always gets the newest release. Without a network, or if it takes more than a few seconds, the copy of the last visit opens.
+    - Pros: never an old page while online; no message about updates; the Worker's files, which now need a trick after each release (architecture.md, section 6), are renewed the same way.
+    - Cons: opening waits for one small file from the network, as now.
+  - **B. Its own copy first for everything,** and "A new version is ready" when there is one.
+    - Pros: opens at once.
+    - Cons: the first visit after a release shows the old one; one more message, in ten languages.
+- **With either:** all files are fetched at the first visit, so lessons that weren't opened work too; a list of the files is written by the tool that writes the versions, and tested; and `manifest.webmanifest` with icons, as in the 8800 and Leibniz simulators, so that the page can be installed.
+- **Recommendation:** A, with the manifest.
 
 ## R. Releases
 
