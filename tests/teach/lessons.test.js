@@ -3,11 +3,15 @@
 // is typed in (design/mvp-plan.md, v0.0.4).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { floatOf } from "../../js/gpu/bits.js";
 import { STATE } from "../../js/gpu/machine.js";
 import en from "../../js/l10n/en.js";
 import { setLocale, t, written } from "../../js/l10n/l10n.js";
-import { LATER, LESSONS, PIXEL, WANTED } from "../../js/teach/lessons.js";
+import { LESSONS, PIXEL, SURE, WANTED } from "../../js/teach/lessons.js";
 import { readLog } from "../../js/teach/player.js";
+import { disassemble } from "../../js/gpu/asm.js";
+import { SIZES, START, WEIGHTS, data, forward, trainReference } from "../../js/workloads/mlp.js";
+import { KERNELS } from "../kernels.js";
 import { frozenOn, stage } from "./scene.js";
 
 const fresh = () => readLog(null);
@@ -17,6 +21,14 @@ const parts = (s) => (s.kind === "end"
   : ["title", "text", "done", ...(s.kind === "guess" ? ["ask", "find", ...Array.from({ length: s.options ?? 0 }, (_, i) => `option${i}`)] : ["task"])]);
 
 /** @typedef {ReturnType<typeof stage>} Stage */
+/** The network's answer for the selected pixel. @param {Stage["scene"]} s */
+const answerAt = (s) => floatOf(s.view?.held.get("answers")?.word(s.pixel, 0) ?? 0);
+/** The instruction that the selected thread's warp runs in this cycle. @param {Stage["scene"]} s */
+function running(s) {
+  const v = /** @type {import("../../js/ui/frozen.js").Frozen} */ (s.view), th = s.thread(), [i0, i1] = v.trace.issuesIn(s.cycle, s.cycle + 1), { issues } = v.trace.recording;
+  for (let i = i0; i < i1; i++) if (th && issues.warp[i] === th.core * s.config.warps + th.warp) return s.code(v.launches[v.trace.launchAt(s.cycle)].kernel, issues.pc[i]);
+  return "";
+}
 /**
  * What a learner does in each step with the controls, one cycle, warp or pixel at a time,
  * and something they may do first that isn't the task.
@@ -40,6 +52,14 @@ const LEARNER = {
   "memory.way": { wrong: (s) => s.seek(s.cycle + 10), right: (s) => s.seek(s.cycle + 40) },
   "memory.turns": { wrong: (s) => s.pickCore(1), right: (s) => { const { end } = /** @type {import("../../js/ui/frozen.js").Frozen} */ (s.view); for (let c = s.cycle; c < end && ![0, 1, 2, 3].every((w) => [STATE.memory, STATE.result].includes(/** @type {any} */ (s.view?.trace.statesAt(s.cycle)[s.core() * 4 + w]))); c++) s.seek(c); } },
   "memory.one": { wrong: (s) => s.seek(16584), right: (s) => s.seek(Infinity) },
+  "network.seam": { wrong: (s) => s.selectPixel(SURE + 1), right: (s) => { while (s.pixel < 29 * 48 && Math.abs(answerAt(s)) >= 0.5) s.selectPixel(s.pixel + 48); } },
+  "network.who": { wrong: (s) => s.choose(1, s.pixel), right: (s) => s.choose(0, s.pixel) },
+  "network.sum": { wrong: (s) => s.seek(s.cycle + 1), right: (s) => { for (let i = 0; i < 200 && !/^FMAD/.test(running(s)); i++) s.seek(s.cycle + 1); } },
+  "network.count": { wrong: (s) => s.seek(s.cycle + 5000), right: (s) => s.seek(Infinity) },
+  "learning.run": { right: (s) => s.run(0) },
+  "learning.errors": { wrong: (s) => s.seek(5000), right: (s) => s.seek(9246) },
+  "learning.weights": { wrong: (s) => s.seek(s.cycle + 1000), right: (s) => s.seek(Infinity) },
+  "learning.batch": { wrong: (s) => s.seek(s.view?.end ?? 0), right: (s) => s.seek(Infinity) },
   "memory.channels": { wrong: (s) => s.seek(3883), right: (s) => s.seek(Infinity) },
 };
 
@@ -100,9 +120,9 @@ test("every lesson can be done with “Show me”, once the guess is made", () =
   });
   /** The right answer, worked out from the machine as the lesson does. @param {Stage["player"]} player @param {string} name @returns {any} */
   function stageOf(player, name) {
-    const step = /** @type {import("../../js/teach/lessons.js").Step} */ (player.step), gpu = frozenOn(step.gpu ?? { preset: "standard", changes: {} });
+    const step = /** @type {import("../../js/teach/lessons.js").Step} */ (player.step), { runs } = /** @type {import("../../js/teach/lessons.js").Lesson} */ (player.lesson), own = runs && { runs };
     assert.ok(step.right, name);
-    return { ...gpu, cycle: 0, other: step.other ? frozenOn(step.other) : null };
+    return { ...frozenOn({ ...(step.gpu ?? { preset: "standard", changes: {} }), ...own }, 0, step.params), cycle: 0, code: (/** @type {string} */ k, /** @type {number} */ pc) => disassemble(KERNELS[k].words[pc]) ?? "", other: step.other ? frozenOn({ ...step.other, ...own }, 0, step.otherParams ?? step.params) : null };
   }
 });
 
@@ -134,6 +154,40 @@ test("what the texts say about the machine is so", () => {
   for (let i = view.trace.issuesIn(from, view.end)[0]; pcs.length < 4; i++) if (issues.warp[i] === place) pcs.push(issues.pc[i]);
   assert.deepEqual(pcs, [0, 1, 2, 3]);
   assert.equal(config.lanes, 8);
+});
+
+test("what the texts say about the network is so", () => {
+  const net = LESSONS.findIndex((x) => x.id === "network"), learn = LESSONS.findIndex((x) => x.id === "learning");
+  const said = (/** @type {number} */ l) => { const { log } = play(l, (step, _, { player }) => { if (step.kind === "guess") player.guess(0); player.solve(); }); return (/** @type {string} */ id) => /** @type {Record<string, any>} */ (log.entries[`${LESSONS[l].id}.${id}`].values); };
+  const a = said(net), b = said(learn), { samples } = data();
+  // "once for every line between the neurons"
+  const lines = SIZES.slice(1).reduce((sum, n, l) => sum + n * SIZES[l], 0);
+  assert.equal(a("sum").sums, lines);
+  assert.equal(a("count").all, lines * 48 * 30);
+  assert.ok(a("who").later > a("who").at);
+  // where lesson 4 begins the network is sure: the color is at its brightest
+  const at = stage(LESSONS, fresh());
+  at.enter(net, 0);
+  assert.ok(Math.abs(answerAt(at.scene)) > 2);
+  // "Show me" leaves a few steps to watch, and then there are enough
+  assert.ok(b("run").step > 121 && b("run").step < 200, `after ${b("run").step} steps`);
+  assert.ok(b("run").error < b("run").first / 3);
+  // "nothing went through them at any of the points"
+  let w = data().weights;
+  for (let i = 0; i < 20; i++) w = trainReference(w, samples, 0.1);
+  const through = Array.from({ length: WEIGHTS }, () => false);
+  for (const s of samples) {
+    const v = forward(w, s);
+    let k = 0;
+    // a neuron passes an error on only if its value is above 0, and somebody behind it does
+    const open = [[], v[1].map((x, i) => x > 0 && v[2].some((y, j) => y > 0 && w[START[1] + j * 9 + 1 + i] !== 0)), v[2].map((x) => x > 0), [true, true]];
+    for (let l = 0; l < 3; l++) for (let j = 0; j < SIZES[l + 1]; j++) for (let i = -1; i < SIZES[l]; i++, k++) if (open[l + 1][j] && (i < 0 || v[l][i] !== 0)) through[k] = true;
+  }
+  const { up, down, still } = b("weights");
+  assert.equal(up + down + still, WEIGHTS);
+  assert.equal(still, through.filter((x) => !x).length);
+  // "hardly more time than from one"
+  assert.ok(b("batch").times < 2 && b("batch").times > 1);
 });
 
 test("a step's question doesn't hold its answer", () => {
@@ -197,7 +251,7 @@ test("every text of the lessons is there, none is left over, and no number is ty
   assert.deepEqual([...needed].filter((k) => !have.has(k)), []);
   assert.deepEqual([...have].filter((k) => !needed.has(k)), []);
   for (const k of have) assert.ok(!/\d/.test(en[k]), `${k} has a number typed in`);
-  for (const n of [...LESSONS.map((x) => x.number), ...LATER]) assert.ok(`lesson.${n}` in en);
+  for (const n of LESSONS.map((x) => x.number)) assert.ok(`lesson.${n}` in en);
   // every placeholder is filled
   LESSONS.forEach((x, l) => x.steps.forEach((s, i) => {
     const at = stage(LESSONS, fresh());

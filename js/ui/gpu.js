@@ -1,6 +1,9 @@
-// Which GPU runs (U14): a preset, and three settings that lessons turn, each from a short
-// list. The choice is kept in the page's address, so that a link or a lesson can name it.
+// What runs, and on which GPU (U14): the cube or the neural network; a preset, and three
+// settings that lessons turn, each from a short list. The choice is kept in the page's
+// address, so that a link or a lesson can name it.
 import { PRESETS, configure } from "../gpu/config.js";
+import { cube } from "../workloads/cube.js";
+import { mlp } from "../workloads/mlp.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {keyof typeof PRESETS} Preset */
@@ -12,7 +15,15 @@ export const SETTINGS = /** @type {const} */ ([
   { knob: "latency", key: "delay", values: [6, 24, 96] },
 ]);
 
-/** @typedef {{preset: Preset, changes: Partial<Record<"warps" | "channels" | "latency", number>>}} Choice */
+/**
+ * What can run, and the parameters it has on the page: the network trains and draws its
+ * picture in every frame (U28).
+ */
+export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp, params: { picture: true } } };
+/** The network's name in the address: ?run=network. */
+const NETWORK = "network";
+
+/** `runs` is there only if it isn't the cube. @typedef {{runs?: "mlp", preset: Preset, changes: Partial<Record<"warps" | "channels" | "latency", number>>}} Choice */
 
 /** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
 export function choiceOf(search) {
@@ -23,13 +34,15 @@ export function choiceOf(search) {
     const v = Number(q.get(s.key));
     if (/** @type {readonly number[]} */ (s.values).includes(v) && v !== PRESETS[preset][s.knob]) changes[s.knob] = v;
   }
-  return { preset, changes };
+  return { ...(q.get("run") === NETWORK && { runs: /** @type {const} */ ("mlp") }), preset, changes };
 }
 
-/** The address for a choice: the old one, with only what differs from the standard GPU. @param {string} search @param {Choice} c */
-export function searchOf(search, { preset, changes }) {
+/** The address for a choice: the old one, with only what differs from the cube on the standard GPU. @param {string} search @param {Choice} c */
+export function searchOf(search, { runs, preset, changes }) {
   const q = new URLSearchParams(search);
+  q.delete("run");
   q.delete("gpu");
+  if (runs === "mlp") q.set("run", NETWORK);
   for (const s of SETTINGS) q.delete(s.key);
   if (preset !== "standard") q.set("gpu", preset);
   for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));

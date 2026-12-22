@@ -3,6 +3,7 @@
 ; Weights, per layer and per neuron: the bias, then one weight per input.
 ; Each thread keeps the neuron values of the layer it is computing in 8 words of its own.
 .args weights, work, width, map, start_x, start_y, step
+;@ 1
         GET   r1, %index
         LDC   r2, c[width]
         REM   r3, r1, r2
@@ -14,6 +15,7 @@
         FMAD  r3, r3, r5, r6      ; input 0
         LDC   r6, c[start_y]
         FMAD  r4, r4, r5, r6      ; input 1
+;@ 2
         LDC   r7, c[weights]
         LI    r2, 3
         SHL   r8, r1, r2
@@ -22,6 +24,7 @@
 ; Layer 1: 8 neurons, 2 inputs
         MOV   r9, r8
         LI    r10, 8
+;@ 3
 layer1:
         LD    r11, [r7+0]         ; bias
         LD    r12, [r7+1]
@@ -34,6 +37,7 @@ layer1:
         ADDI  r9, r9, 1
         ADDI  r10, r10, -1
         BNZ   r10, layer1
+;@ 4
         LD    r16, [r8+0]
         LD    r17, [r8+1]
         LD    r18, [r8+2]
@@ -45,6 +49,7 @@ layer1:
 ; Layers 2 and 3: 8 inputs
         MOV   r9, r8
         LI    r10, 8
+;@ 5
 layer2:
         LD    r11, [r7+0]
         LD    r12, [r7+1]
@@ -69,6 +74,7 @@ layer2:
         ADDI  r9, r9, 1
         ADDI  r10, r10, -1
         BNZ   r10, layer2
+;@ 6
         LD    r16, [r8+0]
         LD    r17, [r8+1]
         LD    r18, [r8+2]
@@ -79,6 +85,7 @@ layer2:
         LD    r23, [r8+7]
         MOV   r14, r0
         LI    r10, 2
+;@ 7
 layer3:
         MOV   r13, r14            ; keep the previous neuron's value
         LD    r14, [r7+0]
@@ -101,6 +108,7 @@ layer3:
         ADDI  r7, r7, 9
         ADDI  r10, r10, -1
         BNZ   r10, layer3
+;@ 8
         FSUB  r14, r14, r13       ; score: class 1 minus class 0
         LDC   r2, c[map]
         ADD   r2, r2, r1

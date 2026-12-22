@@ -47,6 +47,9 @@ const numbers = () => (current === "long" ? "en" : current);
 /** A whole number, as the language writes it: 11,668. @param {number} n */
 export const num = (n) => n.toLocaleString(numbers());
 
+/** A number with so many digits after the point: −0.24. @param {number} x @param {number} digits */
+export const dec = (x, digits) => x.toLocaleString(numbers(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
+
 /** A share, as the language writes it: 52%. @param {number} x  from 0 to 1 */
 export const percent = (x) => Math.round(x * 100).toLocaleString(numbers()) + "%";
 

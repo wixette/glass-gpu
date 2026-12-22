@@ -314,3 +314,9 @@ export function pushes(w, point) {
   }
   return out;
 }
+
+/** What a network can do: its mean error over the points, and how many of them it gets right. @param {Int32Array} words  its weights, as memory has them */
+export function learned(words) {
+  const w = weightsOf(words), { samples } = data();
+  return { error: loss(w, samples), right: right(w, samples), all: samples.length };
+}

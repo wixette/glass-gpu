@@ -2,6 +2,7 @@
 // selection, and the timeline (docs/ui-design.md, Part 3). Everything comes from the
 // simulation: a frame's result while the GPU runs, the recording once it is frozen.
 import { STATE } from "../gpu/machine.js";
+import { HUES } from "../workloads/mlp.js";
 import { num, percent, t } from "../l10n/l10n.js";
 import { AMBER, LOOK, SELECTED, box, css, font, paintState, text } from "./paint.js";
 import { THEME } from "./theme.js";
@@ -32,7 +33,8 @@ const SHAPE = "#d3dcdd";
 
 /**
  * What the earlier stages wrote, over the pixels: points and triangles, in picture pixels.
- * @typedef {{points: {at: [number, number]}[], triangles: {corners: [number, number][], shown: boolean}[]}} Shapes
+ * A point of one of two sorts has its color; a `wrong` one says by how much.
+ * @typedef {{points: {at: [number, number], color?: number, wrong?: number}[], triangles: {corners: [number, number][], shown: boolean}[]}} Shapes
  */
 /**
  * How wide to draw a picture that has this much room. Its pixels are whole pixels of the
@@ -138,7 +140,21 @@ function paintShapes(g, x0, y0, p, shapes) {
   }
   g.setLineDash([]);
   g.globalAlpha = 1;
-  for (const { at: c } of shapes.points) {
+  for (const { at: c, color, wrong } of shapes.points) {
+    if (color !== undefined) {
+      // a light ring, so that a point can be seen on the ground of its own color
+      const r = Math.max(1.6, Math.min(6, p * 0.34));
+      g.beginPath(); g.arc(...at(c), r + 1.6, 0, 7); g.fillStyle = SHAPE; g.fill();
+      g.beginPath(); g.arc(...at(c), r + 0.7, 0, 7); g.fillStyle = THEME.well; g.fill();
+      g.beginPath(); g.arc(...at(c), r, 0, 7); g.fillStyle = css(color); g.fill();
+      continue;
+    }
+    if (wrong !== undefined) {
+      // the larger the circle around a point, the more wrong the network is there
+      g.lineWidth = 1.2;
+      g.beginPath(); g.arc(...at(c), Math.max(1.6, Math.min(6, p * 0.34)) + 1.6 + Math.min(3, wrong) * p * 0.6, 0, 7); g.stroke();
+      continue;
+    }
     g.beginPath();
     g.arc(...at(c), Math.max(2, Math.min(4, p * 0.35)), 0, 7);
     g.fillStyle = THEME.page; g.fill();
@@ -198,14 +214,16 @@ function labels(g, starts, names, w, right, pressable = false) {
   /** @type {Label[]} */ const out = [];
   let used = 0;
   const rightW = right ? Math.min(w / 3, measure(g, right) + 16) : 0;
+  // a last stage that begins under the text at the right keeps its name, if it fits behind it
+  const end = starts.length - 1, last = starts[end], tail = right && last > w - rightW && last + measure(g, names[end]) <= w && last - rightW > (starts[end - 1] ?? 0) + 60, edge = tail ? last - 10 : w;
   starts.forEach((s, i) => {
-    const x = Math.max(s, used ? used + 10 : 0), max = w - rightW - x;
+    const x = Math.max(s, used ? used + 10 : 0), max = (tail && i === end ? w : edge - rightW) - x;
     if (max < 24) return;
-    const end = x + text(g, names[i], x, 6, { size: 12, color: pressable ? THEME.amberText : THEME.text3, max: i + 1 < starts.length ? Math.min(max, 130) : max });
-    out.push({ x: x - 4, w: end - x + 8, launch: i });
-    used = end;
+    const to = x + text(g, names[i], x, 6, { size: 12, color: pressable ? THEME.amberText : THEME.text3, max: i + 1 < starts.length ? Math.min(max, 130) : max });
+    out.push({ x: x - 4, w: to - x + 8, launch: i });
+    used = to;
   });
-  if (right) text(g, right, w, 6, { size: 12, color: THEME.text2, align: "right", max: rightW - 16 });
+  if (right) text(g, right, edge, 6, { size: 12, color: THEME.text2, align: "right", max: rightW - 16 });
   return out;
 }
 
@@ -351,6 +369,11 @@ export function paintSample(c, what) {
   else if (what === "shapes") {
     g.fillStyle = "#101820"; g.fillRect(0, 0, w, h);
     paintShapes(g, 0, 0, 1, { triangles: [{ corners: [[10, 36], [40, 8], [52, 38]], shown: true }, { corners: [[52, 38], [40, 8], [86, 14]], shown: false }], points: [[10, 36], [40, 8], [52, 38], [86, 14]].map((at) => ({ at: /** @type {[number, number]} */ (at) })) });
+  }
+  else if (what === "sorts" || what === "wrong") {
+    g.fillStyle = "#101820"; g.fillRect(0, 0, w, h);
+    const at = [[16, 26], [48, 18], [80, 28]].map((c, i) => ({ at: /** @type {[number, number]} */ (c.map((v) => v / 10)), color: (HUES[i % 2][0] << 16) | (HUES[i % 2][1] << 8) | HUES[i % 2][2] }));
+    paintShapes(g, 0, 0, 10, { triangles: [], points: what === "sorts" ? at : [...at, ...at.map((p, i) => ({ at: p.at, wrong: [0.3, 1, 2][i] }))] });
   }
   else if (what === "now") { for (let i = 0; i < 12; i++) paintState(g, i < 5 ? STATE.memory : i % 3 ? STATE.result : STATE.issued, 6 + i * 7, y - 9, 6, 18); g.strokeStyle = AMBER; g.lineWidth = 2; g.strokeRect(6 + 5 * 7 - 1.5, y - 12, 9, 24); }
   else { const s = Number(what); paintState(g, s, 4, y - 12, 24, 24); paintState(g, s, 38, y - 6, 12, 12); for (let i = 0; i < 5; i++) paintState(g, s, 60 + i * 7, y - 9, 6, 18); }

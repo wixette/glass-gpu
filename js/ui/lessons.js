@@ -2,7 +2,6 @@
 // (docs/ui-design.md, "Lessons"; U12). It only writes HTML; every button names what it does
 // in data-do, and the page does it.
 import { t, written } from "../l10n/l10n.js";
-import { LATER } from "../teach/lessons.js";
 
 /** @typedef {import("../teach/player.js").Player} Player */
 /** @typedef {import("../teach/lessons.js").Lesson} Lesson */
@@ -18,8 +17,7 @@ export function listOf(lessons, player, tick) {
     const how = done === all ? `<em>${tick}${t("lessons.allDone")}</em>` : done ? `<em>${t("lessons.progress", { done, all })}</em>` : "";
     return `<li>${button("lesson", `<b>${l.number}. ${title(l)}</b><span class="small">${t("lessons.minutes", { n: l.minutes })}</span>${how}`, `data-n="${i}"`)}</li>`;
   });
-  const later = LATER.map((n) => `<li><button disabled><b>${n}. ${t(`lesson.${n}`)}</b><span class="small">${t("lessons.comesLater")}</span></button></li>`);
-  return `<p class="small">${t("lessons.intro")}</p><ul class="list">${items.join("")}${later.join("")}</ul>`;
+  return `<p class="small">${t("lessons.intro")}</p><ul class="list">${items.join("")}</ul>`;
 }
 
 /** The main button of Get started: the first lesson, the step where the learner was, or the next lesson. @param {Lesson[]} lessons @param {Player} player */

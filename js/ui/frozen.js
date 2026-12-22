@@ -14,6 +14,7 @@ import { createTrace } from "../gpu/trace.js";
 /**
  * What the frozen frame needs to know of a workload.
  * @typedef {object} Described
+ * @property {any} defaults
  * @property {(p: any) => import("../run/session.js").Command[]} setup
  * @property {(p: any) => Region[]} [regions]
  * @property {(p: any) => {address: number, words: number}} [watch]
@@ -277,6 +278,8 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
       /** @type {{name: string, record: number, corners: [number, number][], shown: boolean}[]} */ const triangles = [];
       for (const h of held.values()) {
         const { region } = h;
+        // how wrong a point was is over once the next stage has used it
+        if (region.kind === "points" && region.wrong && trace.launchAt(cycle) > h.launch + 1) continue;
         for (let r = 0; r < region.count; r++) {
           if (h.appears[r] < 0 || h.appears[r] > cycle) continue;
           if (region.kind === "points") points.push({ name: region.name, record: r, ...pointOf(region, r, read) });
