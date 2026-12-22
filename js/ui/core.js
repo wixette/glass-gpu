@@ -237,6 +237,7 @@ function lower(a, v) {
  * @property {"numbers" | "code" | "registers"} pane  what a narrow stage shows
  * @property {boolean} small      little room: small rows, and the registers take their turn too
  * @property {boolean} beside      the code has a panel of its own, at the stage's right
+ * @property {import("./fade.js").Fade} [fade]  while it plays
  * @property {(place: number, lane: number) => void} pickLane
  */
 
@@ -279,7 +280,7 @@ export function paintCore(g, w, h, look) {
     if (mine) box(g, -6, y, W + 12, rowH, 6, THEME.raised);
     // with room for one thread only, there is no warp to speak of
     text(g, alone && now.who ? t("trail.thread", { n: now.who.thread }) : t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
-    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, mine ? look.lane : -1);
+    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, mine ? look.lane : -1, look.fade, look.core * warps + k);
     if (mine && count < lanes) box(g, left + from * allPitch, cy + cellSize + 2, count * allPitch, 2, 1, SELECTED);
     const laneAt = (/** @type {number} */ px) => Math.min(lanes - 1, Math.floor((px - left) / allPitch));
     hits.push({

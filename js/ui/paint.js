@@ -20,7 +20,7 @@ export const AMBER = THEME.amber;
 /** A lane whose thread sits out: a gray of no color, so that it is never taken for a state. */
 export const IDLE = "#565c5e";
 /** The outline of a lane without a thread. */
-const LANE = "#35474c";
+export const LANE = "#35474c";
 /** The learner's selection, in every view. */
 export const SELECTED = "#fff";
 
@@ -101,6 +101,33 @@ export function paintState(g, state, x, y, w, h) {
     box(g, x, y, w, h, r, LOOK[state]);
   }
   if (square && w >= 11 && (state === STATE.memory || state === STATE.full)) paintRequest(g, x + w / 2, y + h / 2, w / 5, state === STATE.memory);
+}
+
+/** A color of the page, as three numbers. @type {Map<string, number[]>} */ const parts = new Map();
+/** @param {string} color  as #rrggbb @returns {number[]} */
+function rgb(color) {
+  let c = parts.get(color);
+  if (!c) parts.set(color, c = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)));
+  return c;
+}
+/**
+ * A lane on its way from one state to the next (U46), as numbers that can be mixed: what it is
+ * filled with, its edge, and how much of a request's dot it has.
+ * @param {number} state @param {boolean} idle  its thread sits out @param {string} ground  what it lies on @param {number} size
+ */
+export function laneLook(state, idle, ground, size) {
+  if (idle) return [...rgb(IDLE), ...rgb(IDLE), 0];
+  if (state === STATE.empty) return [...rgb(ground), ...rgb(LANE), 0];
+  if (size >= 5 && (state === STATE.ready || state === STATE.full)) return [...rgb(ground), ...rgb(LOOK[state]), 0];
+  return [...rgb(LOOK[state]), ...rgb(LOOK[state]), state === STATE.memory ? 1 : 0];
+}
+/** Draws it. @param {CanvasRenderingContext2D} g @param {number[]} look @param {number} x @param {number} y @param {number} size */
+export function paintLane(g, look, x, y, size) {
+  const color = (/** @type {number} */ i) => `rgb(${Math.round(look[i])}, ${Math.round(look[i + 1])}, ${Math.round(look[i + 2])})`, r = Math.min(5, size / 4), lw = size >= 12 ? 2 : 1.4;
+  if (size < 5) { box(g, x, y, size, size, 1, color(0)); return; }
+  box(g, x, y, size, size, r, color(0));
+  box(g, x + lw / 2, y + lw / 2, size - lw, size - lw, r, null, color(3), lw);
+  if (size >= 11 && look[6] > 0.02) { g.globalAlpha = look[6]; paintRequest(g, x + size / 2, y + size / 2, size / 5); g.globalAlpha = 1; }
 }
 
 /** A color of the picture, 0xRRGGBB, for the canvas. @param {number} rgb */

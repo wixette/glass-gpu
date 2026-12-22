@@ -28,9 +28,9 @@ export function namesOf(sides) {
 /**
  * The stage, in two halves.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Side[]} sides
- * @param {{level: "picture" | "chip", cycle: number, span: number, stageName: (kernel: string) => string, instruction: (kernel: string, pc: number) => string}} look
+ * @param {{level: "picture" | "chip", cycle: number, span: number, stageName: (kernel: string) => string, instruction: (kernel: string, pc: number) => string, fade?: import("./fade.js").Fade}} look
  */
-export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, instruction }) {
+export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, instruction, fade }) {
   const small = w < 480, sp = small ? 8 : 20, hw = (w - 3 * sp) / 2, names = namesOf(sides);
   sides.forEach(({ view, config }, i) => {
     const x = sp + i * (hw + sp), over = cycle >= view.end - 1, now = Math.min(cycle, view.end - 1), all = view.width * view.height;
@@ -53,7 +53,7 @@ export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, in
     g.save();
     g.translate(x, top);
     paintChip(g, hw, h - top - 10, view.chipAt(now, span), {
-      config, stage: stageName(kernel), selected: null, core: -1, done: over, fill: true,
+      config, stage: stageName(kernel), selected: null, core: -1, done: over, fill: true, fade, side: i,
       instruction: (pc) => instruction(kernel, pc), pickCore: () => {}, pickLane: () => {},
     });
     g.restore();

@@ -39,6 +39,7 @@
         "./js/ui/code.js": "./js/ui/code.js?v=0.1.0",
         "./js/ui/compare.js": "./js/ui/compare.js?v=0.1.0",
         "./js/ui/core.js": "./js/ui/core.js?v=0.1.0",
+        "./js/ui/fade.js": "./js/ui/fade.js?v=0.1.0",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.1.0",
         "./js/ui/gpu.js": "./js/ui/gpu.js?v=0.1.0",
         "./js/ui/laptop.js": "./js/ui/laptop.js?v=0.1.0",
@@ -134,9 +135,9 @@
           <div class="transport">
             <button id="freeze" class="go"></button>
             <div class="group">
-              <button id="back" data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
-              <button id="play"></button>
-              <button id="step" data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+              <button id="back" aria-keyshortcuts="," data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+              <button id="play" aria-keyshortcuts="K"></button>
+              <button id="step" aria-keyshortcuts="." data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
             </div>
             <select id="speed" data-l10n-tip="player.speed"></select>
             <span class="grow"></span>

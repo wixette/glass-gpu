@@ -11,6 +11,7 @@ import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
+import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
 import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
@@ -487,12 +488,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     g.restore();
   }
 
+  const fade = createFade();
   function paintStage() {
     const s = surface(canvas("view"));
     if (!s) return;
     const at = trip ? (performance.now() - trip.start) / TRIP : 1;
     if (at >= 1 || trip?.level !== S.level || S.other) trip = null;
     seen = null;
+    fade.begin(S.playing, performance.now());
     paintLevel(s);
     paintTrip(s.g, s.w, s.h, at);
   }
@@ -500,7 +503,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   function paintLevel({ g, w, h }) {
     if (S.other && S.view && (S.level === "picture" || S.level === "chip")) {
       paintCompare(g, w, h, [left(S.view), S.other], {
-        level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(S.speed / 60)) : 1, stageName,
+        fade, level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(S.speed / 60)) : 1, stageName,
         instruction: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
       });
       return;
@@ -526,7 +529,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const pad = phone() ? 6 : 16, padY = phone() ? 4 : 10, beside = codeBeside();
       g.save(); g.translate(pad, padY);
       const drawn = paintCore(g, w - 2 * pad, h - 2 * padY, {
-        config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane, beside, small: lowStage(),
+        fade, config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane, beside, small: lowStage(),
         pickLane: (place, l) => { const x = warps[place % config.warps]; if (x.who && l < x.who.threads) choose(x.launch, x.who.thread + l, false); },
       });
       hits = moved(drawn.hits, pad, padY);
@@ -549,7 +552,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const span = S.playing ? Math.max(1, S.speed / 60) : 1;
       g.save(); g.translate(pad, pad);
       hits = moved(paintChip(g, w - 2 * pad, h - 2 * pad, v.chipAt(S.cycle, Math.round(span)), {
-        config, stage: stageName(kernel), selected: selected(), core: selectedCore(), done: S.cycle >= v.end,
+        fade, config, stage: stageName(kernel), selected: selected(), core: selectedCore(), done: S.cycle >= v.end,
         instruction: (pc) => (words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""),
         pickCore: (k) => (k === selectedCore() ? go("core") : pickCore(k)), pickLane: (place, lane) => { const who = v.chipAt(S.cycle).places[place].who; if (who && lane < who.threads) choose(launch, who.thread + lane, false); },
       }), pad, pad);
@@ -722,7 +725,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   /** What the player's controls say when they can be used. @type {Record<string, string>} */
-  const TIPS = { back: "player.back", step: "player.step", speed: "player.speed", more: "player.moreTip" };
+  const TIPS = { play: "player.playPause", back: "player.back", step: "player.step", speed: "player.speed", more: "player.moreTip" };
 
   /** The clock stands above the timeline, not beside the buttons: as in css/style.css. */
   const clockAbove = () => $("timeline").clientWidth <= 560;
@@ -783,9 +786,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : "";
     $("more").setAttribute("aria-expanded", String(S.more && frozen && !S.other));
     for (const id of ["play", "back", "step", "speed", "more"]) {
-      const not = id === "more" && !!S.other;
+      const not = id === "more" && !!S.other, key = $(id).getAttribute("aria-keyshortcuts");
       $(id).toggleAttribute("disabled", !frozen || player.locked || not);
-      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : TIPS[id] ? t(TIPS[id]) : "";
+      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : `${t(TIPS[id])}${key ? ` (${key})` : ""}`;
     }
     /** @type {HTMLSelectElement} */ ($("speed")).value = String(S.speed);
     // how long the slower GPU takes is what the learner guesses
@@ -833,7 +836,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** What a word means, with the numbers of the GPU that runs. @param {string} w */
   const meaning = (w) => t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H });
   const NETWORK = ["what", "learns", "read", "colors", "page", "real"];
-  const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
+  const KEYS = ["player", "rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
   function drawDock() {
     const sheet = $("sheet"), net = choice.runs === "mlp";
@@ -1218,11 +1221,23 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const d = Math.floor(carry);
     carry -= d;
     if (d) seek(S.cycle + d);
+    // between two cycles, the lanes go on fading
+    else if (S.level === "chip" || S.level === "core") drawView();
     if (S.cycle >= end() - 1) { S.playing = false; draw(); return; }
     if (!S.playing) return;
     requestAnimationFrame(tick);
   }
   $("play").onclick = play;
+  // the player's keys work while the focus is anywhere in the machine's frame, and nowhere else (U44):
+  // the dock, and an editor to come, keep every key
+  /** @type {HTMLElement} */ (document.querySelector(".machine")).addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !S.view || /** @type {HTMLElement} */ (e.target).closest("select, input, textarea")) return;
+    // on a keyboard with other letters, the key in the same place
+    const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, number>} */ ({ ",": -1, ".": 1 })[key];
+    if (!k && !d) return;
+    e.preventDefault();
+    if (k) { if (!e.repeat) play(); } else { S.playing = false; seek(S.cycle + d); }
+  });
   function play() {
     if (!S.view || player.locked) return;
     S.playing = !S.playing;

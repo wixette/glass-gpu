@@ -5,7 +5,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-22 |
+| **Last updated** | 2026-12-23 |
 | **Branch** | `dev-v0.1.0` |
 
 ## How to use this doc
@@ -116,10 +116,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U40 | How a guess turns out | UI | P0 | Decided |
 | U41 | What "Show me" promises | UI | P1 | Decided |
 | U42 | What "Do it for me" is for while something runs | UI | P1 | Decided |
-| U43 | Links to a lesson or a cycle | UI | P0 | Proposed |
-| U44 | Keys for the player, wherever the focus is | UI | P1 | Proposed |
-| U45 | Working without a network | UI | P1 | Proposed |
-| U46 | Lanes that flash while the GPU plays | UI | P0 | Proposed |
+| U43 | Links to a lesson or a cycle | UI | P0 | Decided |
+| U44 | Keys for the player, wherever the focus is | UI | P1 | Decided |
+| U45 | Working without a network | UI | P1 | Decided |
+| U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1691,7 +1691,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U43. Links to a lesson or a cycle
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** A teacher wants to give a class a lesson, or one moment inside the GPU. Once v1.0.0 is out, a link's fields can never change their meaning (P12). What runs and on which GPU is in the address already, since v0.0.3: `?run=network&gpu=tiny&lanes=4`. The 8800 and AGT-30 simulators name a view in the part after `#`: `#view=screen`. A picture is found again by its number, since every run is the same (C13).
 - **What a link can't promise:** if a kernel or the machine's timing changes in a later release, cycle 8,249 is another moment. The fields keep their meaning; what the GPU does then may not be the same.
 - **Options for the form:**
@@ -1711,10 +1711,11 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **i. "Copy link" in the menu.** In a lesson it copies the lesson; with a frozen picture, this moment; otherwise what runs. The address bar stays as it is.
   - **ii. The address bar always follows.** Cons: it changes all the time while one drags along the timeline, and it is hard to tell what a copied address holds.
 - **Recommendation:** A, 1 and i. The format goes into one module without a page, with tests that hold it, as in the other simulators.
+- **Decision:** A, 1 and i. (owner, 2026-12-23)
 
 ### U44. Keys for the player, wherever the focus is
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** This is K5, left open in U17. To step a cycle while looking at a core, one must first tab to the timeline or its buttons. The accessibility guidelines (WCAG 2.2, 2.1.4, level A) allow a key without Ctrl or Alt only if it can be turned off or changed, or if it works only while its own part has the focus, since programs for speech control press such keys by accident.
 - **Options:**
   - **A. None,** as now.
@@ -1728,10 +1729,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: right after "Next" in a lesson the focus is in the dock, so one goes to the stage first, by a press on it or with Tab.
   - **D. The same with Alt.** Cons: browsers and screen readers use many of these themselves.
 - **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-23)
+- **As built** (2026-12-23): `K`, `,` and `.` on the whole `.machine` frame. A key held with Ctrl, Alt or Cmd, or pressed in the list of speeds, is left alone. On a keyboard with other letters, the key in the place of K works. The buttons' tooltips name the keys, and References lists them.
 
 ### U45. Working without a network
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** v0.1.0 is done when "the page works without a network after the first visit". The whole page is about 0.8 MB, uncompressed. It needs a service worker: a small script that the browser keeps, and which answers for the site. None of the series' simulators has one. The risk is a page that stays old because the script gives out its own copy.
 - **Options:**
   - **A. The network first for the page, its own copy first for the rest.** `index.html` comes from the network whenever there is one, and names its files with their version, so whoever is online always gets the newest release. Without a network, or if it takes more than a few seconds, the copy of the last visit opens.
@@ -1742,10 +1745,11 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: the first visit after a release shows the old one; one more message, in ten languages.
 - **With either:** all files are fetched at the first visit, so lessons that weren't opened work too; a list of the files is written by the tool that writes the versions, and tested; and `manifest.webmanifest` with icons, as in the 8800 and Leibniz simulators, so that the page can be installed.
 - **Recommendation:** A, with the manifest.
+- **Decision:** A, with the manifest. (owner, 2026-12-23)
 
 ### U46. Lanes that flash while the GPU plays
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** v0.1.0 is done when nothing flashes faster than the accessibility limit, since flashing can set off seizures. The limit (WCAG 2.2, 2.3.1, level A): no more than three flashes in a second, unless what flashes at the same time is smaller than about 21,800 pixels in any field of 341 × 256. Measured on the page on 2026-12-22, for the cube, playing:
 
   | Window | View | 30 cycles/s | 300 | 3,000 |
@@ -1768,6 +1772,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **D. A warning, and nothing else.**
     - Cons: doesn't meet the guideline, and the page is made for classrooms.
 - **Recommendation:** A, only for the lanes, never for texts. The measurement becomes a tool, `tools/try-flashes.mjs`, so that later changes are checked too.
+- **Decision:** A, only for the lanes. (owner, 2026-12-23)
+- **As built** (2026-12-23): `js/ui/fade.js` mixes the numbers a lane is drawn with; the warps of the chip, the core and the comparison use it. `tools/try-flashes.mjs` measures it: with the cube at 1920 × 940, the worst was 13.5 large flashes a second and is now 1.5, which is the turning cube itself on the picture view, not the lanes.
 
 ## R. Releases
 

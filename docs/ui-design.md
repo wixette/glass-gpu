@@ -258,16 +258,17 @@ Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-w
 
 - **K1. Keys go to the part that has focus.** No key works everywhere, so two parts never compete for one, and a text field (the code editor of v1.1, a lesson's answer) gets every key it understands.
 - **K2. In reading order, and one focus stop for each drawing, the code and the tabs:** the top bar, the rail, the bar and the parts of the stage, the player (its buttons, the timeline, the close-up), the dock. In a core, the warps (the stage) and the code are separate stops; the registers only show.
-- **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text.
+- **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text, but for the player's K.
 - **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
-- **K5. Keys for the player wherever focus is:** decided in v0.1.0, with the full list of keys. Until then the player works through its buttons, the timeline and the close-up.
+- **K5. The player has three keys** (v0.1.0, [U44](../design/open_questions.md#u44-keys-for-the-player-wherever-the-focus-is)): K plays or pauses, comma goes a cycle back, period a cycle on. They work while the focus is anywhere in the machine's frame (the rail, the stage, the player), and not in the dock, the menu, a list or a dialog. So they need no switch to turn them off, which WCAG 2.2 (2.1.4) asks of keys that work everywhere.
 - **K6. Focus never moves by itself.** It moves into a dialog, to what is chosen there, or the menu, and comes back when it closes. Nothing takes it when the page opens. Redrawing a part leaves it where it was. When the part that has it goes away (the trail, when the core opens), the stage takes it. Pressing a button that opens a lesson's step moves it to the step's title.
 - **K7. Focus can always be seen** (the amber ring), and every stop has a name for screen readers that says what its keys do. References lists them all under "Keys".
 
-The keys of v0.0.4:
+The keys:
 
 | Part | Keys |
 |---|---|
+| Anywhere in the machine | K: play or pause; comma: a cycle back; period: a cycle on |
 | Rail | Arrows: the levels; Home, End: the first and the last; Enter: open it |
 | Stage, laptop | Enter: the picture |
 | Stage, picture | Arrows: the selected pixel |
@@ -328,7 +329,7 @@ Decided on 2026-12-17 ([U9](../design/open_questions.md#u9-the-chip-view)). It a
 
 When it plays too fast to follow a request (more than 6 cycles per screen frame), wires and tubes show how busy they are instead. For the Big GPU the channels stand upright and the wires are left out.
 
-To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
+**Nothing flashes.** While it plays, a lane fades to the color of its next state, in about 0.2 seconds, instead of jumping ([U46](../design/open_questions.md#u46-lanes-that-flash-while-the-gpu-plays), `js/ui/fade.js`). Where it changes faster than one can see, its color is a mixture that says how much it works. As soon as it stops, and at each single step, every lane has exactly its state's color. `tools/try-flashes.mjs` measures the page against the limit of WCAG 2.2 (2.3.1), three large flashes a second.
 
 Built in v0.0.3 (`js/ui/chip.js`, with `chipAt` in `js/ui/frozen.js`). Going into the chip while the GPU runs freezes the picture, and the status line says why until the learner selects something or moves the time. Selecting a core selects the thread it works on now, or the one nearest to now; selecting a lane selects its thread. On the stage, the arrow keys move between cores. Channels stand upright when there are more than 8 of them.
 

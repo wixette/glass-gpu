@@ -4,7 +4,7 @@
 // memory's delay, one step per cycle.
 import { STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
-import { CODE, IDLE, LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./paint.js";
+import { CODE, IDLE, LOOK, REQUEST, SELECTED, box, laneLook, paintLane, paintRequest, paintState, text } from "./paint.js";
 import { THEME } from "./theme.js";
 
 /** @typedef {import("./frozen.js").Chip} Chip */
@@ -21,6 +21,8 @@ import { THEME } from "./theme.js";
  * @property {number} core           the selected core
  * @property {boolean} [fill]         uses all the height, so that two chips side by side line up
  * @property {boolean} done          the cycle is past the frame's end
+ * @property {import("./fade.js").Fade} [fade]  while it plays
+ * @property {number} [side]          of two chips, which
  * @property {(core: number) => void} pickCore
  * @property {(place: number, lane: number) => void} pickLane
  */
@@ -33,8 +35,9 @@ const WIDEST = 1240;
  * in the instruction has the warp's color; one that sits out is gray.
  * @param {CanvasRenderingContext2D} g @param {{state: number, mask: number}} p @param {number} lanes
  * @param {number} x @param {number} y @param {number} cell @param {number} gap @param {number} selectedLane  -1 if none
+ * @param {import("./fade.js").Fade} [fade]  while it plays, lanes fade (U46) @param {number} [place]  the warp's, by which its lanes are known from one drawing to the next
  */
-export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
+export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane, fade, place = 0) {
   const pad = Math.min(3, gap), on = p.state !== STATE.empty;
   if (cell < 1.5) {
     // no room for single lanes: one bar, as long as the share of them that take part
@@ -47,7 +50,8 @@ export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
   if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? THEME.control : THEME.raised);
   for (let l = 0; l < lanes; l++) {
     const cx = x + l * (cell + gap), has = on && (p.mask >>> l) & 1;
-    if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : THEME.control);
+    if (fade?.on) paintLane(g, fade.to(place * 64 + l, laneLook(has ? p.state : STATE.empty, on && !has && cell >= 5, cell < 5 || on ? THEME.control : THEME.raised, cell)), cx, y, cell);
+    else if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : THEME.control);
     else if (on && !has) box(g, cx, y, cell, cell, cell / 4, IDLE);
     else paintState(g, has ? p.state : STATE.empty, cx, y, cell, cell);
     if (l !== selectedLane) continue;
@@ -141,7 +145,7 @@ function paintAll(g, w, h, chip, look) {
     let running = "";
     for (let i = 0; i < warps; i++) {
       const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * (cell + vg);
-      paintWarp(g, p, lanes, wx, ty, cell, gap, mine?.place === place ? mine.lane : -1);
+      paintWarp(g, p, lanes, wx, ty, cell, gap, mine?.place === place ? mine.lane : -1, look.fade, (look.side ?? 0) * 512 + place);
       if (p.issued) running = look.instruction(p.pc);
       if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))), spot: (px) => ({ x: wx + Math.min(lanes - 1, Math.floor(px / (cell + gap))) * (cell + gap), y: ty, w: cell, h: cell }) });
     }
