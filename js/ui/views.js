@@ -20,6 +20,11 @@ import { THEME } from "./theme.js";
  */
 
 const UNWRITTEN = "#263034";
+/** A color most of the way down to the well's. @param {string} color  as #rrggbb */
+function darker(color) {
+  const a = parseInt(color.slice(1), 16), b = parseInt(THEME.well.slice(1), 16);
+  return css([16, 8, 0].reduce((sum, n) => sum | (Math.round(((a >> n) & 255) * 0.45 + ((b >> n) & 255) * 0.55) << n), 0));
+}
 /** The thin lines between the pixels, on every screen the picture is on: the laptop's, the picture view's. */
 const GRID = "#0c0c0c";
 /** The corners and triangles the GPU has written (U13): thin and gray, so that neither the cube's colors nor the white of a selection is mistaken for them. */
@@ -35,6 +40,7 @@ const SHAPE = "#d3dcdd";
  * outlined, never tinted, since the picture has colors of its own.
  * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size @param {Picture} picture
  * @param {{pixel?: number, triangle?: number[][], corner?: number, dim?: (i: number) => boolean}} [sel]
+ *   `dim`: which pixels are darker than the others;
  *   `triangle`: its three corners on the picture, in pixels; `corner`: which of them is chosen
  * @param {Shapes} [shapes]  drawn between the pixels and the selection
  */
@@ -48,12 +54,12 @@ export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
   if (lines) { g.fillStyle = GRID; g.fillRect(xs[0], ys[0], xs[width] - xs[0], ys[width] - ys[0]); }
   for (let i = 0; i < width * width; i++) {
     const c = picture.at(i), col = i % width, row = Math.floor(i / width);
-    g.fillStyle = c === null ? UNWRITTEN : css(c);
-    g.globalAlpha = sel.dim?.(i) ? 0.45 : 1;
+    const color = c === null ? UNWRITTEN : css(c);
+    // a darker color, not a thinner one: pixels overlap a little, which would show as a mesh
+    g.fillStyle = sel.dim?.(i) ? darker(color) : color;
     const x = xs[col] + (lines && col ? dot : 0), y = ys[row] + (lines && row ? dot : 0);
     g.fillRect(x, y, xs[col + 1] - x + (lines ? 0 : 0.4), ys[row + 1] - y + (lines ? 0 : 0.4));
   }
-  g.globalAlpha = 1;
   if (shapes) paintShapes(g, x0, y0, size / width, shapes);
   if (sel.triangle) {
     const at = (/** @type {number[]} */ c) => /** @type {[number, number]} */ ([x0 + c[0] * p, y0 + c[1] * p]);

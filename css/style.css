@@ -27,7 +27,7 @@
   /* a control's height; the same everywhere but on a finger's screen */
   --h: 32px;
   /* the layout */
-  --top-h: 48px; --status-h: 28px; --gap: 8px; --bar-h: 44px; --rail: 116px; --thumb: 96px;
+  --top-h: 48px; --status-h: 28px; --gap: 8px; --bar-h: 44px; --rail: 116px; --thumb: 102px;
   --side: clamp(236px, 36%, 304px); --dock-w: 344px; --dock-h: 290px; --stage-min: 312px;
   --timeline-h: 62px;
   /* the least height of the machine when the dock is under it: the rail (on a phone), a stage that
@@ -103,13 +103,16 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* light is work: the frame is lit while the GPU runs, and dark when it is frozen */
 .live .machine { border-color: rgba(var(--light), .42); box-shadow: 0 0 28px -6px rgba(var(--light), .22); }
 
-/* the rail: one button for each level; Picture is the live picture itself */
-.rail { grid-area: rail; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-right: 1px solid var(--line); }
-.rail button { flex-direction: column; gap: 2px; height: 54px; flex: none; padding: 4px; background: none; color: var(--text2); font-size: var(--t2); line-height: 16px; }
-.rail button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* the rail: one button for each level, and at its foot the picture as it is now, which is no button (U24) */
+.rail { grid-area: rail; container: rail / size; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--line); }
+.rail nav { display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 0; }
+.rail button { flex-direction: column; gap: 1px; height: 48px; flex: none; padding: 2px 4px; background: none; color: var(--text2); font-size: var(--t2); line-height: 16px; }
+.rail button > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .rail .icon { width: 24px; height: 24px; }
-.rail [data-v=picture] { height: calc(var(--thumb) + 26px); }
+#mini { flex: none; margin: 0 6px; padding: 7px 0 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #thumb { width: var(--thumb); height: var(--thumb); flex: none; border-radius: var(--r1); background: var(--well); }
+/* always the room of two lines, so that the picture stays where it is */
+#mini figcaption { height: 30px; width: 100%; overflow: hidden; font-size: var(--t1); line-height: 15px; text-align: center; color: var(--text2); }
 .rail button:hover:enabled { background: var(--raised); color: var(--text); }
 /* what is chosen is light gray and white (U19) */
 .rail button.on, .rail button.on:hover:enabled { background: var(--control); border-color: #cfdcdd; color: #fff; }
@@ -325,10 +328,17 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 }
 @container player (max-width: 540px) { .legend span:last-child { display: none; } }
 
+/* the rail gives up the words under the picture first, then size, then the names of the levels */
+@container rail (max-width: 99px) or (max-height: 359px) { #mini figcaption { display: none; } }
+@container rail (max-width: 99px) or (max-height: 325px) { .rail button { height: 44px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 70px; height: 70px; } }
+@container rail (max-width: 77px) { #thumb { width: 54px; height: 54px; } }
+@container rail (max-height: 274px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 54px; height: 54px; } }
+@container rail (max-height: 211px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
+
 /* a wide screen: more room to read */
-@media (min-width: 1600px) { :root { --dock-w: 400px; --rail: 132px; --thumb: 112px; --timeline-h: 76px; --side: 340px; } }
+@media (min-width: 1600px) { :root { --dock-w: 400px; --timeline-h: 76px; --side: 340px; } }
 @media (max-width: 1199px) { :root { --dock-w: 304px; } .tabs { padding: 0 6px; gap: 0; } }
-@media (max-width: 1023px) { :root { --rail: 80px; --thumb: 64px; --stage-min: 280px; --dock-w: 280px; } }
+@media (max-width: 1023px) { :root { --rail: 80px; --stage-min: 280px; --dock-w: 280px; } }
 
 /* narrow or upright: the dock goes under the machine, which keeps the room it needs */
 @media (max-width: 899px) and (min-height: 521px), (orientation: portrait) {
@@ -340,18 +350,20 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   /* opened fully: the rail stays, with the live picture (P2) */
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
   .tall .machine { grid: "rail" auto / minmax(0, 1fr); } .tall .stage, .tall .player { display: none; }
-  .tall .rail { flex-direction: row; border: 0; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 62px; } .tall #thumb { width: 32px; height: 32px; }
+  .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 54px; }
+  .tall #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } .tall #thumb { width: 54px; height: 54px; } .tall #mini figcaption { display: none; }
 }
 
 /* a phone, upright */
 @media (max-width: 599px) and (orientation: portrait), (max-width: 599px) and (min-height: 521px) {
-  :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --thumb: 32px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 67px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
+  :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 67px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
   .more { --player-h: calc(var(--h) + var(--timeline-h) + var(--closeup-h, 74px) + 33px); }
   .viewbar { --h: 32px; } #setup .icon { display: none; }
   .top { padding: 0 4px 0 12px; gap: 6px; } .badge, #menuButton .txt { display: none; } #menuButton { padding: 0 9px; } #setup { margin-left: auto; }
   .machine { grid: "rail" auto "stage" minmax(0, 1fr) "player" auto / minmax(0, 1fr); }
-  .rail { flex-direction: row; gap: 2px; padding: 4px; border: 0; border-bottom: 1px solid var(--line); }
-  .rail button, .rail [data-v=picture] { flex: 1 1 0; min-width: 0; height: 58px; padding: 2px; font-size: var(--t1); }
+  .rail { container-type: normal; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
+  .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 0; min-width: 0; height: 54px; padding: 2px; font-size: var(--t1); }
+  #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } #thumb { width: 54px; height: 54px; } #mini figcaption { display: none; }
   .player { --pad-y: 8px; --pad-x: 8px; gap: 8px; grid-template-rows: var(--h) var(--timeline-h); }
   .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); }
   .legend { display: none; }
@@ -372,14 +384,12 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 
 /* a phone on its side: everything stays, each part as low as it can be */
 @media (max-height: 520px) and (orientation: landscape) {
-  :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --thumb: 32px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
-  .rail { padding: 3px; gap: 2px; } .rail button { height: 50px; padding: 2px; gap: 1px; font-size: var(--t1); line-height: 14px; } .rail [data-v=picture] { height: 54px; }
+  :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
   .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 8px; } #trail .row { padding: 3px 8px; line-height: 16px; } #trail .one { padding: 2px 8px; } #trail li + li { margin-top: 1px; }
   .sheet { padding: 12px; } .sheet > .bar { top: -12px; margin: -12px -12px 4px; padding: 10px 12px 8px; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
-@media (max-height: 379px) and (orientation: landscape) { .rail button > span { display: none; } .rail button, .rail [data-v=picture] { height: 40px; } }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a finger needs more room than a pointer */

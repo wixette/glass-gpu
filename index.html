@@ -80,12 +80,16 @@
     <main>
       <!-- the machine: the rail, the stage and the player are one frame -->
       <div class="machine">
-        <nav class="rail" id="levels" data-l10n-label="rail.name">
-          <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
-          <button data-v="picture"><canvas id="thumb" aria-hidden="true"></canvas><span data-l10n="rail.picture">Picture</span></button>
-          <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
-          <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
-        </nav>
+        <div class="rail">
+          <nav id="levels" data-l10n-label="rail.name">
+            <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
+            <button data-v="picture"><i data-icon="image"></i><span data-l10n="rail.picture">Picture</span></button>
+            <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
+            <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
+          </nav>
+          <!-- the picture as it is now, on screen at every level; it only shows (U24) -->
+          <figure id="mini"><canvas id="thumb" role="img"></canvas><figcaption id="miniText" aria-hidden="true"></figcaption></figure>
+        </div>
 
         <section class="stage" id="stage" data-l10n-label="stage.name">
           <!-- every level has the same three places: this bar, the view, and a panel at its right -->

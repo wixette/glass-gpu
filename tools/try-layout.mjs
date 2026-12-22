@@ -32,7 +32,7 @@ const LOOK = `(() => {
   const stage = at(".stage"), bar = at(".viewbar"), side = at("#trail") ?? (document.querySelector("#code.inside") ? null : at("#code")), view = at("#view");
   if (side && (Math.abs(side.r - stage.r) > 1 || Math.abs(side.y - bar.b) > 1 || Math.abs(side.b - stage.b) > 1 || Math.abs(side.x - view.r) > 1)) wrong.push("the panel doesn't stand on the stage's edge");
   if (view.b - view.y < 110 || view.r - view.x < 150) wrong.push("the view has only " + Math.round(view.r - view.x) + " by " + Math.round(view.b - view.y));
-  for (const [part, sel] of [[".rail", "button"], [".viewbar", "button, h2"], [".player", "button, select, output, canvas"], [".tabs", "button"], [".top", "button"], [".side:not([hidden])", "footer button, .when button"]]) {
+  for (const [part, sel] of [[".rail", "button, #mini"], [".viewbar", "button, h2"], [".player", "button, select, output, canvas"], [".tabs", "button"], [".top", "button"], [".side:not([hidden])", "footer button, .when button"]]) {
     const p = at(part);
     if (!p) continue;
     for (const e of document.querySelector(part).querySelectorAll(sel)) {
@@ -52,7 +52,10 @@ const LOOK = `(() => {
   const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt, #trail .row b")]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && short(e)).map((e) => e.textContent.trim().slice(0, 24));
   for (const e of document.querySelectorAll(".rail button")) if (e.scrollHeight > e.clientHeight + 1) wrong.push(e.textContent.trim() + " is too high for its button");
-  const same = Object.fromEntries([".rail", ".viewbar", ".player", ".dock", "#freeze", "#play", "#speed", "#more", "#timeline"].map((q) => { const r = at(q); return [q, r && [r.x, r.y, r.r, r.b].map(Math.round).join(" ")]; }));
+  const rail = at("#levels"), mini = at("#mini"), says = document.getElementById("miniText");
+  if (mini.y < rail.b - 1 && mini.x < rail.r - 1) wrong.push("the small picture covers the levels");
+  if (says.getClientRects().length && says.scrollHeight > says.clientHeight + 1) cut.push(says.textContent);
+  const same = Object.fromEntries([".rail", "#mini", "#thumb", ".viewbar", ".player", ".dock", "#freeze", "#play", "#speed", "#more", "#timeline"].map((q) => { const r = at(q); return [q, r && [r.x, r.y, r.r, r.b].map(Math.round).join(" ")]; }));
   return { wrong, cut, same };
 })()`;
 

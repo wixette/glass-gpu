@@ -471,16 +471,20 @@ export function startPage({ client, config, workload, params, programs, choice, 
     closeupAt = paintCloseup(s.g, s.w, s.h, S.view, config, core, S.cycle, here ? th.warp : -1);
   }
 
+  /** The picture as it is now, in its own window at every level (U24), and a line that says what it shows. */
   function drawThumb() {
+    const v = S.view, inside = S.level === "chip" || S.level === "core";
+    const says = !v ? (S.live ? t("mini.live") : "") : S.other ? t("mini.left") : inside ? t("mini.core", { n: selectedCore() + 1 }) : t("picture.done", { done: v.done(S.cycle), all: PIXELS });
+    if ($("miniText").textContent !== says) { $("miniText").textContent = says; $("thumb").setAttribute("aria-label", t("mini.label", { what: says })); }
     const s = surface(canvas("thumb"));
     if (!s) return;
-    const k = devicePixelRatio || 1, size = (Math.max(1, Math.floor((Math.min(s.w, s.h) * k) / W)) * W) / k, v = S.view;
+    const k = devicePixelRatio || 1, size = (Math.max(1, Math.floor(((Math.min(s.w, s.h) - 6) * k) / W)) * W) / k;
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
-    // inside the chip, the small picture says which pixels the selected core makes, and where the selected one is
-    if (v && !S.other && (S.level === "chip" || S.level === "core")) {
+    // where the selected pixel is, at every level; inside the chip, also which pixels the selected core makes
+    if (v && !S.other && !S.pick) sel.pixel = S.pixel;
+    if (v && !S.other && inside) {
       const cores = v.coresOf(), core = selectedCore();
       sel.dim = (i) => cores[i] !== core;
-      if (!S.pick) sel.pixel = S.pixel;
     }
     paintPicture(s.g, (s.w - size) / 2, (s.h - size) / 2, size, picture(), sel);
   }
@@ -617,9 +621,11 @@ export function startPage({ client, config, workload, params, programs, choice, 
     /** @type {HTMLSelectElement} */ ($("speed")).value = String(S.speed);
     // how long the slower GPU takes is what the learner guesses
     const above = clockAbove(), few = canvas("timeline").clientWidth < 760;
-    $("clock").textContent = S.view && player.secret ? (above ? num(S.cycle) : t("clock.secret", { cycle: S.cycle })) : S.view
-      ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: S.cycle, end: end() - 1 }))
-      : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
+    // a number keeps the room of the largest one it can be, so that the buttons beside it stay put
+    const wide = (/** @type {number} */ n, /** @type {number} */ most) => { const s = num(n), like = num(Math.max(n, most)); return like.slice(0, like.length - s.length).replace(/\d/g, "\u2007").replace(/[^\u2007]/g, "\u2008") + s; };
+    $("clock").textContent = S.view && player.secret ? (above ? num(S.cycle) : t("clock.secret", { cycle: wide(S.cycle, 10000) })) : S.view
+      ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: wide(S.cycle, end() - 1), end: end() - 1 }))
+      : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: wide(S.shown.cycles, 10000) })) : "";
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
@@ -789,6 +795,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); e.setAttribute("aria-label", s); }
     for (const e of document.querySelectorAll("[data-l10n-label]")) e.setAttribute("aria-label", t(/** @type {HTMLElement} */ (e).dataset.l10nLabel ?? ""));
     viewTip = "";
+    // a low rail shows only the levels' icons (css/style.css)
+    for (const e of $("levels").querySelectorAll("button")) e.setAttribute("aria-label", e.textContent?.trim() ?? "");
     for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
     for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
     /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });

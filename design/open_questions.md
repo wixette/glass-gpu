@@ -97,7 +97,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U21 | The palette: glass, seen from its edge | UI | P1 | Decided |
 | U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
 | U23 | The one filled button is the next step | UI | P1 | Decided |
-| U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Proposed |
+| U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1285,7 +1285,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 
 ### U24. The small live picture: a button of the rail, or a part of its own?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Question:** the rail's second button is the live picture (U1, P2). Raised by the owner on 2026-12-22: among three icons, it doesn't look like a fourth choice of the same kind; and since it changes with what is selected, pressing "Chip" changes the look of "Picture". Both are so. That one press changes up to four things in the button: its pixels become dim or bright, a white mark appears, a mesh of dark lines appears, and since U4 was mended the time moves, so part of the picture is gone. Nothing says what any of it means. A row of live previews is common where every item is one (slides, windows, video calls); one among icons isn't.
 - **What has to stay:** the picture is on screen at every level (P2), and lesson 1 uses it to show which pixels a core makes.
 - **Candidates:**
@@ -1298,6 +1298,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 - **With any of them:** the white mark is there at every level, not only inside the chip; and the mesh goes: it was never meant, the dimmed pixels overlap by a fraction of their width.
 - **Tried:** A, on the running page, in six windows from 667 × 340 to 1366 × 650 ([rail.png](../experiments/ui-picture-window/rail.png), [sizes.png](../experiments/ui-picture-window/sizes.png)). It fits in all of them.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22) Built in v0.0.4. When the rail gets lower, it gives up the line under the picture first, then size, then the names of the levels.
 
 ## R. Releases
 

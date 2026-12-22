@@ -23,10 +23,14 @@ The page was reviewed and drawn anew ([what was found](design/ui-review-v0.0.4.m
 - "Open core 2" in the chip's bar opens the selected core. "More" is now called "Close-up". The speed can be chosen on a phone too.
 - What the pointer is on is outlined, in the picture, the chip and a core.
 - The arrow keys work in the rail, the trail and the tabs; Enter on the dock's edge opens the dock fully when it is below. A press beside a dialog closes it.
+- The small live picture has a window of its own at the foot of the rail, like the map in a strategy game, with a line that says what it shows. The rail's four buttons are all of one kind, and no longer change when something is selected.
 - `tools/try-layout.mjs` checks the layout in 30 windows.
 
 Mended:
 
+- In a low window, the texts in the chip's cores lay over each other.
+- The darker pixels of the small picture had a mesh over them.
+- The buttons of the player moved when the clock's number got longer.
 - Going into the chip or a core right after freezing showed an empty machine, since the picture was done. It now shows the moment the selected thread is at work.
 - Opening a core whose selected thread had left, or hadn't come yet, showed no thread's registers. It now selects one that is there, and says so.
 

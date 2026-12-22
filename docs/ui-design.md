@@ -134,7 +134,8 @@ Laptop ─┬─ its screen: Picture
 
 - **The machine** is one framed part: the rail, the stage and the player. The dock is the other. Nothing else is on the page.
 - **The stage** shows one level at a time, always in the same three places. **The bar** names the level, says what it shows, and holds the level's own actions at its right end ("Open core 2"; the steps through a warp's instructions; the switch of a narrow core view). **The view** is the drawing, in a darker well. **The panel** stands on the stage's right edge, from the bar to the player: the trail beside the picture, the code beside a core. Its list scrolls, and its action is at its foot. The laptop and the chip have no panel.
-- **The rail** has one button for each level. The one for Picture is the live picture itself, small, so it is on screen everywhere.
+- **The rail** has one button for each level, all four of one kind.
+- **The small picture** stands at the foot of the rail, like the map in a strategy game, so the picture is on screen everywhere (P2, [U24](../design/open_questions.md#u24-the-small-live-picture-a-button-of-the-rail-or-a-part-of-its-own)). It only shows, and is no button. The selected pixel is marked on it at every level. A line under it says what it shows: "Live", how many pixels are done, or inside the chip, "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons. A low or narrow rail gives up the line first, then the picture's size, then the names of the levels.
 - **The player** belongs to the stage, like the controls under a video, and can't be closed. It has the same controls and the same height at every level: Freeze or Full speed; a group of -1 cycle, Play and +1 cycle; the speed; the clock; and "Close-up", which opens the single cycles of one core. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did.
 - **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it; when it is below, a tap or Enter on the edge opens it fully. A lesson step takes its place in the Lessons tab.
 - **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
@@ -148,13 +149,13 @@ Laptop ─┬─ its screen: Picture
 
 | Page | Dock | Rail | Core view |
 |---|---|---|---|
-| 1600 px wide and more | Right, 400 px | 132 px | Numbers and registers, with the code beside them |
+| 1600 px wide and more | Right, 400 px | 116 px | Numbers and registers, with the code beside them |
 | 1200 to 1599 px | Right, 344 px | 116 px | The same, where the stage has 760 px; if not, numbers and code take turns |
 | 1024 to 1199 px | Right, 304 px | 116 px | Numbers and code take turns |
 | 900 to 1023 px | Right, 280 px | 80 px | Numbers and code take turns |
 | 600 to 899 px, or any upright window | Below | 80 px | Numbers and code take turns |
 | Under 600 px, upright (a phone) | Below | A row above the stage | Numbers, code and registers take turns |
-| 520 px high or less, on its side (a phone) | Right | 80 px, low buttons | Numbers, code and registers take turns |
+| 520 px high or less, on its side (a phone) | Right | 64 px, icons only | Numbers, code and registers take turns |
 
 What a panel or the player shows depends on its own width, not on the window's, since the learner can drag the dock's edge.
 
@@ -354,6 +355,6 @@ As built in v0.0.4, where the design left something open:
 - **Another picture:** if the learner lets the GPU run on during a step, the card says so, and "Start over" brings the step's picture back.
 - **Leaving** changes nothing on the stage, except that a comparison ends and its left GPU stays.
 - **In a comparison of memory channels** the marks are 1/8, 1/2 and 1×. The Big GPU with 4 channels stands against its usual 32, which is the machine's limit. Eight times the channels save about 4% of the cycles, because all cores read the same triangles in the same order.
-- **Inside the chip and a core,** the small picture in the rail shows the pixels the selected core makes brightly and the others darker, in lessons and outside them.
+- **Inside the chip and a core,** the small picture shows the pixels the selected core makes brightly and the others darker, in lessons and outside them.
 - **Focus:** a new step gives it to the step's title, so that a screen reader reads on from there. After that it stays in the card: when the button that had it goes away, the next one to press takes it (K6).
 - **What is kept** in the browser: which steps are done, the guesses, and where the learner was.

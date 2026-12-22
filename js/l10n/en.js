@@ -43,6 +43,10 @@ export default {
 
   "stage.name": "Stage",
   "view.laptop": "Select the screen or the chip to look closer",
+  "mini.label": "The picture now. {what}",
+  "mini.live": "Live",
+  "mini.core": "Bright: made by core {n}",
+  "mini.left": "The left GPU’s picture",
   "view.chip": "Select a core to see which pixels it makes",
   "stage.laptop": "The laptop. Press Enter to see the picture its GPU draws.",
   "stage.picture": "The picture the GPU draws. The arrow keys move the selected pixel.",
