@@ -689,7 +689,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
-    else if (S.other) $("status").textContent = t(S.other.points ? "status.comparePoints" : "status.compare");
+    else if (S.other) $("status").textContent = t(S.other.points ? "status.compareSame" : "status.compare");
     else if (S.note && S.view) $("status").textContent = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {

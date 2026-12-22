@@ -3,18 +3,25 @@
 // open, the right GPU is drawn only as far as the learner has seen it.
 import { num, percent, t, tn } from "../l10n/l10n.js";
 import { paintChip } from "./chip.js";
-import { SETTINGS } from "./gpu.js";
+import { SETTINGS, isWorker } from "./gpu.js";
 import { SELECTED, box, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { overview, paintNow, paintPicture, widthIn } from "./views.js";
 
 /** @typedef {import("./frozen.js").Frozen} Frozen */
-/** One of the two; `points` is how many a step of training learns from, if it is one. @typedef {{view: Frozen, config: import("../gpu/config.js").Config, points?: number}} Side */
+/**
+ * One of the two. Of the network: `points` is how many a step of training learns from, and
+ * `hand` is there if one neuron of it is set by hand. `yours`: the learner built it.
+ * @typedef {{view: Frozen, config: import("../gpu/config.js").Config, points?: number, hand?: number[] | null, yours?: boolean}} Side
+ */
 
 /** What the two differ in, as each one's name. @param {Side[]} sides @returns {string[]} */
 export function namesOf(sides) {
   if (sides[0].points !== sides[1].points) return sides.map((s) => tn("compare.points", s.points ?? 0));
-  const knob = SETTINGS.find((s) => sides[0].config[s.knob] !== sides[1].config[s.knob])?.knob ?? "warps";
+  if (!sides[0].hand !== !sides[1].hand) return sides.map((s) => t(s.hand ? "compare.neuron" : "compare.network"));
+  const knobs = SETTINGS.map((s) => s.knob).filter((k) => sides[0].config[k] !== sides[1].config[k]), knob = knobs[0] ?? "warps";
+  if (sides[1].yours) return [t("compare.standard"), t("compare.yours")];
+  if (knobs.length > 1) return sides.map((s) => t(isWorker(s.config) ? "compare.worker" : "compare.gpu"));
   return sides.map((s) => tn(`compare.${knob}`, s.config[knob]));
 }
 

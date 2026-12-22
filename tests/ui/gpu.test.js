@@ -1,9 +1,9 @@
-// The GPU an address names (U14): a preset and three settings, each from its short list.
+// The GPU an address names (U14): a preset and its settings, each from its short list.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { SETTINGS, choiceOf, configOf, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, searchOf } from "../../js/ui/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 
@@ -13,7 +13,7 @@ test("an address names a preset and settings; anything else is left as the prese
   assert.deepEqual(choiceOf("?gpu=huge&warps=3&channels=4&delay=-1"), { preset: "standard", changes: {} }, "unknown, not in the list, or the preset's own");
   assert.equal(searchOf("?lang=long&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=long&channels=1");
   assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "");
-  for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);
+  for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }, WORKER, { preset: "standard", changes: { cores: 3, lanes: 16 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);
 });
 
 test("an address can name the neural network", () => {
@@ -38,4 +38,13 @@ test("going on from frame n on another GPU shows the same picture", () => {
   const at17 = finish(s.run()).output;
   const t = openSession({ config: PRESETS.big, workload: cube, params: cube.from(17, cube.defaults), programs: KERNELS });
   assert.deepEqual(finish(t.run()).output, at17);
+});
+
+test("a GPU of one's own: what it costs, and what it is", () => {
+  const standard = { cores: 4, lanes: 8, warps: 4, channels: 4 }, mine = { cores: 2, lanes: 16, warps: 4, channels: 2 };
+  assert.deepEqual(costsOf(mine), { cores: 12, lanes: 96, warps: 128, channels: 8 });
+  assert.ok(costOf(standard) > BUDGET, "the Standard GPU can't simply be copied");
+  assert.deepEqual(builtOf(standard), { preset: "standard", changes: {} });
+  assert.deepEqual(builtOf(mine).changes, { cores: 2, lanes: 16, channels: 2 });
+  assert.ok(isWorker(configOf(WORKER)) && !isWorker(configOf(builtOf(mine))));
 });
