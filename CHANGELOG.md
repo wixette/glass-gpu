@@ -14,6 +14,17 @@ It teaches.
 - Amber now means "act here": one button at a time is filled with it, in a lesson the one the step asks for. What is chosen (the level, the tab, a switch) is light gray.
 - References: registers, stages and memory channels, and how a real GPU's way to memory differs.
 
+The page was reviewed and drawn anew ([what was found](design/ui-review-v0.0.4.md)):
+
+- The rail, the stage and the player are one frame. Every level has the same three places in it: a bar with its name and its actions, the view, and a panel on the right edge. "Who made this pixel?" and the code are in that panel, and no longer move when the window changes.
+- It fits every window from a small phone to a wide screen, and a phone held sideways.
+- New colors: the green-blue of glass seen from its edge, in steps of depth. The colors of the GPU's states are the same. The frame is lit while the GPU runs.
+- Once the picture is frozen, the amber button is Play, since that is the next thing to do; "Full speed" is a button like the others.
+- "Open core 2" in the chip's bar opens the selected core. "More" is now called "Close-up". The speed can be chosen on a phone too.
+- What the pointer is on is outlined, in the picture, the chip and a core.
+- The arrow keys work in the rail, the trail and the tabs; Enter on the dock's edge opens the dock fully when it is below. A press beside a dialog closes it.
+- `tools/try-layout.mjs` checks the layout in 30 windows.
+
 ## 0.0.3 (2026-12-19)
 
 You can go inside.

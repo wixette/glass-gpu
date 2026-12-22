@@ -5,8 +5,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-17 |
-| **Branch** | `dev-v0.0.1` |
+| **Last updated** | 2026-12-22 |
+| **Branch** | `dev-v0.0.4` |
 
 ## How to use this doc
 
@@ -93,6 +93,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U17 | Keyboard and focus, across the whole page | UI | P1 | Decided |
 | U18 | Where the controls for a warp's instructions are | UI | P1 | Decided |
 | U19 | What amber means | UI | P1 | Decided |
+| U20 | One frame, and the same three places at every level | UI | P0 | Decided |
+| U21 | The palette: glass, seen from its edge | UI | P1 | Decided |
+| U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
+| U23 | The one filled button is the next step | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1229,7 +1233,53 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **B. Only the lesson's mark changes,** to another color or a label such as "Press here". The smallest change; but it adds one more mark, and the chosen things go on looking like things to press.
   - **C. Only the switches change** to gray. Solves this case; the level buttons and tabs still look like the lesson's mark.
 - **Recommendation:** A. When the part to use isn't a button (the timeline), it keeps an outline, the only one then on the page besides the focus ring.
-- **Decision:** A. (owner, 2026-12-20)
+- **Decision:** A. (owner, 2026-12-20) Which button is filled once the picture is frozen was changed by U23.
+
+U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left them to the agent on 2026-12-22, so they are decided and built, but can be opened again when the owner has seen them.
+
+### U20. One frame, and the same three places at every level
+
+- **Priority:** P0 · **Status:** Decided
+- **Question:** each level lays out the stage by a rule of its own, and "Who made this pixel?" is placed relative to the picture, so it wanders when the window changes. What does everything stand on?
+- **Candidates:**
+  - **A. A fixed frame.** The rail, the stage and the player are one framed part. In the stage, every level has a bar on top, a view, and a panel on the right edge if it needs one. Costs the laptop and the chip 44 px of height for the bar.
+  - **B. Mend each level:** align the trail to the picture's top, center the chip. The smallest change; but four rules stay, and the next view brings a fifth.
+  - **C. Panels that float** and can be moved, as in a drawing program. Flexible; but the learner has to tidy up, it doesn't work on a phone, and it breaks U5.
+- **Recommendation:** A. The bar pays for its height: it takes the actions that had no place, such as opening a core.
+- **Decision:** A, as principle P13. The dock goes below in narrow or upright windows; a phone on its side keeps it on the right. (agent, for the owner, 2026-12-22)
+
+### U21. The palette: glass, seen from its edge
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** the page is dark but flat: neutral grays, close to each other. Which colors make it finer, without touching the colors that mean something?
+- **Candidates:**
+  - **A. Green-blue darks in steps of depth,** as the edge of a thick pane of glass. It fits the name, sits beside the machine's teal and blue, and sets off the page's amber.
+  - **B. Navy with violet,** as many developer tools have. Modern, but seen everywhere, and close to "queue full" (`#9690fb`).
+  - **C. Black with glowing colors.** Striking; but glow would stop meaning "at work", and thin lines tire the eyes.
+- **Recommendation:** A.
+- **Decision:** A. The states' colors stay as they were in U6. The only glow is the frame's edge while the GPU runs, and a slight one on running threads. An idle lane is a neutral gray, so that it isn't taken for a dim teal one. (agent, for the owner, 2026-12-22)
+
+### U22. Type, sizes, and one look for each control
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** all controls look alike, whatever they do, and type and distances have no common measure.
+- **Candidates:**
+  - **A. A small set of our own:** a look for each kind of control, five sizes of type, multiples of 4 px. Titles are set wider with the width axis of the series' font.
+  - **B. A second typeface** for titles. More character; but another font to load, and one that has all ten languages is hard to find.
+  - **C. A ready-made component library.** Complete; but the page would look like many others, and it has no build step and no framework (D19).
+- **Recommendation:** A. The font files with the width axis replace the ones without.
+- **Decision:** A. The kinds are listed in [ui-design.md](../docs/ui-design.md#visual-language). (agent, for the owner, 2026-12-22)
+
+### U23. The one filled button is the next step
+
+- **Priority:** P1 · **Status:** Decided
+- **Question:** U19 fills Freeze or Full speed with amber outside lessons. Once the picture is frozen, the loudest button then leads out of what the learner has just opened. And on the first screen, the first lesson's button is filled as well.
+- **Candidates:**
+  - **A. Freeze, then Play.** The filled button is always what leads on: stop it, then watch it slowly. "Full speed" becomes a button like the others.
+  - **B. Leave it as in U19.** The fill stays on one button, which changes its name.
+  - **C. Fill nothing once frozen.** Calm; but a learner who has just pressed Freeze gets no hint of what to do.
+- **Recommendation:** A. The way into the lessons gets an amber edge and a light wash: to be found, but quieter than the machine's next step.
+- **Decision:** A. In lessons nothing changes: the control the step asks for is filled, then the card's "Next". (agent, for the owner, 2026-12-22)
 
 ## R. Releases
 
