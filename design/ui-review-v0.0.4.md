@@ -2,7 +2,7 @@
 
 A review of the page as it was on 2026-12-22 (commit d7134fc), asked for by the owner after the first testers' remarks, and what was changed. The rules that came out of it are in [ui-design.md](../docs/ui-design.md); the choices, with what else was considered, are U20 to U23 in [open_questions.md](open_questions.md#u20-one-frame-and-the-same-three-places-at-every-level).
 
-The owner left the design to the agent, and hasn't yet looked at the result. Everything here can still be changed.
+The owner left the design to the agent, then tried the result; what came of that is in U24 to U27 of the [open questions](open_questions.md). Everything here can still be changed.
 
 ## How it was looked at
 

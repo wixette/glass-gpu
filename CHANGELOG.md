@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.4 (not released yet)
+## 0.0.4 (2026-12-22)
 
 It teaches.
 
