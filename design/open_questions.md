@@ -110,6 +110,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U34 | New words: one at a time, and at hand | UI | P1 | Decided |
 | U35 | The neural network without knowing one | UI | P1 | Decided |
 | U36 | Something to win: a GPU of one's own | UI | P1 | Decided |
+| U37 | What starts over: a step, a lesson, or neither | UI | P0 | Proposed |
+| U38 | Where a lesson's buttons are | UI | P0 | Proposed |
+| U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Proposed |
+| U40 | How a guess turns out | UI | P0 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1562,6 +1566,79 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** 406 designs fit the budget, more than were tried for the proposal: 73 need fewer than 30,000 cycles, 7 fewer than 20,000, and 2 fewer than 18,000. The learner begins with the Standard GPU less three of its warps, at 49,082 cycles for 168 points. The Standard GPU itself costs 264, so it can't simply be bought.
+
+U37 to U40 come from the owner's test of the new lessons (2026-12-22): the content is right, but the way through it isn't clear. The screens are in [experiments/ui-lesson-controls](../experiments/ui-lesson-controls/), made with the real page.
+
+### U37. What starts over: a step, a lesson, or neither
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** "Start over" doesn't say what starts over. It means the step, and nothing starts the lesson over. A step that was done opens as done: to do it again, one goes there and then presses "Start over". Such a step also contradicts itself: its card says what happened, while the picture is back where the step begins.
+- **Options:**
+  - **A. A step always begins anew when it is opened,** by Back, by Next or by its number. That it was done is kept, with a check mark, and so Next stays open there. **"Repeat step"** is only for the step one is in, once it is done. **"Restart lesson"** goes to step 1 and forgets the lesson's check marks and guesses.
+    - Pros: going back is replaying, with no second press; card and picture always agree; each button names what it is about.
+    - Cons: the text of a step that was done can be read again only after doing it again, or with "Show me".
+  - **B. A done step stays done,** as now, with the two buttons named as in A.
+    - Pros: the results can be read again.
+    - Cons: the second press stays, and so does the contradiction.
+  - **C. Only "Restart lesson".** Going back makes the step undone, and Next waits again.
+    - Pros: the simplest rule.
+    - Cons: looking something up two steps back means doing both again.
+- **Details of A:** a guess that is made again is asked anew, and the lesson's end counts the first one. The learner's own GPU (U36) and its best result stay until "Repeat step" or "Restart lesson".
+- **Recommendation:** A.
+
+### U38. Where a lesson's buttons are
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** Next is pushed to the far edge, away from Back; in a wide dock they are 700 px apart. "Start over" and "Show me" stand side by side in the card, though one throws the attempt away and the other finishes it.
+- **Options:**
+  - **A. A place for each of three kinds.**
+    1. *The lesson:* its name, "Restart lesson" and "Leave".
+    2. *The way through it:* the numbers of the steps, and right beside them Back and Next, joined like "Previous instruction" and "Next instruction".
+    3. *This step:* one button in the card, never two. "Show me" while there is something to do, "Repeat step" when it is done, and "Back to this step's picture" when the learner has wandered off.
+    - A narrow dock has the lesson in a row above the steps, which scrolls away, while the steps stay. A wide dock has all in one row, beginning at the left, so that nothing drifts apart. On a phone, the lesson's row is just above the steps, a short scroll away.
+    - Pros: where a button is says what it is about; wins a row in a wide dock.
+    - Cons: in a dock of the usual width, Back is only an arrow; between a guess and its run, one can't change one's mind except by opening the step again.
+  - **B. Back and Next at the bottom edge of the dock,** everything else as in A.
+    - Pros: Next is where reading ends.
+    - Cons: takes a second fixed row, which a phone and a low dock don't have.
+  - **C. As now, with Next moved beside Back.**
+    - Pros: little work.
+    - Cons: "Start over" beside "Show me" stays, and "Restart lesson" has no place.
+- **Also:** "Leave" goes to the list of lessons, not to Get started, as it does now.
+- **Recommendation:** A.
+
+### U39. How the steps of a lesson are shown, under the dock's tabs
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The chosen tab has a line under it, and 18 px below, the steps are lines too. In a wide dock, both are long, and two kinds of navigation look like one.
+- **Options:**
+  - **A. The steps are numbers in circles:** a check mark for done, light for the current one, an outline for those to come. Any step that was done can be pressed, and so can the next one.
+    - Pros: no line but the tab's; "step 4 of 5" is seen, not read; the way back to the first step is one press.
+    - Cons: a new kind of control.
+  - **B. The lines stay, with more room above them.**
+    - Pros: least change.
+    - Cons: costs height where there is least of it, and they are still lines.
+  - **C. The tabs change instead,** into a switch like "Instructions / Plain words".
+    - Pros: the steps can stay as they are.
+    - Cons: the tabs change on every page for the sake of one; the lines can't be pressed.
+- **Recommendation:** A.
+
+### U40. How a guess turns out
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** U12 decided that a wrong guess isn't shown as an error. As built, that hides whether it was right at all. Worse, the card has a check mark either way, since it only means that the step is done.
+- **Options:**
+  - **A. Say it first, then show it on the answers.** "Right!" with a check mark, or "Not this time" with a cross. Below, all answers stay where they were: the right one is light and has a check mark, the learner's says "your guess", and has a cross if it was wrong. Then the reason. No red and no green.
+    - Pros: clear at once, and without color; nothing jumps between asking, running and the result; friendly.
+    - Cons: the card is taller by the answers, so on a phone the reason needs a short scroll.
+  - **B. Only the first line** of A.
+    - Pros: short.
+    - Cons: one has to remember what the other answers were.
+  - **C. As A, with green and red.**
+    - Pros: what every quiz does.
+    - Cons: on this page, green means that a thread is running (one meaning for each color), and red makes a guess a mistake.
+- **This changes U12,** which said: no "wrong". What stays is that any guess counts for going on.
+- **Recommendation:** A.
 
 ## R. Releases
 
