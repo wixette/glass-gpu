@@ -113,6 +113,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* the rail: one button for each level, and at its foot the picture as it is now, which is no button (U24) */
 .rail { grid-area: rail; container: rail / size; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--line); }
 .rail nav { display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 0; }
+/* with a name: 3.5 px above the icon and below the name, in a column and in a row */
 .rail button { flex-direction: column; gap: 1px; height: 48px; flex: none; padding: 2px 4px; background: none; color: var(--text2); font-size: var(--t2); line-height: 16px; }
 .rail button > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .rail .icon { width: 24px; height: 24px; }
@@ -346,7 +347,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 
 /* the rail gives up the words under the picture first, then size, then the names of the levels */
 @container rail (max-width: 99px) or (max-height: 359px) { #mini figcaption { display: none; } }
-@container rail (max-width: 99px) or (max-height: 325px) { .rail button { height: 44px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
+@container rail (max-width: 99px) or (max-height: 325px) { .rail button { height: 46px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
 @container rail (max-width: 77px) { #thumb { width: 56px; height: 38px; } }
 @container rail (max-height: 274px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 56px; height: 38px; } }
 @container rail (max-height: 211px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
@@ -366,19 +367,19 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   /* opened fully: the rail stays, with the live picture (P2) */
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
   .tall .machine { grid: "rail" auto / minmax(0, 1fr); } .tall .stage, .tall .player { display: none; }
-  .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 54px; }
-  .tall #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } .tall #thumb { width: 76px; height: 50px; } .tall #mini figcaption { display: none; }
+  .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 48px; }
+  .tall #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } .tall #thumb { width: 72px; height: 48px; } .tall #mini figcaption { display: none; }
 }
 
 /* a phone, upright */
 @media (max-width: 599px) and (orientation: portrait), (max-width: 599px) and (min-height: 521px) {
-  :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 67px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
+  :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 61px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
   .more { --player-h: calc(var(--h) + var(--timeline-h) + var(--closeup-h, 74px) + 33px); }
   .viewbar { --h: 32px; } #setup .icon { display: none; }
   .top { padding: 0 4px 0 12px; gap: 6px; } .badge, #menuButton .txt { display: none; } #menuButton { padding: 0 9px; } #setup { margin-left: auto; }
   .machine { grid: "rail" auto "stage" minmax(0, 1fr) "player" auto / minmax(0, 1fr); }
   .rail { container-type: normal; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
-  .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 0; min-width: 0; height: 54px; padding: 2px; font-size: var(--t1); }
+  .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 0; min-width: 0; height: 48px; padding: 2px; font-size: var(--t1); }
   #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } #thumb { width: 72px; height: 48px; } #mini figcaption { display: none; }
   .player { --pad-y: 8px; --pad-x: 8px; gap: 8px; grid-template-rows: var(--h) var(--timeline-h); }
   .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); }
