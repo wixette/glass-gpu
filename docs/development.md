@@ -21,11 +21,11 @@ pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000
 
 `?lang=long` shows the page in the made-up language with long words, which keeps the layouts honest until the other languages come; the menu has it too.
 
-`node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing; opens the picture, the chip and a core with its close-up, checks that there is work to see in them right after freezing, and that nothing is cut off or larger than the window; also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
+`node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing; does the same with the neural network; opens the picture, the chip and a core with its close-up, checks that there is work to see in them right after freezing, and that nothing is cut off or larger than the window; also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
 
 `node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Show me", at the same sizes and in both languages. It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away, and that the focus stays in the card. It takes about six minutes, since it watches the runs at their own speed. Both take sizes as a second argument, such as `en-phone,long-phone`, so that parts can run at the same time; the speeds `try-page.mjs` measures are only right when nothing else runs.
 
-`node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level and in both languages, in about 20 seconds. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
+`node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level, in both languages, with the cube and with the neural network, in under a minute. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
 
 Three more commands keep the page's files right:
 
@@ -51,10 +51,10 @@ import { KERNELS } from "./tests/kernels.js";
 const session = openSession({ config: PRESETS.standard, workload: cube, programs: KERNELS });
 const { cycles, output, recording } = finish(session.freeze(0));
 console.log(`${cycles} cycles`);
-for (let y = 0; y < 32; y++) console.log([...output.slice(y * 32, y * 32 + 32)].map((c) => (c === 0x101820 ? "  " : "##")).join(""));
+for (let y = 0; y < 30; y++) console.log([...output.slice(y * 48, y * 48 + 48)].map((c) => (c === 0x101820 ? "  " : "##")).join(""));
 
 const trace = createTrace(session.config, recording);
-console.log(trace.writerOf(CUBE.image + 16 * 32 + 16)); // who drew the pixel in the middle?
+console.log(trace.writerOf(CUBE.image + 15 * 48 + 24)); // who drew the pixel in the middle?
 ```
 
 ## Versions and branches

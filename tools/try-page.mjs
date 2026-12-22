@@ -137,6 +137,26 @@ try {
   const ended = await inside();
   if (ended.cycle !== ended.last) fail(`the end that the learner chose didn't stay: ${JSON.stringify(ended)}`);
 
+  // the neural network: it learns at a watchable speed, and a step can be frozen and followed
+  for (const [size, [w, h]] of Object.entries(SIZES)) {
+    if (only && !only.includes(`en-${size}`)) continue;
+    await browser.resize(w, h);
+    await browser.load("?lang=en&run=network");
+    await browser.evaluate(`document.querySelector('.rail [data-v=picture]').click()`);
+    await sleep(1500);
+    const rate = await browser.evaluate(`(() => { const p = glassGpu.timings.pictures; return (p.length - 1) / ((p.at(-1) - p[0]) / 1000); })()`), learned = await browser.evaluate("glassGpu.state.learned");
+    await browser.evaluate(`document.getElementById("freeze").click()`);
+    await until("!!glassGpu.state.view");
+    const freeze = await browser.evaluate("glassGpu.timings.freeze.at(-1)");
+    console.log(`network, ${size}: ${rate.toFixed(1)} pictures/s, ${learned?.right} points right after ${learned?.step} steps, freeze ${freeze?.toFixed(0)} ms`);
+    if (rate < 10) fail(`network, ${size}: only ${rate.toFixed(1)} pictures a second`);
+    if (!(freeze < 100)) fail(`network, ${size}: freezing took ${freeze} ms`);
+    if (!(learned?.step > 5)) fail(`network, ${size}: it doesn't learn`);
+    if (browser.errors.length) fail(`network, ${size}: ${browser.errors.join("; ")}`);
+    if (out) writeFileSync(join(out, `network-${size}.png`), await browser.screenshot());
+  }
+  await browser.resize(1366, 650);
+
   // a slow computer: the processor four and six times slower
   for (const rate of [4, 6]) {
     await browser.send("Emulation.setCPUThrottlingRate", { rate });

@@ -167,6 +167,8 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #trail .row.sel { background: var(--control); border-color: #fff; }
 #trail .row b, #trail .row span { overflow: hidden; text-overflow: ellipsis; }
 #trail .row b { font-weight: 600; }
+/* a name and a number: where there is no room for both, the name goes to a second line, which isn't seen */
+#trail .row b:has(i) { display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; column-gap: 4px; height: 1lh; } #trail .row b i { font-style: normal; }
 #trail .row span { font-size: var(--t2); color: var(--text2); }
 #trail .row .at { grid-column: 2 / 4; color: var(--text3); }
 #trail .one { padding: 5px 10px; grid-template-columns: 14px minmax(0, 1fr) auto auto; }
@@ -303,7 +305,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .sheet > .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); margin: -16px -16px 8px; padding: 16px 16px 10px; }
 .dots { display: flex; gap: 4px; flex: 1 0 100%; }
 .dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--control); } .dots .was { background: var(--text3); } .dots .now { background: #fff; }
-.bar > .small { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
+.bar > .small { flex: 1 0 100%; min-width: 0; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
 .bar [data-do=next] { margin-left: auto; min-width: 72px; } .bar [data-do=leave] { margin-left: -12px; }
 .sheet h2[tabindex]:focus { outline: none; }
 .turn { scroll-margin: 116px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }

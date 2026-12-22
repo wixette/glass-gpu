@@ -271,7 +271,7 @@ export default {
   "region.answers.stage": "Answers",
   "region.answers.name": "Answer for row {y}, column {x}",
   "region.answers.trail": "Its answer: {value}",
-  "region.answers.trailShort": "Answer {value}",
+  "region.answers.trailShort": "Answer",
   "region.colors.stage": "Colors",
   "region.colors.name": "Pixel in row {y}, column {x}",
   "region.colors.trail": "The pixel",

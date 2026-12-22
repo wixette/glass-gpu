@@ -583,7 +583,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         const { width } = held.region, r = records[0];
         return `<li>${step(threads[0], kind, t(`region.${name}.at`, { x: r % width, y: Math.floor(r / width) }), { short: t(`region.${name}.trail`) })}</li>`;
       }
-      if (kind === "map") return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`, { value: dec(answer(), 2) }), { short: t(`region.${name}.trailShort`, { value: dec(answer(), 2) }) })}</li>`;
+      if (kind === "map") return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`, { value: dec(answer(), 2) }), { short: `<i>${dec(answer(), 2)}</i><i>${t(`region.${name}.trailShort`)}</i>` })}</li>`;
       if (threads.length === 1) return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`))}</li>`;
       const each = threads.map((th, i) => step(th, kind, t(`region.${name}.trail`, { n: i + 1 }), { short: String(i + 1), one: true }));
       return small ? `<li class="three"><em>${t(`region.${name}.group`)}</em>${each.join("")}</li>` : each.map((x, i) => `<li class="${i ? "" : "more"}">${x}</li>`).join("");

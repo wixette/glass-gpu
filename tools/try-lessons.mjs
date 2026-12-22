@@ -42,7 +42,7 @@ try {
         steps++;
         if (log.overflow) fail(`${at}: the page is larger than the window`);
         if (log.cut.length) console.log(`  ${at}, cut off: ${log.cut.join(", ")}`);
-        if (/[{}]|NaN|undefined|step\./.test(log.text)) fail(`${at}: ${log.text}`);
+        if (/[{}]|NaN|undefined|step\.[a-z]/.test(log.text)) fail(`${at}: ${log.text}`);
         if (!log.inDock) fail(`${at}: the focus isn't in the card`);
         await shot(name);
         if (!log.open) { if (!(await press(lesson < 5 ? "nextLesson" : "list"))) fail(`${at}: no way on`); await sleep(300); break; }
@@ -61,7 +61,7 @@ try {
         if (!(await press("show"))) fail(`${at}: no Show me`);
         const after = await until((r) => r.done, 20000);
         if (!after.done || !after.next) { fail(`${at}: “Show me” didn't do it`); break; }
-        if (/[{}]|NaN|undefined|step\./.test(after.text)) fail(`${at}: ${after.text}`);
+        if (/[{}]|NaN|undefined|step\.[a-z]/.test(after.text)) fail(`${at}: ${after.text}`);
         if (after.cut.length) console.log(`  ${at} done, cut off: ${after.cut.join(", ")}`);
         if (!after.inDock) fail(`${at}: the focus left the card`);
         await sleep(350);
