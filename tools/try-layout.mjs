@@ -6,7 +6,8 @@
 //   or running (U5);
 // - the panel at the stage's right stands on its edge, from the bar to the player;
 // - no control is cut off by the part it is in;
-// - in English, no button has to shorten its words.
+// - in English, no button has to shorten its words;
+// - only what is there to read can be selected, and only links can be dragged.
 //
 //     node tools/try-layout.mjs [folder for a screenshot of each window that fails]
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -59,6 +60,18 @@ const LOOK = `(() => {
   return { wrong, cut, same };
 })()`;
 
+/** Texts that can be selected but shouldn't, or the other way round; and what can be dragged. */
+const HOLD = `(() => {
+  const wrong = [], READ = ".sheet, .code ol, .status, dialog p", PRESS = "button, select, .bar, canvas";
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.draggable && !e.matches("a[href]")) wrong.push("can be dragged: " + (e.id || e.className || e.tagName));
+    if (e.closest("script, noscript, svg") || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const c = getComputedStyle(e), can = (c.userSelect || c.webkitUserSelect) !== "none", should = !!e.closest(READ) && !e.closest(PRESS);
+    if (can !== should) wrong.push((can ? "can be selected: " : "can't be selected: ") + e.textContent.trim().slice(0, 24));
+  }
+  return wrong.join("; ");
+})()`;
+
 let failed = 0;
 /** @param {string} lang */
 async function sweep(lang) {
@@ -88,6 +101,13 @@ async function sweep(lang) {
         }
       }
     }
+    for (const id of ["setup", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
+    for (const tab of ["start", "lessons", "refs"]) {
+      await browser.evaluate(`document.querySelector("#tabs [data-v=${tab}]").click()`);
+      const wrong = await browser.evaluate(HOLD);
+      if (wrong) { failed++; console.log(`FAIL ${lang}, ${tab}: ${wrong}`); }
+    }
+    await browser.evaluate(`document.querySelectorAll("dialog[open]").forEach((d) => d.close())`);
     // the dock lifted over the stage: only the rail stays above it
     await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
     for (const [w, h] of [[390, 664], [640, 800], [768, 950], [1024, 1300]]) {

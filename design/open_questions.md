@@ -100,6 +100,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
 | U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
 | U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
+| U27 | How the dock uses its width when it is below the machine | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1352,6 +1353,31 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
   - **The network's kernels stay as they are.** The map kernel writes one number per point: above 0 for the second kind, below 0 for the first. A fourth, small kernel, one thread per pixel, reads that number and writes a color. So the network's program has nothing in it that isn't the network, and "Who made this pixel?" shows both steps: the thread that chose the color, and the one that worked out the answer. It costs one more short launch for each picture, not measured yet.
   - **What the colors mean:** a pixel's place is the input, a point of the plane. Its hue is the network's answer, one for each kind of point. Its brightness is how strongly the network leans that way, which is not a probability. Where the hues meet, the network is undecided: the decision boundary. Which hues is open; they must differ from the colors of the GPU's states and from amber, and be told apart with every kind of color blindness.
   - **The texts say that the coloring is our addition,** made so that the answers can be seen, and no part of a neural network (P8).
+
+### U27. How the dock uses its width when it is below the machine
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Raised by the owner on 2026-12-22. Texts in the dock are at most 68 characters wide and stand at its left edge. At the right of the machine that is good. Below it, the dock is wide and low: in a window of 1024 × 1100, a paragraph uses 545 of its 1,006 px, and the rest is empty, while what is there to read has to be scrolled in 244 px of height.
+- **Tried** in a throwaway copy, in that window. Heights are of the whole text, in px; 244 are seen at once. Pictures: [experiments/ui-dock-width](../experiments/ui-dock-width/).
+
+  | | Get started | Lessons | A step | References |
+  |---|---|---|---|---|
+  | Now | 446 | 327 | 295 | 3,200 |
+  | A. In the middle | 446 | 327 | 295 | 3,200 |
+  | B. As wide as the dock | 351 | 327 | 275 | 2,777 |
+  | C. Two columns | 303 | 244, all of it | 244, all of it | 2,128 |
+
+- **Options:**
+  - **A. One column, in the middle.**
+    - Pros: one rule of CSS; looks balanced.
+    - Cons: the room stays empty, only on two sides; as much to scroll as now; the text stands on no edge (P13).
+  - **B. One column, as wide as the dock.**
+    - Pros: as simple.
+    - Cons: lines of up to about 150 characters are hard to read; short texts still leave the right half empty; a lesson's time is far from its name.
+  - **C. Two columns when the dock has room for them** (560 px or more), one otherwise. Get started: what it is, beside what to try. A step: what it explains, beside what to do. Lessons, words, topics and keys: two in a row, read from left to right, so nobody has to scroll back up for a second column.
+    - Pros: uses the width that is there to save the height that isn't; lines stay short; a step's task is seen without scrolling. It depends on the dock's own width, so a dock at the right that was dragged wide gets it too.
+    - Cons: parts of the texts need a box around them, so a little more HTML; in a very wide dock the two columns stop growing (1,120 px).
+- **Recommendation:** C.
 
 ## R. Releases
 

@@ -244,6 +244,8 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 | Row | A thread in the trail, a lesson in the list | The whole row is pressed; the chosen one has a white outline |
 | Dialog | Choosing the GPU, About | A title, a cross, the main act at the right of its foot |
 
+**What can be selected and dragged** follows what every app does. What is there to read can be selected and copied: the dock's texts, the program, the status line, a dialog's paragraphs. Controls, names and readings can't, so no press or drag on them marks text by accident. Only links can be dragged out of the page, and only the dock's edge and the timeline are there to be dragged. `tools/try-layout.mjs` checks it.
+
 **What can be pressed shows it:** the pointer becomes a hand, and the pixel, core or lane under it gets a thin light outline. A press beside a dialog closes it, like its cross and Escape, and changes nothing.
 
 ### Keys and focus

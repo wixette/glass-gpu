@@ -42,6 +42,13 @@ body { display: grid; grid-template: var(--top-h) minmax(0, 1fr) var(--status-h)
 canvas { display: block; width: 100%; height: 100%; min-height: 0; min-width: 0; }
 h1, h2, h3 { font-stretch: var(--wide); font-weight: 600; line-height: 1.25; margin: 0; }
 a { color: var(--amber-text); text-underline-offset: 2px; }
+/* What is there to read can be selected and copied: the dock's texts, the program, the status line,
+   a dialog's paragraphs. Controls, names and readings can't, as in any app, so that no press or drag
+   on them marks text. Something new belongs to the second kind until it is added to the first. */
+body, dialog { -webkit-user-select: none; user-select: none; cursor: default; }
+.sheet, .code ol, .status, dialog p, noscript { -webkit-user-select: text; user-select: text; cursor: auto; }
+button, select, .bar, canvas { -webkit-user-select: none; user-select: none; }
+.bar { cursor: default; }
 ::selection { background: rgba(255, 178, 36, .3); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .grow { flex: 1; }

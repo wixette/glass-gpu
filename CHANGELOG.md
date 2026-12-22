@@ -32,6 +32,7 @@ Mended:
 
 - In a low window, the texts in the chip's cores lay over each other.
 - The darker pixels of the small picture had a mesh over them.
+- The icon in the top bar could be dragged, and the text of buttons, names and readings could be selected. Now only what is there to read can be.
 - The arrow up in the picture's top row jumped to its first pixel, and the arrow down in the last row to its last.
 - The buttons of the player moved when the clock's number got longer.
 - Going into the chip or a core right after freezing showed an empty machine, since the picture was done. It now shows the moment the selected thread is at work.
