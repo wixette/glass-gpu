@@ -26,6 +26,7 @@ The page was reviewed and drawn anew ([what was found](design/ui-review-v0.0.4.m
 - The small live picture has a window of its own at the foot of the rail, like the map in a strategy game, with a line that says what it shows. The rail's four buttons are all of one kind, and no longer change when something is selected.
 - The picture is as wide as a laptop's screen: 48 × 30 pixels instead of 32 × 32, and it fills the laptop's screen to its edges. The neural network's picture has the same size.
 - References has a new part, "The GPU and the screen": where the picture is, why it has this size, and that a GPU doesn't always make one. Lesson 1 says how many pixels a real screen has.
+- When the dock is wide, as it is below the machine, its texts are in two columns: a step's task is beside its text, and there is less to scroll. A press on the edge of a dock at the right makes it wide, and another puts it back.
 - `tools/try-layout.mjs` checks the layout in 30 windows.
 
 Mended:

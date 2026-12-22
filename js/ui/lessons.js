@@ -48,7 +48,7 @@ export function cardOf(lessons, player, tick) {
   if (end) {
     const points = Array.from({ length: step.points ?? 0 }, (_, i) => `<li>${tick}<span>${say(`point${i}`)}</span></li>`).join("");
     const { all: asked, hit } = player.guesses(at.lesson), next = at.lesson + 1 < lessons.length;
-    return `${bar}${head}<ul class="points">${points}</ul>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}<p class="ways">${next ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), next ? "" : 'class="go"')}</p>`;
+    return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}<p class="ways">${next ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), next ? "" : 'class="go"')}</p></div></div>`;
   }
   const again = button("again", t("lesson.again")), show = button("show", t("lesson.showMe"));
   const guessed = entry.guess === undefined ? "" : `<b>${t("lesson.yourGuess")}</b> ${say(`option${entry.guess}`)}.`;
@@ -58,5 +58,5 @@ export function cardOf(lessons, player, tick) {
   else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p><div class="options">${Array.from({ length: step.options ?? 0 }, (_, k) => button("guess", say(`option${k}`), `data-n="${k}"`)).join("")}</div></div>`;
   else if (step.kind === "guess") turn = `<div class="turn"><p class="guessed">${guessed}</p><p>${say("find")}</p><div class="act">${again}${show}</div></div>`;
   else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p><div class="act">${show}</div></div>`;
-  return `${bar}${head}<p>${say("text")}</p><div aria-live="polite">${turn}</div>`;
+  return `${bar}<div class="halves"><div>${head}<p>${say("text")}</p></div><div aria-live="polite">${turn}</div></div>`;
 }

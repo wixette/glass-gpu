@@ -7,6 +7,8 @@
 // - the panel at the stage's right stands on its edge, from the bar to the player;
 // - no control is cut off by the part it is in;
 // - in English, no button has to shorten its words;
+// - the dock has two columns when it is wide enough, and one otherwise (U27), and a press on its
+//   edge makes it wide and puts it back, with everything else still in order;
 // - only what is there to read can be selected, and only links can be dragged.
 //
 //     node tools/try-layout.mjs [folder for a screenshot of each window that fails]
@@ -108,6 +110,34 @@ async function sweep(lang) {
       if (wrong) { failed++; console.log(`FAIL ${lang}, ${tab}: ${wrong}`); }
     }
     await browser.evaluate(`document.querySelectorAll("dialog[open]").forEach((d) => d.close())`);
+    // the dock's columns, and a press on its edge
+    const columns = `new Set([...document.querySelectorAll("#sheet .halves > *")].map((e) => Math.round(e.getBoundingClientRect().left))).size`;
+    const width = `document.querySelector(".dock").offsetWidth`;
+    /** @param {string} where @param {string} wrong */
+    const fail = (where, wrong) => { failed++; console.log(`FAIL ${lang} ${where}: ${wrong}`); };
+    await browser.evaluate(`document.querySelector("#tabs [data-v=start]").click()`);
+    for (const [w, h, below, wide] of [[390, 664, 1, 1], [600, 700, 2, 2], [1024, 1300, 2, 2], [1000, 560, 1, 1], [1024, 640, 1, 1], [1200, 800, 1, 1], [1366, 650, 1, 2], [1920, 1000, 1, 2]]) {
+      await browser.resize(w, h);
+      await sleep(80);
+      const n = await browser.evaluate(columns);
+      if (n !== below) fail(`${w} × ${h}`, `the dock has ${n} columns`);
+      if (h > w) continue; // the dock is below: see "lifted"
+      const was = await browser.evaluate(width), [x, y] = await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40]; })()`);
+      const press = async (/** @type {number} */ at) => { for (const type of ["mousePressed", "mouseReleased"]) await browser.send("Input.dispatchMouseEvent", { type, x: at, y, button: "left", clickCount: 1 }); await sleep(80); };
+      await press(x);
+      const now = await browser.evaluate(width), cols = await browser.evaluate(columns);
+      if (now <= was || cols !== wide) fail(`${w} × ${h}`, `a press on the edge makes the dock ${now} px wide after ${was}, with ${cols} columns`);
+      for (const level of ["laptop", "picture", "chip", "core"]) {
+        await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
+        await sleep(60);
+        const { wrong, cut } = await browser.evaluate(LOOK);
+        if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+        if (wrong.length) { fail(`${w} × ${h}, wide dock, ${level}`, wrong.join("; ")); if (out) writeFileSync(join(out, `${lang}-${w}x${h}-wide-${level}.png`), await browser.screenshot()); }
+      }
+      await press(await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return r.left + r.width / 2; })()`));
+      const back = await browser.evaluate(width);
+      if (back !== was) fail(`${w} × ${h}`, `the dock was ${was} px wide, and is ${back} after two presses`);
+    }
     // the dock lifted over the stage: only the rail stays above it
     await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
     for (const [w, h] of [[390, 664], [640, 800], [768, 950], [1024, 1300]]) {

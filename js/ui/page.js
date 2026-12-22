@@ -665,13 +665,13 @@ export function startPage({ client, config, workload, params, programs, choice, 
   function drawDock() {
     const sheet = $("sheet");
     if (S.tab === "start") {
-      sheet.innerHTML = `<h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}<h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p class="small">${t("start.preview")}</p>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p class="small">${t("start.preview")}</p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
       sheet.innerHTML = listOf(LESSONS, player, TICK);
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl>${KEYS.map((k) => `<dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd>`).join("")}</dl>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -1094,11 +1094,20 @@ export function startPage({ client, config, workload, params, programs, choice, 
     d.showModal();
   }
 
-  // the dock's one edge: drag it to share out the room; under the stage, a tap opens it fully
+  // the dock's one edge: drag it to share out the room. A press without dragging gives the dock
+  // much more room, or puts it back: under the stage it opens fully, beside it it gets wide enough
+  // for two columns (U27)
   {
     const e = $("edge"), root = document.documentElement.style;
     /** @type {{x: number, y: number, w: number, h: number, moved: boolean} | null} */ let from = null;
     const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
+    const WIDE = 620, dockWidth = () => /** @type {HTMLElement} */ (document.querySelector(".dock")).offsetWidth;
+    const toggle = () => {
+      if (below()) { S.tall = !S.tall; draw(); return; }
+      const now = dockWidth();
+      root.removeProperty("--dock-w");
+      if (now <= dockWidth()) root.setProperty("--dock-w", WIDE + "px"); // the style sheet keeps room for the machine
+    };
     e.onpointerdown = (p) => { e.setPointerCapture(p.pointerId); const d = /** @type {HTMLElement} */ (document.querySelector(".dock")); from = { x: p.clientX, y: p.clientY, w: d.offsetWidth, h: d.offsetHeight, moved: false }; };
     e.onpointermove = (p) => {
       if (!from) return;
@@ -1109,9 +1118,10 @@ export function startPage({ client, config, workload, params, programs, choice, 
       if (below()) root.setProperty("--dock-h", clamp(from.h + dy, 120, innerHeight - 380) + "px");
       else root.setProperty("--dock-w", clamp(from.w + dx, 280, innerWidth - 640) + "px");
     };
-    e.onpointerup = () => { if (from && !from.moved && below()) { S.tall = !S.tall; draw(); } from = null; };
+    e.onpointerup = () => { if (from && !from.moved) toggle(); from = null; };
+    e.onpointercancel = () => { from = null; };
     e.onkeydown = (k) => {
-      if ((k.key === "Enter" || k.key === " ") && below()) { k.preventDefault(); S.tall = !S.tall; draw(); return; }
+      if (k.key === "Enter" || k.key === " ") { k.preventDefault(); toggle(); return; }
       const step = { ArrowLeft: 16, ArrowRight: -16, ArrowUp: 16, ArrowDown: -16 }[k.key];
       if (step === undefined) return;
       k.preventDefault();

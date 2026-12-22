@@ -100,7 +100,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
 | U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
 | U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
-| U27 | How the dock uses its width when it is below the machine | UI | P1 | Proposed |
+| U27 | How the dock uses its width when it is below the machine | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1356,7 +1356,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 
 ### U27. How the dock uses its width when it is below the machine
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Raised by the owner on 2026-12-22. Texts in the dock are at most 68 characters wide and stand at its left edge. At the right of the machine that is good. Below it, the dock is wide and low: in a window of 1024 × 1100, a paragraph uses 545 of its 1,006 px, and the rest is empty, while what is there to read has to be scrolled in 244 px of height.
 - **Tried** in a throwaway copy, in that window. Heights are of the whole text, in px; 244 are seen at once. Pictures: [experiments/ui-dock-width](../experiments/ui-dock-width/).
 
@@ -1378,6 +1378,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
     - Pros: uses the width that is there to save the height that isn't; lines stay short; a step's task is seen without scrolling. It depends on the dock's own width, so a dock at the right that was dragged wide gets it too.
     - Cons: parts of the texts need a box around them, so a little more HTML; in a very wide dock the two columns stop growing (1,120 px).
 - **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-22) Built in v0.0.4, from 540 px of room for the text on, so that every dock below the machine has it but a phone's. Together with it, a press on the edge of a dock at the right makes it wide enough for two columns, as far as the window has room, and another puts it back. Until then that edge could only be dragged or moved by keyboard, and WCAG 2.2 (2.5.7) asks for a way without dragging.
 
 ## R. Releases
 
