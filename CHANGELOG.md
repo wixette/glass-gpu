@@ -9,6 +9,7 @@ It is ready for everyone.
 - While the GPU plays, a lane fades from one state to the next instead of jumping, so nothing flashes, at any speed. When it stands still, the colors are exact.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
 - "Copy link" in the menu: to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread.
+- After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
 
 ## 0.0.6 (2026-12-22)
 

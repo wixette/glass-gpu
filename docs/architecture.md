@@ -189,6 +189,13 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 
 **After a release.** The series puts the version into file names through the page's import map, which doesn't reach into a Worker. We tested it: after a release the Worker went on using its old files from the browser's cache. A version in the Worker's own address doesn't help, as we tested: it isn't passed on to the files it imports. Bundling them into one file would need a build step (D1). So when the version differs from the one at the last visit, the page asks the server whether the Worker's files have changed (`fetch` with `cache: 'no-cache'`), which also renews the cache, and only then starts the Worker. On other visits it costs nothing. A test computes the list of those files from their imports, so it can't fall behind.
 
+**Without a network** ([U45](../design/open_questions.md#u45-working-without-a-network)). The service worker `sw.js` keeps a copy of every file of the site (about 0.8 MB) after the first visit:
+
+- **The page comes from the network** if it answers within 3 seconds, and from the copy otherwise. So whoever is online always has the newest release, and no message about updates is needed.
+- **The other files come from the copy** if the version in their name is the copy's. The Worker's files have none in theirs: they come from the copy unless the page that was opened last is of another version, which is so once after a release.
+- **A release changes `sw.js`,** since `pnpm stamp` writes the version and the list of files into it. The browser then fetches all the files in the background and lets go of the old ones; if one is missing it keeps the old copy, whole.
+- **It is registered on the real site only,** so that nobody who works on the page looks at an old copy. `tools/try-offline.mjs` tries it, in half a minute.
+
 ## 7. Tests
 
 - **Instructions:** each one against results written by hand, as in `experiments/isa-check`.

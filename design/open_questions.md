@@ -1747,6 +1747,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **With either:** all files are fetched at the first visit, so lessons that weren't opened work too; a list of the files is written by the tool that writes the versions, and tested; and `manifest.webmanifest` with icons, as in the 8800 and Leibniz simulators, so that the page can be installed.
 - **Recommendation:** A, with the manifest.
 - **Decision:** A, with the manifest. (owner, 2026-12-23)
+- **As built** (2026-12-23): `sw.js`, with the version and the list of files that `pnpm stamp` writes into it; a test makes sure that every file is there. The page waits 3 seconds for the network before its copy opens. A file with another version in its name is never answered from the copy, and neither are the Worker's files, which have none, while the page is of another version. A new release's files are kept all together or not at all. `js/main.js` registers it on the real site only. `tools/try-offline.mjs` tries all this with a server that stops answering, is slow, or has a next release. The icons are drawn by `tools/icons.mjs`.
 
 ### U46. Lanes that flash while the GPU plays
 

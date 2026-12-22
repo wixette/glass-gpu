@@ -6,7 +6,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { moduleFiles, PAGES, stamp, stampCss, stylesheets } from "../tools/stamp.mjs";
+import { WORKER_FILES } from "../js/run/files.js";
+import { moduleFiles, PAGES, siteFiles, stamp, stampCss, stampWorker, stylesheets } from "../tools/stamp.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
@@ -71,6 +72,15 @@ describe("version stamps", () => {
       assert.equal(css, stampCss(css, VERSION));
     });
   }
+
+  it(`the service worker carries version ${VERSION} and keeps every file of the site (run pnpm stamp if not)`, () => {
+    const js = readFileSync(join(ROOT, "sw.js"), "utf8"), files = siteFiles();
+    assert.equal(js, stampWorker(js, VERSION, files));
+    for (const f of files) assert.ok(existsSync(join(ROOT, f)), `${f} does not exist`);
+    // one of each kind, and all that the Worker loads
+    for (const f of ["./", "css/style.css", "images/favicon.svg", "manifest.webmanifest", "images/icon-192.png", "kernels/raster.asm", "package.json", ...WORKER_FILES.map((w) => join("js/run", w).split("\\").join("/"))]) assert.ok(files.includes(f), `${f} is not kept`);
+    assert.equal(files.filter((f) => f.endsWith(".woff2")).length, 6);
+  });
 
   it("stamping a stylesheet stamps local url()s only, once", () => {
     const css = 'src: url(../vendor/f.woff2) format("woff2"), url("a.png?v=1"); background: url(https://x.org/y.png), url(#m);';

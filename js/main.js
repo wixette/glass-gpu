@@ -32,6 +32,8 @@ async function main() {
   /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
   const record = (c, p) => client.record(asked(c, p));
   startPage({ client, config, params, programs, choice, reopen, record, version: pkg.version });
+  // from the second visit on, the page works without a network (sw.js); not while one works on it
+  if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").catch(() => { /* it needs the network, then */ });
 }
 
 main().catch((e) => {

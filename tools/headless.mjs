@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** @type {Record<string, string>} */
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".asm": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".asm": "text/plain", ".webmanifest": "application/manifest+json" };
 
 const CHROME = process.env.CHROME ?? { darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" }[/** @type {string} */ (process.platform)] ?? "google-chrome";
 
@@ -31,9 +31,13 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @property {() => Promise<void>} close
  */
 
-/** @param {{width: number, height: number}} size @returns {Promise<Browser>} */
-export async function openBrowser({ width, height }) {
-  const server = createServer((req, res) => {
+/**
+ * `answer` can change what the server says to a path, for a test: other bytes, or null for no answer at all.
+ * @param {{width: number, height: number, answer?: (path: string, body: Buffer) => Buffer | string | null | Promise<Buffer | string | null>}} options
+ * @returns {Promise<Browser>}
+ */
+export async function openBrowser({ width, height, answer }) {
+  const server = createServer(async (req, res) => {
     let file = normalize(join(ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     try {
       if (!file.startsWith(ROOT)) throw new Error();
@@ -41,6 +45,12 @@ export async function openBrowser({ width, height }) {
       statSync(file);
     } catch {
       res.writeHead(404).end();
+      return;
+    }
+    if (answer) {
+      const body = await answer(new URL(req.url ?? "/", "http://x").pathname, readFileSync(file));
+      if (body === null) req.socket.destroy();
+      else res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
       return;
     }
     res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });

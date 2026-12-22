@@ -726,6 +726,7 @@ export default {
   "about.version": "Version {version}",
   "about.text": "See inside a GPU: from a turning cube down to every thread and every clock cycle. Everything on the page comes from a simulated GPU, running in your browser.",
   "about.preview": "This is a preview, and not finished. It shows the work so far; nine more languages come in a later version.",
+  "about.offline": "After the first visit it works without a network.",
   "about.source": "Source code on GitHub",
   "about.licenses": "Code: Apache-2.0. Texts and pictures: CC BY-SA 4.0. Font: Roboto Flex (SIL Open Font License 1.1). Icons: Material Symbols (Apache-2.0).",
   "dialog.close": "Close",

@@ -1,0 +1,14 @@
+{
+  "name": "Glass GPU",
+  "short_name": "Glass GPU",
+  "description": "See inside a GPU: from a turning cube down to every thread and every clock cycle, in the browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1719",
+  "theme_color": "#0d1719",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
