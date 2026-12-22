@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.0.6 (2026-12-22)
+
+It begins where you are.
+
+- Eight new lessons, for those who know a simple processor but no GPU. They begin with a race between a GPU and one worker with the same clock, and then find out, part by part, why the GPU is 88 times as fast.
+- "One worker" is the same GPU with one core, one warp and one lane. Its core view looks like the processor of a textbook.
+- One new word in a step at most. A word from an earlier step can be pressed for its meaning.
+- Lesson 5, "A neuron draws a line": you turn a neuron's three knobs yourself, and the GPU draws what it says. In lesson 6 the GPU turns all 114 by itself.
+- Lesson 7, "Build your own GPU": a budget, prices, and three goals to reach.
+- A guess says how it turned out: "Right!" or "Not this time", with the right answer and yours marked among all of them.
+- Going back to a step begins it anew, while Next stays open. "Restart lesson" and "Repeat step" say what they start over, in place of "Start over".
+- The steps of a lesson are numbers that can be pressed, with Back and Next right beside them. The lesson's own buttons are apart from them, and the card has one button at a time.
+- "Leave" goes to the list of lessons.
+- "Show me" is now called "Do it for me", since that is what it does, and the control it uses lights up for a moment. While there is only something to watch, the button isn't there.
+- Each lesson ends with the question that the next one answers.
+- The number of cores and of lanes are settings in the GPU dialog too.
+- What was kept of the lessons before starts anew, since the steps are others.
+- While the GPU runs, the timeline's hint stands where there is room for it, and high speeds are written short on a phone.
+
 ## 0.0.5 (2026-12-22)
 
 It learns.

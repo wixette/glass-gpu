@@ -1,5 +1,5 @@
-// What runs, and on which GPU (U14): the cube or the neural network; a preset, and three
-// settings that lessons turn, each from a short list. The choice is kept in the page's
+// What runs, and on which GPU (U14): the cube or the neural network; a preset, and the
+// settings that lessons turn, each from a short list (cores and lanes came with U33 and U36). The choice is kept in the page's
 // address, so that a link or a lesson can name it.
 import { PRESETS, configure } from "../gpu/config.js";
 import { cube } from "../workloads/cube.js";
@@ -10,6 +10,8 @@ import { mlp } from "../workloads/mlp.js";
 
 /** The settings that can be changed, the values each can take, and its name in the address. */
 export const SETTINGS = /** @type {const} */ ([
+  { knob: "cores", key: "cores", values: [1, 2, 3, 4, 5, 6, 7, 8] },
+  { knob: "lanes", key: "lanes", values: [1, 2, 4, 8, 16, 32] },
   { knob: "warps", key: "warps", values: [1, 2, 4, 8] },
   { knob: "channels", key: "channels", values: [1, 2, 4, 8, 32] },
   { knob: "latency", key: "delay", values: [6, 24, 96] },
@@ -23,7 +25,7 @@ export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp
 /** The network's name in the address: ?run=network. */
 const NETWORK = "network";
 
-/** `runs` is there only if it isn't the cube. @typedef {{runs?: "mlp", preset: Preset, changes: Partial<Record<"warps" | "channels" | "latency", number>>}} Choice */
+/** `runs` is there only if it isn't the cube. @typedef {{runs?: "mlp", preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice */
 
 /** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
 export function choiceOf(search) {
@@ -52,3 +54,20 @@ export function searchOf(search, { runs, preset, changes }) {
 
 /** @param {Choice} c @returns {Config} */
 export const configOf = ({ preset, changes }) => configure(PRESETS[preset], changes);
+
+/** The GPU cut down to a core that does one thing after the other (U33). The lessons call it "one worker". */
+export const WORKER = /** @type {Choice} */ ({ preset: "standard", changes: { cores: 1, lanes: 1, warps: 1 } });
+/** @param {Config} c */
+export const isWorker = (c) => c.cores * c.lanes * c.warps === 1;
+
+// ---- a GPU of one's own (U36). The prices are made up; only what they are weighed against is measured.
+/** What a learner chooses. @typedef {{cores: number, lanes: number, warps: number, channels: number}} Parts */
+/** Points for a core, a lane, a lane's place for each of its core's warps, and a memory channel. */
+export const PRICES = { cores: 6, lanes: 3, warps: 1, channels: 4 };
+export const BUDGET = 250;
+/** Each part's share of the cost. @param {Parts} p @returns {Parts} */
+export const costsOf = ({ cores, lanes, warps, channels }) => ({ cores: cores * PRICES.cores, lanes: cores * lanes * PRICES.lanes, warps: cores * lanes * warps * PRICES.warps, channels: channels * PRICES.channels });
+/** @param {Parts} p */
+export const costOf = (p) => Object.values(costsOf(p)).reduce((a, b) => a + b, 0);
+/** The Standard GPU with these parts, naming only what differs. @param {Parts} p @returns {Choice} */
+export const builtOf = (p) => ({ preset: "standard", changes: Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== PRESETS.standard[/** @type {keyof Parts} */ (k)])) });

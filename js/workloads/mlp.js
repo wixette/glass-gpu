@@ -51,6 +51,7 @@ const plane = ({ width, height }) => { const step = (2 * EDGE) / (height - 1); r
  * @property {boolean} train    each frame is a step of training
  * @property {boolean} picture  each frame draws the picture (after the step, if there is one)
  * @property {number} trained   steps of training the network has had before frame 0
+ * @property {number[] | null} hand  instead: one neuron, set by hand (U35): its weights for x and y, and its bias
  * @property {number} steps     after so many steps of training it begins again with the first weights (U28)
  * @property {number} points    how many of the points a step learns from
  * @property {number} rate      how far a step moves the weights
@@ -97,6 +98,28 @@ function trained(n, rate) {
   return known.after[n];
 }
 
+/** How many steps of training it takes until so many points are right. @param {number} goal */
+export function stepsTo(goal) {
+  const { rate, steps } = mlp.defaults, { samples } = data();
+  let n = 0;
+  while (n < steps && right(trained(n, rate), samples) < goal) n++;
+  return n;
+}
+
+/**
+ * The network with all its weights 0, except those that make one neuron of it (U35): its answer
+ * is a·x + b·y + c. A neuron here can't say less than 0, so one says how far the sum is above
+ * 0, another how far below, and the rest only passes the two on to the outputs.
+ * @param {number[]} hand  a, b, c
+ */
+export function byHand([a, b, c]) {
+  const w = new Array(WEIGHTS).fill(0), at = (/** @type {number} */ l, /** @type {number} */ j, /** @type {number} */ i) => START[l] + j * (SIZES[l] + 1) + i;
+  [c, a, b].forEach((v, i) => { w[at(0, 0, i)] = v; w[at(0, 1, i)] = -v; });
+  // green from the first of them, pink from the second
+  w[at(1, 0, 1)] = w[at(1, 1, 2)] = w[at(2, 1, 1)] = w[at(2, 0, 2)] = 1;
+  return w.map(Math.fround);
+}
+
 /** How many steps the network has had before a frame. @param {number} n @param {MlpParams} p */
 export const stepsBefore = (n, p) => (p.train ? (p.trained + n) % p.steps : p.trained);
 
@@ -104,12 +127,12 @@ export const stepsBefore = (n, p) => (p.train ? (p.trained + n) % p.steps : p.tr
 export const mlp = {
   kernels: ["mlp_gradient", "mlp_update", "mlp_infer", "mlp_color"],
 
-  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, steps: 400, points: POINTS, rate: 0.1, ...SCREEN }),
+  defaults: /** @type {MlpParams} */ ({ train: true, picture: false, trained: 0, hand: null, steps: 400, points: POINTS, rate: 0.1, ...SCREEN }),
 
   /** @param {MlpParams} p @returns {Command[]} */
   setup(p) {
     return [
-      { write: MLP.weights, words: trained(p.trained, p.rate).map(bitsOf) },
+      { write: MLP.weights, words: (p.hand ? byHand(p.hand) : trained(p.trained, p.rate)).map(bitsOf) },
       { write: MLP.samples, words: data().samples.flat().map(bitsOf) },
       { write: MLP.table, words: table() },
       { write: MLP.hues, words: HUES.flat().map(bitsOf) },

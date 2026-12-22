@@ -7,7 +7,7 @@ import { createTrace } from "../../js/gpu/trace.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame, givenPoints } from "../../js/ui/frozen.js";
 import { check } from "../../js/workloads/regions.js";
-import { HUES, MLP, SIZES, WEIGHTS, data, forward, gradient, loss, mapReference, mlp, neuronMaps, pictureReference, pointOf, pushes, right, stepsBefore, trainReference, weightsOf } from "../../js/workloads/mlp.js";
+import { HUES, MLP, SIZES, WEIGHTS, byHand, data, forward, gradient, loss, mapReference, mlp, neuronMaps, pictureReference, pointOf, pushes, right, stepsBefore, stepsTo, trainReference, weightsOf } from "../../js/workloads/mlp.js";
 import { SCREEN } from "../../js/workloads/screen.js";
 import { KERNELS } from "../kernels.js";
 
@@ -154,4 +154,22 @@ test("the pictures of the neurons, and where each weight pushes an answer, are t
     });
     assert.equal(bias, 18);
   }
+});
+
+test("one neuron, set by hand, draws one straight border (U35)", () => {
+  const hand = [0.4, -2, 0.2], w = byHand(hand), size = mlp.defaults, map = mapReference(w, size);
+  map.forEach((v, i) => { const [x, y] = pointOf(i, size); assert.ok(Math.abs(v - (hand[0] * x + hand[1] * y + hand[2])) < 1e-5, `pixel ${i}`); });
+  // the GPU does the same, with the kernels it always has
+  const s = openSession({ config: PRESETS.standard, workload: mlp, params: { train: false, picture: true, hand }, programs: KERNELS });
+  assert.deepEqual(finish(s.run()).output, pictureReference(w, size));
+  // no straight line gets all points right, and the network does
+  let best = 0;
+  for (let k = 0; k < 120; k++) for (let c = -1.5; c <= 1.5; c += 0.1) best = Math.max(best, right(byHand([Math.cos((k * Math.PI) / 60), Math.sin((k * Math.PI) / 60), c]), samples));
+  assert.ok(best > 54 && best < 64, `${best} of 64`);
+});
+
+test("so many steps until so many points are right", () => {
+  let w = first, n = 0;
+  while (right(w, samples) < 60) { w = trainReference(w, samples, 0.1); n++; }
+  assert.equal(stepsTo(60), n);
 });

@@ -6,21 +6,21 @@
 // the views read the recording, at the cycle the player is at.
 import { disassemble } from "../gpu/asm.js";
 import { STATE, machineState } from "../gpu/machine.js";
-import { LOCALES, LOCALE_NAMES, dec, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, brief, dec, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
-import { RUNS, SETTINGS, searchOf } from "./gpu.js";
+import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
-import { LESSONS } from "../teach/lessons.js";
+import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
 import { frozenFrame, givenPoints } from "./frozen.js";
 import { floatOf } from "../gpu/bits.js";
 import { POINTS, WEIGHTS, learned, stepsBefore } from "../workloads/mlp.js";
 import { KIND, paintCurve, paintNetwork } from "./network.js";
-import { cardOf, listOf, wayIn } from "./lessons.js";
+import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
@@ -92,7 +92,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     tab: /** @type {"start" | "lessons" | "refs"} */ ("start"),
     tall: false,
     menu: false,
-    speed: 2,
+    /** Cycles per second while a frozen frame plays. */
+    speed: SPEEDS[SPEEDS.length - 1],
+    /** A speed of the step's own, for pictures that take very long; 0 if it has none. */
+    fast: 0,
     /** @type {FrameResult | null} the last picture while running */
     shown: null,
     /** @type {Frozen | null} */
@@ -118,6 +121,16 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     machine: null,
     /** The network after the last frame: how many steps it has had, and what it can do. @type {{step: number, error: number, right: number, all: number} | null} */
     learned: null,
+    /** The neuron that the learner has set (U35): its weights for x and y, and its bias. @type {number[] | null} */
+    hand: null,
+    /** Those the learner has set well (U35): later steps are about that neuron. @type {number[] | null} */
+    taught: null,
+    /** The GPU that the learner builds (U36). @type {import("./gpu.js").Parts} */
+    parts: START_PARTS,
+    /** It runs for the first time: until it is done, nothing says how long it takes. */
+    trying: false,
+    /** The word whose meaning is open in the card (U34). */
+    word: "",
     /** The second GPU of a comparison, on the right. @type {import("./compare.js").Side | null} */
     other: null,
   };
@@ -145,11 +158,15 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   async function turn() {
     if (turning) return;
     turning = true;
+    let first = true;
     try {
-      while (S.live) {
+      while (S.live && !setting) {
+        // a guess about what the GPU will do comes before it goes on
+        if (!first && player.step?.live && player.locked) { await sleep(PACE); continue; }
+        first = false;
         const began = performance.now();
         const r = await client.run();
-        if (!r || !S.live) break;
+        if (!r || !S.live || setting) break;
         shown(r);
         timings.pictures.push(performance.now());
         if (timings.pictures.length > 40) timings.pictures.shift();
@@ -160,9 +177,36 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     } finally { turning = false; }
   }
 
+  /** The learner turns the neuron's knobs (U35): the GPU goes on with the newest setting. @type {Promise<void> | null} */
+  let setting = null;
+  /** @type {number[] | null} */ let wanted = null;
+  /** @param {number[]} hand */
+  function set(hand) {
+    S.hand = wanted = hand;
+    if (setting || opening || player.step?.tools !== "neuron") return;
+    setting = (async () => {
+      try {
+        while (wanted) {
+          const p = { ...player.step?.params, hand: wanted };
+          wanted = null;
+          client.stop();
+          const now = await reopen(choice, p), r = await client.run();
+          config = now.config; params = now.params;
+          opened = { key: keyOf(choice, p), free: false };
+          S.live = true; S.playing = false; S.view = null; S.pick = null; S.machine = null; S.note = false;
+          if (S.level === "chip" || S.level === "core") S.level = "picture";
+          if (r) shown(r);
+          draw();
+        }
+      } finally { setting = null; }
+      turn();
+    })();
+  }
+
   /** Freezes the picture on the screen, or a frame that is named. @param {() => void} [then] @param {number} [frame] */
   async function freeze(then, frame = S.shown?.frame) {
     if (frame === undefined || S.freezing) return;
+    if (setting) { await setting; frame = S.shown?.frame ?? 0; }
     S.live = false; S.playing = false; S.freezing = true;
     client.stop();
     draw();
@@ -205,6 +249,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** How many points a step of training learns from: what a comparison can differ in. @returns {number | undefined} */
   const pointsNow = () => /** @type {any} */ (params).points;
+  /** The GPU at the left of a comparison: the one that is open. @param {Frozen} v @returns {import("./compare.js").Side} */
+  const left = (v) => ({ view: v, config, points: pointsNow(), hand: /** @type {any} */ (params).hand });
+  /** Has a core of this GPU room for one thread only? */
+  const alone = () => config.lanes * config.warps === 1;
+  /** May nothing on the page say how long the picture takes? */
+  const secret = () => player.secret || S.trying;
 
   /** Where the time ends: with the slower of two GPUs, in a comparison. */
   const end = () => Math.max(S.view?.end ?? 0, S.other?.view.end ?? 0);
@@ -253,7 +303,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Opens the core at the selected thread's last instruction before its result is written (U8). */
   function watch() {
     const v = S.view, th = selected();
-    if (!v || !th) return;
+    if (!v || !th || player.locked) return;
     S.playing = false;
     S.cycle = v.workOf(th);
     go("core");
@@ -357,7 +407,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => rowOf(pc) === mark), now: !!x.issued && rowOf(x.pc) === mark };
     code.update({
-      key: `${kernel} ${plain} ${locale()} ${config.warps}`, title: t("core.program", { name: kernel }), plain, canPlain: !!sentences,
+      key: `${kernel} ${plain} ${locale()} ${config.warps}`, alone: alone(), title: t("core.program", { name: kernel }), plain, canPlain: !!sentences,
       rows: plain && sentences ? Array.from({ length: sentences.count }, (_, n) => t(`plain.${kernel}.${n + 1}`)) : p.code,
       warps: warps.map((w) => ({ row: w.who ? rowOf(w.pc) : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });
@@ -379,7 +429,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Goes to a cycle and keeps a warp place selected, whichever threads are in it then. @param {number} place @param {number} to */
   function goWith(place, to) {
     const v = S.view;
-    if (!v || to < 0) return;
+    if (!v || to < 0 || player.locked) return;
     S.playing = false; S.fresh = false; S.note = false;
     S.cycle = to;
     const th = selected(), who = v.trace.warpIn(place, to), launch = v.trace.launchAt(to);
@@ -392,8 +442,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (!s) return;
     const { g, w, h } = s;
     if (S.other && S.view && (S.level === "picture" || S.level === "chip")) {
-      paintCompare(g, w, h, [{ view: S.view, config, points: pointsNow() }, S.other], {
-        level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(SPEEDS[S.speed] / 60)) : 1, stageName,
+      paintCompare(g, w, h, [left(S.view), S.other], {
+        level: S.level, cycle: S.cycle, span: S.playing ? Math.max(1, Math.round(S.speed / 60)) : 1, stageName,
         instruction: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
       });
       return;
@@ -427,9 +477,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       stepPlace = warps[sel].place;
       // its instructions before and after this cycle (U18)
       const { earlier, later } = runs(v, launch, stepPlace, cycle, () => true);
-      $("stepsWarp").textContent = t("core.warp", { n: sel + 1 });
-      $("prev").toggleAttribute("disabled", earlier < 0);
-      $("next").toggleAttribute("disabled", later < 0);
+      $("stepsWarp").textContent = alone() ? "" : t("core.warp", { n: sel + 1 });
+      $("prev").toggleAttribute("disabled", earlier < 0 || player.locked);
+      $("next").toggleAttribute("disabled", later < 0 || player.locked);
       if (drawn.code || beside) updateCode(v, launch, kernel, warps, sel, lane);
       g.restore();
       return;
@@ -438,7 +488,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const v = S.view;
       if (!v) { wait(g, w, h); return; }
       const pad = phone() ? 8 : 16, launch = v.trace.launchAt(S.cycle), kernel = v.launches[launch].kernel, words = programs[kernel]?.words;
-      const span = S.playing ? Math.max(1, SPEEDS[S.speed] / 60) : 1;
+      const span = S.playing ? Math.max(1, S.speed / 60) : 1;
       g.save(); g.translate(pad, pad);
       hits = moved(paintChip(g, w - 2 * pad, h - 2 * pad, v.chipAt(S.cycle, Math.round(span)), {
         config, stage: stageName(kernel), selected: selected(), core: selectedCore(), done: S.cycle >= v.end,
@@ -489,7 +539,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     span = null;
     const name = t(!S.view && learns() ? "learn.name" : "timeline.name");
     if (canvas("timeline").getAttribute("aria-label") !== name) canvas("timeline").setAttribute("aria-label", name);
-    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [{ view: S.view, config, points: pointsNow() }, S.other], S.cycle, { secret: player.secret, marks: player.step?.marks, guess: player.entry.guess });
+    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [left(S.view), S.other], S.cycle, { secret: secret(), marks: player.step?.marks, guess: player.visit.guess, goals: player.step?.tools === "gpu" ? GOALS : undefined });
     else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.learned && learns()) paintCurve(s.g, s.w, s.h, curve, S.learned, clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
@@ -599,7 +649,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const words = S.view ? S.view.watchedAt(S.cycle) : S.shown?.watched?.after, title = /** @type {HTMLElement} */ (c.previousElementSibling);
     // a step is over when its last weight has changed
     const changed = S.view?.held.get("weights")?.appears, over = !changed || changed.every((at) => at <= S.cycle);
-    title.textContent = tn("net.title", over ? now.step : now.step - 1);
+    title.textContent = /** @type {any} */ (params).hand ? t("net.titleHand") : tn("net.title", over ? now.step : now.step - 1);
     const s = words && surface(c);
     if (s) paintNetwork(s.g, s.w, s.h, words, S.view ? S.pixel : -1, { width: W, height: H });
   }
@@ -683,13 +733,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const above = clockAbove(), few = canvas("timeline").clientWidth < 760;
     // a number keeps the room of the largest one it can be, so that the buttons beside it stay put
     const wide = (/** @type {number} */ n, /** @type {number} */ most) => { const s = num(n), like = num(Math.max(n, most)); return like.slice(0, like.length - s.length).replace(/\d/g, "\u2007").replace(/[^\u2007]/g, "\u2008") + s; };
-    $("clock").textContent = S.view && player.secret ? (above ? num(S.cycle) : t("clock.secret", { cycle: wide(S.cycle, 10000) })) : S.view
+    $("clock").textContent = S.view && secret() ? (above ? num(S.cycle) : t("clock.secret", { cycle: wide(S.cycle, 10000) })) : S.view
       ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: wide(S.cycle, end() - 1), end: end() - 1 }))
       : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: wide(S.shown.cycles, 10000) })) : "";
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
-    else if (S.other) $("status").textContent = t(S.other.points ? "status.comparePoints" : "status.compare");
+    else if (S.other) $("status").textContent = t(S.other.points ? "status.compareSame" : "status.compare");
     else if (S.note && S.view) $("status").textContent = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {
@@ -697,7 +747,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const r = place?.record ?? th.thread, width = region?.kind === "image" || region?.kind === "map" ? region.width : 1;
       const name = region ? t(`region.${region.name}.name`, { n: r + 1, x: r % width, y: Math.floor(r / width) }) : t("trail.thread", { n: th.thread });
       const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
-      $("status").textContent = t(phone() ? "status.threadShort" : th.made <= S.cycle ? "status.thread" : "status.threadLater", where);
+      $("status").textContent = t(`status.thread${alone() ? "Alone" : ""}${phone() ? "Short" : th.made <= S.cycle ? "" : "Later"}`, where);
     }
     $("status").setAttribute("aria-live", S.live ? "off" : "polite");
   }
@@ -706,6 +756,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const had = document.activeElement;
     // the step is done: the time stops, so that the stage shows what the card says
     if (player.update()) S.playing = false;
+    if (S.trying && S.other && S.cycle >= S.other.view.end - 1) { S.trying = false; player.tried(S.other.view.end); }
     drawControls();
     drawThumb();
     drawTrail();
@@ -718,8 +769,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   // ---- the dock
-  const TICK = icon("check");
-  const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
+  const TICK = icon("check"), CARD = { replay: icon("replay"), close: icon("close"), back: icon("chevron_left"), on: icon("chevron_right") };
+  const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel", "neuron", "weight", "network", "error", "step", "batch"];
+  /** What a word means, with the numbers of the GPU that runs. @param {string} w */
+  const meaning = (w) => t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H });
   const NETWORK = ["what", "learns", "read", "colors", "page", "real"];
   const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
@@ -732,7 +785,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (player.step) { drawCard(); return; }
       sheet.innerHTML = listOf(LESSONS, player, TICK);
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.network")}</h2><div class="pairs">${NETWORK.map((k) => `<div><h3>${t(`network.${k}`)}</h3><p>${t(`network.${k}.text`, { points: POINTS, weights: WEIGHTS, steps: RUNS.mlp.workload.defaults.steps })}</p></div>`).join("")}</div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${meaning(w)}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.network")}</h2><div class="pairs">${NETWORK.map((k) => `<div><h3>${t(`network.${k}`)}</h3><p>${t(`network.${k}.text`, { points: POINTS, weights: WEIGHTS, steps: RUNS.mlp.workload.defaults.steps })}</p></div>`).join("")}</div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -744,7 +797,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** What the lessons see of the page, and can do on it. @type {import("../teach/lessons.js").Scene} */
   const scene = {
     get level() { return S.level; }, get live() { return S.live; }, get cycle() { return S.cycle; }, get pixel() { return S.pixel; }, get pick() { return S.pick; },
-    get view() { return S.view; }, get config() { return config; }, get other() { return S.other; }, get learned() { return S.learned; },
+    get view() { return S.view; }, get config() { return config; }, get other() { return S.other; }, get learned() { return S.learned; }, get hand() { return S.hand; },
     code: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
     // on the way it is on, but further along: the same network, after so many steps
     run: async (trained) => {
@@ -756,7 +809,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     thread: selected, core: selectedCore, go, freeze: () => { freeze(); }, pickCore,
     seek: (c) => { S.playing = false; seek(c); },
     play: () => { if (!S.playing) play(); },
-    selectPixel: (i) => selectPixel(i), choose: (launch, thread) => choose(launch, thread),
+    turn: set, build: (parts) => { S.parts = parts; build(); },
+    selectPixel: (i) => selectPixel(i), choose: (launch, thread, jump) => choose(launch, thread, jump),
   };
   const player = createPlayer(LESSONS, scene, log, () => { try { localStorage.setItem(STORE + "lessons", JSON.stringify(log)); } catch { /* not kept */ } });
 
@@ -764,15 +818,102 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   let cardHtml = "";
   function drawCard() {
     if (!player.ready) return;
-    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK);
+    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, CARD, { word: S.word, meaning, goals: GOALS, running: waits() });
     if (html !== cardHtml) {
-      const first = !cardHtml;
-      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? had.dataset.do ?? "" : null;
-      sheet.innerHTML = cardHtml = html;
-      if (!first) sheet.querySelector(".turn")?.scrollIntoView({ block: "nearest" });
+      const first = !cardHtml, only = cardHtml.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "") === html.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "");
+      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.n && had.dataset.do === "step" ? `[data-n="${had.dataset.n}"]` : ""}${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
+      write(sheet, cardHtml = html);
+      if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
+      if (!first) settle(sheet.scrollTop > 4);
       // the button that had the focus may be gone: then the next thing to press takes it
-      if (act !== null) /** @type {HTMLElement | null} */ (sheet.querySelector(`[data-do="${act}"]:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
+      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
     }
+    drawTools();
+  }
+
+  /**
+   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight, and
+   * the steps' row stays: never half of the lesson's (U38).
+   * @param {boolean} past  whether to scroll past it
+   */
+  function settle(past) {
+    const sheet = $("sheet"), own = /** @type {HTMLElement | null} */ (sheet.querySelector(".lesson"));
+    sheet.style.paddingBottom = "";
+    if (!own?.parentElement || getComputedStyle(own.parentElement).display !== "contents") return;
+    const row = own.offsetHeight + parseFloat(getComputedStyle(sheet).paddingTop);
+    if (!past) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
+    if (sheet.scrollTop >= row) return;
+    // a short card has nothing to scroll: it gets just the room that it needs
+    const full = /** @type {Element} */ (sheet.lastElementChild).getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + sheet.scrollTop, room = Math.ceil(row + sheet.clientHeight - full);
+    if (room > parseFloat(getComputedStyle(sheet).paddingBottom)) sheet.style.paddingBottom = `${room}px`;
+    sheet.scrollTop = row;
+  }
+
+  /**
+   * Writes the card. What the learner is turning stays the very same element, or a slider would
+   * be lost in the middle of a drag.
+   * @param {HTMLElement} sheet @param {string} html
+   */
+  function write(sheet, html) {
+    const tools = /** @type {HTMLElement | null} */ (sheet.querySelector(".tools")), made = document.createElement("template");
+    made.innerHTML = html;
+    if (!tools || /** @type {HTMLElement | null} */ (made.content.querySelector(".tools"))?.dataset.for !== tools.dataset.for) { sheet.replaceChildren(made.content); return; }
+    /** @param {Element} old @param {Element | DocumentFragment} now */
+    const each = (old, now) => {
+      const next = [...now.children];
+      [...old.children].forEach((x, i) => { if (x === tools) return; if (x.contains(tools)) each(x, next[i]); else if (!x.isEqualNode(next[i])) x.replaceWith(next[i]); });
+    };
+    each(sheet, made.content);
+  }
+
+  /** The numbers of what the learner turns. */
+  function drawTools() {
+    const box = /** @type {HTMLElement | null} */ ($("sheet").querySelector(".tools"));
+    if (!box) return;
+    const out = (/** @type {string} */ name, /** @type {string} */ s) => { const e = box.querySelector(`[data-out="${name}"]`); if (e && e.textContent !== s) e.textContent = s; };
+    if (box.dataset.for === "neuron") {
+      const hand = S.hand ?? /** @type {any} */ (params).hand, now = S.learned;
+      box.querySelectorAll("input").forEach((e, i) => { if (Number(e.value) !== hand[i]) e.value = String(hand[i]); e.style.setProperty("--at", String((hand[i] - Number(e.min)) / (Number(e.max) - Number(e.min)))); out(`knob${i}`, dec(hand[i], 1)); });
+      out("score", now ? t("neuron.of", { n: now.right, all: now.all }) : "");
+      return;
+    }
+    const costs = costsOf(S.parts), spent = costOf(S.parts), run = /** @type {HTMLButtonElement} */ (box.querySelector("[data-do=build]")), { best } = player.entry;
+    for (const { part, values } of PARTS) {
+      out(part, num(S.parts[part])); out(`cost.${part}`, num(costs[part]));
+      for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll(`button[data-part=${part}]`))) b.setAttribute("aria-disabled", String(S.parts[part] === (b.dataset.do === "less" ? values[0] : values[values.length - 1])));
+    }
+    out("spending", t(spent > BUDGET ? "build.over" : "build.spent"));
+    out("spent", t("build.of", { n: spent, all: BUDGET }));
+    box.classList.toggle("over", spent > BUDGET);
+    run.disabled = spent > BUDGET;
+    run.title = spent > BUDGET ? t("build.tooMuch") : "";
+    box.querySelectorAll("[data-goal]").forEach((e, i) => { const got = best !== undefined && best < GOALS[i]; e.classList.toggle("got", got); e.setAttribute("aria-label", t(got ? "build.reached" : "build.open", { n: GOALS[i] })); const s = /** @type {HTMLElement} */ (e.lastElementChild); if (s.textContent !== num(GOALS[i])) s.textContent = num(GOALS[i]); });
+    out("best", best === undefined ? "" : t("build.best", { n: best }));
+  }
+
+  /** The learner's own GPU draws the picture, beside the one that is open (U36). */
+  async function build() {
+    if (opening || S.freezing || !S.view || costOf(S.parts) > BUDGET) return;
+    opening = true;
+    try {
+      S.playing = false;
+      const side = await otherGpu(builtOf(S.parts), {}, S.other);
+      if (!side || player.step?.tools !== "gpu") return;
+      S.other = { ...side, yours: true };
+      S.trying = true;
+      S.cycle = 0; S.fresh = false; S.pick = null;
+      if (S.level !== "picture") S.level = "chip";
+      // a slow one shouldn't keep anybody waiting for minutes
+      speed([3000, 10000, 30000, 100000].find((v) => end() / v <= 9) ?? 300000);
+    } finally { opening = false; }
+    play();
+  }
+
+  /** How fast it plays: one of the usual speeds, or one of the step's own. @param {number} v */
+  function speed(v) {
+    S.fast = SPEEDS.includes(v) ? 0 : v;
+    S.speed = v;
+    speeds();
   }
 
   const STANDARD = /** @type {import("./gpu.js").Choice} */ ({ preset: "standard", changes: {} });
@@ -785,11 +926,17 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (opening || S.freezing) return;
     opening = true;
     try {
-      const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = step.params ?? {}, key = keyOf({ ...STANDARD, runs }, p);
+      // a neuron that was set well is the one that later steps speak of, also when its step begins anew
+      if (player.step?.tools === "neuron" && player.done) S.taught = S.hand;
+      wanted = null;
+      await setting;
+      const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
       /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
       const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
-      S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null;
+      S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null; S.trying = false; S.word = "";
+      if (step.tools === "neuron") S.hand = /** @type {any} */ (p).hand;
+      if (step.plain !== undefined && step.plain !== S.plain) { S.plain = step.plain; S.mark = null; }
       if (step.live) {
         if (!runsOn(gpu) || opened.key !== key || (step.anew && S.shown?.frame)) await open();
         S.level = step.level;
@@ -805,16 +952,18 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         S.other = null;
         if (step.other) S.other = await otherGpu({ ...gpu, ...step.other }, step.otherParams ?? p, old);
         if (!S.view) return;
-        S.level = step.level; S.pane = "numbers"; S.pick = null;
+        S.level = step.level; S.pane = step.pane ?? "numbers"; S.pick = null;
         if (step.pixel !== undefined || !step.keep) S.pixel = step.pixel ?? MIDDLE;
         if (step.pick) S.pick = step.pick(scene);
         S.cycle = step.at?.(scene) ?? end() - 1; S.fresh = !step.at; S.note = false;
       }
-      if (step.speed) S.speed = SPEEDS.indexOf(step.speed);
+      if (step.speed) speed(step.speed); else if (S.fast) speed(SPEEDS[SPEEDS.length - 1]);
       player.begin();
       cardHtml = "";
       draw();
+      // in a low dock, the lesson's own row is left above, except where the lesson begins
       $("sheet").scrollTop = 0;
+      settle(n > 0 && $("sheet").clientHeight < 320);
       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
     } finally { opening = false; }
   }
@@ -828,14 +977,26 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const r = await record(c, p), all = { ...workload.defaults, ...RUNS[c.runs ?? "cube"].params, ...p };
     S.freezing = false;
     otherKey = key;
-    return r && { config: r.config, view: frozenFrame(r.config, r.result, workload, all), points: all.points };
+    return r && { config: r.config, view: frozenFrame(r.config, r.result, workload, all), points: all.points, hand: all.hand };
   }
   let otherKey = "";
+
+  /** There is nothing to do but watch: it plays, or learns by itself (U42). Freezing the picture, or setting a neuron, is something to do while the GPU runs. */
+  const waits = () => { const { step } = player; return S.playing ? step?.use === "play" || S.trying : !!step?.live && step.kind === "guess" && S.live; };
+
+  /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
+  function light() {
+    const { step } = player, id = step?.use ?? step?.uses, e = id ? $(id) : null;
+    if (!e) return;
+    e.classList.add("lit");
+    setTimeout(() => e.classList.remove("lit"), 1500);
+  }
 
   /** Leaves the lesson: the stage stays as it is, but a comparison is over. @param {typeof S.tab} tab */
   function leave(tab) {
     player.leave();
-    S.tab = tab; S.playing = false;
+    S.tab = tab; S.playing = false; S.trying = false; S.word = ""; wanted = null;
+    if (S.fast) speed(SPEEDS[SPEEDS.length - 1]);
     if (S.other) { S.other = null; S.cycle = Math.min(S.cycle, (S.view?.end ?? 1) - 1); }
     drawDock();
     if (S.live && !opened.free) fullSpeed(); else draw();
@@ -849,16 +1010,31 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       // a lesson begins at its first step, wherever it is opened from; going on is Get started's button
       case "lesson": openStep(n, 0); break;
       case "resume": { const to = player.resume(); if (to) openStep(to.lesson, to.step); break; }
-      case "leave": leave("start"); break;
+      case "step": if (at && player.isOpen(at.lesson, n)) openStep(at.lesson, n); break;
+      case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
       case "next": if (at) openStep(at.lesson, at.step + 1); break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
-      case "again": if (at) { player.forget(); openStep(at.lesson, at.step); } break;
+      case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
-      case "show": player.solve(); draw(); break;
+      case "show": light(); player.solve(); draw(); break;
+      case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
+      case "less": case "more": {
+        const { part, values } = /** @type {(typeof PARTS)[number]} */ (PARTS.find((x) => x.part === b.dataset.part)), i = /** @type {readonly number[]} */ (values).indexOf(S.parts[part]) + (b.dataset.do === "more" ? 1 : -1);
+        if (values[i]) { S.parts = { ...S.parts, [part]: values[i] }; drawTools(); }
+        break;
+      }
+      case "build": build(); break;
       case "run": change({ preset: choice.preset, changes: choice.changes, ...(choice.runs ? {} : { runs: "mlp" }) }); break;
     }
+  });
+
+  $("sheet").addEventListener("input", (e) => {
+    const k = /** @type {HTMLInputElement} */ (e.target).dataset.knob;
+    if (k === undefined || !S.hand) return;
+    set(S.hand.map((v, i) => (i === Number(k) ? Number(/** @type {HTMLInputElement} */ (e.target).value) : v)));
+    drawTools();
   });
 
   // ---- texts that are in the page itself
@@ -884,13 +1060,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   /** What runs, and on which GPU, on the button that changes it. */
-  const setupText = () => { /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(choice.runs && phone() ? "setup.whatNetworkShort" : `setup.what${choice.runs ? "Network" : ""}${Object.keys(choice.changes).length ? "Changed" : ""}`, { gpu: t(`gpu.${choice.preset}`) }); };
+  const setupText = () => { /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(isWorker(config) && !choice.runs ? "setup.whatWorker" : choice.runs && phone() ? "setup.whatNetworkShort" : `setup.what${choice.runs ? "Network" : ""}${Object.keys(choice.changes).length ? "Changed" : ""}`, { gpu: t(`gpu.${choice.preset}`) }); };
 
   /** The speeds, in few words when the player is narrow. */
   const narrowPlayer = () => $("timeline").clientWidth < 600;
   let short = narrowPlayer();
   function speeds() {
-    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = SPEEDS.map((v, i) => `<option value="${i}" ${i === S.speed ? "selected" : ""}>${t(short ? "player.speedShort" : "player.speedOption", { n: v })}</option>`).join("");
+    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = [...SPEEDS, ...(S.fast ? [S.fast] : [])].map((v) => `<option value="${v}" ${v === S.speed ? "selected" : ""}>${t(short ? "player.speedShort" : "player.speedOption", { n: short ? brief(v) : v })}</option>`).join("");
   }
 
   // ---- moving between levels, tabs and menus
@@ -977,7 +1153,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** @param {number} now */
   function tick(now) {
     if (!S.playing || !S.view) return;
-    carry += ((now - before) / 1000) * SPEEDS[S.speed];
+    carry += ((now - before) / 1000) * S.speed;
     before = now;
     const d = Math.floor(carry);
     carry -= d;
@@ -1160,6 +1336,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("./gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
   async function openOn(next, p = {}, as) {
+    wanted = null;
+    await setting;
     S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.other = null; S.mark = null; S.freezing = true; S.note = false;
     client.stop();
     $("status").textContent = t("status.changing");

@@ -6,7 +6,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 |---|---|
 | **Started** | 2026-12-09 |
 | **Last updated** | 2026-12-22 |
-| **Branch** | `dev-v0.0.5` |
+| **Branch** | `dev-v0.0.6` |
 
 ## How to use this doc
 
@@ -105,6 +105,17 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U29 | The colors of the two kinds of points | UI | P1 | Decided |
 | U30 | Where the network, its points and its error are drawn | UI | P1 | Decided |
 | U31 | What lessons 4 and 5 ask | UI | P1 | Decided |
+| U32 | The lessons as a whole: polish, or build them anew | UI | P0 | Decided |
+| U33 | How the lessons begin with what a student knows | UI | P0 | Decided |
+| U34 | New words: one at a time, and at hand | UI | P1 | Decided |
+| U35 | The neural network without knowing one | UI | P1 | Decided |
+| U36 | Something to win: a GPU of one's own | UI | P1 | Decided |
+| U37 | What starts over: a step, a lesson, or neither | UI | P0 | Decided |
+| U38 | Where a lesson's buttons are | UI | P0 | Decided |
+| U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Decided |
+| U40 | How a guess turns out | UI | P0 | Decided |
+| U41 | What "Show me" promises | UI | P1 | Decided |
+| U42 | What "Do it for me" is for while something runs | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -121,7 +132,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). Next is v0.1.0, which makes it ready for everyone.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). v0.0.6, released the same day too, has eight new lessons for those who know a CPU but no GPU (U32 to U36), with clearer buttons and steps (U37 to U42); "Show me" is now "Do it for me". Next is v0.1.0, which makes it ready for everyone.
 
 ---
 
@@ -1066,7 +1077,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Details:**
   - **One card, always in this order:** lesson and progress, title, two or three sentences, and one colored box with what to do. When it is done, the same box turns gray, gets a check mark, and says what happened, with the real numbers.
   - **A guess comes before the run, and nothing gives the answer away.** Play and the timeline wait for the guess. The total isn't shown, and the timeline has marks for 1×, 2×, 3× and 4× instead of ending where the answer is. The learner's guess is a white mark, and stays there beside the result.
-  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many."
+  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many." *(Changed by [U40](#u40-how-a-guess-turns-out).)*
   - **The controls stay free.** The learner may look anywhere and go on from there. "Start over" brings the step's beginning back. Only "what runs on which GPU" belongs to the lesson, and is grayed.
   - **The control to use has an orange outline,** if the step is about using it. When finding something is the task, nothing is marked.
   - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting. Leaving keeps what was done.
@@ -1453,6 +1464,225 @@ U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** the guess of lesson 5 compares a whole step, errors and weights, not the errors alone: 7,831 cycles with 1 point and 11,982 with 64. So the lesson says 1.5 times the time, not 1.2.
+
+U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review-v0.0.5.md), after early testers found the learning curve not smooth. All numbers are measured on the real machine, and the screens are in [experiments/lessons-redesign](../experiments/lessons-redesign/).
+
+### U32. The lessons as a whole
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The review found gaps in the order of the ideas, not only in the words: nothing begins with a CPU, a thousand threads come before one, and cores, lanes and warps come nearly at once.
+- **Options:**
+  - **A. Polish.** The six lessons stay; better words, a sentence about CPUs, simpler steps.
+    - Pros: little work; what testers know stays.
+    - Cons: the order stays, and the order is the main fault.
+  - **B. Build them anew around one question: "Why is a GPU so fast?"** Eight shorter lessons. The good steps move to where they are needed.
+    - Pros: one idea for each lesson, and each ends with a question that the next one answers; begins with what the student knows; more to do.
+    - Cons: most texts are new; progress kept from v0.0.5 doesn't carry over.
+  - **C. A primer in front.** Two new lessons for beginners, then the six old ones.
+    - Pros: nothing is lost for those who know more.
+    - Cons: longer, and the cliffs in the old lessons stay behind it.
+- **The eight lessons of B:**
+
+  | # | Lesson | Steps | New idea | From |
+  |---|---|---|---|---|
+  | 0 | **One worker against a GPU** | Freeze, ask a pixel who made it, go back in time. Then a race: when the GPU is done, how far is one worker? *10 of 1,440 pixels* | A GPU is 88 times as fast, with the same clock. How? | 0, new |
+  | 1 | **One worker** | A core you know: follow one thread to its pixel, in plain words. Which pixel is thread 452's? How long for all 1,440, one after the other? | Thread | new, 1 |
+  | 2 | **Many at once** | Four such cores: guess. Eight lanes that share each instruction: guess, then watch it in the core. The thread next door | Core, lane, warp: 4 × 7.5 times | 1, new |
+  | 3 | **Never wait** | Ask memory, and wait 25 cycles. Follow the request. Let another warp work. With one warp and with four: guess | Why several warps: 3 times more. 88 is explained | 3 |
+  | 4 | **From corners to pixels** | Corners, triangles, pixels; the way back from a pixel; why so many threads make pixels | Stage | 2 |
+  | 5 | **A neuron draws a line** | Set a neuron by hand. Find the pixel where it is undecided. No line gets all points: what do more neurons do? Watch the multiply and add | Neuron, weight, network | new, 4 |
+  | 6 | **It teaches itself** | Let the GPU turn all 114 weights. How wrong is it, point by point? Which way does a weight move? One point or 64: guess | Error, training step, batch | 5 |
+  | 7 | **Build your own GPU** | More memory channels: guess. Then a budget, and three goals to reach | Everything has its price | 3, new |
+
+- **Rules for every step,** in addition to U12: one new word at most; no more than about 45 words before the task; each lesson has a guess in its first half; each end asks the question that the next lesson answers; something new on the stage is named before it is used.
+- **Recommendation:** B. About 5 to 8 minutes for each lesson, and an hour in all, as now.
+- **Decision:** B. (owner, 2026-12-22)
+- **As built:** 38 steps. Lesson 0 has its guess in the fourth of five steps, since freezing, asking a pixel and going back in time come first; all other lessons have one, or something to turn, in their first half. The word "thread" is explained in lesson 0, where a pixel is asked who made it, and "core" in lesson 1.
+
+### U33. How the lessons begin with what a student knows
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The student knows one processor that does one thing after the other. The machine can be cut down to that: one core, one warp, one lane. It needs 1,456,352 cycles for the cube, and the Standard GPU 16,585. The 88 times are 4.0 (cores) × 7.5 (lanes) × 3.0 (warps).
+- **Options:**
+  - **A. The GPU cut down to one worker,** the same page, program and picture. The lessons build it up again, one part at a time, and keep the score.
+    - Pros: everything is real (P8), and every part shows what it is worth; the core view with one lane looks like the CPU of a textbook, so the view is learned before it gets crowded.
+    - Cons: it isn't a real CPU, which has caches, a faster clock and ways to work ahead. The lesson has to say so on the spot.
+  - **B. A drawn CPU,** in a picture of its own.
+    - Pros: can look like the student's textbook.
+    - Cons: not simulated, so its speed would be made up; one more thing to learn.
+  - **C. Words only:** "on a CPU, this would be a loop".
+    - Pros: cheap.
+    - Cons: nothing to see or to measure.
+- **Recommendation:** A, and it is called "one worker", never "a CPU".
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** four cores are 3.98 times as fast, eight lanes 7.45 times, four warps 2.96 times. The lessons say the rounded numbers where one can see them, and lesson 3 multiplies the exact ones.
+
+### U34. New words: one at a time, and at hand
+
+- **Priority:** P1 · **Status:** Decided
+- **Options:**
+  - **A. A new word is bold where it is explained, and later it can be pressed for its meaning,** in the card. Each step names its new word in the lesson's data, and a test fails if a step has two, or uses one before its turn.
+    - Pros: P7 is checked, not hoped for; help is where the question comes up.
+    - Cons: words that can be pressed must not make the text restless, so only the first one in each step is marked, with a thin dotted line.
+  - **B. A list of words at the end of each lesson.**
+    - Pros: simple.
+    - Cons: too late for the one who is stuck.
+  - **C. As now:** in References.
+- **Also:** the lessons open a program in plain words, and show instructions from lesson 3 on.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** 13 words. The test also checks that the first use in a step is the one that can be pressed.
+
+### U35. The neural network without knowing one
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Lesson 4 takes for granted what a network is. One neuron makes one straight border, from two weights and a shift. The network's own kernels can run with such weights, so nothing has to be faked. No straight line gets more than 59 of the 64 points right.
+- **Options:**
+  - **A. The student is the teacher first.** Three knobs set one neuron, the GPU draws what it says, and the goal is 54 of 64. Then the GPU turns all 114 knobs by itself, and gets all 64.
+    - Pros: a weight is something one has turned, and training is what one has just done by hand; a game with a score.
+    - Cons: three sliders in a lesson's card are a new kind of control; each turn takes the simulated GPU about a tenth of a second.
+  - **B. Drag the border on the picture.**
+    - Pros: more direct.
+    - Cons: hides the weights, which are the point; hard by keyboard and on a phone (P11).
+  - **C. Watch only,** with a better explanation.
+    - Pros: little work.
+    - Cons: the student does nothing.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** the knobs are called "Left to right", "Top to bottom" and "Shift", and are named weights only in the next step. The network needs 135 steps of training to get 60 points right, which is a guess in lesson 6.
+
+### U36. Something to win: a GPU of one's own
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** After seven lessons, the student knows what each part is for. With made-up prices (a core 6 points, a lane 3, a lane's place for each warp 1, a memory channel 4) and 250 points, 152 designs were tried: 40 draw the cube in fewer than 30,000 cycles, 5 in fewer than 20,000, and 2 in fewer than 18,000.
+- **Options:**
+  - **A. A budget and three goals,** 30,000, 20,000 and 18,000 cycles. The first one finishes the lesson; the others are for those who want more. Each try runs beside the Standard GPU.
+    - Pros: uses everything learned, and has no single way; money for memory channels is wasted, which one finds out by oneself.
+    - Cons: the prices are ours, and the lesson has to say so; cores and lanes become settings.
+  - **B. Free settings and one goal,** without prices.
+    - Pros: simpler.
+    - Cons: the largest GPU always wins, so there is nothing to think about.
+  - **C. No such lesson.** "Everyone wants the same" stays at the end of lesson 3.
+    - Pros: less to build.
+    - Cons: the lessons end with watching.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** 406 designs fit the budget, more than were tried for the proposal: 73 need fewer than 30,000 cycles, 7 fewer than 20,000, and 2 fewer than 18,000. The learner begins with the Standard GPU less three of its warps, at 49,082 cycles for 168 points. The Standard GPU itself costs 264, so it can't simply be bought.
+
+U37 to U40 come from the owner's test of the new lessons (2026-12-22): the content is right, but the way through it isn't clear. The screens are in [experiments/ui-lesson-controls](../experiments/ui-lesson-controls/), made with the real page.
+
+### U37. What starts over: a step, a lesson, or neither
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** "Start over" doesn't say what starts over. It means the step, and nothing starts the lesson over. A step that was done opens as done: to do it again, one goes there and then presses "Start over". Such a step also contradicts itself: its card says what happened, while the picture is back where the step begins.
+- **Options:**
+  - **A. A step always begins anew when it is opened,** by Back, by Next or by its number. That it was done is kept, with a check mark, and so Next stays open there. **"Repeat step"** is only for the step one is in, once it is done. **"Restart lesson"** goes to step 1 and forgets the lesson's check marks and guesses.
+    - Pros: going back is replaying, with no second press; card and picture always agree; each button names what it is about.
+    - Cons: the text of a step that was done can be read again only after doing it again, or with "Show me".
+  - **B. A done step stays done,** as now, with the two buttons named as in A.
+    - Pros: the results can be read again.
+    - Cons: the second press stays, and so does the contradiction.
+  - **C. Only "Restart lesson".** Going back makes the step undone, and Next waits again.
+    - Pros: the simplest rule.
+    - Cons: looking something up two steps back means doing both again.
+- **Details of A:** a guess that is made again is asked anew, and the lesson's end counts the first one. The learner's own GPU (U36) and its best result stay until "Repeat step" or "Restart lesson".
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** a neuron that was set well (U35) stays the one that later steps speak of, also when its step is opened again. While a step is repeated, nothing on the page tells its result or the earlier guess.
+
+### U38. Where a lesson's buttons are
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Next is pushed to the far edge, away from Back; in a wide dock they are 700 px apart. "Start over" and "Show me" stand side by side in the card, though one throws the attempt away and the other finishes it.
+- **Options:**
+  - **A. A place for each of three kinds.**
+    1. *The lesson:* its name, "Restart lesson" and "Leave".
+    2. *The way through it:* the numbers of the steps, and right beside them Back and Next, joined like "Previous instruction" and "Next instruction".
+    3. *This step:* one button in the card, never two. "Show me" while there is something to do, "Repeat step" when it is done, and "Back to this step's picture" when the learner has wandered off.
+    - A narrow dock has the lesson in a row above the steps, which scrolls away, while the steps stay. A wide dock has all in one row, beginning at the left, so that nothing drifts apart. On a phone, the lesson's row is just above the steps, a short scroll away.
+    - Pros: where a button is says what it is about; wins a row in a wide dock.
+    - Cons: in a dock of the usual width, Back is only an arrow; between a guess and its run, one can't change one's mind except by opening the step again.
+  - **B. Back and Next at the bottom edge of the dock,** everything else as in A.
+    - Pros: Next is where reading ends.
+    - Cons: takes a second fixed row, which a phone and a low dock don't have.
+  - **C. As now, with Next moved beside Back.**
+    - Pros: little work.
+    - Cons: "Start over" beside "Show me" stays, and "Restart lesson" has no place.
+- **Also:** "Leave" goes to the list of lessons, not to Get started, as it does now.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** where the card is longer than the dock, the lesson's row scrolls away whole, never by half. In a dock below the machine, the Tab key reaches the lesson's buttons before the steps in browsers that don't know `reading-flow` yet.
+
+### U39. How the steps of a lesson are shown, under the dock's tabs
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The chosen tab has a line under it, and 18 px below, the steps are lines too. In a wide dock, both are long, and two kinds of navigation look like one.
+- **Options:**
+  - **A. The steps are numbers in circles:** a check mark for done, light for the current one, an outline for those to come. Any step that was done can be pressed, and so can the next one.
+    - Pros: no line but the tab's; "step 4 of 5" is seen, not read; the way back to the first step is one press.
+    - Cons: a new kind of control.
+  - **B. The lines stay, with more room above them.**
+    - Pros: least change.
+    - Cons: costs height where there is least of it, and they are still lines.
+  - **C. The tabs change instead,** into a switch like "Instructions / Plain words".
+    - Pros: the steps can stay as they are.
+    - Cons: the tabs change on every page for the sake of one; the lines can't be pressed.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+
+### U40. How a guess turns out
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** U12 decided that a wrong guess isn't shown as an error. As built, that hides whether it was right at all. Worse, the card has a check mark either way, since it only means that the step is done.
+- **Options:**
+  - **A. Say it first, then show it on the answers.** "Right!" with a check mark, or "Not this time" with a cross. Below, all answers stay where they were: the right one is light and has a check mark, the learner's says "your guess", and has a cross if it was wrong. Then the reason. No red and no green.
+    - Pros: clear at once, and without color; nothing jumps between asking, running and the result; friendly.
+    - Cons: the card is taller by the answers, so on a phone the reason needs a short scroll.
+  - **B. Only the first line** of A.
+    - Pros: short.
+    - Cons: one has to remember what the other answers were.
+  - **C. As A, with green and red.**
+    - Pros: what every quiz does.
+    - Cons: on this page, green means that a thread is running (one meaning for each color), and red makes a guess a mistake.
+- **This changes U12,** which said: no "wrong". What stays is that any guess counts for going on.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+
+### U41. What "Show me" promises
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner took "Show me" to show where the control is (2026-12-22). It does the task instead. Of the 30 steps with something to do, 20 use one control, which is already marked in amber; in 14 of those it is Play, and there "Show me" is the same as pressing Play. In the other 10, the learner has to find or set something, and nothing is marked on purpose (U12).
+- **Options:**
+  - **A. Call it "Do it for me", and let the control that it uses light up for a moment.** What it does stays.
+    - Pros: the name says what happens; one sees where it was done, and can do it oneself with "Repeat step"; still one button.
+    - Cons: sounds more like giving up than "Show me" does.
+  - **B. Two presses:** the first points at the control, the second does the task.
+    - Pros: does what the owner expected; helps no more than is needed.
+    - Cons: the first press repeats what amber says already, and in the steps where something has to be found, pointing at it is the answer; a button that does two things needs explaining.
+  - **C. Two buttons,** "Where is it?" and "Do it for me".
+    - Pros: both are clear.
+    - Cons: two buttons in the card again (U38), and the first has nothing new to say in 20 steps.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** where the learner has to find a pixel or a thread, or set something, no control lights up; what was found or set is marked on the stage or in the card, as always.
+
+### U42. What "Do it for me" is for while something runs
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** In the first step of lesson 6, "Watch it learn", the GPU is already running and there is nothing to do. "Do it for me" jumps to training step 120, 15 before the goal, which is hard to notice (found by the owner, 2026-12-22). Measured on the page in all 30 steps: in the 14 that ask for Play, the button presses Play, and once it plays, the button is still there and does nothing at all. In the other 15, it does the task. Played at the step's own speed, each of the 14 is done after 1 to 13 seconds.
+- **Options:**
+  - **A. The button is there only while there is something to do.** Once it runs, by Play or by itself, the card has no button. If the learner pauses, or freezes the network, it comes back.
+    - Pros: never a button without a meaning; what the step is about is watched, not skipped.
+    - Cons: no way to skip a wait, 13 seconds at most, but the speed can be changed.
+  - **B. While it runs, the button becomes "Skip ahead"** and goes to the moment when the step is done.
+    - Pros: always useful; helps when a step is repeated.
+    - Cons: another name to learn; offers to skip what the step is there to show.
+  - **C. Only lesson 6 changes.**
+    - Pros: least work.
+    - Cons: the dead button in the 14 others stays.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** also while a GPU of one's own draws the picture (U36). In steps where the learner has to find or do something while the GPU runs, such as freezing it or setting a neuron, the button stays, since it does something. "Watch it learn" no longer says "Your turn".
 
 ## R. Releases
 

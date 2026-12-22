@@ -1,8 +1,8 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4 and v0.0.5 on 2026-12-22; v0.1.0, which makes it ready for everyone, is next.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22; v0.1.0, which makes it ready for everyone, is next.
 
-v1.0.0 is the first public release (A1, A3): Get started and five lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
+v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
 
 ## The releases
 
@@ -15,6 +15,7 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 | **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU; the corners and triangles on the picture, from each workload's description of its memory (U13) |
 | **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |
 | **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
+| **v0.0.6** | It begins where you are | The lessons reviewed and improved for students who know a CPU but no GPU (U32 to U36), and their buttons and steps made clearer (U37 to U42) |
 | **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers |
 | **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0 |
 
@@ -43,6 +44,7 @@ And for each one:
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
 | **v0.0.5** | 200 training steps take less than 10 seconds. (The machine takes 1.1 seconds for them, and 9.7 with a picture of each step. The page shows at most 20 pictures a second on purpose, so there they take about 10.) The same lesson tests pass for lessons 4 and 5 |
+| **v0.0.6** | A test checks how the lessons teach: one new word in a step at most, none used before it is explained, no more than 45 words before a task. All goals of the last lesson can be reached. Early testers who know no GPU play the lessons again, once it is released |
 | **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone |
 
 ## What the design documents still lack

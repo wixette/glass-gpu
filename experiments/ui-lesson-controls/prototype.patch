@@ -1,0 +1,362 @@
+diff --git a/css/style.css b/css/style.css
+index cdfec38..2d3046d 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -292,7 +292,7 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
+ .samples canvas { width: 96px; height: 44px; border-radius: var(--r2); background: var(--well); } .samples p { margin: 0; color: var(--text2); }
+ /* a wide dock is often a low one: two columns (U27), read row by row, so that nobody scrolls back up */
+ @container sheet (min-width: 540px) {
+-  .sheet > :not(.bar) { max-width: 1120px; }
++  .sheet > :not(.head) { max-width: 1120px; }
+   .halves, .pairs, .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+   .list { gap: 2px 16px; }
+   .sheet .halves h3:first-child { margin-top: 4px; } .sheet .pairs h3 { margin-top: 8px; }
+@@ -303,19 +303,32 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
+ 
+ /* a lesson's step: one card (U12) */
+ /* what is scrolled to, by the focus above all, isn't left under the bar */
+-.sheet:has(> .bar) { scroll-padding-top: 100px; }
+-.sheet > .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); margin: -16px -16px 8px; padding: 16px 16px 10px; }
+-.dots { display: flex; gap: 4px; flex: 1 0 100%; }
+-.dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--control); } .dots .was { background: var(--text3); } .dots .now { background: #fff; }
+-.bar > .small { flex: 1 0 100%; min-width: 0; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
+-.bar [data-do=next] { margin-left: auto; min-width: 72px; } .bar [data-do=leave] { margin-left: -12px; }
++.sheet:has(.bar) { scroll-padding-top: 60px; }
++.sheet .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--panel); margin: 0 -16px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
++.sheet .bar { top: -16px; }
++/* the lesson itself: its name, and what is done with the whole of it */
++.sheet .lesson { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; } .lesson .which { font-weight: 600; } .acts { display: flex; gap: 4px; margin-left: -8px; } .acts button { padding: 0 8px; gap: 6px; color: var(--text2); } .acts .icon { width: 18px; height: 18px; }
++.head { display: contents; }
++/* the way through its steps: the numbers, and right beside them Back and Next */
++.sheet .steps li { margin: 0; padding: 0; } .sheet .steps li::before { content: none; }
++.sheet .steps { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; } .steps button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--text2); font-weight: 600; } .steps .was { background: var(--control); color: var(--text); } .steps .now, .steps .now:hover:enabled { background: #dfe8e8; color: #0c1416; } .steps button:disabled { border-color: var(--edge); } .steps .icon { width: 18px; height: 18px; }
++.bar .group button { padding: 0 12px; } .bar .group [data-do=back] { padding-left: 6px; } .bar .group [data-do=next] { padding-right: 6px; }
++/* where there is width but little height, all in one row, and never far apart */
++@container sheet (min-width: 620px) {
++  .sheet .head { max-width: none; position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; gap: 20px; margin: -16px -16px 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
++  .sheet .head .bar { order: -1; position: static; flex: none; margin: 0; padding: 0; border: 0; } .sheet .head .lesson { flex-wrap: nowrap; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); } .lesson .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lesson .acts { margin: 0; flex: none; }
++}
++@container sheet (max-width: 420px) { .bar { justify-content: space-between; } .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
+ .sheet h2[tabindex]:focus { outline: none; }
+ .turn { scroll-margin: 116px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
+ .turn button { height: auto; min-height: var(--h); padding: 5px 12px; background: rgba(233, 241, 241, .1); white-space: normal; } .turn button:hover:enabled { background: rgba(233, 241, 241, .2); }
+ .turn button.go { background: var(--amber); } .turn button.go:hover:enabled { background: var(--amber-hover); }
+ .act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+-.turn.done { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
+-.turn .guessed { margin-bottom: 6px; }
++.turn.done { background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
++.verdict { display: flex; align-items: center; gap: 8px; font-size: var(--t4); } .turn .verdict { margin-bottom: 6px; } .verdict .icon { width: 22px; height: 22px; border-radius: 50%; padding: 2px; }
++.verdict.hit .icon { background: #fff; color: #0c1416; } .verdict.miss .icon { background: none; box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
++.turn .options p { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 12px 5px 8px; border: 1px solid var(--line); border-radius: var(--r2); color: var(--text2); } .options i, .options .icon { width: 18px; height: 18px; } .options small { font-size: var(--t1); }
++.turn .options .mine { border-color: #fff; color: #fff; } .turn .options .right { background: #dfe8e8; border-color: #dfe8e8; color: #0c1416; font-weight: 600; } .options + p { margin-top: 10px !important; }
+ .options { display: grid; gap: 6px; margin-top: 10px; } .turn .options button { justify-content: flex-start; text-align: left; padding: 8px 12px; }
+ .points { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; } .points li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; }
+ .ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button:not(.big) { min-height: 40px; }
+@@ -438,8 +451,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
+   .tabs { height: 40px; }
+   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
+-  .sheet > .bar { flex-wrap: nowrap; --h: 32px; top: -10px; margin: -10px -14px 2px; padding: 6px 14px 4px; gap: 6px; } .bar .which { display: none; } .bar [data-do=next] { min-width: 0; margin-left: 0; }
+-  .bar > .small { flex: 1 1 0; min-width: 0; } .bar .small span + span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dots { flex: 0 0 48px; gap: 3px; }
++  .sheet .bar { --h: 32px; top: -10px; margin: 0 -14px 6px; padding: 5px 14px; } .steps button { width: 32px; height: 32px; }
+   .turn { padding: 8px 10px; scroll-margin-top: 56px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
+ }
+ 
+@@ -450,7 +462,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+   :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
+   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
+   .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 8px; } #trail .row { padding: 3px 8px; line-height: 16px; } #trail .one { padding: 2px 8px; } #trail li + li { margin-top: 1px; }
+-  .sheet { padding: 12px; } .sheet > .bar { top: -12px; margin: -12px -12px 4px; padding: 10px 12px 8px; }
++  .sheet { padding: 12px; } .sheet .bar { top: -12px; margin: 0 -12px 6px; padding: 6px 12px; }
+   .tabs button { padding: 0 6px; font-size: var(--t2); }
+ }
+ @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+diff --git a/js/l10n/en.js b/js/l10n/en.js
+index afba53a..275532f 100644
+--- a/js/l10n/en.js
++++ b/js/l10n/en.js
+@@ -330,25 +330,31 @@ export default {
+   "lessons.allDone": "Done",
+   "lesson.name": "Lesson {n}: {title}",
+   "lesson.step": "Step {n} of {all}",
++  "lesson.stepDone": "Step {n} of {all}, done",
++  "lesson.restart": "Restart lesson",
+   "lesson.leave": "Leave",
+   "lesson.back": "Back",
+   "lesson.next": "Next",
+-  "lesson.again": "Start over",
++  "lesson.again": "Repeat step",
++  "lesson.bringBack": "Back to this step’s picture",
+   "lesson.showMe": "Show me",
+   "lesson.yourTurn": "Your turn:",
+   "lesson.think": "What do you think?",
+-  "lesson.yourGuess": "Your guess:",
++  "lesson.yourGuess": "your guess",
++  "lesson.theAnswer": "the answer",
++  "lesson.right": "Right!",
++  "lesson.wrong": "Not this time",
+   "lesson.done": "Done.",
+   "lesson.doFirst": "Do the task first, or press “Show me”",
+   "lesson.guessFirst": "Make a guess first",
+   "lesson.runFirst": "See how it turns out first, or press “Show me”",
+-  "lesson.away": "This is another picture now. “Start over” brings back the one of this step.",
+-  "lesson.guesses": "You guessed {hit} of {all} right.",
++  "lesson.away": "This is another picture now.",
++  "lesson.guesses": "First guesses right: {hit} of {all}.",
+   "lesson.nextLesson": "Next: {title}",
+   "lesson.all": "All lessons",
+   "lesson.note": "Where this GPU is simpler:",
+   "lesson.levelLater": "Comes later in the lessons",
+-  "lesson.gpuFixed": "The lesson chooses this. Leave it to choose yourself",
++  "lesson.gpuFixed": "The lesson chooses this. Leave the lesson to choose yourself",
+   "lesson.0": "One worker against a GPU",
+   "lesson.1": "One worker",
+   "lesson.2": "Many at once",
+diff --git a/js/teach/player.js b/js/teach/player.js
+index 51003c0..5dd612c 100644
+--- a/js/teach/player.js
++++ b/js/teach/player.js
+@@ -12,8 +12,10 @@
+  * What is kept of a step. `values` are the numbers of its last text, as they were measured
+  * when it was done, so that the text stays true when the learner goes on from there.
+  * `best` is the fewest cycles that a GPU of the learner's own has needed (U36).
+- * @typedef {{done?: boolean, guess?: number, hit?: boolean, values?: Values, best?: number}} Entry
++ * It outlasts a visit: a step that is opened again begins anew, and `done` only says that Next is open there.
++ * @typedef {{done?: boolean, guess?: number, hit?: boolean, best?: number}} Entry
+  */
++/** What has happened since the step was opened; `right` is the guess that was the right one. @typedef {{done?: boolean, guess?: number, right?: number, values?: Values}} Visit */
+ /** The lessons that a log is about: those before v0.0.6 were others, so what was kept of them says nothing here. */
+ const EDITION = 2;
+ /** What is kept between visits. @typedef {{edition: number, entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
+@@ -37,6 +39,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
+   /** @type {Values} */ let facts = {};
+   /** The frozen picture the step began with; null for a step that begins at full speed. @type {Scene["view"]} */ let began = null;
+   let ready = false;
++  /** @type {Visit} */ let visit = {};
+ 
+   const key = (/** @type {number} */ l, /** @type {number} */ s) => `${lessons[l].id}.${lessons[l].steps[s].id}`;
+   const step = () => (at ? lessons[at.lesson].steps[at.step] : null);
+@@ -45,7 +48,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
+   /** @param {Entry} change */
+   const note = (change) => { if (at) { log.entries[key(at.lesson, at.step)] = { ...entry(), ...change }; keep(); } };
+   /** A guess comes before the run. */
+-  const locked = () => step()?.kind === "guess" && !entry().done && entry().guess === undefined;
++  const locked = () => step()?.kind === "guess" && !visit.done && visit.guess === undefined;
+   /** The learner let the GPU run on, or froze another picture. */
+   const away = () => ready && !!began && scene.view !== began;
+ 
+@@ -56,19 +59,22 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
+     get entry() { return entry(); },
+     get facts() { return facts; },
+     get ready() { return ready; },
+-    get done() { return !!entry().done; },
++    /** What has happened in this step since it was opened. */
++    get visit() { return visit; },
++    get done() { return !!visit.done; },
++    /** It was done before, or now: Next is open. */
++    get passed() { return !!entry().done; },
+     get locked() { return locked(); },
+     get away() { return away(); },
+     /** Until a comparison is over, nothing on the page may say how it ends. */
+-    get secret() { const s = step(); return s?.secret === "always" || (!!(s?.other || s?.secret) && !entry().done); },
++    get secret() { const s = step(); return s?.secret === "always" || (!!(s?.other || s?.secret) && !visit.done); },
+ 
+     /** Goes to a step. The page then brings the machine to where it begins, and calls `begin`. @param {number} lesson @param {number} n */
+     open(lesson, n) {
+       at = { lesson, step: n };
+       ready = false;
++      visit = {};
+       log.last = { ...at };
+-      // a guess without its run is made again
+-      if (!entry().done) delete log.entries[key(lesson, n)];
+       keep();
+     },
+     /** The machine is where the step begins. */
+@@ -79,26 +85,28 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
+       began = s.live ? null : scene.view;
+       facts = { ...common(scene), ...s.facts?.(scene) };
+       ready = true;
+-      if (s.kind === "end") note({ done: true });
++      if (s.kind === "end") { visit.done = true; note({ done: true }); }
+     },
+     /** @param {number} k */
+     guess(k) {
+       const s = step();
+-      if (s?.kind === "guess" && ready && !entry().done && k >= 0 && k < (s.options ?? 0)) note({ guess: k });
++      if (s?.kind === "guess" && ready && !visit.done && k >= 0 && k < (s.options ?? 0)) visit = { ...visit, guess: k };
+     },
+     /** Looks at the machine. True if the step has just been done. */
+     update() {
+       const s = step();
+-      if (!s?.check || !ready || entry().done || locked() || away()) return false;
++      if (!s?.check || !ready || visit.done || locked() || away()) return false;
+       if (!s.live && !scene.view) return false;
+       if (!s.check(scene, from)) return false;
+-      note({ done: true, values: { ...common(scene), ...facts, ...s.values?.(scene, from) }, ...(s.right ? { hit: s.right(scene) === entry().guess } : {}) });
++      visit = { ...visit, done: true, values: { ...common(scene), ...facts, ...s.values?.(scene, from) }, ...(s.right && { right: s.right(scene) }) };
++      // the first guess is the one that counts
++      note({ done: true, ...(s.right && entry().guess === undefined && { guess: visit.guess, hit: visit.right === visit.guess }) });
+       return true;
+     },
+     /** "Show me": does the task, on the same machine. */
+-    solve() { if (ready && !entry().done && !locked() && !away()) step()?.solve?.(scene, from); },
+-    /** "Start over": forgets the step. The page then opens it again. */
+-    forget() { if (at) { delete log.entries[key(at.lesson, at.step)]; keep(); } },
++    solve() { if (ready && !visit.done && !locked() && !away()) step()?.solve?.(scene, from); },
++    /** "Restart lesson": forgets all its steps. The page then opens the first one. @param {number} lesson */
++    restart(lesson) { lessons[lesson].steps.forEach((_, s) => delete log.entries[key(lesson, s)]); keep(); },
+     /** A GPU of the learner's own has drawn the picture. @param {number} cycles */
+     tried(cycles) { if (cycles < (entry().best ?? Infinity)) note({ best: cycles }); },
+     leave() { at = null; ready = false; began = null; },
+@@ -107,6 +115,8 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
+     doneIn: (lesson) => lessons[lesson].steps.filter((_, s) => log.entries[key(lesson, s)]?.done).length,
+     /** @param {number} lesson @param {number} s */
+     isDone: (lesson, s) => !!log.entries[key(lesson, s)]?.done,
++    /** Can be opened: it was done, or all before it were. @param {number} lesson @param {number} s */
++    isOpen: (lesson, s) => player.isDone(lesson, s) || lessons[lesson].steps.slice(0, s).every((_, i) => player.isDone(lesson, i)),
+     /** The lesson's guesses that were run, and how many were right. @param {number} lesson */
+     guesses(lesson) {
+       const all = lessons[lesson].steps.map((_, s) => log.entries[key(lesson, s)]).filter((e) => e?.done && e.guess !== undefined);
+diff --git a/js/ui/lessons.js b/js/ui/lessons.js
+index f7a96a1..83c01ac 100644
+--- a/js/ui/lessons.js
++++ b/js/ui/lessons.js
+@@ -54,33 +54,48 @@ function toolsOf(tools, tick, goals) {
+ 
+ /**
+  * The card of the step that is open.
+- * @param {Lesson[]} lessons @param {Player} player @param {string} tick
++ * @param {Lesson[]} lessons @param {Player} player @param {string} tick @param {{replay: string, close: string, back: string, on: string}} icons
+  * @param {{word?: string, meaning?: (word: string) => string, goals?: number[]}} [look]  `word`: the one whose meaning is open (U34)
+  */
+-export function cardOf(lessons, player, tick, { word = "", meaning = () => "", goals = [] } = {}) {
+-  const { at, step, lesson, entry } = player;
++export function cardOf(lessons, player, tick, icons, { word = "", meaning = () => "", goals = [] } = {}) {
++  const { at, step, lesson } = player;
+   if (!at || !step || !lesson) return "";
+   const name = `step.${lesson.id}.${step.id}`, facts = written(player.facts), all = lesson.steps.length, end = step.kind === "end";
+   // a new word is bold where it is explained; one that was explained before can be pressed for its meaning (U34)
+   const say = (/** @type {string} */ part, values = facts) => marked(t(`${name}.${part}`, values), (text, w) => (w === step.word ? `<b class="new">${text}</b>` : `<button class="word" data-do="word" data-word="${w}" aria-expanded="${w === word}">${text}</button>`));
+   const means = word ? `<p class="meaning"><b>${t(`word.${word}`)}</b> ${meaning(word)}</p>` : "";
+   const why = player.locked ? "lesson.guessFirst" : step.kind === "guess" ? "lesson.runFirst" : "lesson.doFirst";
+-  const dots = lesson.steps.map((_, i) => `<i class="${i === at.step ? "now" : player.isDone(at.lesson, i) ? "was" : ""}"></i>`).join("");
+-  const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"), 'class="quiet"')}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `${!end && player.done ? 'class="go"' : "disabled"} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
++  // three places for three kinds of acts: the lesson, the way through its steps, and what helps in this one
++  const top = `<div class="lesson"><b class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</b><span class="acts">${button("restart", `${icons.replay}<span>${t("lesson.restart")}</span>`, 'class="quiet"')}${button("list", `${icons.close}<span>${t("lesson.leave")}</span>`, 'class="quiet"')}</span></div>`;
++  const steps = lesson.steps.map((_, i) => { const now = i === at.step, was = player.isDone(at.lesson, i); return `<li>${button("step", was && !now ? tick : `${i + 1}`, `data-n="${i}" class="${now ? "now" : was ? "was" : ""}" ${now ? 'aria-current="step"' : ""} aria-label="${t(was ? "lesson.stepDone" : "lesson.step", { n: i + 1, all })}" ${now || player.isOpen(at.lesson, i) ? "" : "disabled"}`)}</li>`; }).join("");
++  const bar = `<div class="head">${top}<div class="bar"><ol class="steps">${steps}</ol><div class="group">${button("back", `${icons.back}<span class="txt">${t("lesson.back")}</span>`, `aria-label="${t("lesson.back")}" ${at.step ? "" : "disabled"}`)}${button("next", `<span>${t("lesson.next")}</span>${icons.on}`, `${!end && player.done ? 'class="go"' : ""} ${end || !player.passed ? "disabled" : ""} ${!end && !player.passed ? `title="${t(why)}"` : ""}`)}</div></div></div>`;
+   const head = `<h2 tabindex="-1">${say("title")}</h2>`;
+   if (end) {
+     const points = Array.from({ length: step.points ?? 0 }, (_, i) => `<li>${tick}<span>${say(`point${i}`)}</span></li>`).join("");
+     const { all: asked, hit } = player.guesses(at.lesson), next = at.lesson + 1 < lessons.length;
+     return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}${step.next ? `<p class="onward">${say("next")}</p>` : ""}<p class="ways">${next ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), next ? "" : 'class="go"')}</p></div></div>`;
+   }
+-  const again = button("again", t("lesson.again")), show = button("show", t("lesson.showMe"));
+-  const guessed = entry.guess === undefined ? "" : `<b>${t("lesson.yourGuess")}</b> ${say(`option${entry.guess}`)}.`;
++  // one act at a time: what helps while there is something to do, or once more when it is done
++  const act = (/** @type {string} */ b) => `<div class="act">${b}</div>`, show = act(button("show", t("lesson.showMe"))), again = act(button("again", t("lesson.again")));
++  const { visit } = player;
++  /** The answers to choose from. They stay in their places: first to be pressed, then with the learner's marked, then with the right one marked too. */
++  const answers = () => {
++    const rows = Array.from({ length: step.options ?? 0 }, (_, k) => {
++      const text = say(`option${k}`), mine = k === visit.guess, right = player.done && k === visit.right;
++      if (player.locked) return button("guess", text, `data-n="${k}"`);
++      const says = [...(right ? [t("lesson.theAnswer")] : []), ...(mine ? [t("lesson.yourGuess")] : [])].join(", ");
++      return `<p class="${right ? "right" : ""} ${mine ? "mine" : ""}"><i>${right ? tick : player.done && mine ? icons.close : ""}</i><span>${text}</span><small>${says}</small></p>`;
++    });
++    return `<div class="options">${rows.join("")}</div>`;
++  };
++  const hit = visit.guess === visit.right;
+   let turn;
+-  if (player.done) turn = `<div class="turn done">${tick}<div>${guessed ? `<p class="guessed">${guessed}</p>` : ""}<p>${guessed ? "" : `<b>${t("lesson.done")}</b> `}${say("done", written(entry.values ?? {}))}</p><div class="act">${again}</div></div></div>`;
+-  else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p><div class="act">${button("again", t("lesson.again"), 'class="go"')}</div></div>`;
+-  else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p><div class="options">${Array.from({ length: step.options ?? 0 }, (_, k) => button("guess", say(`option${k}`), `data-n="${k}"`)).join("")}</div></div>`;
+-  else if (step.kind === "guess") turn = `<div class="turn"><p class="guessed">${guessed}</p><p>${say("find")}</p><div class="act">${again}${show}</div></div>`;
+-  else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p><div class="act">${show}</div></div>`;
++  if (player.done && step.kind === "guess") turn = `<div class="turn done"><p class="verdict ${hit ? "hit" : "miss"}">${hit ? tick : icons.close}<b>${t(hit ? "lesson.right" : "lesson.wrong")}</b></p>${answers()}<p>${say("done", written(visit.values ?? {}))}</p>${again}</div>`;
++  else if (player.done) turn = `<div class="turn done"><p class="verdict hit">${tick}<b>${t("lesson.done")}</b></p><p>${say("done", written(visit.values ?? {}))}</p>${again}</div>`;
++  else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p>${act(button("again", t("lesson.bringBack"), 'class="go"'))}</div>`;
++  else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p>${answers()}</div>`;
++  else if (step.kind === "guess") turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p>${answers()}<p><b>${t("lesson.yourTurn")}</b> ${say("find")}</p>${show}</div>`;
++  else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p>${show}</div>`;
+   // a meaning stands where its word was pressed, not under what comes after it
+   return `${bar}<div class="halves"><div>${head}<p>${say("text")}</p>${means}</div><div><div aria-live="polite">${turn}</div>${step.tools && !player.away ? toolsOf(step.tools, tick, goals) : ""}</div></div>`;
+ }
+diff --git a/js/ui/page.js b/js/ui/page.js
+index d901e35..9448300 100644
+--- a/js/ui/page.js
++++ b/js/ui/page.js
+@@ -767,7 +767,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
+   }
+ 
+   // ---- the dock
+-  const TICK = icon("check");
++  const TICK = icon("check"), CARD = { replay: icon("replay"), close: icon("close"), back: icon("chevron_left"), on: icon("chevron_right") };
+   const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel", "neuron", "weight", "network", "error", "step", "batch"];
+   /** What a word means, with the numbers of the GPU that runs. @param {string} w */
+   const meaning = (w) => t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H });
+@@ -816,10 +816,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
+   let cardHtml = "";
+   function drawCard() {
+     if (!player.ready) return;
+-    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, { word: S.word, meaning, goals: GOALS });
++    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, CARD, { word: S.word, meaning, goals: GOALS });
+     if (html !== cardHtml) {
+       const first = !cardHtml, only = cardHtml.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "") === html.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "");
+-      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
++      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.n && had.dataset.do === "step" ? `[data-n="${had.dataset.n}"]` : ""}${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
+       write(sheet, cardHtml = html);
+       if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
+       // the button that had the focus may be gone: then the next thing to press takes it
+@@ -938,7 +938,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
+       player.begin();
+       cardHtml = "";
+       draw();
+-      $("sheet").scrollTop = 0;
++      // in a low dock, the lesson's own row is left above, except where the lesson begins
++      const sheet = $("sheet");
++      sheet.scrollTop = n && sheet.clientHeight < 320 && sheet.clientWidth < 640 ? (/** @type {HTMLElement} */ (sheet.querySelector(".lesson")).offsetHeight) : 0;
+       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
+     } finally { opening = false; }
+   }
+@@ -974,12 +976,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
+       // a lesson begins at its first step, wherever it is opened from; going on is Get started's button
+       case "lesson": openStep(n, 0); break;
+       case "resume": { const to = player.resume(); if (to) openStep(to.lesson, to.step); break; }
+-      case "leave": leave("start"); break;
++      case "step": if (at && player.isOpen(at.lesson, n)) openStep(at.lesson, n); break;
++      case "restart": if (at) { player.restart(at.lesson); S.hand = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
+       case "list": leave("lessons"); break;
+       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
+       case "next": if (at) openStep(at.lesson, at.step + 1); break;
+       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
+-      case "again": if (at) { player.forget(); if (player.step?.tools === "neuron") S.hand = null; if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
++      case "again": if (at) { if (player.step?.tools === "neuron") S.hand = null; if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
+       case "guess": player.guess(n); draw(); break;
+       case "show": player.solve(); draw(); break;
+       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
+diff --git a/tools/vendor.mjs b/tools/vendor.mjs
+index b16df53..0c5cc1a 100644
+--- a/tools/vendor.mjs
++++ b/tools/vendor.mjs
+@@ -32,7 +32,7 @@ const DIR = /** @type {Record<string, string>} */ ({
+  */
+ export const ICONS = [
+   "ac_unit",
+-  "check",
++  "check", "replay",
+   "chevron_left",
+   "chevron_right",
+   "close",
+diff --git a/vendor/material-symbols/icons.js b/vendor/material-symbols/icons.js
+index 0e0c5e1..3cc0fc4 100644
+--- a/vendor/material-symbols/icons.js
++++ b/vendor/material-symbols/icons.js
+@@ -6,6 +6,7 @@
+ export const ICONS = /** @type {const} */ ({
+   "ac_unit": "M450-275 321-146q-8 8-20.5 8t-21.5-8q-9-9-9-21.5t9-21.5l171-171v-90h-90L192-282q-8 8-20.5 8.5T150-281q-9-9-9.5-21.5T150-325l125-125H109q-12 0-20.5-8.5T80-480q0-12 8.5-21t21.5-9h165L146-638q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l171 171h90v-91L282-768q-8-8-8-20.5t8-21.5q9-9 21.5-9t22.5 9l124 124v-164q0-12 8.5-21t21.5-9q12 0 21 9t9 21v164l128-128q9-9 21.5-9t21.5 9q8 9 8 21.5t-9 21.5L510-601v91h91l168-168q8-8 20.5-8t21.5 8q9 9 9 21.5t-9 21.5L686-510h164q12 0 21 9t9 21q0 13-9 21.5t-21 8.5H686l127 129q9 8 9 20.5t-9 20.5q-8 10-20.5 10t-21.5-9L601-450h-91v90l171 173q9 8 9 20.5t-9 20.5q-8 10-20.5 10t-21.5-9L510-275v166q0 12-9 20.5T480-80q-13 0-21.5-8.5T450-110v-165Z",
+   "check": "m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z",
++  "replay": "M339.5-108Q274-136 225-185t-77-114.5Q120-365 120-440q0-13 8.5-21.5T150-470q13 0 21.5 8.5T180-440q0 125 87.5 212.5T480-140q125 0 212.5-87.5T780-440q0-125-85-212.5T485-740h-22l52 52q9 9 9 21t-9 21q-9 9-21 9t-21-9L368-751q-9-9-9-21t9-21l106-106q8-8 20.5-8t20.5 8q8 8 8 20.5t-8 20.5l-58 58h23q75 0 140.5 28T735-695q49 49 77 114.5T840-440q0 75-28 140.5T735-185q-49 49-114.5 77T480-80q-75 0-140.5-28Z",
+   "chevron_left": "m406-481 177 177q9 9 8.5 21t-9.5 21q-9 9-21.5 9t-21.5-9L341-460q-5-5-7-10t-2-11q0-6 2-11t7-10l199-199q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L406-481Z",
+   "chevron_right": "M530-481 353-658q-9-9-8.5-21t9.5-21q9-9 21.5-9t21.5 9l198 198q5 5 7 10t2 11q0 6-2 11t-7 10L396-261q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l176-176Z",
+   "close": "M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z",

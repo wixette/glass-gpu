@@ -32,7 +32,7 @@ const DIR = /** @type {Record<string, string>} */ ({
  */
 export const ICONS = [
   "ac_unit",
-  "check",
+  "check", "replay",
   "chevron_left",
   "chevron_right",
   "close",

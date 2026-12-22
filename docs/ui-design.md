@@ -140,7 +140,7 @@ Laptop ─┬─ its screen: Picture
 - **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press or Enter on the edge gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
 - **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
 - **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is behind the top bar's two buttons.
-- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and three settings each from a short list: warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the cube on the Standard GPU (`?run=network&gpu=big&warps=1&delay=96`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
+- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and five settings each from a short list: cores (1 to 8) and lanes per core (1, 2, 4, 8, 16, 32), both since v0.0.6, warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the cube on the Standard GPU (`?run=network&gpu=big&warps=1&delay=96`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
 - **Narrow windows:** see the table below. In a narrow player, words go before controls do: every control is there at every size. When there is no room beside the buttons, the clock stands above the timeline's right end.
 - Only the dock, the panel's list and a dialog scroll, never the page.
@@ -241,6 +241,10 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 | Switch | One of two or three, always all shown | A groove; what is chosen is light |
 | Choice from a list | One of many | A button with an arrow |
 | Card to choose | One of a few that need explaining | A box with a round mark |
+| Slider | A value to feel one's way to, such as a weight | A groove, amber up to its knob, with the number at its right |
+| Stepper | How many of a part, from a short list | − and + around the number |
+| Word | A word explained in an earlier step | A thin dotted line under it |
+| Step | A step of a lesson | A circle with its number: light for the current one, a check mark for done, an outline for later |
 | Row | A thread in the trail, a lesson in the list | The whole row is pressed; the chosen one has a white outline |
 | Dialog | Choosing the GPU, About | A title, a cross, the main act at the right of its foot |
 
@@ -352,26 +356,44 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks-guesses-and-comparisons)). Two lessons can be tried in the mockups.
 
 - **A step is one card:** lesson and progress, title, two or three sentences, and one box with what to do. When it is done, the box turns gray, gets a check mark, and says what happened, with the real numbers.
-- **Next waits** until the step is done. **"Show me"** does the task for the learner, on the same machine. **"Start over"** brings the step's beginning back.
+- **Next waits** until the step is done. **"Do it for me"** does the task for the learner, on the same machine, and the control it uses lights up for a moment, so that one sees where it was done ([U41](../design/open_questions.md#u41-what-show-me-promises)).
+- **Opening a step begins it anew,** by Back, by Next or by its number ([U37](../design/open_questions.md#u37-what-starts-over-a-step-a-lesson-or-neither)). A step that was done keeps its check mark, and Next stays open there. **"Repeat step"** begins the one that has just been done again. **"Restart lesson"** goes to its first step and forgets its check marks and guesses.
 - **Four kinds of steps:**
   - **Task:** asks for one thing. The page looks at the machine, so every way to do it counts.
-  - **Guess:** asks what will happen, before the run. Any guess counts. Until the run is over, nothing on the page gives the answer away, and the timeline has marks for 1×, 2×, 3× and 4×. The guess stays marked beside the result. A wrong guess isn't shown as an error.
+  - **Guess:** asks what will happen, before the run. Any guess counts. Until the run is over, nothing on the page gives the answer away, and the timeline has marks for 1×, 2×, 3× and 4×. The guess stays marked beside the result. Then the card says "Right!" or "Not this time", and all answers stay in their places: the right one is light with a check mark, the learner's says "your guess", with a cross if it was wrong ([U40](../design/open_questions.md#u40-how-a-guess-turns-out)). It uses no red or green. The first guess is the one that the lesson's end counts.
   - **Comparison:** two GPUs, the same work, the same cycle.
-  - **End:** what the learner found out, in three sentences.
+  - **End:** what the learner found out, in three sentences, and the question that the next lesson answers.
+- **Three places for three kinds of buttons** ([U38](../design/open_questions.md#u38-where-a-lessons-buttons-are)):
+  - *The lesson:* its name, "Restart lesson" and "Leave", which goes to the list of lessons.
+  - *The way through it:* the steps as numbers in circles, and right beside them Back and Next, joined. A step that was done can be pressed, and so can the next one. They are circles because the chosen tab, just above, has a line ([U39](../design/open_questions.md#u39-how-the-steps-of-a-lesson-are-shown-under-the-docks-tabs)).
+  - *This step:* one button in the card, never two: "Do it for me" while there is something to do, none while it only has to be watched ([U42](../design/open_questions.md#u42-what-do-it-for-me-is-for-while-something-runs)), then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
+- **The steps' row always stays in sight.** In a narrow dock the lesson's row is above it and scrolls away, whole and never by half; in a dock below the machine, all is in one row that begins at the left.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
 
 As built in v0.0.4, where the design left something open:
 
-- **The lessons** are lesson 0, "Look inside" (5 steps), 1, "One thread per pixel" (6), 2, "Corners, triangles, pixels" (5), and 3, "Waiting for memory" (6). Every step but lesson 0's begins from the same picture, the first of the turn, on the GPU it names, whatever was on the stage before.
-- **A lesson begins at its first step,** from the list as well as from the end of the lesson before. Going on where one left off is the button in Get started.
+- **The lessons** were built anew in v0.0.6; see below. Every step but the first ones of lesson 0 begins from the same picture, the first of the turn, on the GPU it names, whatever was on the stage before.
+- **A lesson opens at its first step,** from the list as well as from the end of the lesson before. Going on where one left off is the button in Get started.
 - **A guess is for what can't be seen yet.** What the learner can find by looking is a task, with nothing held back. "Which pixel does thread 300 make?" was first built as a guess, and left the learner with a question and a stage that didn't answer (found by the owner, 2026-12-20).
 - **When a step is done, playing stops,** so that the stage shows what the card says. The numbers on the card are kept as they were at that moment.
 - **While a guess is open,** everything that could answer it waits: the player, the timeline, and selecting on the picture. The status line says so. A comparison's scale is set by the longest answer, not by the result, and the clock shows no total.
-- **Another picture:** if the learner lets the GPU run on during a step, the card says so, and "Start over" brings the step's picture back.
+- **Another picture:** if the learner lets the GPU run on during a step, the card says so, and has a button that brings the step's picture back.
 - **Leaving** changes nothing on the stage, except that a comparison ends and its left GPU stays.
 - **In a comparison of memory channels** the marks are 1/8, 1/2 and 1×. The Big GPU with 4 channels stands against its usual 32, which is the machine's limit. Eight times the channels save about 4% of the cycles, because all cores read the same triangles in the same order.
 - **Inside the chip and a core,** the small picture shows the pixels the selected core makes brightly and the others darker, in lessons and outside them.
 - **Focus:** a new step gives it to the step's title, so that a screen reader reads on from there. After that it stays in the card: when the button that had it goes away, the next one to press takes it (K6).
 - **What is kept** in the browser: which steps are done, the guesses, and where the learner was.
+
+As built in v0.0.6 ([U32 to U36](../design/open_questions.md#u32-the-lessons-as-a-whole)), for students who know a simple processor but no GPU:
+
+- **Eight lessons around one question,** why a GPU is so fast: 0, "One worker against a GPU"; 1, "One worker"; 2, "Many at once"; 3, "Never wait"; 4, "From corners to pixels"; 5, "A neuron draws a line"; 6, "It teaches itself"; 7, "Build your own GPU". They have 38 steps in all.
+- **"One worker" is our GPU with one core, one warp and one lane,** and never called a CPU. With one lane, the core view calls its rows "Thread 744", not "Warp 1", and the code view speaks of the program, not of a warp.
+- **Each step has one new word at most,** in bold where it is explained. The first time a word from before comes up in a step, it has a thin dotted line and can be pressed: its meaning opens in the card, and a second press closes it.
+- **No step has more than 45 words before its task,** and a guess, or something to turn, comes in each lesson's first half. Lesson 0 is the exception: three short steps show the controls before the race. Tests check all of this.
+- **Programs open in plain words** in lessons 1 and 2, and as instructions from lesson 3 on.
+- **A step can bring its own controls,** under its task: three sliders for a neuron, or four rows with − and + for the parts of a GPU. They stay in place while the card above them changes, and keep the focus.
+- **A neuron set by hand** runs on the GPU at full speed. While a slider moves, the page always runs the newest setting, and leaves out those in between that it has no time for.
+- **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Run it" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
+- **Progress from v0.0.5** can't be carried over, since the steps are others: the lessons start anew.
