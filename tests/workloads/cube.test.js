@@ -32,7 +32,7 @@ test("leaving out the triangles that face away changes no pixel, and saves time"
 });
 
 test("other sizes and cameras", () => {
-  for (const params of [{ width: 16 }, { width: 48, distance: 6 }, { tilt: -0.9, start: 100 }]) {
+  for (const params of [{ width: 16, height: 16 }, { width: 64, height: 40, distance: 6 }, { width: 20, height: 33 }, { tilt: -0.9, start: 100 }]) {
     const s = open(PRESETS.standard, params);
     assert.deepEqual(finish(s.run()).output, cubeReference(0, s.params));
   }
@@ -48,7 +48,7 @@ test("the corners stay inside the picture, however the cube is turned", () => {
       const { memory } = machineState(s.config, copy);
       for (let c = 0; c < 8; c++) for (const axis of [0, 1]) {
         const at = floatOf(memory[CUBE.screen + c * 8 + axis]);
-        assert.ok(at > 0.5 && at < 31.5, `tilt ${tilt}, frame ${i}, corner ${c}: ${at}`);
+        assert.ok(at > 0.5 && at < [s.params.width, s.params.height][axis] - 0.5, `tilt ${tilt}, frame ${i}, corner ${c}: ${at}`);
       }
     }
   }

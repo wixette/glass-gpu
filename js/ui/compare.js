@@ -6,7 +6,7 @@ import { paintChip } from "./chip.js";
 import { SETTINGS } from "./gpu.js";
 import { SELECTED, box, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { overview, paintNow, paintPicture } from "./views.js";
+import { overview, paintNow, paintPicture, widthIn } from "./views.js";
 
 /** @typedef {import("./frozen.js").Frozen} Frozen */
 /** One of the two. @typedef {{view: Frozen, config: import("../gpu/config.js").Config}} Side */
@@ -25,21 +25,21 @@ export function namesOf(sides) {
 export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, instruction }) {
   const small = w < 480, sp = small ? 8 : 20, hw = (w - 3 * sp) / 2, names = namesOf(sides);
   sides.forEach(({ view, config }, i) => {
-    const x = sp + i * (hw + sp), over = cycle >= view.end - 1, now = Math.min(cycle, view.end - 1), all = view.width ** 2;
-    const picture = { width: view.width, at: (/** @type {number} */ p) => view.pixel(p, now) };
+    const x = sp + i * (hw + sp), over = cycle >= view.end - 1, now = Math.min(cycle, view.end - 1), all = view.width * view.height;
+    const picture = { width: view.width, height: view.height, at: (/** @type {number} */ p) => view.pixel(p, now) };
     const count = t("picture.done", { done: view.done(now), all });
     if (i) { g.fillStyle = THEME.line; g.fillRect(x - sp / 2 - 0.5, 8, 1, h - 16); }
     if (level === "picture") {
       // name, picture and count together stand in the middle
-      const size = Math.min(hw, h - 68), y = Math.floor((h - size - 60) / 2);
+      const size = widthIn(hw, h - 68, view), tall = (size * view.height) / view.width, y = Math.floor((h - tall - 60) / 2);
       text(g, names[i], x + hw / 2, y + 14, { weight: 600, size: small ? 13 : 15, align: "center", max: hw });
       paintPicture(g, x + (hw - size) / 2, y + 30, size, picture, {}, view.shapes(now));
-      text(g, count, x + hw / 2, y + 30 + size + 17, { color: THEME.text2, align: "center", max: hw });
+      text(g, count, x + hw / 2, y + 30 + tall + 17, { color: THEME.text2, align: "center", max: hw });
       return;
     }
-    const pic = small || h < 300 ? 0 : 64, top = pic ? pic + 22 : 26;
+    const pic = small || h < 300 ? 0 : 96, top = pic ? (pic * view.height) / view.width + 24 : 26;
     if (pic) paintPicture(g, x, 10, pic, picture);
-    text(g, names[i], x + (pic ? pic + 12 : 0), pic ? 28 : 13, { weight: 600, size: small ? 13 : 15, max: hw - (pic ? pic + 12 : 0) });
+    text(g, names[i], x + (pic ? pic + 12 : 0), pic ? 29 : 13, { weight: 600, size: small ? 13 : 15, max: hw - (pic ? pic + 12 : 0) });
     if (pic) text(g, count, x + pic + 12, 52, { color: THEME.text2, max: hw - pic - 12 });
     const launch = view.trace.launchAt(now), { kernel } = view.launches[launch];
     g.save();

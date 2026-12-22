@@ -258,6 +258,8 @@ All kernels of the MVP were written in this assembly and run as real 32-bit word
 | MLP gradient, 64 samples | 64 | 91 | 1,719 | 110,016 |
 | MLP update | 114 | 26 | 467 | 53,238 |
 
+The prototype drew 32 × 32 pixels. The page's pictures are 48 × 30 ([U25](../design/open_questions.md#u25-the-shape-of-the-picture-square-or-as-wide-as-a-laptops-screen)): 1,440 threads for the pixels. Since then, the vertex and the MLP inference kernels are told where the picture's middle or first point is in each direction, which takes one more instruction each.
+
 What this showed:
 
 - **32 registers are right.** The largest kernel uses 25, so 16 would not have been enough.

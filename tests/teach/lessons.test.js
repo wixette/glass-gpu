@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { STATE } from "../../js/gpu/machine.js";
 import en from "../../js/l10n/en.js";
 import { setLocale, t, written } from "../../js/l10n/l10n.js";
-import { LATER, LESSONS } from "../../js/teach/lessons.js";
+import { LATER, LESSONS, PIXEL, WANTED } from "../../js/teach/lessons.js";
 import { readLog } from "../../js/teach/player.js";
 import { frozenOn, stage } from "./scene.js";
 
@@ -24,14 +24,14 @@ const parts = (s) => (s.kind === "end"
  */
 const LEARNER = {
   "look.freeze": { wrong: (s) => s.go("picture"), right: (s) => s.freeze() },
-  "look.pixel": { wrong: (s) => s.selectPixel(1), right: (s) => s.selectPixel(15 * 32 + 14) },
+  "look.pixel": { wrong: (s) => s.selectPixel(1), right: (s) => s.selectPixel(PIXEL - 50) },
   "look.time": { wrong: (s) => s.seek(s.cycle - 10), right: (s) => s.seek(0) },
   "look.chip": { wrong: (s) => s.go("laptop"), right: (s) => s.go("chip") },
   "pixels.play": { wrong: (s) => s.seek(s.cycle + 100), right: (s) => { for (let i = 0; i < 400; i++) s.seek(s.cycle + 10); } },
-  "pixels.number": { wrong: (s) => s.selectPixel(299), right: (s) => { while (s.pixel > 303) s.selectPixel(s.pixel - 32); while (s.pixel > 300) s.selectPixel(s.pixel - 1); while (s.pixel < 300) s.selectPixel(s.pixel + 1); } },
-  "pixels.core": { wrong: (s) => s.selectPixel(s.pixel + 1), right: (s) => s.pickCore(3) },
+  "pixels.number": { wrong: (s) => s.selectPixel(WANTED - 1), right: (s) => { while (s.pixel > WANTED + 24) s.selectPixel(s.pixel - 48); while (s.pixel > WANTED) s.selectPixel(s.pixel - 1); while (s.pixel < WANTED) s.selectPixel(s.pixel + 1); } },
+  "pixels.core": { wrong: (s) => s.selectPixel(s.pixel + 1), right: (s) => s.pickCore(1) },
   "pixels.step": { wrong: (s) => s.seek(s.cycle + 4), right: (s) => { for (let i = 0; i < 12; i++) s.seek(s.cycle + 1); } },
-  "pixels.next": { wrong: (s) => s.selectPixel(s.pixel - 1), right: (s) => s.selectPixel(529) },
+  "pixels.next": { wrong: (s) => s.selectPixel(s.pixel - 1), right: (s) => s.selectPixel(PIXEL + 1) },
   "stages.corners": { wrong: (s) => s.seek(100), right: (s) => s.seek(150) },
   "stages.triangles": { wrong: (s) => s.seek(s.cycle + 100), right: (s) => s.seek(700) },
   "stages.trail": { wrong: (s) => s.choose(1, 1), right: (s) => s.choose(0, 0) },
@@ -39,8 +39,8 @@ const LEARNER = {
   "memory.ask": { wrong: (s) => s.seek(s.cycle + 3), right: (s) => { for (let i = 0; i < 25; i++) s.seek(s.cycle + 1); } },
   "memory.way": { wrong: (s) => s.seek(s.cycle + 10), right: (s) => s.seek(s.cycle + 40) },
   "memory.turns": { wrong: (s) => s.pickCore(1), right: (s) => { const { end } = /** @type {import("../../js/ui/frozen.js").Frozen} */ (s.view); for (let c = s.cycle; c < end && ![0, 1, 2, 3].every((w) => [STATE.memory, STATE.result].includes(/** @type {any} */ (s.view?.trace.statesAt(s.cycle)[s.core() * 4 + w]))); c++) s.seek(c); } },
-  "memory.one": { wrong: (s) => s.seek(11667), right: (s) => s.seek(Infinity) },
-  "memory.channels": { wrong: (s) => s.seek(2511), right: (s) => s.seek(Infinity) },
+  "memory.one": { wrong: (s) => s.seek(16584), right: (s) => s.seek(Infinity) },
+  "memory.channels": { wrong: (s) => s.seek(3883), right: (s) => s.seek(Infinity) },
 };
 
 /** @param {number} l @param {(step: import("../../js/teach/lessons.js").Step, name: string, at: Stage) => void} act */
@@ -112,8 +112,8 @@ test("the answers are what the machine says, and only one of them is right", () 
   assert.equal(one.view.trace.recording.issues.cycle.length, four.view.trace.recording.issues.cycle.length, "both GPUs run the same instructions");
   const few = frozenOn({ preset: "big", changes: { channels: 4 } }), many = frozenOn({ preset: "big", changes: {} });
   assert.ok(many.view.end < few.view.end && many.view.end > few.view.end * 0.9);
-  assert.equal(four.view.image?.thread(300)?.thread, 300, "thread 300 makes pixel 300");
-  assert.equal(four.view.trail("pixels", 300).steps.length, 3, "and it is on the cube");
+  assert.equal(four.view.image?.thread(WANTED)?.thread, WANTED, "the thread with the pixel's number makes it");
+  assert.equal(four.view.trail("pixels", WANTED).steps.length, 3, "and it is on the cube");
   const tri = four.view.shapes(four.view.end).triangles;
   assert.equal(tri.filter((x) => x.shown).length, tri.length / 2);
 });
@@ -129,7 +129,8 @@ test("what the texts say about the machine is so", () => {
     for (let w = 1; w < 16; w++) assert.ok(!stores.has(back.region.address + x.record * 16 + w));
   });
   // "The program begins with just this division", in three instructions after the first
-  const { issues } = view.trace.recording, place = 2, from = view.thread(2, 528).begun, pcs = [];
+  const { issues } = view.trace.recording, th = view.thread(2, PIXEL), place = th.core * config.warps + th.warp, from = th.begun, pcs = [];
+  assert.equal(th.lane, 0, "the first of its warp");
   for (let i = view.trace.issuesIn(from, view.end)[0]; pcs.length < 4; i++) if (issues.warp[i] === place) pcs.push(issues.pc[i]);
   assert.deepEqual(pcs, [0, 1, 2, 3]);
   assert.equal(config.lanes, 8);

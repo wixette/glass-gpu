@@ -98,7 +98,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
 | U23 | The one filled button is the next step | UI | P1 | Decided |
 | U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
-| U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Proposed |
+| U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
+| U26 | What does the screen show when a workload makes no picture? | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1303,7 +1304,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 
 ### U25. The shape of the picture: square, or as wide as a laptop's screen?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner's point (2026-12-22): on the laptop, the picture is a square with an amber edge in the middle of a black screen, and no real laptop shows that. The cause is not the drawing but the workload: the cube is drawn as 32 × 32 pixels, and one number, `width`, stands for both sides. The 3D laptop of v0.1.0 would inherit it.
 - **Tried** in a throwaway copy (Standard GPU, one picture). All sizes below are 16:10 but the first, and the kernels gave the right color for every pixel. Pictures: [experiments/ui-screen-shape/laptops.png](../experiments/ui-screen-shape/laptops.png).
 
@@ -1328,6 +1329,25 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 - **What B, C and D need:** a `height` beside `width`; the vertex kernel takes the center as two numbers, which is one more instruction (the pixel kernel stays as it is); the picture's views, the two pixels that the lessons choose, and the tests. The neural network's picture is 32 × 32 as well, and its kernel would need a start for each direction.
 - **When:** before the neural network's page (v0.0.5) and the 3D laptop (v0.1.0), since both build on the shape.
 - **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-22) Built in v0.0.4, for the neural network's kernel too. The size is fixed: the page shows what happens inside a GPU, not what happens between it and a screen. And the page has to say so: the size belongs to the laptop's screen, not to the GPU (`js/workloads/screen.js`; the machine knows nothing of it). References has a part "The GPU and the screen", and lesson 1 says how many pixels a real screen has.
+
+### U26. What does the screen show when a workload makes no picture?
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Asked by the owner on 2026-12-22, together with U25: the neural network (v0.0.5) and learners' own workloads (v1.1) may work out numbers that are no picture. Is every workload tied to 48 × 30? And what do the laptop's screen and the Picture level show then?
+- **What is so already:** the GPU isn't tied to any size. A launch may have any number of threads, and they may write anywhere in memory. Only a picture for the screen has a fixed size. Training the network has 64 and 114 threads and writes 114 weights. Its map of the plane is made by the GPU, one thread per point, but as one number per point, not as a color.
+- **Options:**
+  - **A. The screen shows only colors that a kernel wrote.** A workload that wants a picture has a kernel that writes 48 × 30 colors; the network's map kernel would write colors instead of numbers. Weights and the training loss are drawn beside the screen, never on it, as the page's drawings of memory (U13). A workload without a picture leaves the screen dark, with a line that says why, and the Picture level shows its numbers in memory instead.
+    - Pros: one rule, and it is true (P8): what is on the screen, the GPU made; "Who made this pixel?" works for every picture.
+    - Cons: a few more instructions in the map kernel; a learner has to write colors to see a picture.
+  - **B. The page may turn numbers into colors on the screen,** and says so beside it.
+    - Pros: no kernel has to deal with colors; the numbers stay as they are for the trail.
+    - Cons: the screen then shows something the GPU didn't make, and the learner has to know which is which.
+  - **C. No laptop and no Picture level for such workloads.** The page opens on the chip.
+    - Pros: nothing to explain.
+    - Cons: the page's fixed places are gone (P13), and with them the thing that everything leads back to (P2).
+- **When:** before the neural network's page (v0.0.5).
+- **Recommendation:** A.
 
 ## R. Releases
 

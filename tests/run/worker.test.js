@@ -42,7 +42,7 @@ test("open, run, freeze and seek", async () => {
     assert.ok(end);
     assert.equal(end.cycle, frozen.cycles);
     const { memory } = machineState(ready.config, end.copy);
-    assert.deepEqual(memory.slice(CUBE.image, CUBE.image + 1024), frozen.output);
+    assert.deepEqual(memory.slice(CUBE.image, CUBE.image + frozen.output.length), frozen.output);
     const early = await client.seek(100, end.copy);
     assert.equal(early?.cycle, 100);
   } finally { close(); }

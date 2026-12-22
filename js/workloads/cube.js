@@ -2,6 +2,7 @@
 // corner, one per triangle, one per pixel.
 import { bitsOf } from "../gpu/bits.js";
 import { cosine, sine } from "../gpu/sfu.js";
+import { SCREEN } from "./screen.js";
 
 /** @typedef {import("../run/session.js").Command} Command */
 
@@ -34,7 +35,8 @@ const LIGHT = [-0.4, 0.6, -0.693];
 
 /**
  * @typedef {object} CubeParams
- * @property {number} width     pixels per side
+ * @property {number} width     of the picture, in pixels
+ * @property {number} height
  * @property {number} start     the angle of frame 0, in radians
  * @property {number} perTurn   frames in one turn. The angle starts over after each, so it stays exact
  * @property {number} tilt      how far it leans towards the viewer
@@ -50,7 +52,7 @@ export const angleOf = (frame, p) => p.start + ((frame % p.perTurn) * 2 * Math.P
 export const cube = {
   kernels: ["vertex", "triangle", "raster"],
 
-  defaults: /** @type {CubeParams} */ ({ width: 32, start: 0.6, perTurn: 60, tilt: 0.5, distance: 4.75, cull: true }),
+  defaults: /** @type {CubeParams} */ ({ ...SCREEN, start: 0.6, perTurn: 60, tilt: 0.5, distance: 4.75, cull: true }),
 
   /** @returns {Command[]} */
   setup() {
@@ -68,7 +70,7 @@ export const cube = {
         launch: "vertex", threads: CORNERS.length,
         args: {
           corners: CUBE.corners, out: CUBE.screen, angle_y: bitsOf(angleOf(number, p)), angle_x: bitsOf(p.tilt),
-          distance: bitsOf(p.distance), scale: bitsOf(p.width * 1.2), center: bitsOf(p.width / 2),
+          distance: bitsOf(p.distance), scale: bitsOf(p.height * 1.2), center_x: bitsOf(p.width / 2), center_y: bitsOf(p.height / 2),
         },
       },
       {
@@ -79,14 +81,14 @@ export const cube = {
         },
       },
       {
-        launch: "raster", threads: p.width * p.width,
+        launch: "raster", threads: p.width * p.height,
         args: { triangles: CUBE.triangles, count: TRIANGLES, width: p.width, image: CUBE.image, background: BACKGROUND },
       },
     ];
   },
 
   /** @param {CubeParams} p */
-  output: (p) => ({ address: CUBE.image, words: p.width * p.width }),
+  output: (p) => ({ address: CUBE.image, words: p.width * p.height }),
 
   /** Parameters whose frame 0 is what frame n is: to go on with the same picture on another GPU. @param {number} n @param {CubeParams} p @returns {CubeParams} */
   from: (n, p) => ({ ...p, start: angleOf(n, p) }),
@@ -100,7 +102,7 @@ export const cube = {
   regions: (p) => [
     { name: "corners", kind: "points", by: "vertex", address: CUBE.screen, count: CORNERS.length, stride: 8, x: 0, y: 1 },
     { name: "triangles", kind: "triangles", by: "triangle", address: CUBE.triangles, count: TRIANGLES, stride: 16, corners: "corners", indices: CUBE.indices, shown: 0 },
-    { name: "pixels", kind: "image", by: "raster", address: CUBE.image, count: p.width * p.width, stride: 1, width: p.width, from: "triangles" },
+    { name: "pixels", kind: "image", by: "raster", address: CUBE.image, count: p.width * p.height, stride: 1, width: p.width, from: "triangles" },
   ],
 
   /**
@@ -111,7 +113,7 @@ export const cube = {
    */
   madeFrom(region, read, p) {
     if (region !== "pixels") return null;
-    return trianglesOf(Int32Array.from({ length: TRIANGLES * 16 }, (_, k) => read(CUBE.triangles + k)), p.width).triangle;
+    return trianglesOf(Int32Array.from({ length: TRIANGLES * 16 }, (_, k) => read(CUBE.triangles + k)), p).triangle;
   },
 };
 
@@ -121,8 +123,8 @@ export const cube = {
  * @param {number} frame @param {CubeParams} p
  */
 export function cubeReference(frame, p) {
-  const f = Math.fround, { width } = p;
-  const ay = f(angleOf(frame, p)), ax = f(p.tilt), scale = f(width * 1.2), center = f(width / 2), light = LIGHT.map(f);
+  const f = Math.fround, { width, height } = p;
+  const ay = f(angleOf(frame, p)), ax = f(p.tilt), scale = f(height * 1.2), centerX = f(width / 2), centerY = f(height / 2), light = LIGHT.map(f);
   const [sy, cy, sx, cx] = [sine(ay), cosine(ay), sine(ax), cosine(ax)];
   const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) => f(f(a[2] * b[2]) + f(f(a[1] * b[1]) + f(a[0] * b[0])));
 
@@ -130,7 +132,7 @@ export function cubeReference(frame, p) {
     const x1 = f(f(z * sy) + f(x * cy)), z1 = f(f(z * cy) - f(x * sy)); // turned about y
     const y1 = f(f(y * cx) - f(z1 * sx)), z2 = f(f(f(z1 * cx) + f(y * sx)) + f(p.distance)); // leaned, and moved away
     const w = f(1 / z2), k = f(w * scale);
-    return { x: f(f(x1 * k) + center), y: f(center - f(y1 * k)), w, p: [x1, y1, z2] };
+    return { x: f(f(x1 * k) + centerX), y: f(centerY - f(y1 * k)), w, p: [x1, y1, z2] };
   });
 
   const triangles = INDICES.map((numbers, t) => {
@@ -152,7 +154,7 @@ export function cubeReference(frame, p) {
     return { color, weights, depth };
   });
 
-  return Int32Array.from({ length: width * width }, (_, i) => {
+  return Int32Array.from({ length: width * height }, (_, i) => {
     const x = (i % width) + 0.5, y = Math.floor(i / width) + 0.5;
     const at = (/** @type {number[]} */ plane) => f(f(plane[1] * y) + f(f(plane[0] * x) + plane[2]));
     let nearest = 0, color = BACKGROUND;
@@ -171,14 +173,14 @@ export function cubeReference(frame, p) {
  * float32 rounding, from the triangles as the triangle kernel wrote them (U8). The tests
  * check that it gives the kernel's color for every pixel.
  * @param {ArrayLike<number>} records  the words at CUBE.triangles: 16 per triangle
- * @param {number} width
+ * @param {{width: number, height: number}} size  the picture's
  * @returns {{triangle: Int8Array, color: Int32Array}}
  */
-export function trianglesOf(records, width) {
+export function trianglesOf(records, { width, height }) {
   const f = Math.fround, bits = new Int32Array(1), float = new Float32Array(bits.buffer);
   const word = (/** @type {number} */ i) => { bits[0] = records[i]; return float[0]; };
-  const triangle = new Int8Array(width * width).fill(-1), color = new Int32Array(width * width).fill(BACKGROUND);
-  for (let i = 0; i < width * width; i++) {
+  const triangle = new Int8Array(width * height).fill(-1), color = new Int32Array(width * height).fill(BACKGROUND);
+  for (let i = 0; i < width * height; i++) {
     const x = f((i % width) + 0.5), y = f(Math.floor(i / width) + 0.5);
     let nearest = 0;
     for (let t = 0; t < TRIANGLES; t++) {

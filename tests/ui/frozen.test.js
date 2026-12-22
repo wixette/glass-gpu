@@ -28,7 +28,7 @@ test("the triangle worked out again gives the kernel's color for every pixel, a 
     for (let i = 0; i < 20; i++) {
       const { output } = finish(s.freeze(i));
       const { memory } = machineState(s.config, finish(s.seek(Infinity)).copy);
-      const { triangle, color } = trianglesOf(memory.subarray(CUBE.triangles, CUBE.triangles + TRIANGLES * 16), s.params.width);
+      const { triangle, color } = trianglesOf(memory.subarray(CUBE.triangles, CUBE.triangles + TRIANGLES * 16), s.params);
       assert.deepEqual(color, output, `${config.cores} cores, frame ${i}`);
       for (let p = 0; p < output.length; p++) assert.equal(triangle[p] < 0, output[p] === BACKGROUND);
     }
@@ -99,7 +99,7 @@ test("the corners and triangles appear on the picture as their threads write the
     for (const { record, at: [x, y] } of afterCorners.points) {
       const words = [0, 1].map((w) => trace.writerOf(CUBE.screen + record * 8 + w));
       assert.equal(view.held.get("corners")?.appears[record], Math.max(...words.map((a) => a?.accepted ?? Infinity)));
-      assert.ok(x > 0.5 && x < 31.5 && y > 0.5 && y < 31.5);
+      assert.ok(x > 0.5 && x < s.params.width - 0.5 && y > 0.5 && y < s.params.height - 0.5);
     }
     // a triangle's corners are the points it was made from
     for (const x of all.triangles) assert.deepEqual(x.corners, INDICES[x.record].map((k) => view.pointAt("corners", k)));

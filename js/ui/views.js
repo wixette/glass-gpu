@@ -16,7 +16,7 @@ import { THEME } from "./theme.js";
 
 /**
  * A picture as it stands: each pixel's color, or null where it isn't written yet.
- * @typedef {{width: number, at: (i: number) => number | null}} Picture
+ * @typedef {{width: number, height: number, at: (i: number) => number | null}} Picture
  */
 
 const UNWRITTEN = "#263034";
@@ -35,24 +35,34 @@ const SHAPE = "#d3dcdd";
  * @typedef {{points: {at: [number, number]}[], triangles: {corners: [number, number][], shown: boolean}[]}} Shapes
  */
 /**
+ * How wide to draw a picture that has this much room. Its pixels are whole pixels of the
+ * screen, unless too much of the room would be left over.
+ * @param {number} w @param {number} h @param {{width: number, height: number}} picture
+ */
+export function widthIn(w, h, { width, height }) {
+  const dpr = devicePixelRatio || 1, p = Math.max(1, Math.min(w / width, h / height) * dpr), whole = Math.floor(p);
+  return ((whole / p > 0.8 ? whole : p) * width) / dpr;
+}
+
+/**
  * The picture, with the learner's selection: an outline around the pixel, and the
  * triangle and its corners if one of them is chosen. Inside the picture a selection is
  * outlined, never tinted, since the picture has colors of its own.
- * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size @param {Picture} picture
+ * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size  how wide @param {Picture} picture
  * @param {{pixel?: number, triangle?: number[][], corner?: number, dim?: (i: number) => boolean}} [sel]
  *   `dim`: which pixels are darker than the others;
  *   `triangle`: its three corners on the picture, in pixels; `corner`: which of them is chosen
  * @param {Shapes} [shapes]  drawn between the pixels and the selection
  */
 export function paintPicture(g, x0, y0, size, picture, sel = {}, shapes) {
-  const { width } = picture, p = size / width, lines = p > 6;
+  const { width, height } = picture, p = size / width, lines = p > 6;
   // the edges of the pixels fall on whole pixels of the screen, so every line between them is
   // the same: one pixel of the screen wide, in the grid's color
   const m = g.getTransform(), k = m.a || 1, dot = 1 / k;
   const edge = (/** @type {number} */ v, /** @type {number} */ off) => (Math.round(v * k + off) - off) / k;
-  const xs = Array.from({ length: width + 1 }, (_, i) => edge(x0 + i * p, m.e)), ys = Array.from({ length: width + 1 }, (_, i) => edge(y0 + i * p, m.f));
-  if (lines) { g.fillStyle = GRID; g.fillRect(xs[0], ys[0], xs[width] - xs[0], ys[width] - ys[0]); }
-  for (let i = 0; i < width * width; i++) {
+  const xs = Array.from({ length: width + 1 }, (_, i) => edge(x0 + i * p, m.e)), ys = Array.from({ length: height + 1 }, (_, i) => edge(y0 + i * p, m.f));
+  if (lines) { g.fillStyle = GRID; g.fillRect(xs[0], ys[0], xs[width] - xs[0], ys[height] - ys[0]); }
+  for (let i = 0; i < width * height; i++) {
     const c = picture.at(i), col = i % width, row = Math.floor(i / width);
     const color = c === null ? UNWRITTEN : css(c);
     // a darker color, not a thinner one: pixels overlap a little, which would show as a mesh
@@ -91,16 +101,16 @@ export const rulerRoom = (small) => (small ? { left: 18, top: 12 } : { left: 26,
 /**
  * Numbers along the picture's left and top edges, counted from zero, as in the kernels.
  * Those of the selected pixel are white.
- * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size @param {number} width  in pixels
+ * @param {CanvasRenderingContext2D} g @param {number} x0 @param {number} y0 @param {number} size  how wide it is drawn @param {{width: number, height: number}} picture  in pixels
  * @param {number} pixel  the selected one, -1 if none @param {boolean} small
  */
-export function paintRulers(g, x0, y0, size, width, pixel, small) {
+export function paintRulers(g, x0, y0, size, { width, height }, pixel, small) {
   const p = size / width, size1 = small ? 10 : 11, apart = small ? 2.5 : 1.7, col = pixel < 0 ? -1 : pixel % width, row = pixel < 0 ? -1 : Math.floor(pixel / width);
-  const marks = (/** @type {number} */ own) => [0, 8, 16, 24, width - 1].filter((v) => v < width && v !== own && (own < 0 || Math.abs(v - own) * p > size1 * apart));
+  const marks = (/** @type {number} */ count, /** @type {number} */ own) => [...Array.from({ length: Math.ceil(count / 8) }, (_, i) => i * 8), count - 1].filter((v, i, all) => v !== own && (i === all.length - 1 || (count - 1 - v) * p > size1 * apart) && (own < 0 || Math.abs(v - own) * p > size1 * apart));
   const across = (/** @type {number} */ v, on = false) => text(g, num(v), x0 + (v + 0.5) * p, y0 - (small ? 6 : 9), { size: size1, align: "center", weight: on ? 600 : 400, color: on ? "#fff" : THEME.text3 });
   const down = (/** @type {number} */ v, on = false) => text(g, num(v), x0 - 5, y0 + (v + 0.5) * p, { size: size1, align: "right", weight: on ? 600 : 400, color: on ? "#fff" : THEME.text3 });
-  for (const v of marks(col)) across(v);
-  for (const v of marks(row)) down(v);
+  for (const v of marks(width, col)) across(v);
+  for (const v of marks(height, row)) down(v);
   if (pixel >= 0) { across(col, true); down(row, true); }
 }
 
@@ -148,20 +158,20 @@ function paintShapes(g, x0, y0, p, shapes) {
  * @returns {Hit[]}
  */
 export function paintLaptop(g, w, h, picture, acts, cores, shapes) {
-  const H = 384, k = Math.min((h - 24) / H, (w - 24) / 580, 2.2), X = (/** @type {number} */ x) => w / 2 + x * k, Y = (/** @type {number} */ y) => (h - H * k) / 2 + y * k;
-  // the picture's pixels are whole pixels of the screen, if there is room for that
-  const dpr = devicePixelRatio || 1, whole = Math.floor((236 * k * dpr) / picture.width), s = whole ? (whole * picture.width) / dpr : 236 * k;
+  // as large as fits, and then a little smaller, so that the picture fills the screen to its edges
+  const H = 384, WIDE = 360, room = Math.min((h - 24) / H, (w - 24) / 580, 2.2), s = widthIn(WIDE * room, Infinity, picture), k = s / WIDE, X = (/** @type {number} */ x) => w / 2 + x * k, Y = (/** @type {number} */ y) => (h - H * k) / 2 + y * k;
+  const dpr = devicePixelRatio || 1, tall = (s * picture.height) / picture.width;
   const label = { size: Math.max(11, Math.min(15, 13 * k)), color: THEME.text2 };
   const metal = (/** @type {number} */ from, /** @type {number} */ to, /** @type {string} */ a, /** @type {string} */ b) => { const m = g.createLinearGradient(0, Y(from), 0, Y(to)); m.addColorStop(0, a); m.addColorStop(1, b); return m; };
   // the lid
   box(g, X(-196), Y(0), 392 * k, 276 * k, 14 * k, null, THEME.edge, 2);
   box(g, X(-196), Y(0), 392 * k, 276 * k, 14 * k, metal(0, 276, THEME.control, THEME.raised));
-  box(g, X(-186), Y(10), 372 * k, 244 * k, 5 * k, "#030606");
-  const px = Math.round((X(0) - s / 2) * dpr) / dpr, py = Math.round((Y(132) - s / 2) * dpr) / dpr;
+  box(g, X(-186), Y(12), 372 * k, tall + 12 * k, 5 * k, "#030606");
+  const px = Math.round((X(0) - s / 2) * dpr) / dpr, py = Math.round(Y(18) * dpr) / dpr;
   paintPicture(g, px, py, s, picture, {}, shapes);
-  box(g, px - 1.5, py - 1.5, s + 3, s + 3, 3, null, AMBER, 1.5);
+  box(g, px - 1.5, py - 1.5, s + 3, tall + 3, 3, null, AMBER, 1.5);
   // under the picture, or beside a laptop too small for it
-  if (22 * k >= label.size + 2) text(g, t("laptop.shows"), X(0), Y(265.5), { ...label, align: "center", max: 360 * k });
+  if (22 * k >= label.size + 2) text(g, t("laptop.shows"), X(0), Y(262), { ...label, align: "center", max: 360 * k });
   else text(g, t("laptop.shows"), X(196) + 10, Y(132), { ...label, max: w - X(196) - 16 });
   // the body
   g.beginPath(); g.moveTo(X(-196), Y(281)); g.lineTo(X(196), Y(281)); g.lineTo(X(276), Y(H)); g.lineTo(X(-276), Y(H)); g.closePath();
@@ -171,7 +181,7 @@ export function paintLaptop(g, w, h, picture, acts, cores, shapes) {
   box(g, cx, cy, c, c, 8 * k, THEME.well, AMBER, 1.5);
   cores.forEach((state, i) => paintState(g, state, X(0) + ((i % cols) - cols / 2) * pitch + (pitch - cell) / 2, cy + c / 2 + (Math.floor(i / cols) - rows / 2) * pitch + (pitch - cell) / 2, cell, cell));
   text(g, t("laptop.makes"), cx + c + 12 * k, cy + c / 2, { ...label, max: Math.max(175 * k, k < 0.6 ? w - cx - c - 12 * k - 6 : 0) });
-  return [{ x: X(-196), y: Y(0), w: 392 * k, h: 276 * k, act: acts.openPicture, spot: () => ({ x: px - 1.5, y: py - 1.5, w: s + 3, h: s + 3 }) }, { x: cx, y: cy, w: c * 2.6, h: c, act: acts.openChip, spot: () => ({ x: cx, y: cy, w: c, h: c }) }];
+  return [{ x: X(-196), y: Y(0), w: 392 * k, h: 276 * k, act: acts.openPicture, spot: () => ({ x: px - 1.5, y: py - 1.5, w: s + 3, h: tall + 3 }) }, { x: cx, y: cy, w: c * 2.6, h: c, act: acts.openChip, spot: () => ({ x: cx, y: cy, w: c, h: c }) }];
 }
 
 /** A launch's place above the timeline, where selecting its name goes to its start. @typedef {{x: number, w: number, launch: number}} Label */

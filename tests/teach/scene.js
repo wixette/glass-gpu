@@ -3,6 +3,7 @@
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { configOf, searchOf } from "../../js/ui/gpu.js";
+import { PIXEL } from "../../js/teach/lessons.js";
 import { createPlayer } from "../../js/teach/player.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
@@ -30,7 +31,7 @@ export function stage(lessons, log) {
   let speed = 3000;
   /** @type {Scene} */
   const scene = {
-    level: "laptop", live: true, cycle: 0, pixel: 528, pick: null, view: null, other: null, config: configOf(STANDARD),
+    level: "laptop", live: true, cycle: 0, pixel: PIXEL, pick: null, view: null, other: null, config: configOf(STANDARD),
     thread: () => (scene.view ? (scene.pick ? scene.view.thread(scene.pick.launch, scene.pick.thread) : scene.view.image?.thread(scene.pixel) ?? null) : null),
     core: () => scene.thread()?.core ?? 0,
     go(level) { scene.level = level; player.update(); },
@@ -64,7 +65,7 @@ export function stage(lessons, log) {
       scene.other = step.other ? frozenOn(step.other) : null;
       scene.live = false;
       scene.level = step.level;
-      if (step.pixel !== undefined || !step.keep) scene.pixel = step.pixel ?? 528;
+      if (step.pixel !== undefined || !step.keep) scene.pixel = step.pixel ?? PIXEL;
       scene.cycle = step.at?.(scene) ?? end() - 1;
     }
     if (step.speed) speed = step.speed;

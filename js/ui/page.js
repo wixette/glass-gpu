@@ -20,7 +20,7 @@ import { frozenFrame } from "./frozen.js";
 import { cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom } from "./views.js";
+import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
 /** @typedef {import("../run/session.js").FrameResult} FrameResult */
@@ -56,7 +56,7 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {Client} o.client  with the workload open
  * @param {import("../gpu/config.js").Config} o.config
  * @param {import("./frozen.js").Described} o.workload  the one that is open, for what its memory holds
- * @param {{width: number}} o.params
+ * @param {{width: number, height: number}} o.params  the picture's size among them
  * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
  *   the workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
  * @param {import("./gpu.js").Choice} o.choice  the GPU
@@ -65,7 +65,7 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {string} o.version
  */
 export function startPage({ client, config, workload, params, programs, choice, reopen, record, version }) {
-  const W = params.width, PIXELS = W * W;
+  const W = params.width, H = params.height, PIXELS = W * H, MIDDLE = Math.floor(H / 2) * W + Math.floor(W / 2);
   /** The parameters the page began with: lessons use their first frame. */
   const HOME = params;
   const REGIONS = workload.regions?.(params) ?? [];
@@ -87,7 +87,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     /** @type {Frozen | null} */
     view: null,
     cycle: 0,
-    pixel: (W / 2) * W + W / 2,
+    pixel: MIDDLE,
     /** A thread chosen in the trail or on the timeline; null when it is the pixel's. @type {{launch: number, thread: number} | null} */
     pick: null,
     freezing: false,
@@ -243,8 +243,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
   /** What the picture shows: the last frame while running, or the frozen one as it stands. @returns {Picture} */
   function picture() {
     const v = S.view, out = S.shown?.output;
-    if (v) return { width: W, at: (i) => v.pixel(i, S.cycle) };
-    return { width: W, at: (i) => (out ? out[i] : null) };
+    if (v) return { width: W, height: H, at: (i) => v.pixel(i, S.cycle) };
+    return { width: W, height: H, at: (i) => (out ? out[i] : null) };
   }
 
   // ---- drawing
@@ -414,9 +414,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
     }
     // the picture, with the numbers of its rows and columns, in the middle of its well; each
     // of its pixels is as many whole pixels of the screen
-    const ruler = rulerRoom(phone()), margin = phone() ? 6 : 14, k = devicePixelRatio || 1;
-    const room = Math.max(W, Math.min(w - ruler.left - 2 * margin, h - ruler.top - 2 * margin)), size = (Math.max(1, Math.floor((room * k) / W)) * W) / k;
-    const x = Math.round((w - size + ruler.left) / 2), y = Math.round((h - size + ruler.top) / 2);
+    const ruler = rulerRoom(phone()), margin = phone() ? 6 : 14;
+    const size = widthIn(w - ruler.left - 2 * margin, h - ruler.top - 2 * margin, params), tall = (size * H) / W;
+    const x = Math.round((w - size + ruler.left) / 2), y = Math.round((h - tall + ruler.top) / 2);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     const v = S.view;
     if (v) {
@@ -430,11 +430,11 @@ export function startPage({ client, config, workload, params, programs, choice, 
       }
     }
     paintPicture(g, x, y, size, picture(), sel, v?.shapes(S.cycle));
-    paintRulers(g, x, y, size, W, v ? S.pixel : -1, phone());
+    paintRulers(g, x, y, size, params, v ? S.pixel : -1, phone());
     /** The pixel under a place on the picture. @param {number} px @param {number} py */
-    const pixelAt = (px, py) => [Math.min(W - 1, Math.floor((px / size) * W)), Math.min(W - 1, Math.floor((py / size) * W))];
+    const pixelAt = (px, py) => [Math.min(W - 1, Math.floor((px / size) * W)), Math.min(H - 1, Math.floor((py / tall) * H))];
     hits.push({
-      x, y, w: size, h: size, act: (px, py) => { const [col, row] = pixelAt(px, py); selectPixel(row * W + col); },
+      x, y, w: size, h: tall, act: (px, py) => { const [col, row] = pixelAt(px, py); selectPixel(row * W + col); },
       spot: (px, py) => { const [col, row] = pixelAt(px, py), p = size / W; return { x: x + col * p, y: y + row * p, w: p, h: p }; },
     });
   }
@@ -478,7 +478,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if ($("miniText").textContent !== says) { $("miniText").textContent = says; $("thumb").setAttribute("aria-label", t("mini.label", { what: says })); }
     const s = surface(canvas("thumb"));
     if (!s) return;
-    const k = devicePixelRatio || 1, size = (Math.max(1, Math.floor(((Math.min(s.w, s.h) - 6) * k) / W)) * W) / k;
+    const size = widthIn(s.w - 6, s.h - 6, params);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     // where the selected pixel is, at every level; inside the chip, also which pixels the selected core makes
     if (v && !S.other && !S.pick) sel.pixel = S.pixel;
@@ -486,7 +486,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       const cores = v.coresOf(), core = selectedCore();
       sel.dim = (i) => cores[i] !== core;
     }
-    paintPicture(s.g, (s.w - size) / 2, (s.h - size) / 2, size, picture(), sel);
+    paintPicture(s.g, (s.w - size) / 2, (s.h - (size * H) / W) / 2, size, picture(), sel);
   }
 
   /** A thread's shape in the trail is that of what it made: a pixel in its color, a triangle, a corner's dot. @param {string} kind @param {Thread} th */
@@ -659,7 +659,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
 
   // ---- the dock
   const TICK = icon("check");
-  const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
+  const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
   const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
   function drawDock() {
@@ -671,7 +671,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       if (player.step) { drawCard(); return; }
       sheet.innerHTML = listOf(LESSONS, player, TICK);
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl>${KEYS.map((k) => `<dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd>`).join("")}</dl>`;
+      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl>${WORDS.map((w) => `<dt>${t(`word.${w}`)}</dt><dd>${t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H })}</dd>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p><h2 class="gap">${t("refs.simpler")}</h2><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl>${KEYS.map((k) => `<dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd>`).join("")}</dl>`;
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -736,7 +736,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
         if (step.other) S.other = await otherGpu(step.other, old);
         if (!S.view) return;
         S.level = step.level; S.pane = "numbers"; S.pick = null;
-        if (step.pixel !== undefined || !step.keep) S.pixel = step.pixel ?? (W / 2) * W + W / 2;
+        if (step.pixel !== undefined || !step.keep) S.pixel = step.pixel ?? MIDDLE;
         S.cycle = step.at?.(scene) ?? end() - 1; S.fresh = !step.at; S.note = false;
       }
       if (step.speed) S.speed = SPEEDS.indexOf(step.speed);
@@ -962,7 +962,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (move === undefined) return;
     e.preventDefault();
     const x = S.pixel % W;
-    if ((move === -1 && x === 0) || (move === 1 && x === W - 1)) return;
+    if ((move === -1 && x === 0) || (move === 1 && x === W - 1) || S.pixel + move < 0 || S.pixel + move >= PIXELS) return;
     selectPixel(S.pixel + move);
   });
 
@@ -1034,7 +1034,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${off ? "disabled" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset, false); }).join("");
     const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { pixels: PIXELS }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { width: W, height: H }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {

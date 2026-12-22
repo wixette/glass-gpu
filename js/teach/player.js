@@ -18,8 +18,8 @@
 /** Numbers that every text can use: the GPU's and the picture's. @param {Scene} s @returns {Values} */
 export function common(s) {
   const { cores, lanes, warps, channels, latency, alu } = s.config;
-  const width = s.view?.width ?? 0;
-  return { cores, lanes, warps, channels, latency, alu, width, pixels: width * width };
+  const width = s.view?.width ?? 0, height = s.view?.height ?? 0;
+  return { cores, lanes, warps, channels, latency, alu, width, height, pixels: width * height };
 }
 
 /**

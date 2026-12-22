@@ -66,9 +66,9 @@ import { STATE } from "../gpu/machine.js";
 /** The launches of a cube frame. */
 const CORNERS = 0, TRIANGLES = 1, PIXELS = 2;
 /** A pixel of the cube near the middle: the first of its warp. */
-const PIXEL = 528;
+export const PIXEL = 15 * 48 + 24;
 /** The thread, and so the pixel, to find in lesson 1: on the cube, a few rows and columns away. */
-const WANTED = 300;
+export const WANTED = 9 * 48 + 20;
 
 /** @param {Scene} s */
 const view = (s) => /** @type {Frozen} */ (s.view);
@@ -148,7 +148,7 @@ export const LESSONS = [
       },
       {
         id: "time", kind: "task", level: "picture", keep: true, use: "timeline",
-        check: (s) => view(s).done(s.cycle) < view(s).width ** 2 / 2,
+        check: (s) => view(s).done(s.cycle) < (view(s).width * view(s).height) / 2,
         solve: (s) => s.seek(Math.round((view(s).launches[PIXELS].start * 2 + view(s).end) / 3)),
         values: (s) => ({ at: s.cycle, done: view(s).done(s.cycle) }),
       },
@@ -198,7 +198,7 @@ export const LESSONS = [
         check: (s, from) => !s.pick && s.pixel === from.pixel + 1,
         solve: (s, from) => s.choose(PIXELS, from.pixel + 1),
       },
-      { id: "end", kind: "end", level: "picture", points: 3 },
+      { id: "end", kind: "end", level: "picture", points: 3, note: true },
     ],
   },
   {

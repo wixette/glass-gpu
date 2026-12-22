@@ -238,8 +238,9 @@ export function frozenFrame(config, { recording }, workload, params) {
       }
       return best;
     },
-    /** The picture's width, and its region. */
+    /** The picture's size, and its region. */
     width: image?.region.kind === "image" ? image.region.width : 0,
+    height: image?.region.kind === "image" ? image.region.count / image.region.width : 0,
     image,
     /** How much of the time the cores issued an instruction, from 0 to 1. */
     busy: issued / Math.max(1, (end - first) * cores),
