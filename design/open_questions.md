@@ -119,6 +119,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U43 | Links to a lesson or a cycle | UI | P0 | Proposed |
 | U44 | Keys for the player, wherever the focus is | UI | P1 | Proposed |
 | U45 | Working without a network | UI | P1 | Proposed |
+| U46 | Lanes that flash while the GPU plays | UI | P0 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1741,6 +1742,32 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: the first visit after a release shows the old one; one more message, in ten languages.
 - **With either:** all files are fetched at the first visit, so lessons that weren't opened work too; a list of the files is written by the tool that writes the versions, and tested; and `manifest.webmanifest` with icons, as in the 8800 and Leibniz simulators, so that the page can be installed.
 - **Recommendation:** A, with the manifest.
+
+### U46. Lanes that flash while the GPU plays
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** v0.1.0 is done when nothing flashes faster than the accessibility limit, since flashing can set off seizures. The limit (WCAG 2.2, 2.3.1, level A): no more than three flashes in a second, unless what flashes at the same time is smaller than about 21,800 pixels in any field of 341 × 256. Measured on the page on 2026-12-22, for the cube, playing:
+
+  | Window | View | 30 cycles/s | 300 | 3,000 |
+  |---|---|---|---|---|
+  | 1920 × 940 | Chip, Standard GPU | below | **9 a second** | **13.5 a second** |
+  | 1920 × 940 | Core, Big GPU | **3.5 a second** | **5 a second** | 2 a second |
+  | 1366 × 650 | Chip, Standard GPU | below | 1 a second | 0.5 a second |
+
+  Everything else is below the limit: the core of the Standard GPU, the chip of the Big one, the Tiny GPU, the laptop, the pictures. Stepping and stopping aren't affected.
+- **Options:**
+  - **A. While it plays, a lane fades from one state to the next,** over about 0.2 seconds, instead of jumping. Tried in a throwaway copy on the Standard and Big GPUs: no case is over the limit, and where a lane changes faster than one can see, its color becomes a mixture that says how much it works. As soon as it stops, every lane has the exact color of its state.
+    - Pros: calm at every speed; like the wires, which show how busy they are when it plays too fast.
+    - Cons: at 30 cycles a second one no longer sees each single cycle of a lane; mixed colors aren't in the legend.
+  - **B. Fade only at 300 cycles a second and faster.**
+    - Pros: at 30, every cycle stays sharp.
+    - Cons: the core of the Big GPU stays over the limit at 30.
+  - **C. Smaller lanes in large windows.**
+    - Pros: colors stay exact.
+    - Cons: large windows no longer show more; the flashing is only less, and still tiring.
+  - **D. A warning, and nothing else.**
+    - Cons: doesn't meet the guideline, and the page is made for classrooms.
+- **Recommendation:** A, only for the lanes, never for texts. The measurement becomes a tool, `tools/try-flashes.mjs`, so that later changes are checked too.
 
 ## R. Releases
 
