@@ -505,11 +505,13 @@ export function startPage({ client, config, workload, params, programs, choice, 
       if (key) /** @type {HTMLElement | null} */ (box.querySelector(key) ?? box.querySelector(".row"))?.focus({ preventScroll: true });
     };
     if (!S.view?.image) { set(`${head}<ol><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li></ol>${foot(false)}`); return; }
-    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone();
+    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone() || box.clientWidth <= 200;
+    // a narrow and low panel has one line for each thread (css/style.css): the pixel's place is in the status line
+    const tight = box.clientWidth < 272 && box.clientHeight < 292;
     /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
     const step = (th, kind, title, { short = title, one = false } = {}) => {
       const who = t("trail.thread", { n: th.thread }), where = t("trail.where", { core: th.core + 1, cycle: th.made });
-      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
+      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small || (tight && kind === "image") ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
     };
     const items = steps.map(({ held, records, threads }) => {
       const { name, kind } = held.region;
@@ -640,7 +642,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- the dock
   const TICK = icon("check");
   const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
-  const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "tabs", "menu"];
+  const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
   function drawDock() {
     const sheet = $("sheet");
@@ -1081,6 +1083,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     };
     e.onpointerup = () => { if (from && !from.moved && below()) { S.tall = !S.tall; draw(); } from = null; };
     e.onkeydown = (k) => {
+      if ((k.key === "Enter" || k.key === " ") && below()) { k.preventDefault(); S.tall = !S.tall; draw(); return; }
       const step = { ArrowLeft: 16, ArrowRight: -16, ArrowUp: 16, ArrowDown: -16 }[k.key];
       if (step === undefined) return;
       k.preventDefault();

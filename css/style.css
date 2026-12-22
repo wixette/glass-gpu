@@ -164,6 +164,12 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #trail p { margin: 0; padding: 4px 4px 0; color: var(--text2); }
 #trail .watch { width: 100%; } #trail .watch .txt { overflow: hidden; text-overflow: ellipsis; }
 
+/* very little room: the three corners in one row, as buttons */
+#trail .three { display: flex; align-items: center; gap: 4px; padding-left: 6px; } #trail .three em { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: var(--t2); color: var(--text2); }
+#trail .three .row { width: 34px; height: 30px; padding: 0; display: flex; background: var(--raised); } #trail .three .row span, #trail .three .glyph { display: none; }
+#trail .three .row.sel { background: var(--control); }
+#trail li.three::before { display: none; }
+
 /* a narrow panel: the name has a line of its own; a low one: a line for each thread */
 @container side (max-width: 271px) {
   #trail ol { padding-inline: 8px; } #trail .row { column-gap: 8px; }
@@ -313,7 +319,10 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* no room beside the buttons: the clock stands above the timeline's right end, where its digits move nothing */
 @container player (max-width: 560px) { .transport #clock { position: absolute; right: var(--pad-x); top: calc(var(--h) + var(--pad-y) + 5px); margin: 0; font-size: var(--t1); line-height: 16px; color: var(--text); } }
 @container player (max-width: 345px) { #freeze .icon { display: none; } }
-@container side (max-width: 200px) { .side footer .icon { display: none; } }
+@container side (max-width: 200px) {
+  .side footer .icon { display: none; }
+  #trail ol { padding-inline: 4px; } #trail .row { padding-inline: 4px; column-gap: 4px; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); } #trail .three { gap: 3px; } #trail .three .row { width: 30px; padding: 0; }
+}
 @container player (max-width: 540px) { .legend span:last-child { display: none; } }
 
 /* a wide screen: more room to read */
@@ -331,7 +340,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   /* opened fully: the rail stays, with the live picture (P2) */
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
   .tall .machine { grid: "rail" auto / minmax(0, 1fr); } .tall .stage, .tall .player { display: none; }
-  .tall .rail { flex-direction: row; border: 0; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 54px; } .tall #thumb { width: 32px; height: 32px; }
+  .tall .rail { flex-direction: row; border: 0; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 62px; } .tall #thumb { width: 32px; height: 32px; }
 }
 
 /* a phone, upright */
@@ -350,10 +359,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   #speed { flex: none; width: 76px; padding: 0 18px 0 9px; background-position: right 7px center; }
   .side > header { display: none; }
   #trail ol { padding: 4px; } #trail .row { padding: 4px 6px; column-gap: 7px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
-  #trail li + li { margin-top: 2px; } #trail li + li::before { left: 13px; top: -8px; height: 14px; } #trail li.three::before { display: none; }
-  #trail .three { display: flex; align-items: center; gap: 4px; padding-left: 6px; } #trail .three em { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: var(--t2); color: var(--text2); }
-  #trail .three .row { width: 34px; height: 30px; padding: 0; display: flex; background: var(--raised); } #trail .three .row span, #trail .three .glyph { display: none; }
-  #trail .three .row.sel { background: var(--control); }
+  #trail li + li { margin-top: 2px; } #trail li + li::before { left: 13px; top: -8px; height: 14px; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
   .tabs { height: 40px; }
   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
@@ -374,7 +380,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
 @media (max-height: 379px) and (orientation: landscape) { .rail button > span { display: none; } .rail button, .rail [data-v=picture] { height: 40px; } }
-@media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { .badge, #menuButton .txt { display: none; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a finger needs more room than a pointer */
 @media (pointer: coarse) and (min-width: 600px) and (min-height: 521px) { :root { --h: 38px; } }

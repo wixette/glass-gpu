@@ -41,8 +41,17 @@ const LOOK = `(() => {
       if (r.left < p.x - 1 || r.right > p.r + 1 || r.top < p.y - 1 || r.bottom > p.b + 1) wrong.push((e.id || e.textContent.trim().slice(0, 20)) + " leaves " + part);
     }
   }
-  const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt")]
-    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 24));
+  // a text is shortened as soon as a fraction of a pixel is missing, which scrollWidth rounds away
+  const short = (e) => {
+    if (e.scrollWidth > e.clientWidth) return true;
+    if (e.children.length || !e.firstChild) return false;
+    const all = document.createRange(), c = getComputedStyle(e);
+    all.selectNodeContents(e);
+    return all.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth) + 0.05;
+  };
+  const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt, #trail .row b")]
+    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && short(e)).map((e) => e.textContent.trim().slice(0, 24));
+  for (const e of document.querySelectorAll(".rail button")) if (e.scrollHeight > e.clientHeight + 1) wrong.push(e.textContent.trim() + " is too high for its button");
   const same = Object.fromEntries([".rail", ".viewbar", ".player", ".dock", "#freeze", "#play", "#speed", "#more", "#timeline"].map((q) => { const r = at(q); return [q, r && [r.x, r.y, r.r, r.b].map(Math.round).join(" ")]; }));
   return { wrong, cut, same };
 })()`;
@@ -75,6 +84,21 @@ async function sweep(lang) {
           if (out) writeFileSync(join(out, `${lang}-${w}x${h}-${level}.png`), await browser.screenshot());
         }
       }
+    }
+    // the dock lifted over the stage: only the rail stays above it
+    await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
+    for (const [w, h] of [[390, 664], [640, 800], [768, 950], [1024, 1300]]) {
+      await browser.resize(w, h);
+      await browser.evaluate(`glassGpu.state.tall || document.getElementById("edge").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
+      await sleep(80);
+      const wrong = await browser.evaluate(`(() => {
+        if (!glassGpu.state.tall) return "the dock can't be lifted";
+        const rail = document.querySelector(".rail").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect();
+        if (dock.top < rail.bottom - 1 || dock.height < innerHeight / 2) return "the lifted dock has the wrong place";
+        const cut = [...document.querySelectorAll(".rail button")].filter((e) => e.getClientRects().length && e.scrollHeight > e.clientHeight + 1);
+        return cut.length ? "cut off: " + cut.map((e) => e.textContent.trim()).join(", ") : "";
+      })()`);
+      if (wrong) { failed++; console.log(`FAIL ${lang} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}-${w}x${h}-lifted.png`), await browser.screenshot()); }
     }
     if (browser.errors.length) { failed++; console.log(`FAIL ${lang}: ${browser.errors.join("; ")}`); }
   } finally { await browser.close(); }

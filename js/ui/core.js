@@ -334,7 +334,10 @@ function paintRegisters(g, x, y, w, h, look, z) {
   const cw = (w - 2 * pad) / cols, fits = cw >= 62, need = Math.min(h, head + high * row + 8);
   box(g, x, y, w, need, 10, THEME.panel, THEME.line);
   text(g, th >= 0 ? t("core.registersOf", { n: th }) : t("core.registers"), x + pad, y + 17, { weight: 600, size: 13, max: w - 2 * pad });
-  if (th < 0) return;
+  if (th < 0) {
+    if (look.warps.some((x) => x.who)) text(g, t("core.pickThread"), x + pad, y + 38, { size: 12, color: THEME.text2, max: w - 2 * pad });
+    return;
+  }
   if (!fits) { text(g, t("core.noRoom"), x + pad, y + 38, { size: 12, color: THEME.text2, max: w - 2 * pad }); return; }
   used.forEach(({ r, float }, i) => {
     const cx = x + pad + Math.floor(i / high) * cw, cy = y + head + 7 + (i % high) * row, now = at.sources.includes(r) || at.target === r;
