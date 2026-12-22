@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0 (not released yet)
+
+It is ready for everyone.
+
 ## 0.0.6 (2026-12-22)
 
 It begins where you are.
