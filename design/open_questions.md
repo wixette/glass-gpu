@@ -99,7 +99,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U23 | The one filled button is the next step | UI | P1 | Decided |
 | U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Decided |
 | U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
-| U26 | What does the screen show when a workload makes no picture? | UI | P1 | Proposed |
+| U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1333,7 +1333,7 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
 
 ### U26. What does the screen show when a workload makes no picture?
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Asked by the owner on 2026-12-22, together with U25: the neural network (v0.0.5) and learners' own workloads (v1.1) may work out numbers that are no picture. Is every workload tied to 48 × 30? And what do the laptop's screen and the Picture level show then?
 - **What is so already:** the GPU isn't tied to any size. A launch may have any number of threads, and they may write anywhere in memory. Only a picture for the screen has a fixed size. Training the network has 64 and 114 threads and writes 114 weights. Its map of the plane is made by the GPU, one thread per point, but as one number per point, not as a color.
 - **Options:**
@@ -1348,6 +1348,10 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
     - Cons: the page's fixed places are gone (P13), and with them the thing that everything leads back to (P2).
 - **When:** before the neural network's page (v0.0.5).
 - **Recommendation:** A.
+- **Decision:** A, with a coloring kernel of its own. (owner, 2026-12-22) To be built with the neural network in v0.0.5.
+  - **The network's kernels stay as they are.** The map kernel writes one number per point: above 0 for the second kind, below 0 for the first. A fourth, small kernel, one thread per pixel, reads that number and writes a color. So the network's program has nothing in it that isn't the network, and "Who made this pixel?" shows both steps: the thread that chose the color, and the one that worked out the answer. It costs one more short launch for each picture, not measured yet.
+  - **What the colors mean:** a pixel's place is the input, a point of the plane. Its hue is the network's answer, one for each kind of point. Its brightness is how strongly the network leans that way, which is not a probability. Where the hues meet, the network is undecided: the decision boundary. Which hues is open; they must differ from the colors of the GPU's states and from amber, and be told apart with every kind of color blindness.
+  - **The texts say that the coloring is our addition,** made so that the answers can be seen, and no part of a neural network (P8).
 
 ## R. Releases
 
