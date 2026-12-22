@@ -1,6 +1,6 @@
 # Review of the lessons in v0.0.5
 
-A review of lessons 0 to 5 as they were released on 2026-12-22, asked for by the owner after early testers found the learning curve not smooth. What to do about it is proposed as U32 to U36 in [open_questions.md](open_questions.md#u32-the-lessons-as-a-whole).
+A review of lessons 0 to 5 as they were released on 2026-12-22, asked for by the owner after early testers found the learning curve not smooth. What to do about it was decided as U32 to U36 in [open_questions.md](open_questions.md#u32-the-lessons-as-a-whole).
 
 **The reader it assumes:** a first or second-year student who knows how a simple computer works: a processor takes one instruction after the other, has registers and a clock, and reads from memory. Perhaps a loop in some language, and a little assembly. Nothing about GPUs, graphics or neural networks.
 

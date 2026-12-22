@@ -105,11 +105,11 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U29 | The colors of the two kinds of points | UI | P1 | Decided |
 | U30 | Where the network, its points and its error are drawn | UI | P1 | Decided |
 | U31 | What lessons 4 and 5 ask | UI | P1 | Decided |
-| U32 | The lessons as a whole: polish, or build them anew | UI | P0 | Proposed |
-| U33 | How the lessons begin with what a student knows | UI | P0 | Proposed |
-| U34 | New words: one at a time, and at hand | UI | P1 | Proposed |
-| U35 | The neural network without knowing one | UI | P1 | Proposed |
-| U36 | Something to win: a GPU of one's own | UI | P1 | Proposed |
+| U32 | The lessons as a whole: polish, or build them anew | UI | P0 | Decided |
+| U33 | How the lessons begin with what a student knows | UI | P0 | Decided |
+| U34 | New words: one at a time, and at hand | UI | P1 | Decided |
+| U35 | The neural network without knowing one | UI | P1 | Decided |
+| U36 | Something to win: a GPU of one's own | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1463,7 +1463,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
 
 ### U32. The lessons as a whole
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The review found gaps in the order of the ideas, not only in the words: nothing begins with a CPU, a thousand threads come before one, and cores, lanes and warps come nearly at once.
 - **Options:**
   - **A. Polish.** The six lessons stay; better words, a sentence about CPUs, simpler steps.
@@ -1490,11 +1490,11 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
 
 - **Rules for every step,** in addition to U12: one new word at most; no more than about 45 words before the task; each lesson has a guess in its first half; each end asks the question that the next lesson answers; something new on the stage is named before it is used.
 - **Recommendation:** B. About 5 to 8 minutes for each lesson, and an hour in all, as now.
-- **Decision:** –
+- **Decision:** B. (owner, 2026-12-22)
 
 ### U33. How the lessons begin with what a student knows
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** The student knows one processor that does one thing after the other. The machine can be cut down to that: one core, one warp, one lane. It needs 1,456,352 cycles for the cube, and the Standard GPU 16,585. The 88 times are 4.0 (cores) × 7.5 (lanes) × 3.0 (warps).
 - **Options:**
   - **A. The GPU cut down to one worker,** the same page, program and picture. The lessons build it up again, one part at a time, and keep the score.
@@ -1507,11 +1507,11 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Pros: cheap.
     - Cons: nothing to see or to measure.
 - **Recommendation:** A, and it is called "one worker", never "a CPU".
-- **Decision:** –
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U34. New words: one at a time, and at hand
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Options:**
   - **A. A new word is bold where it is explained, and later it can be pressed for its meaning,** in the card. Each step names its new word in the lesson's data, and a test fails if a step has two, or uses one before its turn.
     - Pros: P7 is checked, not hoped for; help is where the question comes up.
@@ -1522,11 +1522,11 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
   - **C. As now:** in References.
 - **Also:** the lessons open a program in plain words, and show instructions from lesson 3 on.
 - **Recommendation:** A.
-- **Decision:** –
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U35. The neural network without knowing one
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Lesson 4 takes for granted what a network is. One neuron makes one straight border, from two weights and a shift. The network's own kernels can run with such weights, so nothing has to be faked. No straight line gets more than 59 of the 64 points right.
 - **Options:**
   - **A. The student is the teacher first.** Three knobs set one neuron, the GPU draws what it says, and the goal is 54 of 64. Then the GPU turns all 114 knobs by itself, and gets all 64.
@@ -1539,11 +1539,11 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Pros: little work.
     - Cons: the student does nothing.
 - **Recommendation:** A.
-- **Decision:** –
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U36. Something to win: a GPU of one's own
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** After seven lessons, the student knows what each part is for. With made-up prices (a core 6 points, a lane 3, a lane's place for each warp 1, a memory channel 4) and 250 points, 152 designs were tried: 40 draw the cube in fewer than 30,000 cycles, 5 in fewer than 20,000, and 2 in fewer than 18,000.
 - **Options:**
   - **A. A budget and three goals,** 30,000, 20,000 and 18,000 cycles. The first one finishes the lesson; the others are for those who want more. Each try runs beside the Standard GPU.
@@ -1556,7 +1556,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Pros: less to build.
     - Cons: the lessons end with watching.
 - **Recommendation:** A.
-- **Decision:** –
+- **Decision:** A. (owner, 2026-12-22)
 
 ## R. Releases
 
