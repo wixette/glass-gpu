@@ -123,6 +123,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     learned: null,
     /** The neuron that the learner has set (U35): its weights for x and y, and its bias. @type {number[] | null} */
     hand: null,
+    /** Those the learner has set well (U35): later steps are about that neuron. @type {number[] | null} */
+    taught: null,
     /** The GPU that the learner builds (U36). @type {import("./gpu.js").Parts} */
     parts: START_PARTS,
     /** It runs for the first time: until it is done, nothing says how long it takes. */
@@ -537,7 +539,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     span = null;
     const name = t(!S.view && learns() ? "learn.name" : "timeline.name");
     if (canvas("timeline").getAttribute("aria-label") !== name) canvas("timeline").setAttribute("aria-label", name);
-    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [left(S.view), S.other], S.cycle, { secret: secret(), marks: player.step?.marks, guess: player.entry.guess, goals: player.step?.tools === "gpu" ? GOALS : undefined });
+    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [left(S.view), S.other], S.cycle, { secret: secret(), marks: player.step?.marks, guess: player.visit.guess, goals: player.step?.tools === "gpu" ? GOALS : undefined });
     else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.learned && learns()) paintCurve(s.g, s.w, s.h, curve, S.learned, clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
@@ -767,7 +769,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   // ---- the dock
-  const TICK = icon("check");
+  const TICK = icon("check"), CARD = { replay: icon("replay"), close: icon("close"), back: icon("chevron_left"), on: icon("chevron_right") };
   const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel", "neuron", "weight", "network", "error", "step", "batch"];
   /** What a word means, with the numbers of the GPU that runs. @param {string} w */
   const meaning = (w) => t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H });
@@ -816,16 +818,33 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   let cardHtml = "";
   function drawCard() {
     if (!player.ready) return;
-    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, { word: S.word, meaning, goals: GOALS });
+    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, CARD, { word: S.word, meaning, goals: GOALS });
     if (html !== cardHtml) {
       const first = !cardHtml, only = cardHtml.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "") === html.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "");
-      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
+      const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.n && had.dataset.do === "step" ? `[data-n="${had.dataset.n}"]` : ""}${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
       write(sheet, cardHtml = html);
       if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
+      if (!first) settle(sheet.scrollTop > 4);
       // the button that had the focus may be gone: then the next thing to press takes it
       if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
     }
     drawTools();
+  }
+
+  /**
+   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight, and
+   * the steps' row stays: never half of the lesson's (U38).
+   * @param {boolean} past  whether to scroll past it
+   */
+  function settle(past) {
+    const sheet = $("sheet"), own = /** @type {HTMLElement | null} */ (sheet.querySelector(".lesson"));
+    sheet.style.paddingBottom = "";
+    if (!own?.parentElement || getComputedStyle(own.parentElement).display !== "contents") return;
+    const { paddingTop, paddingBottom } = getComputedStyle(sheet), row = own.offsetHeight + parseFloat(paddingTop), short = row - (sheet.scrollHeight - sheet.clientHeight);
+    if (!past) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
+    if (sheet.scrollTop >= row) return;
+    if (short > 0) sheet.style.paddingBottom = `${parseFloat(paddingBottom) + short}px`;
+    sheet.scrollTop = row;
   }
 
   /**
@@ -905,9 +924,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (opening || S.freezing) return;
     opening = true;
     try {
+      // a neuron that was set well is the one that later steps speak of, also when its step begins anew
+      if (player.step?.tools === "neuron" && player.done) S.taught = S.hand;
       wanted = null;
       await setting;
-      const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.hand && { hand: S.hand }) }, key = keyOf({ ...STANDARD, runs }, p);
+      const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
       /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
       const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
@@ -938,7 +959,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       player.begin();
       cardHtml = "";
       draw();
+      // in a low dock, the lesson's own row is left above, except where the lesson begins
       $("sheet").scrollTop = 0;
+      settle(n > 0 && $("sheet").clientHeight < 320);
       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
     } finally { opening = false; }
   }
@@ -974,12 +997,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       // a lesson begins at its first step, wherever it is opened from; going on is Get started's button
       case "lesson": openStep(n, 0); break;
       case "resume": { const to = player.resume(); if (to) openStep(to.lesson, to.step); break; }
-      case "leave": leave("start"); break;
+      case "step": if (at && player.isOpen(at.lesson, n)) openStep(at.lesson, n); break;
+      case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
       case "next": if (at) openStep(at.lesson, at.step + 1); break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
-      case "again": if (at) { player.forget(); if (player.step?.tools === "neuron") S.hand = null; if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
+      case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
       case "show": player.solve(); draw(); break;
       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;

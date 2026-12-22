@@ -292,7 +292,7 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
 .samples canvas { width: 96px; height: 44px; border-radius: var(--r2); background: var(--well); } .samples p { margin: 0; color: var(--text2); }
 /* a wide dock is often a low one: two columns (U27), read row by row, so that nobody scrolls back up */
 @container sheet (min-width: 540px) {
-  .sheet > :not(.bar) { max-width: 1120px; }
+  .sheet > :not(.head) { max-width: 1120px; }
   .halves, .pairs, .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
   .list { gap: 2px 16px; }
   .sheet .halves h3:first-child { margin-top: 4px; } .sheet .pairs h3 { margin-top: 8px; }
@@ -301,21 +301,36 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
 /* what a lesson's step asks for, when it isn't a button */
 canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 
-/* a lesson's step: one card (U12) */
-/* what is scrolled to, by the focus above all, isn't left under the bar */
-.sheet:has(> .bar) { scroll-padding-top: 100px; }
-.sheet > .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); margin: -16px -16px 8px; padding: 16px 16px 10px; }
-.dots { display: flex; gap: 4px; flex: 1 0 100%; }
-.dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--control); } .dots .was { background: var(--text3); } .dots .now { background: #fff; }
-.bar > .small { flex: 1 0 100%; min-width: 0; display: flex; justify-content: space-between; gap: 12px; } .bar .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar .small span + span { flex: none; }
-.bar [data-do=next] { margin-left: auto; min-width: 72px; } .bar [data-do=leave] { margin-left: -12px; }
+/* a lesson's step (U12): above its card, the lesson itself, and the way through its steps (U38) */
+.head { display: contents; }
+.sheet .lesson { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; } .which { font-weight: 600; } .which .short { display: none; }
+.acts { display: flex; gap: 4px; margin-left: -8px; } .acts button { padding: 0 8px; gap: 6px; color: var(--text2); } .acts .icon { width: 18px; height: 18px; }
+.sheet .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--panel); margin: 0 -16px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.bar .group button { padding: 0 12px; } .bar .group [data-do=back] { padding-left: 6px; } .bar .group [data-do=next] { padding-right: 6px; }
+/* what is scrolled to, by the focus above all, isn't left under the steps' row, which stays */
+.sheet:has(.bar) { scroll-padding-top: 60px; }
+/* the steps are circles, not lines: the only line near them is the one under the dock's tab (U39) */
+.stops { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.stops button { --d: max(30px, calc(var(--h) - 2px)); width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--text2); font-weight: 600; } .stops .icon { width: 18px; height: 18px; }
+.stops .was { background: var(--control); color: var(--text); } .stops .now, .stops .now:hover:enabled { background: #dfe9ea; color: #0d1719; } .stops button:disabled { border-color: var(--edge); }
+/* a dock with width but little height has all in one row, which begins at the left, so that nothing drifts apart */
+@container sheet (min-width: 620px) {
+  .sheet .head { max-width: none; position: sticky; top: -16px; z-index: 1; display: flex; reading-flow: flex-visual; align-items: center; gap: 20px; margin: -16px -16px 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .sheet .head .bar { order: -1; position: static; flex: none; margin: 0; padding: 0; border: 0; }
+  .sheet .head .lesson { flex-wrap: nowrap; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); } .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sheet .acts { margin: 0; flex: none; }
+}
+@container sheet (min-width: 620px) and (max-width: 859px) { .which .long { display: none; } .which .short { display: inline; } }
+@container sheet (max-width: 420px) { .bar { justify-content: space-between; } .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
 .sheet h2[tabindex]:focus { outline: none; }
-.turn { scroll-margin: 116px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
+.turn { scroll-margin: 60px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
 .turn button { height: auto; min-height: var(--h); padding: 5px 12px; background: rgba(233, 241, 241, .1); white-space: normal; } .turn button:hover:enabled { background: rgba(233, 241, 241, .2); }
 .turn button.go { background: var(--amber); } .turn button.go:hover:enabled { background: var(--amber-hover); }
 .act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-.turn.done { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
-.turn .guessed { margin-bottom: 6px; }
+.turn.done { background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
+.verdict { display: flex; align-items: center; gap: 8px; font-size: var(--t4); } .turn .verdict { margin-bottom: 6px; } .verdict .icon { width: 22px; height: 22px; border-radius: 50%; padding: 2px; }
+.verdict.hit .icon { background: #fff; color: #0d1719; } .verdict.miss .icon { background: none; box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
+.turn .options p { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 12px 5px 8px; border: 1px solid var(--line); border-radius: var(--r2); color: var(--text2); } .options i, .options .icon { width: 18px; height: 18px; } .options small { font-size: var(--t1); }
+.turn .options .mine { border-color: #fff; color: #fff; } .turn .options .right { background: #dfe9ea; border-color: #dfe9ea; color: #0d1719; font-weight: 600; } .turn .options + p { margin-top: 10px; }
 .options { display: grid; gap: 6px; margin-top: 10px; } .turn .options button { justify-content: flex-start; text-align: left; padding: 8px 12px; }
 .points { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; } .points li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button:not(.big) { min-height: 40px; }
@@ -438,8 +453,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
   .tabs { height: 40px; }
   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
-  .sheet > .bar { flex-wrap: nowrap; --h: 32px; top: -10px; margin: -10px -14px 2px; padding: 6px 14px 4px; gap: 6px; } .bar .which { display: none; } .bar [data-do=next] { min-width: 0; margin-left: 0; }
-  .bar > .small { flex: 1 1 0; min-width: 0; } .bar .small span + span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dots { flex: 0 0 48px; gap: 3px; }
+  .sheet .bar { --h: 34px; top: -10px; margin: 0 -14px 6px; padding: 5px 14px; }
   .turn { padding: 8px 10px; scroll-margin-top: 56px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
 }
 
@@ -450,7 +464,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
   .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 8px; } #trail .row { padding: 3px 8px; line-height: 16px; } #trail .one { padding: 2px 8px; } #trail li + li { margin-top: 1px; }
-  .sheet { padding: 12px; } .sheet > .bar { top: -12px; margin: -12px -12px 4px; padding: 10px 12px 8px; }
+  .sheet { padding: 12px; } .sheet .bar { top: -12px; margin: 0 -12px 6px; padding: 6px 12px; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }

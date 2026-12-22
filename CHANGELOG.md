@@ -9,6 +9,10 @@ It begins where you are.
 - One new word in a step at most. A word from an earlier step can be pressed for its meaning.
 - Lesson 5, "A neuron draws a line": you turn a neuron's three knobs yourself, and the GPU draws what it says. In lesson 6 the GPU turns all 114 by itself.
 - Lesson 7, "Build your own GPU": a budget, prices, and three goals to reach.
+- A guess says how it turned out: "Right!" or "Not this time", with the right answer and yours marked among all of them.
+- Going back to a step begins it anew, while Next stays open. "Restart lesson" and "Repeat step" say what they start over, in place of "Start over".
+- The steps of a lesson are numbers that can be pressed, with Back and Next right beside them. The lesson's own buttons are apart from them, and the card has one button at a time.
+- "Leave" goes to the list of lessons.
 - Each lesson ends with the question that the next one answers.
 - The number of cores and of lanes are settings in the GPU dialog too.
 - What was kept of the lessons before starts anew, since the steps are others.

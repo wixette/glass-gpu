@@ -12,8 +12,10 @@
  * What is kept of a step. `values` are the numbers of its last text, as they were measured
  * when it was done, so that the text stays true when the learner goes on from there.
  * `best` is the fewest cycles that a GPU of the learner's own has needed (U36).
- * @typedef {{done?: boolean, guess?: number, hit?: boolean, values?: Values, best?: number}} Entry
+ * It outlasts a visit: a step that is opened again begins anew, and `done` only says that Next is open there.
+ * @typedef {{done?: boolean, guess?: number, hit?: boolean, best?: number}} Entry
  */
+/** What has happened since the step was opened; `right` is the guess that was the right one. @typedef {{done?: boolean, guess?: number, right?: number, values?: Values}} Visit */
 /** The lessons that a log is about: those before v0.0.6 were others, so what was kept of them says nothing here. */
 const EDITION = 2;
 /** What is kept between visits. @typedef {{edition: number, entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
@@ -37,6 +39,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
   /** @type {Values} */ let facts = {};
   /** The frozen picture the step began with; null for a step that begins at full speed. @type {Scene["view"]} */ let began = null;
   let ready = false;
+  /** @type {Visit} */ let visit = {};
 
   const key = (/** @type {number} */ l, /** @type {number} */ s) => `${lessons[l].id}.${lessons[l].steps[s].id}`;
   const step = () => (at ? lessons[at.lesson].steps[at.step] : null);
@@ -45,7 +48,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
   /** @param {Entry} change */
   const note = (change) => { if (at) { log.entries[key(at.lesson, at.step)] = { ...entry(), ...change }; keep(); } };
   /** A guess comes before the run. */
-  const locked = () => step()?.kind === "guess" && !entry().done && entry().guess === undefined;
+  const locked = () => step()?.kind === "guess" && !visit.done && visit.guess === undefined;
   /** The learner let the GPU run on, or froze another picture. */
   const away = () => ready && !!began && scene.view !== began;
 
@@ -56,19 +59,22 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     get entry() { return entry(); },
     get facts() { return facts; },
     get ready() { return ready; },
-    get done() { return !!entry().done; },
+    /** What has happened in this step since it was opened. */
+    get visit() { return visit; },
+    get done() { return !!visit.done; },
+    /** It was done before, or now: Next is open. */
+    get passed() { return !!entry().done; },
     get locked() { return locked(); },
     get away() { return away(); },
     /** Until a comparison is over, nothing on the page may say how it ends. */
-    get secret() { const s = step(); return s?.secret === "always" || (!!(s?.other || s?.secret) && !entry().done); },
+    get secret() { const s = step(); return s?.secret === "always" || (!!(s?.other || s?.secret) && !visit.done); },
 
     /** Goes to a step. The page then brings the machine to where it begins, and calls `begin`. @param {number} lesson @param {number} n */
     open(lesson, n) {
       at = { lesson, step: n };
       ready = false;
+      visit = {};
       log.last = { ...at };
-      // a guess without its run is made again
-      if (!entry().done) delete log.entries[key(lesson, n)];
       keep();
     },
     /** The machine is where the step begins. */
@@ -79,26 +85,28 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
       began = s.live ? null : scene.view;
       facts = { ...common(scene), ...s.facts?.(scene) };
       ready = true;
-      if (s.kind === "end") note({ done: true });
+      if (s.kind === "end") { visit.done = true; note({ done: true }); }
     },
     /** @param {number} k */
     guess(k) {
       const s = step();
-      if (s?.kind === "guess" && ready && !entry().done && k >= 0 && k < (s.options ?? 0)) note({ guess: k });
+      if (s?.kind === "guess" && ready && !visit.done && k >= 0 && k < (s.options ?? 0)) visit = { ...visit, guess: k };
     },
     /** Looks at the machine. True if the step has just been done. */
     update() {
       const s = step();
-      if (!s?.check || !ready || entry().done || locked() || away()) return false;
+      if (!s?.check || !ready || visit.done || locked() || away()) return false;
       if (!s.live && !scene.view) return false;
       if (!s.check(scene, from)) return false;
-      note({ done: true, values: { ...common(scene), ...facts, ...s.values?.(scene, from) }, ...(s.right ? { hit: s.right(scene) === entry().guess } : {}) });
+      visit = { ...visit, done: true, values: { ...common(scene), ...facts, ...s.values?.(scene, from) }, ...(s.right && { right: s.right(scene) }) };
+      // the first guess is the one that counts
+      note({ done: true, ...(s.right && !entry().done && { guess: visit.guess, hit: visit.right === visit.guess }) });
       return true;
     },
     /** "Show me": does the task, on the same machine. */
-    solve() { if (ready && !entry().done && !locked() && !away()) step()?.solve?.(scene, from); },
-    /** "Start over": forgets the step. The page then opens it again. */
-    forget() { if (at) { delete log.entries[key(at.lesson, at.step)]; keep(); } },
+    solve() { if (ready && !visit.done && !locked() && !away()) step()?.solve?.(scene, from); },
+    /** "Restart lesson": forgets all its steps. The page then opens the first one. @param {number} lesson */
+    restart(lesson) { lessons[lesson].steps.forEach((_, s) => delete log.entries[key(lesson, s)]); keep(); },
     /** A GPU of the learner's own has drawn the picture. @param {number} cycles */
     tried(cycles) { if (cycles < (entry().best ?? Infinity)) note({ best: cycles }); },
     leave() { at = null; ready = false; began = null; },
@@ -107,6 +115,8 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     doneIn: (lesson) => lessons[lesson].steps.filter((_, s) => log.entries[key(lesson, s)]?.done).length,
     /** @param {number} lesson @param {number} s */
     isDone: (lesson, s) => !!log.entries[key(lesson, s)]?.done,
+    /** Can be opened: it was done, or all before it were. @param {number} lesson @param {number} s */
+    isOpen: (lesson, s) => player.isDone(lesson, s) || lessons[lesson].steps.slice(0, s).every((_, i) => player.isDone(lesson, i)),
     /** The lesson's guesses that were run, and how many were right. @param {number} lesson */
     guesses(lesson) {
       const all = lessons[lesson].steps.map((_, s) => log.entries[key(lesson, s)]).filter((e) => e?.done && e.guess !== undefined);

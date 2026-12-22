@@ -85,10 +85,10 @@ function play(l, act) {
     act(step, name, at);
     assert.ok(at.player.done, `${name} isn't done`);
     // what it says then has every number, and stays as it was when the learner goes on
-    const said = t(`step.${name}.done`, written(at.player.entry.values ?? {}));
+    const said = t(`step.${name}.done`, written(at.player.visit.values ?? {}));
     assert.ok(!/[{}]|NaN|undefined/.test(said), `${name}: ${said}`);
     at.scene.seek(5);
-    assert.equal(t(`step.${name}.done`, written(at.player.entry.values ?? {})), said);
+    assert.equal(t(`step.${name}.done`, written(at.player.visit.values ?? {})), said);
   });
   assert.equal(at.player.doneIn(l), lesson.steps.length);
   return { log, at };
@@ -104,7 +104,7 @@ test("every lesson can be done with the controls, and nothing else counts", () =
       assert.ok(!player.done, `${name} is done without a guess`);
       Object.assign(scene, { cycle, pixel });
       player.guess(99);
-      assert.equal(player.entry.guess, undefined);
+      assert.equal(player.visit.guess, undefined);
       player.guess(0);
       player.update();
       assert.ok(!player.done, `${name} is done by guessing alone`);
@@ -194,7 +194,7 @@ test("what the texts say about the machine is so", () => {
 
 test("what the texts say about the network is so", () => {
   const net = LESSONS.findIndex((x) => x.id === "neuron"), learn = LESSONS.findIndex((x) => x.id === "learning");
-  const said = (/** @type {number} */ l) => { const { log } = play(l, (step, _, { player }) => { if (step.kind === "guess") player.guess(0); player.solve(); }); return (/** @type {string} */ id) => /** @type {Record<string, any>} */ (log.entries[`${LESSONS[l].id}.${id}`].values); };
+  const said = (/** @type {number} */ l) => { const all = /** @type {Record<string, any>} */ ({}); play(l, (step, _, { player }) => { if (step.kind === "guess") player.guess(0); player.solve(); all[step.id] = player.visit.values; }); return (/** @type {string} */ id) => all[id]; };
   const a = said(net), b = said(learn), { samples } = data();
   // "once for every line between the neurons"
   const lines = SIZES.slice(1).reduce((sum, n, l) => sum + n * SIZES[l], 0);
@@ -242,7 +242,7 @@ test("a step's question doesn't hold its answer", () => {
   }));
 });
 
-test("leaving, going back and starting over", () => {
+test("leaving, going back, and starting over a step or a lesson (U37)", () => {
   const log = fresh(), { player, enter, scene } = stage(LESSONS, log);
   assert.deepEqual(player.resume(), { lesson: 0, step: 0 });
   const at = (/** @type {string} */ name) => { const [l, s] = name.split("."), i = LESSONS.findIndex((x) => x.id === l); return /** @type {[number, number]} */ ([i, LESSONS[i].steps.findIndex((x) => x.id === s)]); };
@@ -251,15 +251,24 @@ test("leaving, going back and starting over", () => {
   player.guess(2);
   player.solve();
   assert.equal(player.entry.hit, false);
+  assert.ok(player.passed && player.visit.right !== undefined && player.visit.right !== player.visit.guess);
   // another picture: nothing counts until the step starts over
   enter(...crowd);
   scene.view = frozenOn({ preset: "standard", changes: {} }, 7).view;
   assert.ok(player.away);
   scene.seek(9000);
   assert.ok(!player.done);
-  // going back keeps what was done, and a guess without its run is made again
+  assert.ok(!player.passed);
+  // going back begins the step anew: it asks again and says nothing of how it ends, but Next stays open
   enter(...triangles);
-  assert.ok(player.done && !player.locked);
+  assert.ok(!player.done && player.locked && player.passed && player.isDone(...triangles));
+  // the first guess is the one that counts
+  player.guess(1);
+  player.solve();
+  assert.ok(player.done && player.visit.right === 1);
+  assert.equal(player.entry.hit, false);
+  assert.deepEqual(player.guesses(triangles[0]), { all: 1, hit: 0 });
+  // a guess without its run is made again
   enter(...four);
   player.guess(1);
   enter(...four);
@@ -271,10 +280,17 @@ test("leaving, going back and starting over", () => {
   const again = stage(LESSONS, readLog(JSON.stringify(log)));
   assert.deepEqual(again.player.resume(), place);
   assert.ok(again.player.isDone(...triangles));
+  // a step can be opened if it was done, or everything before it
+  assert.ok(again.player.isOpen(...triangles) && again.player.isOpen(triangles[0], 0) && !again.player.isOpen(...crowd));
+  // a lesson that starts over has nothing done, and the others keep what they have
+  const other = at("many.cores");
+  again.enter(...other);
+  again.player.guess(2);
+  again.player.solve();
   again.enter(...triangles);
-  again.player.forget();
-  again.enter(...triangles);
-  assert.ok(again.player.locked);
+  again.player.restart(triangles[0]);
+  assert.ok(!again.player.passed && again.player.doneIn(triangles[0]) === 0 && again.player.guesses(triangles[0]).all === 0);
+  assert.ok(again.player.isDone(...other));
   // what can't be read, and what was kept of the lessons before v0.0.6, is a new beginning
   for (const old of ["{broken", JSON.stringify({ entries: { "look.freeze": { done: true } }, last: { lesson: 5, step: 2 } })]) assert.deepEqual([readLog(old).entries, readLog(old).last], [{}, null]);
   // at a lesson's end, the next one that isn't done

@@ -1,6 +1,6 @@
 // Plays every lesson on the page in headless Chrome, with "Show me", at the four sizes of
 // the UI design and in both languages (design/mvp-plan.md, v0.0.4). It checks that each step
-// opens, waits and can be done, that nothing is cut off, and that the page doesn't say how a
+// opens, waits and can be done, that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
 //     node tools/try-lessons.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
@@ -66,12 +66,33 @@ try {
         if (!after.inDock) fail(`${at}: the focus left the card`);
         await sleep(350);
         await shot(`${name}-done`);
+        if (log.options) {
+          // always the first answer: right or wrong, the card says so, and marks the right one (U40)
+          const v = await browser.evaluate(`(() => { const q = (x) => document.querySelectorAll("#sheet .turn " + x).length; return { hit: q(".verdict.hit"), miss: q(".verdict.miss"), right: q(".options .right"), mine: q(".options .mine"), both: q(".options .right.mine"), buttons: q("button[data-do]:not(.word)") }; })()`);
+          if (v.hit + v.miss !== 1 || v.right !== 1 || v.mine !== 1 || v.hit !== v.both) fail(`${at}: how the guess turned out isn't clear: ${JSON.stringify(v)}`);
+        }
+        const helps = await browser.evaluate(`document.querySelectorAll("#sheet .act button").length`);
+        if (helps !== 1) fail(`${at}: ${helps} buttons in the card`);
+        if (lesson === 0 && log.options) {
+          await press("again");
+          const anew = await until((r) => r.options > 0, 8000);
+          if (!anew.options || !anew.next) fail(`${at}: “Repeat step” doesn't ask again, or closes Next`);
+          await press("guess"); await press("show");
+          await until((r) => r.done, 20000);
+        }
         await press("next");
       }
     }
     await shot("list");
     const list = await browser.evaluate(`document.querySelectorAll("#sheet .list em .icon").length`);
     if (list !== 8) fail(`${lang} ${size}: the list has ${list} lessons done`);
+    // a step that was done begins anew when it is opened by its number, and a whole lesson can start over (U37)
+    const go = async (/** @type {string} */ q) => { await browser.evaluate(`document.querySelector('#sheet ${q}').click()`); await sleep(200); await until((r) => r.open, 8000); await sleep(200); return look(); };
+    await go('[data-do=lesson][data-n="1"]');
+    const back = await go('[data-do=step][data-n="2"]'), restarted = await go("[data-do=restart]");
+    if (!back.options || !back.next) fail(`${lang} ${size}: a step that was done doesn't begin anew`);
+    if (restarted.next || restarted.done || restarted.title === back.title) fail(`${lang} ${size}: “Restart lesson” doesn't`);
+    if (await browser.evaluate(`!!document.querySelector("#sheet .stops .was")`)) fail(`${lang} ${size}: a lesson that starts over has steps done`);
     if (browser.errors.length) fail(`${lang} ${size}: ${browser.errors.join("; ")}`);
     console.log(`${lang} ${size}: ${steps} steps`);
   }

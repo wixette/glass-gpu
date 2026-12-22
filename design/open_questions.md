@@ -110,10 +110,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U34 | New words: one at a time, and at hand | UI | P1 | Decided |
 | U35 | The neural network without knowing one | UI | P1 | Decided |
 | U36 | Something to win: a GPU of one's own | UI | P1 | Decided |
-| U37 | What starts over: a step, a lesson, or neither | UI | P0 | Proposed |
-| U38 | Where a lesson's buttons are | UI | P0 | Proposed |
-| U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Proposed |
-| U40 | How a guess turns out | UI | P0 | Proposed |
+| U37 | What starts over: a step, a lesson, or neither | UI | P0 | Decided |
+| U38 | Where a lesson's buttons are | UI | P0 | Decided |
+| U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Decided |
+| U40 | How a guess turns out | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1075,7 +1075,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Details:**
   - **One card, always in this order:** lesson and progress, title, two or three sentences, and one colored box with what to do. When it is done, the same box turns gray, gets a check mark, and says what happened, with the real numbers.
   - **A guess comes before the run, and nothing gives the answer away.** Play and the timeline wait for the guess. The total isn't shown, and the timeline has marks for 1×, 2×, 3× and 4× instead of ending where the answer is. The learner's guess is a white mark, and stays there beside the result.
-  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many."
+  - **A wrong guess isn't an error:** no red, no "wrong". "Your guess: about 4 times as many. It took 3.1 times as many." *(Changed by [U40](#u40-how-a-guess-turns-out).)*
   - **The controls stay free.** The learner may look anywhere and go on from there. "Start over" brings the step's beginning back. Only "what runs on which GPU" belongs to the lesson, and is grayed.
   - **The control to use has an orange outline,** if the step is about using it. When finding something is the task, nothing is marked.
   - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting. Leaving keeps what was done.
@@ -1571,7 +1571,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U37. What starts over: a step, a lesson, or neither
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** "Start over" doesn't say what starts over. It means the step, and nothing starts the lesson over. A step that was done opens as done: to do it again, one goes there and then presses "Start over". Such a step also contradicts itself: its card says what happened, while the picture is back where the step begins.
 - **Options:**
   - **A. A step always begins anew when it is opened,** by Back, by Next or by its number. That it was done is kept, with a check mark, and so Next stays open there. **"Repeat step"** is only for the step one is in, once it is done. **"Restart lesson"** goes to step 1 and forgets the lesson's check marks and guesses.
@@ -1585,10 +1585,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: looking something up two steps back means doing both again.
 - **Details of A:** a guess that is made again is asked anew, and the lesson's end counts the first one. The learner's own GPU (U36) and its best result stay until "Repeat step" or "Restart lesson".
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** a neuron that was set well (U35) stays the one that later steps speak of, also when its step is opened again. While a step is repeated, nothing on the page tells its result or the earlier guess.
 
 ### U38. Where a lesson's buttons are
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** Next is pushed to the far edge, away from Back; in a wide dock they are 700 px apart. "Start over" and "Show me" stand side by side in the card, though one throws the attempt away and the other finishes it.
 - **Options:**
   - **A. A place for each of three kinds.**
@@ -1606,10 +1608,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: "Start over" beside "Show me" stays, and "Restart lesson" has no place.
 - **Also:** "Leave" goes to the list of lessons, not to Get started, as it does now.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** where the card is longer than the dock, the lesson's row scrolls away whole, never by half. In a dock below the machine, the Tab key reaches the lesson's buttons before the steps in browsers that don't know `reading-flow` yet.
 
 ### U39. How the steps of a lesson are shown, under the dock's tabs
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The chosen tab has a line under it, and 18 px below, the steps are lines too. In a wide dock, both are long, and two kinds of navigation look like one.
 - **Options:**
   - **A. The steps are numbers in circles:** a check mark for done, light for the current one, an outline for those to come. Any step that was done can be pressed, and so can the next one.
@@ -1622,10 +1626,11 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: the steps can stay as they are.
     - Cons: the tabs change on every page for the sake of one; the lines can't be pressed.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
 
 ### U40. How a guess turns out
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** U12 decided that a wrong guess isn't shown as an error. As built, that hides whether it was right at all. Worse, the card has a check mark either way, since it only means that the step is done.
 - **Options:**
   - **A. Say it first, then show it on the answers.** "Right!" with a check mark, or "Not this time" with a cross. Below, all answers stay where they were: the right one is light and has a check mark, the learner's says "your guess", and has a cross if it was wrong. Then the reason. No red and no green.
@@ -1639,6 +1644,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: on this page, green means that a thread is running (one meaning for each color), and red makes a guess a mistake.
 - **This changes U12,** which said: no "wrong". What stays is that any guess counts for going on.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
 
 ## R. Releases
 
