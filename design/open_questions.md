@@ -115,6 +115,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Decided |
 | U40 | How a guess turns out | UI | P0 | Decided |
 | U41 | What "Show me" promises | UI | P1 | Decided |
+| U42 | What "Do it for me" is for while something runs | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1664,6 +1665,22 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** where the learner has to find a pixel or a thread, or set something, no control lights up; what was found or set is marked on the stage or in the card, as always.
+
+### U42. What "Do it for me" is for while something runs
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** In the first step of lesson 6, "Watch it learn", the GPU is already running and there is nothing to do. "Do it for me" jumps to training step 120, 15 before the goal, which is hard to notice (found by the owner, 2026-12-22). Measured on the page in all 30 steps: in the 14 that ask for Play, the button presses Play, and once it plays, the button is still there and does nothing at all. In the other 15, it does the task. Played at the step's own speed, each of the 14 is done after 1 to 13 seconds.
+- **Options:**
+  - **A. The button is there only while there is something to do.** Once it runs, by Play or by itself, the card has no button. If the learner pauses, or freezes the network, it comes back.
+    - Pros: never a button without a meaning; what the step is about is watched, not skipped.
+    - Cons: no way to skip a wait, 13 seconds at most, but the speed can be changed.
+  - **B. While it runs, the button becomes "Skip ahead"** and goes to the moment when the step is done.
+    - Pros: always useful; helps when a step is repeated.
+    - Cons: another name to learn; offers to skip what the step is there to show.
+  - **C. Only lesson 6 changes.**
+    - Pros: least work.
+    - Cons: the dead button in the 14 others stays.
+- **Recommendation:** A.
 
 ## R. Releases
 
