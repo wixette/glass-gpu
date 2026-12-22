@@ -200,7 +200,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **Coalescing:** small kernels with known access patterns make the expected number of requests.
 - **Errors:** every message, and that the machine can be looked at afterwards.
 - **The message channel:** its two ends with a real `MessageChannel` between them, in Node.js; and the page in headless Chrome (`tools/try-page.mjs`, `tools/try-lessons.mjs`).
-- **Lessons:** every step is played with the controls and with "Show me", without a page; nothing else counts as doing it. The texts have no digits: each number is a placeholder that the lesson measures. What the texts claim about the machine is tested too, and so is how they teach: one new word in a step at most, none used before it is explained, few words before the task, and goals that can be reached.
+- **Lessons:** every step is played with the controls and with "Do it for me", without a page; nothing else counts as doing it. The texts have no digits: each number is a placeholder that the lesson measures. What the texts claim about the machine is tested too, and so is how they teach: one new word in a step at most, none used before it is explained, few words before the task, and goals that can be reached.
 
 ## 8. Room for later
 

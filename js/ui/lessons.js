@@ -82,7 +82,7 @@ export function cardOf(lessons, player, tick, icons, { word = "", meaning = () =
     return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}${step.next ? `<p class="onward">${say("next")}</p>` : ""}<p class="ways">${more ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), more ? "" : 'class="go"')}</p></div></div>`;
   }
   // one act at a time: what helps while there is something to do, or once more when it is done
-  const act = (/** @type {string} */ b) => `<div class="act">${b}</div>`, show = act(button("show", t("lesson.showMe"))), again = act(button("again", t("lesson.again")));
+  const act = (/** @type {string} */ b) => `<div class="act">${b}</div>`, show = act(button("show", t("lesson.doIt"))), again = act(button("again", t("lesson.again")));
   const { visit } = player;
   /** The answers to choose from. They stay in their places: first to be pressed, then with the learner's marked, then with the right one marked too. */
   const answers = () => {

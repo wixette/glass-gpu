@@ -114,7 +114,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U38 | Where a lesson's buttons are | UI | P0 | Decided |
 | U39 | How the steps of a lesson are shown, under the dock's tabs | UI | P1 | Decided |
 | U40 | How a guess turns out | UI | P0 | Decided |
-| U41 | What "Show me" promises | UI | P1 | Proposed |
+| U41 | What "Show me" promises | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1649,7 +1649,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U41. What "Show me" promises
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner took "Show me" to show where the control is (2026-12-22). It does the task instead. Of the 30 steps with something to do, 20 use one control, which is already marked in amber; in 14 of those it is Play, and there "Show me" is the same as pressing Play. In the other 10, the learner has to find or set something, and nothing is marked on purpose (U12).
 - **Options:**
   - **A. Call it "Do it for me", and let the control that it uses light up for a moment.** What it does stays.
@@ -1662,6 +1662,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: both are clear.
     - Cons: two buttons in the card again (U38), and the first has nothing new to say in 20 steps.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-22)
+- **As built:** where the learner has to find a pixel or a thread, or set something, no control lights up; what was found or set is marked on the stage or in the card, as always.
 
 ## R. Releases
 

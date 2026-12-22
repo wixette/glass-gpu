@@ -356,7 +356,7 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks-guesses-and-comparisons)). Two lessons can be tried in the mockups.
 
 - **A step is one card:** lesson and progress, title, two or three sentences, and one box with what to do. When it is done, the box turns gray, gets a check mark, and says what happened, with the real numbers.
-- **Next waits** until the step is done. **"Show me"** does the task for the learner, on the same machine.
+- **Next waits** until the step is done. **"Do it for me"** does the task for the learner, on the same machine, and the control it uses lights up for a moment, so that one sees where it was done ([U41](../design/open_questions.md#u41-what-show-me-promises)).
 - **Opening a step begins it anew,** by Back, by Next or by its number ([U37](../design/open_questions.md#u37-what-starts-over-a-step-a-lesson-or-neither)). A step that was done keeps its check mark, and Next stays open there. **"Repeat step"** begins the one that has just been done again. **"Restart lesson"** goes to its first step and forgets its check marks and guesses.
 - **Four kinds of steps:**
   - **Task:** asks for one thing. The page looks at the machine, so every way to do it counts.
@@ -366,7 +366,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 - **Three places for three kinds of buttons** ([U38](../design/open_questions.md#u38-where-a-lessons-buttons-are)):
   - *The lesson:* its name, "Restart lesson" and "Leave", which goes to the list of lessons.
   - *The way through it:* the steps as numbers in circles, and right beside them Back and Next, joined. A step that was done can be pressed, and so can the next one. They are circles because the chosen tab, just above, has a line ([U39](../design/open_questions.md#u39-how-the-steps-of-a-lesson-are-shown-under-the-docks-tabs)).
-  - *This step:* one button in the card, never two: "Show me", then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
+  - *This step:* one button in the card, never two: "Do it for me", then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
 - **The steps' row always stays in sight.** In a narrow dock the lesson's row is above it and scrolls away, whole and never by half; in a dock below the machine, all is in one row that begins at the left.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.

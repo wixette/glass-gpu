@@ -103,7 +103,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
       note({ done: true, ...(s.right && !entry().done && { guess: visit.guess, hit: visit.right === visit.guess }) });
       return true;
     },
-    /** "Show me": does the task, on the same machine. */
+    /** "Do it for me": does the task, on the same machine. */
     solve() { if (ready && !visit.done && !locked() && !away()) step()?.solve?.(scene, from); },
     /** "Restart lesson": forgets all its steps. The page then opens the first one. @param {number} lesson */
     restart(lesson) { lessons[lesson].steps.forEach((_, s) => delete log.entries[key(lesson, s)]); keep(); },

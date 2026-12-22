@@ -300,6 +300,8 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
 }
 /* what a lesson's step asks for, when it isn't a button */
 canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
+/* what "Do it for me" has just used (U41) */
+.lit { outline: 3px solid var(--amber) !important; outline-offset: 3px; position: relative; z-index: 1; }
 
 /* a lesson's step (U12): above its card, the lesson itself, and the way through its steps (U38) */
 .head { display: contents; }

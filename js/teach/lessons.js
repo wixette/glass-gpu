@@ -74,6 +74,7 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {number} [speed]     cycles per second
  * @property {Level[]} [knows]    the levels shown so far; the others are grayed
  * @property {"freeze" | "play" | "next" | "timeline" | "chip"} [use]  the control the step is about
+ * @property {"timeline"} [uses]  what "Do it for me" uses in a step that marks no control, since finding it is the task
  * @property {(s: Scene) => Values} [facts]   numbers for the text and the question
  * @property {number} [options]   a guess: how many answers
  * @property {(s: Scene) => number} [right]   which one is
@@ -418,7 +419,7 @@ export const LESSONS = [
         values: (s) => { const [, tri, corners] = view(s).trail("pixels", s.pixel).steps, [a, b, c] = corners.records; return { triangle: tri.records[0] + 1, a: a + 1, b: b + 1, c: c + 1 }; },
       },
       {
-        id: "crowd", kind: "task", level: "chip",
+        id: "crowd", kind: "task", level: "chip", uses: "timeline",
         at: (s) => Math.round((view(s).launches[TRIANGLES].start + view(s).launches[TRIANGLES].end) / 2),
         check: (s) => allWork(s, s.cycle),
         solve: (s) => s.seek(find(s, view(s).launches[PIXELS].start, (c) => allWork(s, c))),

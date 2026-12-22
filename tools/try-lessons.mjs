@@ -1,4 +1,4 @@
-// Plays every lesson on the page in headless Chrome, with "Show me", at the four sizes of
+// Plays every lesson on the page in headless Chrome, with "Do it for me", at the four sizes of
 // the UI design and in both languages (design/mvp-plan.md, v0.0.4). It checks that each step
 // opens, waits and can be done, that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
@@ -58,9 +58,9 @@ try {
           await sleep(150);
           await shot(`${name}-guessed`);
         }
-        if (!(await press("show"))) fail(`${at}: no Show me`);
+        if (!(await press("show"))) fail(`${at}: no Do it for me`);
         const after = await until((r) => r.done, 20000);
-        if (!after.done || !after.next) { fail(`${at}: “Show me” didn't do it`); break; }
+        if (!after.done || !after.next) { fail(`${at}: “Do it for me” didn't do it`); break; }
         if (/[{}]|NaN|undefined|step\.[a-z]/.test(after.text)) fail(`${at}: ${after.text}`);
         if (after.cut.length) console.log(`  ${at} done, cut off: ${after.cut.join(", ")}`);
         if (!after.inDock) fail(`${at}: the focus left the card`);

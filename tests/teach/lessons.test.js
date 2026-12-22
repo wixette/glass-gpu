@@ -1,5 +1,5 @@
 // Every lesson is played twice: as a learner would, with the controls of the page, and with
-// "Show me". No step is done before it is, no guess is given away, no number in a text is
+// "Do it for me". No step is done before it is, no guess is given away, no number in a text is
 // typed in (design/mvp-plan.md, v0.0.4), and no word is used before it is explained (U34).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -115,12 +115,12 @@ test("every lesson can be done with the controls, and nothing else counts", () =
   }));
 });
 
-test("every lesson can be done with “Show me”, once the guess is made", () => {
+test("every lesson can be done with “Do it for me”, once the guess is made", () => {
   LESSONS.forEach((lesson, l) => {
     const r = play(l, (step, name, { player, scene }) => {
       if (step.kind === "guess") {
         player.solve();
-        assert.ok(!player.done, `${name}: “Show me” before the guess`);
+        assert.ok(!player.done, `${name}: “Do it for me” before the guess`);
         player.guess(step.right?.(scene) ?? -1);
       }
       player.solve();
@@ -204,7 +204,7 @@ test("what the texts say about the network is so", () => {
   assert.ok(a("undecided").answer > 0 && a("undecided").answer < 0.1);
   // the third knob only moves the border: what turning one of them changes for the hand-set neuron
   assert.ok(right(byHand(SET), samples) >= 54 && right(byHand([1.2, 0.4, 0]), samples) < 45);
-  // "Show me" leaves a few steps to watch, and then there are enough
+  // "Do it for me" leaves a few steps to watch, and then there are enough
   assert.ok(b("run").step > 121 && b("run").step < 200, `after ${b("run").step} steps`);
   // "The first layer still draws only straight lines": each of its neurons is a·x + b·y + c where it isn't 0
   // "nothing went through them at any of the points"

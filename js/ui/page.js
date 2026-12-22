@@ -979,6 +979,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
   let otherKey = "";
 
+  /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
+  function light() {
+    const { step } = player, id = step?.use ?? step?.uses, e = id ? $(id) : null;
+    if (!e) return;
+    e.classList.add("lit");
+    setTimeout(() => e.classList.remove("lit"), 1500);
+  }
+
   /** Leaves the lesson: the stage stays as it is, but a comparison is over. @param {typeof S.tab} tab */
   function leave(tab) {
     player.leave();
@@ -1005,7 +1013,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
       case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
-      case "show": player.solve(); draw(); break;
+      case "show": light(); player.solve(); draw(); break;
       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
       case "less": case "more": {
         const { part, values } = /** @type {(typeof PARTS)[number]} */ (PARTS.find((x) => x.part === b.dataset.part)), i = /** @type {readonly number[]} */ (values).indexOf(S.parts[part]) + (b.dataset.do === "more" ? 1 : -1);

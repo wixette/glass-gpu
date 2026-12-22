@@ -13,6 +13,7 @@ It begins where you are.
 - Going back to a step begins it anew, while Next stays open. "Restart lesson" and "Repeat step" say what they start over, in place of "Start over".
 - The steps of a lesson are numbers that can be pressed, with Back and Next right beside them. The lesson's own buttons are apart from them, and the card has one button at a time.
 - "Leave" goes to the list of lessons.
+- "Show me" is now called "Do it for me", since that is what it does, and the control it uses lights up for a moment.
 - Each lesson ends with the question that the next one answers.
 - The number of cores and of lanes are settings in the GPU dialog too.
 - What was kept of the lessons before starts anew, since the steps are others.
