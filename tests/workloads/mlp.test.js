@@ -113,10 +113,9 @@ test("its description of its memory is good, and a frozen step shows the points,
   const words = (/** @type {number} */ c) => weightsOf(/** @type {Int32Array} */ (view.watchedAt(c))), after = trainReference(w, samples, 0.1);
   assert.deepEqual(words(errors.end), w, "nothing changes before the second stage");
   assert.deepEqual(words(view.end), after);
-  const when = [.../** @type {import("../../js/ui/frozen.js").Held} */ (view.held.get("weights")).appears].sort((a, b) => a - b);
+  const { appears } = /** @type {import("../../js/ui/frozen.js").Held} */ (view.held.get("weights")), when = [...appears].sort((x, y) => x - y);
   assert.ok(when[0] > weights.start && when[113] < weights.end);
-  const middle = words(when[57]), changed = middle.filter((x, i) => x === after[i] && x !== w[i]).length;
-  assert.ok(changed >= 58 && changed < 114, `${changed} weights changed by then`);
+  assert.deepEqual(words(when[57]), w.map((x, i) => (appears[i] <= when[57] ? after[i] : x)), "in between, some have changed");
   // the points are there from the start, as the CPU wrote them; the errors come as their threads write them
   const given = givenPoints(mlp, params);
   assert.equal(given.length, 64);
