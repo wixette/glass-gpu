@@ -44,6 +44,7 @@
         "./js/ui/gpu.js": "./js/ui/gpu.js?v=0.1.0",
         "./js/ui/laptop.js": "./js/ui/laptop.js?v=0.1.0",
         "./js/ui/lessons.js": "./js/ui/lessons.js?v=0.1.0",
+        "./js/ui/link.js": "./js/ui/link.js?v=0.1.0",
         "./js/ui/network.js": "./js/ui/network.js?v=0.1.0",
         "./js/ui/page.js": "./js/ui/page.js?v=0.1.0",
         "./js/ui/paint.js": "./js/ui/paint.js?v=0.1.0",
@@ -76,6 +77,7 @@
           <div class="menu-head" data-l10n="menu.language">Language</div>
           <div id="languages" role="group"></div>
           <hr />
+          <button role="menuitem" id="linkButton"><i data-icon="link"></i><span id="linkText"></span></button>
           <button role="menuitem" id="aboutButton"><i data-icon="info"></i><span data-l10n="menu.about">About Glass GPU</span></button>
         </div>
       </div>
@@ -161,6 +163,7 @@
       </aside>
     </main>
 
+    <p class="unseen" id="said" role="status"></p>
     <footer class="status" id="status" role="status">Starting the GPU…</footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
     <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>

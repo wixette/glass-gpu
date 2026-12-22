@@ -8,6 +8,7 @@ It is ready for everyone.
 - Selecting its screen or its chip goes there: into the screen until the picture is the picture view's, or down onto the chip. It takes less than a second, any press or key ends it, and it is left out if the system asks for less motion.
 - While the GPU plays, a lane fades from one state to the next instead of jumping, so nothing flashes, at any speed. When it stands still, the colors are exact.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
+- "Copy link" in the menu: to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread.
 
 ## 0.0.6 (2026-12-22)
 

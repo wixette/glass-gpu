@@ -25,6 +25,7 @@ import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { between, chipPose, hitOf, inside, namedPose, paintLaptop, screenPose } from "./laptop.js";
+import { hashOf, placeOf } from "./link.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
@@ -80,8 +81,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /**
    * What the session was opened with: from the start, or going on from another GPU. It is
    * `free` if it is what the page shows by itself; a lesson may ask for something else.
+   * `base` is how many pictures came before its first.
    */
-  let opened = { key: keyOf(choice), free: true };
+  let opened = { key: keyOf(choice), free: true, base: 0 };
   /** Is the network learning, a step in each frame? */
   const learns = () => choice.runs === "mlp" && /** @type {any} */ (params).train;
   /** The points that are on the picture from the start: what the CPU wrote. */
@@ -198,7 +200,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
           client.stop();
           const now = await reopen(choice, p), r = await client.run();
           config = now.config; params = now.params;
-          opened = { key: keyOf(choice, p), free: false };
+          opened = { key: keyOf(choice, p), free: false, base: 0 };
           S.live = true; S.playing = false; S.view = null; S.pick = null; S.machine = null; S.note = false;
           if (S.level === "chip" || S.level === "core") S.level = "picture";
           if (r) shown(r);
@@ -818,6 +820,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const had = document.activeElement;
     // the step is done: the time stops, so that the stage shows what the card says
     if (player.update()) S.playing = false;
+    forget();
     if (S.trying && S.other && S.cycle >= S.other.view.end - 1) { S.trying = false; player.tried(S.other.view.end); }
     drawControls();
     drawThumb();
@@ -864,7 +867,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // on the way it is on, but further along: the same network, after so many steps
     run: async (trained) => {
       if (opening || S.freezing) return;
-      await openOn(choice, { trained }, { key: `${keyOf(choice)} from ${trained}`, free: true });
+      await openOn(choice, { trained }, { key: `${keyOf(choice)} from ${trained}`, free: true, base: trained });
       S.freezing = false;
       fullSpeed();
     },
@@ -1326,7 +1329,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   // the menu: language and About
   const menu = $("menu");
-  const openMenu = (/** @type {boolean} */ on) => { S.menu = on; menu.hidden = !on; $("menuButton").setAttribute("aria-expanded", String(on)); if (on) /** @type {HTMLElement | null} */ (menu.querySelector("button"))?.focus(); };
+  const openMenu = (/** @type {boolean} */ on) => { S.menu = on; if (on) { linkText(); $("said").textContent = ""; } menu.hidden = !on; $("menuButton").setAttribute("aria-expanded", String(on)); if (on) /** @type {HTMLElement | null} */ (menu.querySelector("button"))?.focus(); };
   $("menuButton").onclick = (e) => { e.stopPropagation(); openMenu(!S.menu); };
   document.addEventListener("click", (e) => { if (S.menu && !menu.contains(/** @type {Node} */ (e.target))) openMenu(false); });
   menu.addEventListener("keydown", (e) => {
@@ -1340,6 +1343,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   menu.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
+    // the menu stays open, to say that the link is copied
+    if (b.id === "linkButton") { copyLink(); return; }
     openMenu(false);
     if (b.dataset.lang && isLocale(b.dataset.lang)) {
       setLocale(b.dataset.lang);
@@ -1393,6 +1398,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     d.showModal();
   }
 
+  /** What the page shows by itself, but beginning with a later picture: what differs, and what it is then opened as. @param {number} n */
+  function from(n) {
+    const all = { ...workload.defaults, ...RUNS[choice.runs ?? "cube"].params };
+    return { p: n && workload.from ? workload.from(n, all) : {}, as: { key: `${keyOf(choice)}${n ? ` from ${n}` : ""}`, free: true, base: n } };
+  }
+
   /**
    * Opens the same picture on another GPU, or something else to run. If it is the same
    * picture and it was frozen, it is frozen again at the same cycle, or the new end if that
@@ -1402,8 +1413,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   async function change(next) {
     if (S.freezing || opening) return;
     const same = next.runs === choice.runs, frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
-    const was = { ...opened }, p = same && workload.from ? workload.from(frame, params) : {};
-    await openOn(next, p, same ? { key: `${was.key} from ${frame}`, free: was.free } : undefined);
+    const on = opened.free ? from(opened.base + frame) : { p: workload.from ? workload.from(frame, params) : {}, as: { ...opened, key: `${opened.key} from ${frame}` } };
+    await openOn(next, same ? on.p : {}, same ? on.as : undefined);
     if (!same && (S.level === "chip" || S.level === "core")) S.level = "laptop";
     const r = await client.run();
     S.freezing = false;
@@ -1426,10 +1437,76 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (next.runs !== choice.runs) S.shown = null;
     config = now.config; params = now.params; choice = next;
     workload = RUNS[choice.runs ?? "cube"].workload;
-    opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length };
+    opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
     given = givenPoints(workload, params);
     history.replaceState(null, "", searchOf(location.search, next) || location.pathname);
     texts();
+  }
+
+  // ---- links (U43)
+  /** Where the page is, as a link says it: a lesson, a moment, or no more than what runs. @returns {import("./link.js").Place | null} */
+  function place() {
+    if (player.lesson) return { lesson: player.lesson.id };
+    if (!S.view || !opened.free) return null;
+    const th = selected(), writes = S.view.image?.thread(0)?.launch;
+    return { view: S.level, picture: opened.base + (S.shown?.frame ?? 0), cycle: S.cycle, ...(th && { ...(th.launch !== writes && { stage: th.launch + 1 }), thread: th.thread }) };
+  }
+
+  /** Goes where a link says. False if it names no place that there is. @param {string} hash */
+  function follow(hash) {
+    const to = placeOf(hash), lesson = to && "lesson" in to ? LESSONS.findIndex((l) => l.id === to.lesson) : -1;
+    if (!to || ("lesson" in to && lesson < 0)) return false;
+    (async () => {
+      while (opening || S.freezing) await sleep(PACE);
+      if ("lesson" in to) await openStep(lesson, player.whereIn(lesson));
+      else {
+        opening = true;
+        try {
+          player.leave();
+          S.tab = "start"; S.trying = false; S.word = "";
+          drawDock();
+          const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, { p, as } = from(to.picture ?? 0);
+          await openOn(choice, p, as);
+          S.freezing = false;
+          S.level = to.view;
+          if (still) await freeze(() => {
+            const v = S.view, launch = to.stage === undefined ? v?.image?.thread(0)?.launch : to.stage - 1;
+            if (v && to.thread !== undefined && launch !== undefined && to.thread < (v.launches[launch]?.threads ?? 0)) choose(launch, to.thread, false);
+            if (to.cycle !== undefined) seek(to.cycle);
+          }, 0);
+          else fullSpeed();
+        } finally { opening = false; }
+      }
+      // the address keeps the place until the learner goes on from it
+      history.replaceState(null, "", (location.search || location.pathname) + hash);
+      followed = hashOf(place());
+    })();
+    return true;
+  }
+  /** The place that the address still names, in the words of `place`; null if it names none. @type {string | null} */
+  let followed = null;
+  /** An address that names a place where the learner no longer is would mislead. */
+  function forget() {
+    if (followed === null || opening || S.freezing || hashOf(place()) === followed) return;
+    followed = null;
+    history.replaceState(null, "", location.search || location.pathname);
+  }
+  addEventListener("hashchange", () => { followed = null; follow(location.hash); });
+
+  /** The menu's item says what the link is to. */
+  function linkText() {
+    const to = place();
+    $("linkText").textContent = t(!to ? "menu.link" : "lesson" in to ? "menu.linkLesson" : "menu.linkMoment");
+  }
+  async function copyLink() {
+    const to = place(), hash = hashOf(to);
+    // a lesson brings its own GPU
+    const search = to && "lesson" in to ? "" : searchOf("", choice);
+    let done = "menu.linkDone";
+    try { await navigator.clipboard.writeText(location.origin + location.pathname + search + hash); }
+    catch { history.replaceState(null, "", (search || location.pathname) + hash); followed = hash; done = "menu.linkAddress"; }
+    $("linkText").textContent = t(done);
+    $("said").textContent = t(done);
   }
 
   function about() {
@@ -1482,7 +1559,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const q = new URLSearchParams(location.search).get("lang");
   if (q && isLocale(q)) setLocale(q);
   texts();
-  if (STILL.matches) {
+  if (follow(location.hash)) { /* a link says where to begin */ }
+  else if (STILL.matches) {
     client.run().then((r) => { if (r) { shown(r); freeze(); } });
   } else turn();
 }

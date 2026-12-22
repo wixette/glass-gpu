@@ -282,6 +282,18 @@ The keys:
 | Tabs | Left, Right: the next one; Home, End: the first and the last |
 | Menu | Up, Down: the items; Home, End: the first and the last; Escape: close it |
 
+### Links
+
+Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) (2026-12-23), `js/ui/link.js`. What runs, and on which GPU, is in the address after `?`. "Copy link" in the menu adds where one is, after `#`:
+
+| Link | Opens |
+|---|---|
+| `#lesson=wait` | A lesson, by its name, at the step where the learner left off |
+| `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
+| `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
+
+A field that is missing or wrong is left as the page has it. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
+
 ### The laptop
 
 Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0 (`js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**

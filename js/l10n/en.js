@@ -39,6 +39,11 @@ export default {
 
   "menu": "Menu",
   "menu.language": "Language",
+  "menu.link": "Copy link",
+  "menu.linkLesson": "Copy link to this lesson",
+  "menu.linkMoment": "Copy link to this moment",
+  "menu.linkDone": "Link copied",
+  "menu.linkAddress": "It is in the address bar now",
   "menu.about": "About Glass GPU",
 
   "rail.name": "Zoom",

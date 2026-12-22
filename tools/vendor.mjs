@@ -44,6 +44,7 @@ export const ICONS = [
   "keyboard_arrow_down",
   "keyboard_arrow_up",
   "laptop_chromebook",
+  "link",
   "memory",
   "menu",
   "menu_book",

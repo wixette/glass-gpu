@@ -1712,6 +1712,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **ii. The address bar always follows.** Cons: it changes all the time while one drags along the timeline, and it is hard to tell what a copied address holds.
 - **Recommendation:** A, 1 and i. The format goes into one module without a page, with tests that hold it, as in the other simulators.
 - **Decision:** A, 1 and i. (owner, 2026-12-23)
+- **As built** (2026-12-23): `js/ui/link.js` reads and writes the part after `#`, and `tests/ui/link.test.js` holds it. The fields are `lesson`; or `view`, `picture`, `cycle`, `stage` and `thread`. `stage` is there only for a thread that doesn't write the picture. The GPU doesn't run through the pictures before the one that a link names: it begins with it, and a test makes sure that every cycle is the same. The menu's item says what the link is to, and stays open to say that it is copied; if the browser doesn't let the page copy, the link goes into the address bar. The address keeps a link's place until the learner goes on from it.
 
 ### U44. Keys for the player, wherever the focus is
 

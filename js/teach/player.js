@@ -117,6 +117,12 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     isDone: (lesson, s) => !!log.entries[key(lesson, s)]?.done,
     /** Can be opened: it was done, or all before it were. @param {number} lesson @param {number} s */
     isOpen: (lesson, s) => player.isDone(lesson, s) || lessons[lesson].steps.slice(0, s).every((_, i) => player.isDone(lesson, i)),
+    /** Where a link to a lesson opens it: at the step where the learner left off, or else at the first that isn't done. @param {number} lesson @returns {number} */
+    whereIn(lesson) {
+      const { last } = log, { steps } = lessons[lesson];
+      if (last?.lesson === lesson && last.step < steps.length - 1) return last.step;
+      return Math.max(0, steps.findIndex((_, s) => !player.isDone(lesson, s)));
+    },
     /** The lesson's guesses that were run, and how many were right. @param {number} lesson */
     guesses(lesson) {
       const all = lessons[lesson].steps.map((_, s) => log.entries[key(lesson, s)]).filter((e) => e?.done && e.guess !== undefined);

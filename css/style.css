@@ -139,6 +139,8 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* what a canvas holds, or a list, never decides how large its part is */
 #view, #timeline, #closeup { contain: size; }
 #view:focus-visible { outline-offset: -2px; }
+/* only for screen readers */
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* what the pointer is on */
 #hover { position: absolute; z-index: 1; pointer-events: none; border: 1.5px solid rgba(233, 241, 241, .6); border-radius: var(--r2); }
 #hover.sharp { border-radius: 1px; }
