@@ -818,7 +818,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   let cardHtml = "";
   function drawCard() {
     if (!player.ready) return;
-    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, CARD, { word: S.word, meaning, goals: GOALS });
+    const sheet = $("sheet"), html = cardOf(LESSONS, player, TICK, CARD, { word: S.word, meaning, goals: GOALS, running: waits() });
     if (html !== cardHtml) {
       const first = !cardHtml, only = cardHtml.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "") === html.replace(/<p class="meaning">.*?<\/p>/, "").replace(/aria-expanded="\w+"/g, "");
       const had = /** @type {HTMLElement | null} */ (document.activeElement), act = had && sheet.contains(had) ? `[data-do="${had.dataset.do ?? ""}"]${had.dataset.n && had.dataset.do === "step" ? `[data-n="${had.dataset.n}"]` : ""}${had.dataset.word ? `[data-word="${had.dataset.word}"]` : ""}` : null;
@@ -826,7 +826,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
       if (!first) settle(sheet.scrollTop > 4);
       // the button that had the focus may be gone: then the next thing to press takes it
-      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
+      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
     }
     drawTools();
   }
@@ -840,10 +840,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const sheet = $("sheet"), own = /** @type {HTMLElement | null} */ (sheet.querySelector(".lesson"));
     sheet.style.paddingBottom = "";
     if (!own?.parentElement || getComputedStyle(own.parentElement).display !== "contents") return;
-    const { paddingTop, paddingBottom } = getComputedStyle(sheet), row = own.offsetHeight + parseFloat(paddingTop), short = row - (sheet.scrollHeight - sheet.clientHeight);
+    const row = own.offsetHeight + parseFloat(getComputedStyle(sheet).paddingTop);
     if (!past) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
     if (sheet.scrollTop >= row) return;
-    if (short > 0) sheet.style.paddingBottom = `${parseFloat(paddingBottom) + short}px`;
+    // a short card has nothing to scroll: it gets just the room that it needs
+    const full = /** @type {Element} */ (sheet.lastElementChild).getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + sheet.scrollTop, room = Math.ceil(row + sheet.clientHeight - full);
+    if (room > parseFloat(getComputedStyle(sheet).paddingBottom)) sheet.style.paddingBottom = `${room}px`;
     sheet.scrollTop = row;
   }
 
@@ -978,6 +980,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     return r && { config: r.config, view: frozenFrame(r.config, r.result, workload, all), points: all.points, hand: all.hand };
   }
   let otherKey = "";
+
+  /** There is nothing to do but watch: it plays, or learns by itself (U42). Freezing the picture, or setting a neuron, is something to do while the GPU runs. */
+  const waits = () => { const { step } = player; return S.playing ? step?.use === "play" || S.trying : !!step?.live && step.kind === "guess" && S.live; };
 
   /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
   function light() {

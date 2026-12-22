@@ -366,7 +366,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 - **Three places for three kinds of buttons** ([U38](../design/open_questions.md#u38-where-a-lessons-buttons-are)):
   - *The lesson:* its name, "Restart lesson" and "Leave", which goes to the list of lessons.
   - *The way through it:* the steps as numbers in circles, and right beside them Back and Next, joined. A step that was done can be pressed, and so can the next one. They are circles because the chosen tab, just above, has a line ([U39](../design/open_questions.md#u39-how-the-steps-of-a-lesson-are-shown-under-the-docks-tabs)).
-  - *This step:* one button in the card, never two: "Do it for me", then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
+  - *This step:* one button in the card, never two: "Do it for me" while there is something to do, none while it only has to be watched ([U42](../design/open_questions.md#u42-what-do-it-for-me-is-for-while-something-runs)), then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
 - **The steps' row always stays in sight.** In a narrow dock the lesson's row is above it and scrolls away, whole and never by half; in a dock below the machine, all is in one row that begins at the left.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.

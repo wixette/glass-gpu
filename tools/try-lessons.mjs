@@ -18,7 +18,7 @@ const press = (/** @type {string} */ act) => browser.evaluate(`(() => { const b 
 const look = () => browser.evaluate(`(() => {
   const page = document.documentElement, next = document.querySelector('#sheet [data-do=next]'), turn = document.querySelector("#sheet .turn");
   const cut = [...document.querySelectorAll("button:not(#edge), .status, output, .bar span")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
-  return { title: document.querySelector("#sheet h2")?.textContent ?? "", text: document.getElementById("sheet").innerText, clock: document.getElementById("clock").textContent, next: !!next && !next.disabled, done: !!document.querySelector("#sheet .turn.done"), open: !!turn, options: document.querySelectorAll("#sheet .options button").length, other: glassGpu.state.other?.view.end ?? 0, inDock: document.getElementById("sheet").contains(document.activeElement), overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
+  return { title: document.querySelector("#sheet h2")?.textContent ?? "", text: document.getElementById("sheet").innerText, clock: document.getElementById("clock").textContent, next: !!next && !next.disabled, done: !!document.querySelector("#sheet .turn.done"), open: !!turn, options: document.querySelectorAll("#sheet .options button").length, other: glassGpu.state.other?.view.end ?? 0, inDock: document.getElementById("sheet").contains(document.activeElement), half: (() => { const own = document.querySelector("#sheet .lesson"), top = document.getElementById("sheet").getBoundingClientRect().top; if (!own) return false; const r = own.getBoundingClientRect(); return r.top < top - 1 && r.bottom > top + 1; })(), overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
 })()`);
 /** @param {(r: any) => boolean} so @param {number} ms */
 const until = async (so, ms) => { for (let i = 0; i < ms / 50; i++) { const r = await look(); if (so(r)) return r; await sleep(50); } return look(); };
@@ -58,11 +58,18 @@ try {
           await sleep(150);
           await shot(`${name}-guessed`);
         }
-        if (!(await press("show"))) fail(`${at}: no Do it for me`);
-        const after = await until((r) => r.done, 20000);
+        // while there is only something to watch, there is no button (U42)
+        const idle = () => browser.evaluate(`(() => { const s = glassGpu.state, b = !!document.querySelector("#sheet .turn:not(.done) [data-do=show]"), waits = s.playing && !!document.querySelector("#play.asked"); return waits && b; })()`);
+        const watching = await browser.evaluate(`glassGpu.state.live && !!document.querySelector("#sheet .options .mine")`);
+        if (watching === (await press("show"))) fail(`${at}: “Do it for me” is ${watching ? "there with nothing to do" : "missing"}`);
+        await sleep(100);
+        if ((await look()).half) fail(`${at}: half of the lesson's row is in sight`);
+        if (await idle()) fail(`${at}: “Do it for me” stays while it plays`);
+        const after = await until((r) => r.done, 30000);
         if (!after.done || !after.next) { fail(`${at}: “Do it for me” didn't do it`); break; }
         if (/[{}]|NaN|undefined|step\.[a-z]/.test(after.text)) fail(`${at}: ${after.text}`);
         if (after.cut.length) console.log(`  ${at} done, cut off: ${after.cut.join(", ")}`);
+        if (log.half || after.half) fail(`${at}: half of the lesson's row is in sight`);
         if (!after.inDock) fail(`${at}: the focus left the card`);
         await sleep(350);
         await shot(`${name}-done`);

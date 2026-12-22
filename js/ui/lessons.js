@@ -55,9 +55,9 @@ function toolsOf(tools, tick, goals) {
 /**
  * The card of the step that is open.
  * @param {Lesson[]} lessons @param {Player} player @param {string} tick @param {{replay: string, close: string, back: string, on: string}} icons
- * @param {{word?: string, meaning?: (word: string) => string, goals?: number[]}} [look]  `word`: the one whose meaning is open (U34)
+ * @param {{word?: string, meaning?: (word: string) => string, goals?: number[], running?: boolean}} [look]  `word`: the one whose meaning is open (U34); `running`: what the step waits for goes on by itself (U42)
  */
-export function cardOf(lessons, player, tick, icons, { word = "", meaning = () => "", goals = [] } = {}) {
+export function cardOf(lessons, player, tick, icons, { word = "", meaning = () => "", goals = [], running = false } = {}) {
   const { at, step, lesson } = player;
   if (!at || !step || !lesson) return "";
   const name = `step.${lesson.id}.${step.id}`, facts = written(player.facts), all = lesson.steps.length, end = step.kind === "end";
@@ -81,8 +81,8 @@ export function cardOf(lessons, player, tick, icons, { word = "", meaning = () =
     const { all: asked, hit } = player.guesses(at.lesson), more = at.lesson + 1 < lessons.length;
     return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}${step.next ? `<p class="onward">${say("next")}</p>` : ""}<p class="ways">${more ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), more ? "" : 'class="go"')}</p></div></div>`;
   }
-  // one act at a time: what helps while there is something to do, or once more when it is done
-  const act = (/** @type {string} */ b) => `<div class="act">${b}</div>`, show = act(button("show", t("lesson.doIt"))), again = act(button("again", t("lesson.again")));
+  // one act at a time: what helps while there is something to do, none while there is only something to watch (U42), or once more when it is done
+  const act = (/** @type {string} */ b) => `<div class="act">${b}</div>`, show = running ? "" : act(button("show", t("lesson.doIt"))), again = act(button("again", t("lesson.again")));
   const { visit } = player;
   /** The answers to choose from. They stay in their places: first to be pressed, then with the learner's marked, then with the right one marked too. */
   const answers = () => {
@@ -100,7 +100,7 @@ export function cardOf(lessons, player, tick, icons, { word = "", meaning = () =
   else if (player.done) turn = `<div class="turn done"><p class="verdict hit">${tick}<b>${t("lesson.done")}</b></p><p>${say("done", written(visit.values ?? {}))}</p>${again}</div>`;
   else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p>${act(button("again", t("lesson.bringBack"), 'class="go"'))}</div>`;
   else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p>${answers()}</div>`;
-  else if (step.kind === "guess") turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p>${answers()}<p><b>${t("lesson.yourTurn")}</b> ${say("find")}</p>${show}</div>`;
+  else if (step.kind === "guess") turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p>${answers()}<p>${step.live ? "" : `<b>${t("lesson.yourTurn")}</b> `}${say("find")}</p>${show}</div>`;
   else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p>${show}</div>`;
   // a meaning stands where its word was pressed, not under what comes after it
   return `${bar}<div class="halves"><div>${head}<p>${say("text")}</p>${means}</div><div><div aria-live="polite">${turn}</div>${step.tools && !player.away ? toolsOf(step.tools, tick, goals) : ""}</div></div>`;
