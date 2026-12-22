@@ -101,6 +101,10 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U25 | The shape of the picture: square, or as wide as a laptop's screen? | UI | P1 | Decided |
 | U26 | What does the screen show when a workload makes no picture? | UI | P1 | Decided |
 | U27 | How the dock uses its width when it is below the machine | UI | P1 | Decided |
+| U28 | What the neural network does while it runs | UI | P1 | Proposed |
+| U29 | The colors of the two kinds of points | UI | P1 | Proposed |
+| U30 | Where the network, its points and its error are drawn | UI | P1 | Proposed |
+| U31 | What lessons 4 and 5 ask | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1379,6 +1383,68 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
     - Cons: parts of the texts need a box around them, so a little more HTML; in a very wide dock the two columns stop growing (1,120 px).
 - **Recommendation:** C.
 - **Decision:** C. (owner, 2026-12-22) Built in v0.0.4, from 540 px of room for the text on, so that every dock below the machine has it but a phone's. Together with it, a press on the edge of a dock at the right makes it wide enough for two columns, as far as the window has room, and another puts it back. Until then that edge could only be dragged or moved by keyboard, and WCAG 2.2 (2.5.7) asks for a way without dragging.
+
+U28 to U31 are what the neural network's page (v0.0.5) needs. They were tried on 2026-12-22 in a throwaway copy of the page, with the real kernels: [experiments/ui-neural-network](../experiments/ui-neural-network/).
+
+### U28. What the neural network does while it runs
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The cube turns for as long as the page is open. What does the network do? A frame can be a step of training, a picture of the answers, or both. Both take 59,950 cycles on Standard, in four launches (errors, weights, answers, colors), and about 50 ms to simulate, so the page shows about 20 a second. The network begins with 32 of 64 points right, has 56 after 50 steps, 61 after 200 and all 64 after 300.
+- **Options:**
+  - **A. It learns while you watch.** Every frame is a step of training and its picture. After 400 steps, about 20 seconds, it begins again with the first weights. A lesson may open it trained and without training.
+    - Pros: something happens on the screen from the first second, as with the cube; the learner can freeze any step; all four stages are there to go into.
+    - Cons: four stages at once are more than the first look at a network needs, so lesson 4 has to leave training out.
+  - **B. Two entries in the dialog:** "A trained network" and "A network that learns".
+    - Pros: each is simpler; the first has only the answers and their colors.
+    - Cons: the trained one is a picture that never changes, so running it shows nothing; two names to choose from before one knows the difference.
+- **Recommendation:** A.
+
+### U29. The colors of the two kinds of points
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Left open by U26. The hue is the only thing that tells the kinds apart, since brightness says how sure the network is. So the two must differ in hue with every kind of color blindness. Measured as the distance of the hues (OKLab × 100), the smallest of normal sight and three simulated kinds of color blindness; and the distance to the nearest color of the GPU's states, in normal sight.
+- **Options:**
+
+  | | Apart | From the states | |
+  |---|---|---|---|
+  | **A. Pink and green** `#f57bec`, `#85c814` | 21 | 15, clear of all | Loud; nothing on the page looks like them |
+  | **B. Orange and blue** `#f08a2c`, `#5b96fa` | about 27 | about 7 | Calmer, and known from other pages about neural networks; but the blue is close to "waiting for memory" and to violet, "queue full", and the orange to amber, "act here" |
+
+- **Recommendation:** A, since a color on this page means one thing (P10), and the chip is one click from the picture. B is the nicer picture; the cube has a yellow and a blue face too, so it wouldn't be the first exception.
+
+### U30. Where the network, its points and its error are drawn
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** U26 says that weights and the error are drawn beside the screen, never on it.
+- **The network,** in the picture's panel, under the pixel and its answer, for the selected pixel:
+  - **A. As circles and lines:** a circle is a neuron, brighter the larger its value; a line is a weight, thicker the larger it is, dashed below 0.
+    - Pros: what everybody knows as a neural network; the selected pixel's numbers can be followed from the left to the right.
+    - Cons: 96 lines in 250 px: single weights can't be read; the 18 biases aren't shown.
+  - **B. As three grids,** a square for each weight.
+    - Pros: all 114 numbers, in the order they have in memory; shows that a layer is a matrix.
+    - Cons: says little to somebody who sees a network for the first time.
+- **The 64 points** lie on the picture as small dots with a light ring, in the color they should get, as the cube's corners lie on its picture. So a dot on the wrong ground is a mistake one can see.
+- **The error** over the steps is a curve in the player while the network runs, where the timeline is once it is frozen: that place is empty then. With it: the step, and how many points are right. The page works the error out from the weights that the GPU left in memory, and says so.
+- **Recommendation:** A for the network, B later for a lesson on matrices; the points and the error as described.
+
+### U31. What lessons 4 and 5 ask
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** A3 names their subjects. All numbers are measured on Standard.
+- **Lesson 4, "A neural network on a GPU"** (trained, without training: answers and colors):
+  1. *Find:* a pixel where the network is undecided. The two colors are its answers; the dark seam between them is the decision boundary.
+  2. *Find:* the thread that worked out that pixel's answer. The thread that colored it only made the answer visible.
+  3. *Try:* go into the core, to a multiply and add. A neuron is a sum: each input times its weight. 96 of them make one answer.
+  4. *Guess:* how many for the whole picture? 1,440 threads × 96 = 138,240, all with the same 114 weights.
+  5. What you found out, and where this network is simpler than a real one.
+- **Lesson 5, "Learning, one step"** (training):
+  1. *Try:* let it run until 60 points are right. The error falls, step by step.
+  2. *Try:* play the stage "Errors": one thread for each point, which finds how wrong the network is there.
+  3. *Try:* play the stage "Weights": one thread for each weight, which moves it a little against the error.
+  4. *Guess:* a step with 1 point takes 7,638 cycles to find its errors. And with 64? 9,247: 64 times the work in 1.2 times the time. That is why networks are trained in batches.
+  5. What you found out: the same two stages, with billions of weights, train a language model.
+- **Options:** **A.** As above. **B.** Leave out step 4 of lesson 4 or step 3 of lesson 5, for shorter lessons. **C.** Something else the owner wants to say.
+- **Recommendation:** A.
 
 ## R. Releases
 
