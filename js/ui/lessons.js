@@ -29,7 +29,7 @@ export function wayIn(lessons, player) {
   const l = lessons[to.lesson], first = to.lesson === 0 && to.step === 0;
   const text = to.step ? t("start.goOn", { n: l.number, step: to.step + 1 }) : first ? t("start.first") : t("start.lesson", { n: l.number });
   const small = first ? t("lessons.minutes", { n: l.minutes }) : t(to.step ? "start.goOnText" : "start.lessonText", { title: title(l) });
-  return `<p><button class="go big" data-do="resume">${text}</button></p><p class="small">${small}</p>`;
+  return `<div class="way"><button class="invite big" data-do="resume">${text}</button><span class="small">${small}</span></div>`;
 }
 
 /**
@@ -43,7 +43,7 @@ export function cardOf(lessons, player, tick) {
   const say = (/** @type {string} */ part, values = facts) => t(`${name}.${part}`, values);
   const why = player.locked ? "lesson.guessFirst" : step.kind === "guess" ? "lesson.runFirst" : "lesson.doFirst";
   const dots = lesson.steps.map((_, i) => `<i class="${i === at.step ? "now" : player.isDone(at.lesson, i) ? "was" : ""}"></i>`).join("");
-  const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"))}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `${!end && player.done ? 'class="go"' : "disabled"} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
+  const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"), 'class="quiet"')}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `${!end && player.done ? 'class="go"' : "disabled"} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
   const head = `<h2 tabindex="-1">${say("title")}</h2>`;
   if (end) {
     const points = Array.from({ length: step.points ?? 0 }, (_, i) => `<li>${tick}<span>${say(`point${i}`)}</span></li>`).join("");

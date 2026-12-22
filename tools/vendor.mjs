@@ -12,10 +12,10 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** Files the pages need, by package. Addons import each other by relative path. */
 export const VENDORED = {
-  // Roboto Flex, weight axis only, every subset but CJK, as in the rest of the series.
+  // Roboto Flex, weight and width axes (titles are a little wider), every subset but CJK.
   "@fontsource-variable/roboto-flex": [
     "LICENSE",
-    ...["latin", "latin-ext", "greek", "cyrillic", "cyrillic-ext", "vietnamese"].map((s) => `files/roboto-flex-${s}-wght-normal.woff2`),
+    ...["latin", "latin-ext", "greek", "cyrillic", "cyrillic-ext", "vietnamese"].map((s) => `files/roboto-flex-${s}-wdth-normal.woff2`),
   ],
   "@material-symbols/svg-400": ["LICENSE"],
 };
@@ -33,6 +33,8 @@ const DIR = /** @type {Record<string, string>} */ ({
 export const ICONS = [
   "ac_unit",
   "check",
+  "chevron_left",
+  "chevron_right",
   "close",
   "developer_board",
   "explore",
@@ -50,6 +52,9 @@ export const ICONS = [
   "play_arrow-fill",
   "school",
   "translate",
+  "tune",
+  "visibility",
+  "zoom_in",
 ];
 
 /**

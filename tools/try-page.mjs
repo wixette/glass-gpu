@@ -3,7 +3,7 @@
 // how many pictures a second the cube turns at and how long freezing takes, checks every
 // pixel's trail against the recording, and saves a screenshot of each size.
 //
-//     node tools/try-page.mjs [folder for the screenshots]
+//     node tools/try-page.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
 //
 // It fails if the page throws, or misses a target.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -11,13 +11,14 @@ import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
-const out = process.argv[2];
+const out = process.argv[2], only = process.argv[3]?.split(",");
 if (out) mkdirSync(out, { recursive: true });
 const browser = await openBrowser({ width: 1366, height: 650 });
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
 try {
   for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+    if (only && !only.includes(`${lang}-${size}`)) continue;
     await browser.resize(w, h);
     await browser.load(`?lang=${lang}`);
     await sleep(1500);
@@ -30,7 +31,7 @@ try {
     await browser.evaluate(`(() => { const c = document.getElementById("view"), b = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent("click", { clientX: b.left + b.width / 2 + 4, clientY: b.top + b.height * 0.45, bubbles: true })); })()`);
     await sleep(300);
     const r = await browser.evaluate(`(() => {
-      const S = glassGpu.state, cut = [...document.querySelectorAll("button, .status, output, .tabs button, #trail span, #trail b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+      const S = glassGpu.state, cut = [...document.querySelectorAll("button:not(#edge), .status, output, .tabs button, #trail span, #trail b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
       const page = document.documentElement;
       return { freeze: glassGpu.timings.freeze.at(-1), pixel: S.pixel, trail: document.getElementById("trail").innerText.replace(/\\s+/g, " ").slice(0, 160), status: document.getElementById("status").textContent, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
     })()`);
@@ -48,7 +49,7 @@ try {
       else { await browser.evaluate(`document.querySelector('.rail [data-v=picture]').click()`); await sleep(100); await browser.evaluate(`document.querySelector('#trail .watch').click()`); await browser.evaluate(`document.getElementById("more").click()`); }
       await sleep(600);
       const inside = await browser.evaluate(`(() => {
-        const page = document.documentElement, cut = [...document.querySelectorAll("button, .status, output")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+        const page = document.documentElement, cut = [...document.querySelectorAll("button:not(#edge), .status, output")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
         return { level: glassGpu.state.level, machine: !!glassGpu.state.machine, overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
       })()`);
       if (inside.level !== level) fail(`${lang} ${size}: didn't get to the ${level}`);

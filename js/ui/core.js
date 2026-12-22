@@ -10,7 +10,8 @@ import { floatOf } from "../gpu/bits.js";
 import { SPECIAL, decode, reads, writes } from "../gpu/isa.js";
 import { NOW, STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
-import { LOOK, SELECTED, box, font, text } from "./paint.js";
+import { CODE, LOOK, SELECTED, box, font, text } from "./paint.js";
+import { THEME } from "./theme.js";
 import { paintWarp } from "./chip.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
@@ -234,6 +235,8 @@ function lower(a, v) {
  * @property {{text: string, pc: number}[]} code  one line per instruction
  * @property {{r: number, float: boolean | null}[]} registers
  * @property {"numbers" | "code" | "registers"} pane  what a narrow stage shows
+ * @property {boolean} small      little room: small rows, and the registers take their turn too
+ * @property {boolean} beside      the code has a panel of its own, at the stage's right
  * @property {(place: number, lane: number) => void} pickLane
  */
 
@@ -243,8 +246,8 @@ function lower(a, v) {
  */
 
 /** A number in its column; one that isn't there yet sits on the color of what it waits for. @param {CanvasRenderingContext2D} g @param {Cell | null} c @param {number} x @param {number} y @param {number} w @param {{size?: number, color?: string, weight?: number, short?: boolean}} [o] */
-function cell(g, c, x, y, w, { size = 12, color = "#e6e6e6", weight = 400, short = false } = {}) {
-  if (!c) { text(g, "·", x, y, { size, color: "#777", align: "center" }); return; }
+function cell(g, c, x, y, w, { size = 12, color = THEME.text, weight = 400, short = false } = {}) {
+  if (!c) { text(g, "·", x, y, { size, color: THEME.text3, align: "center" }); return; }
   const wait = c.wait ?? 0, s = "word" in c ? c.word : show(c.bits, c.float, short);
   if (wait) { g.globalAlpha = wait === STATE.memory ? 0.75 : 0.6; box(g, x - w / 2, y - 8, w, 15, 4, LOOK[wait]); g.globalAlpha = 1; }
   g.font = font(size, weight);
@@ -258,74 +261,85 @@ function cell(g, c, x, y, w, { size = 12, color = "#e6e6e6", weight = 400, short
  * @returns {{hits: Hit[], code: Room}}
  */
 export function paintCore(g, w, h, look) {
-  const { config, warps: all, selected } = look, { lanes, warps } = config, phone = w < 480, narrow = w < 760;
+  const { config, warps: all, selected } = look, { lanes, warps } = config, phone = look.small;
   /** @type {Hit[]} */ const hits = [];
   /** @type {Room} */ let code = null;
-  const at = all[selected], x = phone ? 4 : 8, codeW = narrow ? 0 : Math.min(300, w * 0.36), W = w - 2 * x - (codeW ? codeW + 12 : 0);
-  // the first line is HTML (#corebar): the core's name, the selected warp's instructions (U18),
-  // and on a narrow stage the buttons for what it shows
-  const top = 34;
-  if (phone && look.pane === "code") return { hits, code: { x, y: top, w: w - 2 * x, h: h - top - 4 } };
-  if (phone && look.pane === "registers") { paintRegisters(g, x, top, w - 2 * x, h - top - 4, look); return { hits, code }; }
+  // the core's name, the selected warp's instructions (U18) and the choice of a narrow stage
+  // are HTML, in the bar above
+  if (phone && look.pane === "code") return { hits, code: { x: 0, y: 0, w, h } };
+  if (phone && look.pane === "registers") { paintRegisters(g, 0, 0, w, h, look, 1); return { hits, code }; }
 
+  // everything grows a little with the room, up to a half more
+  const z = phone ? 1 : Math.max(1, Math.min(1.5, h / 390, w / 520)), W = w, at = all[selected], pt = (/** @type {number} */ n) => Math.round(n * (1 + (z - 1) * 0.5) * 2) / 2;
   // the core's warps: a lane is a column, the same columns as the sum below
-  const left = phone ? 52 : 64, count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
-  const allPitch = (W - left) / lanes, cellSize = Math.max(3, Math.min(phone ? 13 : 22, allPitch - (lanes > 8 ? 1 : 4))), rowH = phone ? 17 : 27;
+  const left = phone ? 50 : Math.round(64 * z), count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
+  const allPitch = (W - left) / lanes, cellSize = Math.max(3, Math.min(phone ? 13 : 21 * z, allPitch - (lanes > 8 ? 1 : 4))), rowH = phone ? 18 : Math.round(27 * z), top = phone ? 2 : 4;
   for (let k = 0; k < warps; k++) {
-    const y = top + k * rowH, mine = k === selected, now = all[k];
-    if (mine) box(g, x - 4, y - 3, W + 8, rowH - (phone ? 0 : 1), 6, "#333");
-    text(g, t("core.warp", { n: k + 1 }), x, y + cellSize / 2, { weight: 600, size: phone ? 12 : 13, color: mine ? "#fff" : "#c4c4c4", max: left - 6 });
-    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, x + left + (allPitch - cellSize) / 2, y, cellSize, allPitch - cellSize, mine ? look.lane : -1);
-    if (mine && count < lanes) box(g, x + left + from * allPitch, y + cellSize + 2, count * allPitch, 2, 1, SELECTED);
-    hits.push({ x, y: y - 3, w: W, h: rowH, act: (px) => look.pickLane(look.core * warps + k, px < left ? Math.max(0, look.lane) : Math.min(lanes - 1, Math.floor((px - left) / allPitch))) });
+    const y = top + k * rowH, mine = k === selected, now = all[k], cy = y + (rowH - cellSize) / 2;
+    if (mine) box(g, -6, y, W + 12, rowH, 6, THEME.raised);
+    text(g, t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
+    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, mine ? look.lane : -1);
+    if (mine && count < lanes) box(g, left + from * allPitch, cy + cellSize + 2, count * allPitch, 2, 1, SELECTED);
+    const laneAt = (/** @type {number} */ px) => Math.min(lanes - 1, Math.floor((px - left) / allPitch));
+    hits.push({
+      x: 0, y, w: W, h: rowH, act: (px) => look.pickLane(look.core * warps + k, px < left ? Math.max(0, look.lane) : laneAt(px)),
+      spot: (px) => (px < left ? { x: -6, y, w: W + 12, h: rowH } : { x: left + laneAt(px) * allPitch + (allPitch - cellSize) / 2, y: cy, w: cellSize, h: cellSize }),
+    });
   }
 
   // the selected warp: why it waits, its instruction, and the sum in columns
-  let y = top + warps * rowH + (phone ? 4 : 10);
+  const sum = top + warps * rowH + (phone ? 12 : 22 * z);
+  let y = sum;
   const [whyKey, whyArgs] = at.why;
-  text(g, t(whyKey, whyArgs), x, y + 8, { color: at.state === STATE.issued ? LOOK[STATE.issued] : "#c4c4c4", size: phone ? 12 : 13, max: W });
+  text(g, t(whyKey, whyArgs), 0, y, { color: at.state === STATE.issued ? LOOK[STATE.issued] : THEME.text2, size: phone ? 12 : pt(13), max: W });
+  const row = phone ? 16 : Math.round(19 * z);
   if (at.pc >= 0 && look.code[at.pc]) {
-    y += phone ? 20 : 26;
-    text(g, look.code[at.pc].text, x, y, { weight: 600, size: phone ? 13 : 14, color: "#fff", max: W - (count < lanes ? 110 : 0) });
-    if (count < lanes) text(g, t("core.lanes", { from: from + 1, to: from + count }), x + W, y, { size: 12, color: "#a8a8a8", align: "right" });
-    const row = phone ? 16 : 18;
-    y += phone ? 16 : 20;
+    y += phone ? 17 : 23 * z;
+    const lead = text(g, look.code[at.pc].text.split(/\s*;/)[0], 0, y, { weight: 600, size: phone ? 12 : pt(14), color: "#fff", max: W - (count < lanes ? 110 : 0), face: CODE });
+    // the source's own remark, if it has one
+    const note = look.code[at.pc].text.split(/\s*;\s*/, 2)[1];
+    if (note && !phone) text(g, note, lead + 14, y, { size: pt(12), color: THEME.text3, max: W - lead - 14 - (count < lanes ? 110 : 0) });
+    if (count < lanes) text(g, t("core.lanes", { from: from + 1, to: from + count }), W, y, { size: 12, color: THEME.text2, align: "right" });
+    y += phone ? 17 : 24 * z;
+    // the selected lane's column goes on through the sum
+    if (look.lane >= 0 && at.lines.length) box(g, left + (look.lane - from) * pitch + 1, y - row / 2, pitch - 2, at.lines.length * row, 4, THEME.raised);
     for (const line of at.lines) {
-      text(g, line.label, x, y, { size: 12, color: "#c4c4c4", max: left - 6 });
+      text(g, line.label, 0, y, { size: phone ? 12 : pt(12), color: THEME.text2, max: left - 6 });
       for (let l = 0; l < count; l++) {
         const k = from + l, me = k === look.lane;
-        cell(g, line.cells[k], x + left + (l + 0.5) * pitch, y, pitch - 3, { size: pitch < 44 ? 10.5 : 12, color: me ? "#fff" : "#d0d0d0", weight: me ? 600 : 400, short: phone });
+        cell(g, line.cells[k], left + (l + 0.5) * pitch, y, pitch - 3, { size: pitch < 44 ? 11 : pt(12), color: me ? "#fff" : THEME.text2, weight: me ? 600 : 400, short: phone });
       }
       y += row;
     }
-  } else y += phone ? 20 : 26;
+  }
 
   if (!phone) {
-    const ry = Math.max(y + 6, top + warps * rowH + 10 + 26 + 20 + 4 * 18);
-    if (narrow && look.pane === "code") code = { x, y: ry, w: W, h: h - ry - 4 };
-    else paintRegisters(g, x, ry, W, h - ry - 4, look);
+    // as if the instruction had four lines, so that the registers stay where they are
+    const ry = Math.round(Math.max(y, sum + 47 * z + 4 * row) + 2);
+    if (!look.beside && look.pane === "code") code = { x: 0, y: ry, w: W, h: h - ry };
+    else paintRegisters(g, 0, ry, W, h - ry, look, z);
   }
-  if (codeW) code = { x: w - codeW - x, y: top, w: codeW, h: h - top - 4 };
   return { hits, code };
 }
 
-/** All registers of the selected thread. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {CoreLook} look */
-function paintRegisters(g, x, y, w, h, look) {
+/** All registers of the selected thread, in a box as high as they need. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h  the room there is @param {CoreLook} look @param {number} z  the scale */
+function paintRegisters(g, x, y, w, h, look, z) {
   if (h < 40) return;
-  const at = look.warps[look.selected], lane = look.lane;
-  box(g, x, y, w, h, 10, "#242424", "#4a4a4a");
+  const at = look.warps[look.selected], lane = look.lane, used = look.registers, head = 32, pad = 12;
   const th = lane >= 0 && at.who ? at.threadOf(lane) : -1;
-  text(g, th >= 0 ? t("core.registersOf", { n: th }) : t("core.registers"), x + 12, y + 14, { weight: 600, color: "#d8d8d8", max: w - 24 });
+  let row = Math.round(20 * z), cols = Math.max(3, Math.min(6, Math.floor((w - 2 * pad) / (92 * z)))), high = Math.ceil(used.length / cols);
+  // too little room: closer rows first, then more columns
+  if (head + high * row + 6 > h) row = 17;
+  if (head + high * row + 6 > h) { high = Math.max(1, Math.floor((h - head - 6) / row)); cols = Math.ceil(used.length / high); }
+  const cw = (w - 2 * pad) / cols, fits = cw >= 62, need = Math.min(h, head + high * row + 8);
+  box(g, x, y, w, need, 10, THEME.panel, THEME.line);
+  text(g, th >= 0 ? t("core.registersOf", { n: th }) : t("core.registers"), x + pad, y + 17, { weight: 600, size: 13, max: w - 2 * pad });
   if (th < 0) return;
-  const used = look.registers, rows = Math.floor((h - 26) / 17);
-  if (rows * Math.floor((w - 20) / 62) < used.length) { text(g, t("core.noRoom"), x + 12, y + 32, { size: 12, color: "#a8a8a8", max: w - 24 }); return; }
-  const cols = Math.max(w > 420 ? 5 : w > 300 ? 4 : 3, Math.ceil(used.length / rows)), cw = (w - 20) / cols, high = Math.ceil(used.length / cols);
+  if (!fits) { text(g, t("core.noRoom"), x + pad, y + 38, { size: 12, color: THEME.text2, max: w - 2 * pad }); return; }
   used.forEach(({ r, float }, i) => {
-    const cx = x + 12 + Math.floor(i / high) * cw, cy = y + 34 + (i % high) * 17, now = at.sources.includes(r) || at.target === r;
+    const cx = x + pad + Math.floor(i / high) * cw, cy = y + head + 7 + (i % high) * row, now = at.sources.includes(r) || at.target === r;
     const c = at.lanesOf(r, float)[lane] ?? { bits: 0, float: false, wait: 0 };
-    text(g, `r${r}`, cx, cy, { size: 12, color: now ? "#fff" : "#8c8c8c", weight: now ? 600 : 400 });
-    cell(g, c, cx + 26 + (cw - 34) / 2, cy, cw - 34, { color: now ? "#fff" : "#b8b8b8", weight: now ? 600 : 400, size: cw < 76 ? 11 : 12 });
+    text(g, `r${r}`, cx, cy, { size: 12, color: now ? "#fff" : THEME.text3, weight: now ? 600 : 400 });
+    cell(g, c, cx + 26 + (cw - 34) / 2, cy, cw - 34, { color: now ? "#fff" : THEME.text2, weight: now ? 600 : 400, size: cw < 76 ? 11 : z > 1.2 ? 13 : 12 });
   });
 }
-
-

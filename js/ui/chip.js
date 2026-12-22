@@ -4,7 +4,8 @@
 // memory's delay, one step per cycle.
 import { STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
-import { LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./paint.js";
+import { CODE, IDLE, LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./paint.js";
+import { THEME } from "./theme.js";
 
 /** @typedef {import("./frozen.js").Chip} Chip */
 /** @typedef {import("./frozen.js").Thread} Thread */
@@ -24,8 +25,8 @@ import { LOOK, REQUEST, SELECTED, box, paintRequest, paintState, text } from "./
  * @property {(place: number, lane: number) => void} pickLane
  */
 
-/** Lanes that sit out are gray, as in every view. */
-const IDLE = "#585858";
+/** The most room a chip is drawn in: beyond it, it stands in the middle. */
+const WIDEST = 1240;
 
 /**
  * One warp: a row of lanes, the same at every level (U6). A lane whose thread takes part
@@ -39,14 +40,14 @@ export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
     // no room for single lanes: one bar, as long as the share of them that take part
     let n = 0;
     for (let l = 0; l < lanes; l++) n += (p.mask >>> l) & 1;
-    box(g, x, y, lanes * (cell + gap) - gap, Math.max(2, 3 * cell), 1, "#333");
+    box(g, x, y, lanes * (cell + gap) - gap, Math.max(2, 3 * cell), 1, THEME.control);
     if (on) box(g, x, y, ((lanes * (cell + gap) - gap) * n) / lanes, Math.max(2, 3 * cell), 1, LOOK[p.state]);
     return;
   }
-  if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? "#3c3c3c" : "#2b2b2b");
+  if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? THEME.control : THEME.raised);
   for (let l = 0; l < lanes; l++) {
     const cx = x + l * (cell + gap), has = on && (p.mask >>> l) & 1;
-    if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : "#333");
+    if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : THEME.control);
     else if (on && !has) box(g, cx, y, cell, cell, cell / 4, IDLE);
     else paintState(g, has ? p.state : STATE.empty, cx, y, cell, cell);
     if (l !== selectedLane) continue;
@@ -60,19 +61,32 @@ export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane) {
  * @returns {Hit[]}
  */
 export function paintChip(g, w, h, chip, look) {
+  if (w <= WIDEST) return paintAll(g, w, h, chip, look);
+  const x = Math.round((w - WIDEST) / 2);
+  g.save();
+  g.translate(x, 0);
+  const hits = paintAll(g, WIDEST, h, chip, look);
+  g.restore();
+  return hits.map(({ spot, ...hit }) => ({ ...hit, x: hit.x + x, ...(spot && { spot: (/** @type {number} */ a, /** @type {number} */ b) => { const r = spot(a, b); return { ...r, x: r.x + x }; } }) }));
+}
+
+/** @type {typeof paintChip} */
+function paintAll(g, w, h, chip, look) {
   const { config, selected } = look, { cores, warps, lanes, channels, latency } = config;
   /** @type {Hit[]} */ const hits = [];
   const small = w < 480, cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
   const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? Math.max(34, Math.min(64, h * 0.34)) : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
   const gap = lanes > 8 ? (small ? 0 : 1) : small || w < 560 ? 2 : 3, side = small || lanes > 8 ? 6 : 12, cw = (w - (cols - 1) * sp) / cols;
-  const vg = Math.min(gap + 2, 5), foot = !small && cols <= 4 && rows === 1 ? 24 : 0;
+  const vg = Math.min(gap + 2, 5), foot = !small && cols <= 4 && rows === 1 ? 28 : 0;
   const ch0 = (h - hTop - sp - hMem - wires - (rows - 1) * sp) / rows;
   // two halves of a phone have no room for the cores' names
   const tight = ch0 < (look.fill && rows > 1 ? 44 : 34), head = tight ? 5 : small ? 18 : 28;
-  const cell = Math.max(0.4, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 26));
+  const cell = Math.max(0.4, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 32));
   const bw = lanes * (cell + gap) - gap, bh = warps * (cell + vg) - vg, ch = Math.min(ch0, head + bh + foot + (small ? 8 : 12));
-  // room left over goes to the wires, so that memory is lower and the requests' way is longer
-  const yc = hTop + sp, left = h - (yc + rows * (ch + sp) - sp + wires + hMem), ym = yc + rows * (ch + sp) - sp + wires + Math.max(0, Math.min(left, look.fill ? Infinity : many ? 40 : 90));
+  // room left over goes to the wires first, so that the requests' way is longer; then the chip
+  // stands in the middle
+  const over = Math.max(0, h - (hTop + sp + rows * (ch + sp) - sp + wires + hMem)), more = Math.min(over, look.fill ? Infinity : many ? 40 : 130), y0 = Math.floor((over - more) / 2);
+  const yc = y0 + hTop + sp, ym = yc + rows * (ch + sp) - sp + wires + more;
   const mem = Math.min(hMem, h - ym);
   /** The selected thread, if it is in a warp place now. */
   const mine = (() => {
@@ -82,40 +96,42 @@ export function paintChip(g, w, h, chip, look) {
   })();
 
   // the threads that wait for a core, a block at a time
-  const lw = small ? 124 : 200, room = w - lw, bx = Math.min(room / Math.max(1, chip.queue.length), small ? 12 : 22), bs = Math.max(1.5, bx - Math.min(4, bx * 0.3)), by = (hTop - bs) / 2;
+  const lw = small ? 124 : 200, room = w - lw, bx = Math.min(room / Math.max(1, chip.queue.length), small ? 12 : 22), bs = Math.max(1.5, bx - Math.min(4, bx * 0.3)), by = y0 + (hTop - bs) / 2;
   const xb = (/** @type {number} */ k) => lw + k * bx;
   const waiting = look.done ? t("chip.allDone") : t(small ? "chip.waitingShort" : "chip.waiting", { stage: look.stage, n: chip.waiting });
-  text(g, waiting, 2, hTop / 2, { weight: 600, size: small ? 12 : 14, color: "#d8d8d8", max: lw - 10 });
-  chip.queue.forEach((b, k) => box(g, xb(k), by, bs, bs, bs / 5, b.taken && !look.done ? null : look.done ? null : "#8a8a8a", b.taken || look.done ? (bs < 4 ? null : "#454545") : null));
+  text(g, waiting, 0, y0 + hTop / 2, { weight: 600, size: small ? 12 : 14, max: lw - 10 });
+  chip.queue.forEach((b, k) => box(g, xb(k), by, bs, bs, bs / 5, b.taken && !look.done ? null : look.done ? null : "#95a5a8", b.taken || look.done ? (bs < 4 ? null : THEME.line) : null));
 
   // where each core is, and the port its wires leave from
   const at = (/** @type {number} */ k) => [(k % cols) * (cw + sp), yc + Math.floor(k / cols) * (ch + sp)];
   const each = (w - (channels - 1) * (many ? 2 : sp)) / channels, mx = (/** @type {number} */ m) => m * (each + (many ? 2 : sp));
   /** @param {number} a @param {number} b @param {number} u @param {number} v @param {string} color @param {number} width */
   const line = (a, b, u, v, color, width) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(a, b); g.lineTo(u, v); g.stroke(); };
+  /** A wire leaves a core and enters a channel straight down. @type {typeof line} */
+  const wire = (a, b, u, v, color, width) => { const m = (b + v) / 2; g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(a, b); g.bezierCurveTo(a, m, u, m, u, v); g.stroke(); };
   // a block that a core takes in this cycle comes down to it
-  if (!look.done) chip.queue.forEach((b, k) => { if (b.now) line(xb(k) + bs / 2, by + bs, at(b.core)[0] + cw / 2, at(b.core)[1], "#a8a8a8", 2); });
+  if (!look.done) chip.queue.forEach((b, k) => { if (b.now) line(xb(k) + bs / 2, by + bs, at(b.core)[0] + cw / 2, at(b.core)[1], THEME.text2, 2); });
 
   // wires: every core reaches every channel, and one lights up in the cycle a request or its answer uses it
-  if (many) text(g, t("chip.channels", { n: channels }), 2, ym - wires / 2, { weight: 600, size: small ? 11 : 13, color: "#d8d8d8" });
+  if (many) text(g, t("chip.channels", { n: channels }), 0, ym - wires / 2, { weight: 600, size: small ? 11 : 13 });
   else {
     const port = (/** @type {number} */ k) => /** @type {[number, number]} */ ([at(k)[0] + cw / 2, at(k)[1] + ch]);
-    for (let k = 0; k < cores; k++) for (let m = 0; m < channels; m++) line(...port(k), mx(m) + each / 2, ym, "#333", 1);
+    for (let k = 0; k < cores; k++) for (let m = 0; m < channels; m++) wire(...port(k), mx(m) + each / 2, ym, THEME.control, 1);
     if (!look.done) {
       if (fast) {
         for (let k = 0; k < cores; k++) for (let m = 0; m < channels; m++) {
           const v = (chip.wire[k * channels + m] * 8) / chip.span;
-          if (v > 0) { g.globalAlpha = Math.min(1, v); line(...port(k), mx(m) + each / 2, ym, REQUEST, 2); g.globalAlpha = 1; }
+          if (v > 0) { g.globalAlpha = Math.min(1, v); wire(...port(k), mx(m) + each / 2, ym, REQUEST, 2); g.globalAlpha = 1; }
         }
-      } else for (const x of chip.wires) line(...port(x.core), mx(x.channel) + each / 2, ym, mine && x.place === mine.place ? SELECTED : REQUEST, 2);
+      } else for (const x of chip.wires) wire(...port(x.core), mx(x.channel) + each / 2, ym, mine && x.place === mine.place ? SELECTED : REQUEST, 2);
     }
   }
 
   // the cores
   for (let k = 0; k < cores; k++) {
     const [x, y] = at(k), on = k === look.core;
-    box(g, x, y, cw, ch, small ? 7 : 10, "#242424", on ? SELECTED : "#4a4a4a", on ? 2 : 1);
-    if (!tight) text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { color: "#d8d8d8", weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
+    box(g, x, y, cw, ch, small ? 7 : 10, THEME.panel, on ? SELECTED : THEME.edge, on ? 2 : 1);
+    if (!tight) text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
     hits.push({ x, y, w: cw, h: ch, act: () => look.pickCore(k) });
     const wx = x + (cw - bw) / 2, wy = y + head + Math.max(0, (ch - head - foot - bh - 6) / 2);
     let running = "";
@@ -123,9 +139,9 @@ export function paintChip(g, w, h, chip, look) {
       const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * (cell + vg);
       paintWarp(g, p, lanes, wx, ty, cell, gap, mine?.place === place ? mine.lane : -1);
       if (p.issued) running = look.instruction(p.pc);
-      if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))) });
+      if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))), spot: (px) => ({ x: wx + Math.min(lanes - 1, Math.floor(px / (cell + gap))) * (cell + gap), y: ty, w: cell, h: cell }) });
     }
-    if (foot && !fast) text(g, running || t("chip.idle"), x + side, y + ch - 14, { size: 12, color: running ? LOOK[STATE.issued] : "#8c8c8c", max: cw - 2 * side });
+    if (foot && !fast) text(g, running || t("chip.idle"), x + side, y + ch - 14, { size: 12, color: running ? LOOK[STATE.issued] : THEME.text3, face: running ? CODE : undefined, max: cw - 2 * side });
   }
 
   // memory: each channel has its queue, and a tube as long as the delay, one step per cycle
@@ -143,21 +159,21 @@ export function paintChip(g, w, h, chip, look) {
       // upright: the queue on top, the tube below it
       const qh = mem * 0.3, step = (mem - qh - 6) / latency, d = Math.max(1, Math.min(each - 4, 6)), across = Math.max(1, Math.floor((each - 3) / (d + 1)));
       const fit = across * Math.max(0, Math.floor((qh - 4) / (d + 1))), tw = Math.max(2, Math.min(each - 4, 10)), tx = x + (each - tw) / 2, ty = ym + qh + 2;
-      box(g, x, ym, each, mem, 3, "#242424", "#3f3f3f");
+      box(g, x, ym, each, mem, 3, THEME.panel, THEME.line);
       for (let i = 0; i < Math.min(queue.length, fit); i++) dot(queue[i], x + each / 2 + ((i % across) - (Math.min(across, queue.length) - 1) / 2) * (d + 1), ym + qh - 2 - d / 2 - Math.floor(i / across) * (d + 1), d / 2);
-      box(g, tx, ty, tw, mem - qh - 5, tw / 2, "#171717", "#3f3f3f");
+      box(g, tx, ty, tw, mem - qh - 5, tw / 2, THEME.well, THEME.line);
       glow(tx, ty, tw, mem - qh - 5, tw / 2);
       for (const q of pipe) dot(q.place, x + each / 2, ty + (q.age + 0.5) * step, Math.min(tw / 2 - 0.5, Math.max(1.3, step * 0.6)));
       continue;
     }
-    box(g, x, ym, each, mem, small ? 7 : 10, "#242424", "#4a4a4a");
+    box(g, x, ym, each, mem, small ? 7 : 10, THEME.panel, THEME.edge);
     const pad = small ? 5 : 12, inner = each - 2 * pad, d = small ? 3.4 : 8, yq = ym + (small ? 10 : 34), yp = ym + mem - (small ? 9 : 16), fit = Math.floor(inner / (d + 2));
-    if (!small) text(g, t(each < 150 ? "chip.channelShort" : "chip.channel", { n: m + 1 }), x + pad, ym + 14, { weight: 600, color: "#d8d8d8", max: inner });
+    if (!small) text(g, t(each < 150 ? "chip.channelShort" : "chip.channel", { n: m + 1 }), x + pad, ym + 14, { weight: 600, max: inner });
     for (let i = 0; i < Math.min(queue.length, fit); i++) dot(queue[i], x + pad + d / 2 + i * (d + 2), yq, d / 2);
-    if (queue.length > fit && !small) text(g, `+${num(queue.length - fit)}`, x + each - pad, yq - 12, { size: 11, color: "#a8a8a8", align: "right" });
-    if (!queue.length && !small) text(g, t("chip.nobody"), x + pad, yq, { size: 12, color: "#8c8c8c", max: inner });
-    box(g, x + pad - 2, yp - d / 2 - 2, inner + 4, d + 4, d, "#171717", "#3f3f3f");
-    if (!small) for (let i = 1; i < latency && inner / latency > 2; i++) line(x + pad + (i * inner) / latency, yp + d / 2, x + pad + (i * inner) / latency, yp + d / 2 + 2, "#555", 1);
+    if (queue.length > fit && !small) text(g, `+${num(queue.length - fit)}`, x + each - pad, yq - 12, { size: 12, color: THEME.text2, align: "right" });
+    if (!queue.length && !small) text(g, t("chip.nobody"), x + pad, yq, { size: 12, color: THEME.text3, max: inner });
+    box(g, x + pad - 2, yp - d / 2 - 2, inner + 4, d + 4, d, THEME.well, THEME.edge);
+    if (!small) for (let i = 1; i < latency && inner / latency > 2; i++) line(x + pad + (i * inner) / latency, yp + d / 2, x + pad + (i * inner) / latency, yp + d / 2 + 2, THEME.edge, 1);
     glow(x + pad - 2, yp - d / 2 - 2, inner + 4, d + 4, d);
     for (const q of pipe) dot(q.place, x + pad + ((q.age + 0.5) * inner) / latency, yp, Math.min(d / 2, inner / latency / 2 + 0.6));
   }

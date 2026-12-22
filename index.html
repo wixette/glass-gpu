@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Glass GPU (preview)</title>
     <meta name="description" content="See inside a GPU: from a turning cube down to every thread and every clock cycle, in the browser." />
-    <!-- A preview until v1.0.0: search engines leave it out (docs/mvp-plan.md, R3). -->
+    <!-- A preview until v1.0.0: search engines leave it out (design/mvp-plan.md, R3). -->
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#1f1f1f" />
+    <meta name="theme-color" content="#0d1719" />
     <link rel="icon" href="images/favicon.svg?v=0.0.4" type="image/svg+xml" />
     <link rel="stylesheet" href="css/fonts.css?v=0.0.4" />
     <link rel="stylesheet" href="css/style.css?v=0.0.4" />
@@ -45,6 +45,7 @@
         "./js/ui/page.js": "./js/ui/page.js?v=0.0.4",
         "./js/ui/paint.js": "./js/ui/paint.js?v=0.0.4",
         "./js/ui/plain.js": "./js/ui/plain.js?v=0.0.4",
+        "./js/ui/theme.js": "./js/ui/theme.js?v=0.0.4",
         "./js/ui/views.js": "./js/ui/views.js?v=0.0.4",
         "./js/workloads/cube.js": "./js/workloads/cube.js?v=0.0.4",
         "./js/workloads/mlp.js": "./js/workloads/mlp.js?v=0.0.4",
@@ -60,10 +61,11 @@
          status line. Texts come from js/l10n (data-l10n: text; data-l10n-tip: tooltip and
          name for screen readers); data-icon becomes the icon. -->
     <header class="top">
+      <img class="mark" src="images/favicon.svg?v=0.0.4" alt="" />
       <b class="name" data-l10n="app.name">Glass GPU</b>
       <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
       <span class="grow"></span>
-      <button class="quiet" id="setup" aria-haspopup="dialog"></button>
+      <button id="setup" aria-haspopup="dialog"><i data-icon="tune"></i><span class="txt"></span></button>
       <div class="menu-box">
         <button class="quiet" id="menuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
         <div class="menu" id="menu" role="menu" hidden>
@@ -76,62 +78,73 @@
     </header>
 
     <main>
-      <nav class="rail" id="levels" data-l10n-tip="rail.name">
-        <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
-        <button data-v="picture"><canvas id="thumb" aria-hidden="true"></canvas><span data-l10n="rail.picture">Picture</span></button>
-        <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
-        <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
-      </nav>
+      <!-- the machine: the rail, the stage and the player are one frame -->
+      <div class="machine">
+        <nav class="rail" id="levels" data-l10n-label="rail.name">
+          <button data-v="laptop"><i data-icon="laptop_chromebook"></i><span data-l10n="rail.laptop">Laptop</span></button>
+          <button data-v="picture"><canvas id="thumb" aria-hidden="true"></canvas><span data-l10n="rail.picture">Picture</span></button>
+          <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
+          <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
+        </nav>
 
-      <section class="stage" id="stage" data-l10n-tip="stage.name">
-        <div id="corebar" hidden>
-          <h3 id="coreName"></h3>
-          <div id="steps" role="group" data-l10n-label="core.steps">
-            <span id="stepsWarp"></span>
-            <button id="prev" data-l10n-tip="core.prevTip"><b aria-hidden="true">◂</b> <span class="txt" data-l10n="core.prev">Previous instruction</span></button>
-            <button id="next" data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><span class="brief" data-l10n="core.nextShort">Instruction</span> <b aria-hidden="true">▸</b></button>
-          </div>
-          <div id="panes" class="panes" role="group" hidden>
-            <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
-            <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
-            <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
-          </div>
-        </div>
-        <canvas id="view" tabindex="0" role="img"></canvas>
-        <div id="trail" hidden></div>
-        <section id="code" class="code" hidden>
-          <div class="head">
-            <span class="nums" aria-hidden="true"></span>
-            <h3></h3>
-            <div class="switch panes" role="group" data-l10n-label="code.show">
-              <button data-v="code" aria-pressed="true" data-l10n="core.instructions">Instructions</button>
-              <button data-v="plain" aria-pressed="false" data-l10n="core.plain">Plain words</button>
+        <section class="stage" id="stage" data-l10n-label="stage.name">
+          <!-- every level has the same three places: this bar, the view, and a panel at its right -->
+          <div class="viewbar" id="viewbar">
+            <h2 id="viewTitle"></h2>
+            <p id="viewText"></p>
+            <button id="openCore"><span></span><i data-icon="chevron_right"></i></button>
+            <div id="steps" role="group" data-l10n-label="core.steps" hidden>
+              <span id="stepsWarp"></span>
+              <div class="group">
+                <button id="prev" data-l10n-tip="core.prevTip"><i data-icon="chevron_left"></i><span class="txt" data-l10n="core.prev">Previous instruction</span></button>
+                <button id="next" data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><span class="brief" data-l10n="core.nextShort">Instruction</span><i data-icon="chevron_right"></i></button>
+              </div>
+            </div>
+            <div id="panes" class="switch" role="group" data-l10n-label="pane.name" hidden>
+              <button data-v="numbers" aria-pressed="true" data-l10n="pane.numbers">Numbers</button>
+              <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
+              <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
             </div>
           </div>
-          <ol tabindex="0" role="listbox" data-l10n-label="code.name"></ol>
-          <div class="when"><span></span><button class="earlier"><b aria-hidden="true">◂</b> <span data-l10n="code.earlier">Earlier</span></button><button class="later"><span data-l10n="code.later">Later</span> <b aria-hidden="true">▸</b></button></div>
+          <canvas id="view" tabindex="0" role="img"></canvas>
+          <div id="hover" aria-hidden="true" hidden></div>
+          <section id="trail" class="side" data-l10n-label="trail.title" hidden></section>
+          <section id="code" class="side code" data-l10n-label="code.panel" hidden>
+            <div class="head">
+              <span class="nums" aria-hidden="true"></span>
+              <h3></h3>
+              <div class="switch" role="group" data-l10n-label="code.show">
+                <button data-v="code" aria-pressed="true" data-l10n="core.instructions">Instructions</button>
+                <button data-v="plain" aria-pressed="false" data-l10n="core.plain">Plain words</button>
+              </div>
+            </div>
+            <ol tabindex="0" role="listbox" data-l10n-label="code.name"></ol>
+            <div class="when"><span></span><button class="earlier"><span data-l10n="code.earlier">Earlier</span></button><button class="later"><span data-l10n="code.later">Later</span></button></div>
+          </section>
         </section>
-      </section>
 
-      <section class="player" data-l10n-tip="player.name">
-        <div class="transport">
-          <button id="freeze" class="go"></button>
-          <button id="play"></button>
-          <button id="back" data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
-          <button id="step" data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
-          <select id="speed" data-l10n-tip="player.speed"></select>
-          <span class="grow"></span>
-          <output id="clock"></output>
-          <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip"><i data-icon="keyboard_arrow_up"></i><span class="txt" data-l10n="player.more">More</span></button>
-        </div>
-        <canvas id="timeline" tabindex="0" role="img" data-l10n-tip="timeline.name"></canvas>
-        <canvas id="closeup" tabindex="0" role="img" data-l10n-tip="closeup.name" hidden></canvas>
-        <div class="legend" id="legend"></div>
-      </section>
+        <section class="player" data-l10n-label="player.name">
+          <div class="transport">
+            <button id="freeze" class="go"></button>
+            <div class="group">
+              <button id="back" data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+              <button id="play"></button>
+              <button id="step" data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+            </div>
+            <select id="speed" data-l10n-tip="player.speed"></select>
+            <span class="grow"></span>
+            <output id="clock"></output>
+            <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip"><i data-icon="zoom_in"></i><span class="txt" data-l10n="player.more">Close-up</span></button>
+          </div>
+          <canvas id="timeline" tabindex="0" role="img" data-l10n-label="timeline.name"></canvas>
+          <canvas id="closeup" tabindex="0" role="img" data-l10n-label="closeup.name" hidden></canvas>
+          <div class="legend" id="legend"></div>
+        </section>
+      </div>
 
-      <aside class="dock" data-l10n-tip="dock.name">
+      <aside class="dock" data-l10n-label="dock.name">
         <button id="edge" data-l10n-tip="dock.resize"></button>
-        <div class="tabs" id="tabs" role="tablist">
+        <div class="tabs" id="tabs" role="tablist" data-l10n-label="dock.name">
           <button role="tab" data-v="start" aria-controls="sheet"><span data-l10n="tab.start">Get started</span></button>
           <button role="tab" data-v="lessons" aria-controls="sheet"><span data-l10n="tab.lessons">Lessons</span></button>
           <button role="tab" data-v="refs" aria-controls="sheet"><span data-l10n="tab.refs">References</span></button>

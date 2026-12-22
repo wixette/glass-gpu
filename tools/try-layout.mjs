@@ -1,0 +1,84 @@
+// Resizes the page through many windows in headless Chrome, from a small phone to a wide
+// screen, and checks what docs/ui-design.md says of its layout ("One frame, three places"):
+//
+// - the page is never larger than its window;
+// - the rail, the bar, the player and the dock are in the same place at every level, frozen
+//   or running (U5);
+// - the panel at the stage's right stands on its edge, from the bar to the player;
+// - no control is cut off by the part it is in;
+// - in English, no button has to shorten its words.
+//
+//     node tools/try-layout.mjs [folder for a screenshot of each window that fails]
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { openBrowser, sleep } from "./headless.mjs";
+
+const WINDOWS = [
+  // phones, upright and on their side
+  [360, 560], [375, 548], [390, 664], [430, 750], [599, 800], [667, 340], [740, 360], [844, 390], [932, 430],
+  // small windows and tablets
+  [600, 700], [640, 800], [768, 950], [820, 1100], [899, 600], [900, 700], [1000, 560], [1023, 640], [1024, 640], [1024, 1300],
+  // laptops and larger
+  [1100, 700], [1199, 720], [1200, 800], [1200, 1000], [1280, 640], [1366, 650], [1440, 820], [1599, 900], [1600, 900], [1920, 1000], [2560, 1300],
+];
+const out = process.argv[2];
+if (out) mkdirSync(out, { recursive: true });
+
+/** What is measured in the page, at one level. */
+const LOOK = `(() => {
+  const at = (q) => { const e = document.querySelector(q); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; };
+  const page = document.documentElement, wrong = [];
+  if (page.scrollWidth > innerWidth || page.scrollHeight > innerHeight) wrong.push("the page is larger than its window");
+  const stage = at(".stage"), bar = at(".viewbar"), side = at("#trail") ?? (document.querySelector("#code.inside") ? null : at("#code")), view = at("#view");
+  if (side && (Math.abs(side.r - stage.r) > 1 || Math.abs(side.y - bar.b) > 1 || Math.abs(side.b - stage.b) > 1 || Math.abs(side.x - view.r) > 1)) wrong.push("the panel doesn't stand on the stage's edge");
+  if (view.b - view.y < 110 || view.r - view.x < 150) wrong.push("the view has only " + Math.round(view.r - view.x) + " by " + Math.round(view.b - view.y));
+  for (const [part, sel] of [[".rail", "button"], [".viewbar", "button, h2"], [".player", "button, select, output, canvas"], [".tabs", "button"], [".top", "button"], [".side:not([hidden])", "footer button, .when button"]]) {
+    const p = at(part);
+    if (!p) continue;
+    for (const e of document.querySelector(part).querySelectorAll(sel)) {
+      if (!e.getClientRects().length || e.closest(".menu") || e.closest(".legend")) continue;
+      const r = e.getBoundingClientRect();
+      if (r.left < p.x - 1 || r.right > p.r + 1 || r.top < p.y - 1 || r.bottom > p.b + 1) wrong.push((e.id || e.textContent.trim().slice(0, 20)) + " leaves " + part);
+    }
+  }
+  const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt")]
+    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 24));
+  const same = Object.fromEntries([".rail", ".viewbar", ".player", ".dock", "#freeze", "#play", "#speed", "#more", "#timeline"].map((q) => { const r = at(q); return [q, r && [r.x, r.y, r.r, r.b].map(Math.round).join(" ")]; }));
+  return { wrong, cut, same };
+})()`;
+
+let failed = 0;
+/** @param {string} lang */
+async function sweep(lang) {
+  const browser = await openBrowser({ width: 1366, height: 650 });
+  try {
+    await browser.load(`?lang=${lang}`);
+    for (const frozen of [false, true]) {
+      if (frozen) {
+        await browser.evaluate(`document.getElementById("freeze").click()`);
+        for (let i = 0; i < 50 && !(await browser.evaluate("!!glassGpu.state.view")); i++) await sleep(50);
+      }
+      for (const [w, h] of WINDOWS) {
+        await browser.resize(w, h);
+        await sleep(60);
+        /** @type {Record<string, string> | null} */ let first = null;
+        for (const level of frozen ? ["laptop", "picture", "chip", "core"] : ["laptop", "picture"]) {
+          await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
+          await sleep(level === "core" ? 120 : 40);
+          const { wrong, cut, same } = await browser.evaluate(LOOK), was = first ?? same;
+          first = was;
+          for (const q of Object.keys(same)) if (same[q] !== was[q]) wrong.push(`${q} moved: ${was[q]} is now ${same[q]}`);
+          if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+          if (!wrong.length) continue;
+          failed++;
+          console.log(`FAIL ${lang} ${w} × ${h}, ${level}${frozen ? "" : ", running"}: ${wrong.join("; ")}`);
+          if (out) writeFileSync(join(out, `${lang}-${w}x${h}-${level}.png`), await browser.screenshot());
+        }
+      }
+    }
+    if (browser.errors.length) { failed++; console.log(`FAIL ${lang}: ${browser.errors.join("; ")}`); }
+  } finally { await browser.close(); }
+}
+await Promise.all([sweep("en"), sweep("long")]);
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in both languages: all right`);
+process.exit(failed ? 1 : 0);

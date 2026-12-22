@@ -18,7 +18,8 @@ import { LESSONS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
 import { frozenFrame } from "./frozen.js";
 import { cardOf, listOf, wayIn } from "./lessons.js";
-import { surface } from "./paint.js";
+import { surface, text } from "./paint.js";
+import { THEME } from "./theme.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintLaptop, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom } from "./views.js";
 
 /** @typedef {import("../run/client.js").Client} Client */
@@ -39,8 +40,12 @@ const STORE = "glass-gpu.";
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const canvas = (/** @type {string} */ id) => /** @type {HTMLCanvasElement} */ ($(id));
-const phone = () => innerWidth < 600;
-const below = () => innerWidth < 900 || innerHeight >= innerWidth;
+// the same conditions as in css/style.css
+const side = matchMedia("(max-height: 520px) and (orientation: landscape)");
+/** A phone, upright: words are short, and the parts of a core take turns. */
+const phone = () => innerWidth < 600 && !side.matches;
+/** The dock is under the machine, not beside it. */
+const below = () => (innerWidth < 900 || innerHeight >= innerWidth) && !side.matches;
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
 /** An icon of Material Symbols, as inline SVG. @param {keyof typeof ICONS} name */
@@ -244,9 +249,28 @@ export function startPage({ client, config, workload, params, programs, choice, 
   /** Draws the stage, then puts the code panel where the drawing left room for it. */
   function drawRooms() {
     paintStage();
-    const c = canvas("view"), e = $("code"), r = codeRoom;
-    if (e.hidden !== !r) e.hidden = !r;
-    if (r) Object.assign(e.style, { left: `${c.offsetLeft + r.x}px`, top: `${c.offsetTop + r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    const c = canvas("view"), e = $("code"), r = codeRoom, beside = codeBeside();
+    if (e.hidden !== !(r || beside)) e.hidden = !(r || beside);
+    e.classList.toggle("inside", !beside);
+    Object.assign(e.style, r && !beside ? { left: `${c.offsetLeft + r.x}px`, top: `${c.offsetTop + r.y}px`, width: `${r.w}px`, height: `${r.h}px` } : { left: "", top: "", width: "", height: "" });
+    drawHover();
+  }
+
+  /** A phone, upright or on its side: the numbers, the code and the registers of a core take turns. */
+  const lowStage = () => phone() || side.matches;
+  /** On a wide stage the code is the core view's panel; on a narrow one it takes turns with the numbers. */
+  const codeBeside = () => S.level === "core" && !!S.view && !S.other && $("stage").clientWidth >= 760;
+
+  /** Where the pointer is on the stage. @type {{x: number, y: number} | null} */ let pointer = null;
+  /** Outlines what a click would select. While something plays, what is under the pointer changes too fast for it. */
+  function drawHover() {
+    const c = canvas("view"), box = $("hover"), hit = pointer && !S.playing && !player.locked ? hitAt(pointer.x, pointer.y) : undefined;
+    box.hidden = !hit;
+    c.style.cursor = hit ? "pointer" : "";
+    if (!hit || !pointer) return;
+    const r = hit.spot?.(pointer.x - hit.x, pointer.y - hit.y) ?? hit;
+    box.classList.toggle("sharp", r.w < 40 && S.level === "picture");
+    Object.assign(box.style, { left: `${c.offsetLeft + r.x - 1}px`, top: `${c.offsetTop + r.y - 1}px`, width: `${r.w + 2}px`, height: `${r.h + 2}px` });
   }
 
   // ---- the code panel (U16)
@@ -326,12 +350,15 @@ export function startPage({ client, config, workload, params, programs, choice, 
       return;
     }
     if (S.level === "laptop") {
-      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, S.view?.shapes(S.cycle));
+      const v = S.view, at = Math.min(S.cycle, (v?.end ?? 1) - 1);
+      // the chip's cores as they are now; at full speed they work faster than one can see, and are lit
+      const cores = Array.from({ length: config.cores }, (_, k) => (v ? v.coreState(at, k) : S.shown ? STATE.issued : STATE.empty));
+      hits = paintLaptop(g, w, h, picture(), { openPicture: () => go("picture"), openChip: () => go("chip") }, cores, v?.shapes(S.cycle));
       return;
     }
     if (S.level === "core") {
       const v = S.view, m = S.machine;
-      if (!v || !m) { s.g.textAlign = "center"; paintText(g, t("status.freezing"), w / 2, h / 2, w - 20); fetchMachine(); return; }
+      if (!v || !m) { wait(g, w, h); fetchMachine(); return; }
       if (m.cycle !== S.cycle) fetchMachine();
       const cycle = m.cycle, launch = v.trace.launchAt(cycle), kernel = v.launches[launch].kernel, p = programs[kernel], th = selected(), core = selectedCore();
       const warps = Array.from({ length: config.warps }, (_, k) => warpAt({ view: v, config, words: p.words, before: m.before, after: m.after, place: core * config.warps + k, cycle }));
@@ -339,41 +366,44 @@ export function startPage({ client, config, workload, params, programs, choice, 
       let sel = th ? warps.findIndex((x) => x.who && x.launch === th.launch && th.thread >= x.who.thread && th.thread < x.who.thread + x.who.threads) : -1;
       const lane = sel >= 0 && th && warps[sel].who ? th.thread - (warps[sel].who?.thread ?? 0) : -1;
       if (sel < 0) sel = Math.max(0, warps.findIndex((x) => x.issued), warps.findIndex((x) => x.who));
-      const pad = phone() ? 4 : 10;
-      g.save(); g.translate(pad, pad);
-      const drawn = paintCore(g, w - 2 * pad, h - 2 * pad, {
-        config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane,
+      const pad = phone() ? 6 : 16, padY = phone() ? 4 : 10, beside = codeBeside();
+      g.save(); g.translate(pad, padY);
+      const drawn = paintCore(g, w - 2 * pad, h - 2 * padY, {
+        config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane, beside, small: lowStage(),
         pickLane: (place, l) => { const x = warps[place % config.warps]; if (x.who && l < x.who.threads) choose(x.launch, x.who.thread + l, false); },
       });
-      hits = drawn.hits.map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
-      const at = (/** @type {import("./core.js").Room} */ r) => r && { ...r, x: r.x + pad, y: r.y + pad };
+      hits = moved(drawn.hits, pad, padY);
+      const at = (/** @type {import("./core.js").Room} */ r) => r && { ...r, x: r.x + pad, y: r.y + padY };
       codeRoom = at(drawn.code);
       stepPlace = warps[sel].place;
       // its instructions before and after this cycle (U18)
       const { earlier, later } = runs(v, launch, stepPlace, cycle, () => true);
-      $("coreName").textContent = t("chip.core", { n: core + 1 });
       $("stepsWarp").textContent = t("core.warp", { n: sel + 1 });
       $("prev").toggleAttribute("disabled", earlier < 0);
       $("next").toggleAttribute("disabled", later < 0);
-      if (drawn.code) updateCode(v, launch, kernel, warps, sel, lane);
+      if (drawn.code || beside) updateCode(v, launch, kernel, warps, sel, lane);
       g.restore();
       return;
     }
     if (S.level === "chip") {
       const v = S.view;
-      if (!v) { s.g.textAlign = "center"; paintText(g, t("status.freezing"), w / 2, h / 2, w - 20); return; }
-      const pad = phone() ? 6 : 14, launch = v.trace.launchAt(S.cycle), kernel = v.launches[launch].kernel, words = programs[kernel]?.words;
+      if (!v) { wait(g, w, h); return; }
+      const pad = phone() ? 8 : 16, launch = v.trace.launchAt(S.cycle), kernel = v.launches[launch].kernel, words = programs[kernel]?.words;
       const span = S.playing ? Math.max(1, SPEEDS[S.speed] / 60) : 1;
       g.save(); g.translate(pad, pad);
-      hits = paintChip(g, w - 2 * pad, h - 2 * pad, v.chipAt(S.cycle, Math.round(span)), {
+      hits = moved(paintChip(g, w - 2 * pad, h - 2 * pad, v.chipAt(S.cycle, Math.round(span)), {
         config, stage: stageName(kernel), selected: selected(), core: selectedCore(), done: S.cycle >= v.end,
         instruction: (pc) => (words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""),
         pickCore: (k) => (k === selectedCore() ? go("core") : pickCore(k)), pickLane: (place, lane) => { const who = v.chipAt(S.cycle).places[place].who; if (who && lane < who.threads) choose(launch, who.thread + lane, false); },
-      }).map((hit) => ({ ...hit, x: hit.x + pad, y: hit.y + pad }));
+      }), pad, pad);
       g.restore();
       return;
     }
-    const ruler = rulerRoom(phone()), size = Math.min(w - ruler.left - 12, h - ruler.top - (phone() ? 28 : 40)), x = (w - size + ruler.left - 6) / 2, y = ruler.top + (phone() ? 1 : 4);
+    // the picture, with the numbers of its rows and columns, in the middle of its well; each
+    // of its pixels is as many whole pixels of the screen
+    const ruler = rulerRoom(phone()), margin = phone() ? 6 : 14, k = devicePixelRatio || 1;
+    const room = Math.max(W, Math.min(w - ruler.left - 2 * margin, h - ruler.top - 2 * margin)), size = (Math.max(1, Math.floor((room * k) / W)) * W) / k;
+    const x = Math.round((w - size + ruler.left) / 2), y = Math.round((h - size + ruler.top) / 2);
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     const v = S.view;
     if (v) {
@@ -388,30 +418,28 @@ export function startPage({ client, config, workload, params, programs, choice, 
     }
     paintPicture(g, x, y, size, picture(), sel, v?.shapes(S.cycle));
     paintRulers(g, x, y, size, W, v ? S.pixel : -1, phone());
-    const caption = S.view ? t("picture.done", { done: S.view.done(S.cycle), all: PIXELS }) : t("picture.running");
-    s.g.textAlign = "center";
-    paintText(g, caption, w / 2, y + size + (phone() ? 14 : 18), w - 20);
-    hits.push({ x, y, w: size, h: size, act: (px, py) => selectPixel(Math.min(W - 1, Math.floor((py / size) * W)) * W + Math.min(W - 1, Math.floor((px / size) * W))) });
+    /** The pixel under a place on the picture. @param {number} px @param {number} py */
+    const pixelAt = (px, py) => [Math.min(W - 1, Math.floor((px / size) * W)), Math.min(W - 1, Math.floor((py / size) * W))];
+    hits.push({
+      x, y, w: size, h: size, act: (px, py) => { const [col, row] = pixelAt(px, py); selectPixel(row * W + col); },
+      spot: (px, py) => { const [col, row] = pixelAt(px, py), p = size / W; return { x: x + col * p, y: y + row * p, w: p, h: p }; },
+    });
   }
 
-  /** @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y @param {number} max */
-  function paintText(g, s, x, y, max) {
-    g.font = '13px "Roboto Flex", system-ui, sans-serif';
-    g.fillStyle = "#a8a8a8";
-    g.textAlign = "center";
-    let out = s;
-    while (out.length > 1 && g.measureText(out).width > max) out = out.slice(0, -2) + "…";
-    g.fillText(out, x, y);
-  }
+  /** Places drawn on a part of the canvas, as places on all of it. @param {Hit[]} all @param {number} dx @param {number} dy @returns {Hit[]} */
+  const moved = (all, dx, dy) => all.map(({ spot, ...hit }) => ({ ...hit, x: hit.x + dx, y: hit.y + dy, ...(spot && { spot: (/** @type {number} */ x, /** @type {number} */ y) => { const r = spot(x, y); return { ...r, x: r.x + dx, y: r.y + dy }; } }) }));
 
-  /** A comparison's timelines begin after their names, and have a scale of their own. @type {{x0: number, full: number} | null} */ let span = null;
+  /** What an empty stage says while a picture is recorded. @param {CanvasRenderingContext2D} g @param {number} w @param {number} h */
+  const wait = (g, w, h) => { text(g, t("status.freezing"), w / 2, h / 2, { color: THEME.text2, align: "center", max: w - 24 }); };
+
+  /** A comparison's timelines begin after their names, and have a scale of their own. @type {{x0: number, w: number, full: number} | null} */ let span = null;
   function drawTimeline() {
     const s = surface(canvas("timeline"));
     if (!s) return;
     stageLabels = [];
     span = null;
-    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w, s.h, [{ view: S.view, config }, S.other], S.cycle, { secret: player.secret, marks: player.step?.marks, guess: player.entry.guess });
-    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)));
+    if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [{ view: S.view, config }, S.other], S.cycle, { secret: player.secret, marks: player.step?.marks, guess: player.entry.guess });
+    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
 
@@ -434,7 +462,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
   function drawThumb() {
     const s = surface(canvas("thumb"));
     if (!s) return;
-    const size = Math.min(s.w, s.h) - (phone() ? 2 : 8), v = S.view;
+    const k = devicePixelRatio || 1, size = (Math.max(1, Math.floor((Math.min(s.w, s.h) * k) / W)) * W) / k, v = S.view;
     /** @type {Parameters<typeof paintPicture>[5]} */ const sel = {};
     // inside the chip, the small picture says which pixels the selected core makes, and where the selected one is
     if (v && !S.other && (S.level === "chip" || S.level === "core")) {
@@ -445,27 +473,57 @@ export function startPage({ client, config, workload, params, programs, choice, 
     paintPicture(s.g, (s.w - size) / 2, (s.h - size) / 2, size, picture(), sel);
   }
 
-  /** The way back from the picture, newest first: for the cube, the pixel, its triangle, that triangle's corners (U8). */
+  /** A thread's shape in the trail is that of what it made: a pixel in its color, a triangle, a corner's dot. @param {string} kind @param {Thread} th */
+  function glyph(kind, th) {
+    if (kind === "image") {
+      const c = S.shown?.output[S.pixel] ?? 0;
+      return `<i class="glyph" style="background:#${(c & 0xffffff).toString(16).padStart(6, "0")};box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)"></i>`;
+    }
+    const shape = kind === "triangles" ? '<path d="M7 2 12.6 12H1.4Z"/>' : '<circle cx="7" cy="7" r="3.6"/>';
+    return `<svg class="glyph" viewBox="0 0 14 14" data-of="${th.thread}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+  }
+
+  let trailHtml = "";
+  /**
+   * The picture's panel: the way back from the selected pixel, newest first (U8). For the
+   * cube: the pixel, its triangle, that triangle's corners. It is there while the picture
+   * turns too, and says what to do.
+   */
   function drawTrail() {
     const box = $("trail");
     box.hidden = S.level !== "picture" || !!S.other;
     if (box.hidden) return;
-    if (!S.view?.image) { box.innerHTML = `<p class="small">${t(S.freezing ? "status.freezing" : "trail.live")}</p>`; return; }
-    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected();
-    /** @param {Thread} th @param {string} title @param {string} [short] */
-    const step = (th, title, short = title) => `<button data-launch="${th.launch}" data-thread="${th.thread}" class="${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${t("trail.thread", { n: th.thread })}, ${t("trail.where", { core: th.core + 1, cycle: th.made })}"><b>${phone() ? short : title}</b><span>${t("trail.thread", { n: th.thread })}</span><span>${t("trail.where", { core: th.core + 1, cycle: th.made })}</span></button>`;
+    const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${t("trail.watchTip")}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
+    const set = (/** @type {string} */ html) => {
+      if (html === trailHtml) return;
+      // the row that had the focus keeps it
+      const had = /** @type {HTMLElement | null} */ (document.activeElement), row = had && box.contains(had) ? had : null;
+      const key = row ? (row.dataset.launch ? `[data-launch="${row.dataset.launch}"][data-thread="${row.dataset.thread}"]` : ".watch") : "", scroll = box.querySelector("ol")?.scrollTop ?? 0;
+      box.innerHTML = trailHtml = html;
+      const list = box.querySelector("ol");
+      if (list) list.scrollTop = scroll;
+      if (key) /** @type {HTMLElement | null} */ (box.querySelector(key) ?? box.querySelector(".row"))?.focus({ preventScroll: true });
+    };
+    if (!S.view?.image) { set(`${head}<ol><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li></ol>${foot(false)}`); return; }
+    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone();
+    /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
+    const step = (th, kind, title, { short = title, one = false } = {}) => {
+      const who = t("trail.thread", { n: th.thread }), where = t("trail.where", { core: th.core + 1, cycle: th.made });
+      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
+    };
     const items = steps.map(({ held, records, threads }) => {
-      const name = held.region.name;
+      const { name, kind } = held.region;
       // a record of an image is named by its place in it; a phone has that in the status line
-      if (held.region.kind === "image") {
-        const { width } = held.region, r = records[0], short = t(`region.${name}.trail`);
-        return `<li>${step(threads[0], t(`region.${name}.at`, { x: r % width, y: Math.floor(r / width) }), short)}</li>`;
+      if (kind === "image") {
+        const { width } = held.region, r = records[0];
+        return `<li>${step(threads[0], kind, t(`region.${name}.at`, { x: r % width, y: Math.floor(r / width) }), { short: t(`region.${name}.trail`) })}</li>`;
       }
-      if (threads.length === 1) return `<li>${step(threads[0], t(`region.${name}.trail`))}</li>`;
-      return `<li class="three">${phone() ? `<em>${t(`region.${name}.group`)}</em>` : ""}${threads.map((th, i) => step(th, t(`region.${name}.trail`, { n: i + 1 }), String(i + 1))).join("")}</li>`;
+      if (threads.length === 1) return `<li class="more">${step(threads[0], kind, t(`region.${name}.trail`))}</li>`;
+      const each = threads.map((th, i) => step(th, kind, t(`region.${name}.trail`, { n: i + 1 }), { short: String(i + 1), one: true }));
+      return small ? `<li class="three"><em>${t(`region.${name}.group`)}</em>${each.join("")}</li>` : each.map((x, i) => `<li class="${i ? "" : "more"}">${x}</li>`).join("");
     });
     if (none) items.push(`<li><p>${t(`region.${none}.none`)}</p></li>`);
-    box.innerHTML = `<h3>${t("trail.title")}</h3><ol>${items.join("")}</ol><button class="watch">${t("trail.watch")}</button>`;
+    set(`${head}<ol>${items.join("")}</ol>${foot(true)}`);
   }
 
   /** A button whose label changes keeps the room of its longest label, so its neighbours stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
@@ -476,23 +534,46 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   }
 
+  /** What the player's controls say when they can be used. @type {Record<string, string>} */
+  const TIPS = { back: "player.back", step: "player.step", speed: "player.speed", more: "player.moreTip" };
+
+  /** The clock stands above the timeline, not beside the buttons: as in css/style.css. */
+  const clockAbove = () => $("timeline").clientWidth <= 560;
+
+  /** The bar above the view: its name, what it shows now, and what can be done with it. */
+  function drawBar() {
+    const v = S.view, at = S.level, core = selectedCore();
+    $("viewbar").classList.toggle("incore", at === "core" && !!v);
+    $("viewTitle").textContent = at === "core" && v ? t("chip.core", { n: core + 1 }) : t(`rail.${at}`);
+    $("viewText").hidden = at === "core" && !!v;
+    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t("view.laptop") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
+    const open = $("openCore");
+    open.hidden = at !== "chip" || !v || !!S.other;
+    const says = t("chip.open", { n: core + 1 }), span = /** @type {HTMLElement} */ (open.firstElementChild);
+    if (span.textContent !== says) span.textContent = says;
+    open.toggleAttribute("disabled", !!player.step?.knows && !player.step.knows.includes("core"));
+    open.title = open.hasAttribute("disabled") ? t("lesson.levelLater") : "";
+  }
+
   let viewTip = "";
   function drawControls() {
+    drawBar();
     const frozen = !!S.view && !S.freezing, step = player.step, use = step && !player.done && !player.locked && !player.away ? step.use : undefined;
-    document.body.classList.toggle("atpicture", S.level === "picture" && !S.other);
+    document.body.classList.toggle("live", S.live);
+    // the panel at the stage's right: the trail of the picture, or the code of a core
+    document.body.classList.toggle("hasside", (S.level === "picture" && !S.other) || codeBeside());
     // a narrow core view shows its numbers, its code or (on a phone) its registers in turn
-    const narrowCore = S.level === "core" && !!S.view && canvas("view").clientWidth < 760;
-    $("corebar").hidden = S.level !== "core" || !S.view;
-    $("panes").hidden = !narrowCore;
-    if (!phone() && S.pane === "registers") S.pane = "numbers";
+    $("steps").hidden = S.level !== "core" || !S.view;
+    $("panes").hidden = S.level !== "core" || !S.view || codeBeside();
+    if (!lowStage() && S.pane === "registers") S.pane = "numbers";
     for (const b of $("panes").querySelectorAll("button")) {
       b.setAttribute("aria-pressed", String(b.dataset.v === S.pane));
-      /** @type {HTMLElement} */ (b).hidden = b.dataset.v === "registers" && !phone();
+      /** @type {HTMLElement} */ (b).hidden = b.dataset.v === "registers" && !lowStage();
     }
     document.body.classList.toggle("tall", S.tall);
     // the stage's name says what its keys do here (U17)
     const tip = t(S.other ? "stage.compare" : `stage.${S.level}`);
-    if (tip !== viewTip) { viewTip = tip; canvas("view").setAttribute("aria-label", tip); canvas("view").title = tip; }
+    if (tip !== viewTip) { viewTip = tip; canvas("view").setAttribute("aria-label", tip); }
     for (const b of $("levels").querySelectorAll("button")) {
       const v = /** @type {Level} */ (b.dataset.v), later = !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
       b.classList.toggle("on", v === S.level);
@@ -503,27 +584,28 @@ export function startPage({ client, config, workload, params, programs, choice, 
     $("tabs").querySelector("[data-v=lessons]")?.classList.toggle("busy", !!step && S.tab !== "lessons");
     for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
     // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
-    $("freeze").classList.toggle("go", !step);
+    $("freeze").classList.toggle("go", !step && !frozen);
+    $("play").classList.toggle("go", !step && frozen);
     // what runs, and on which GPU, belongs to the lesson (U12)
     $("setup").toggleAttribute("disabled", !!step);
     $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
-    for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); }
+    for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); /** @type {HTMLElement} */ (b).tabIndex = on ? 0 : -1; }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
     $("freeze").toggleAttribute("disabled", S.freezing || !S.shown || !!S.other || player.locked);
     $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : "";
-    label("more", [["keyboard_arrow_up", t("player.more")], ["keyboard_arrow_down", t("player.less")]], S.more ? 1 : 0);
-    $("more").setAttribute("aria-expanded", String(S.more && frozen));
+    $("more").setAttribute("aria-expanded", String(S.more && frozen && !S.other));
     for (const id of ["play", "back", "step", "speed", "more"]) {
       const not = id === "more" && !!S.other;
       $(id).toggleAttribute("disabled", !frozen || player.locked || not);
-      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : "";
+      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : TIPS[id] ? t(TIPS[id]) : "";
     }
     /** @type {HTMLSelectElement} */ ($("speed")).value = String(S.speed);
     // how long the slower GPU takes is what the learner guesses
-    $("clock").textContent = S.view && player.secret ? (phone() ? num(S.cycle) : t("clock.secret", { cycle: S.cycle })) : S.view
-      ? (phone() ? num(S.cycle) : t(canvas("timeline").clientWidth < 760 ? "clock.frozenShort" : "clock.frozen", { cycle: S.cycle, end: end() - 1 }))
-      : S.shown ? (phone() ? num(S.shown.cycles) : t(canvas("timeline").clientWidth < 760 ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
+    const above = clockAbove(), few = canvas("timeline").clientWidth < 760;
+    $("clock").textContent = S.view && player.secret ? (above ? num(S.cycle) : t("clock.secret", { cycle: S.cycle })) : S.view
+      ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: S.cycle, end: end() - 1 }))
+      : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: S.shown.cycles })) : "";
     const th = selected();
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
@@ -558,7 +640,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- the dock
   const TICK = icon("check");
   const WORDS = ["thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel"];
-  const KEYS = ["laptop", "picture", "chip", "core", "code", "timeline", "closeup", "menu"];
+  const KEYS = ["rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "tabs", "menu"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"]];
   function drawDock() {
     const sheet = $("sheet");
@@ -695,13 +777,22 @@ export function startPage({ client, config, workload, params, programs, choice, 
     viewTip = "";
     for (const e of document.querySelectorAll("[data-l10n-title]")) e.setAttribute("title", t(/** @type {HTMLElement} */ (e).dataset.l10nTitle ?? ""));
     for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = icon(/** @type {keyof typeof ICONS} */ (/** @type {HTMLElement} */ (e).dataset.icon));
-    $("setup").textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });
-    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = SPEEDS.map((v, i) => `<option value="${i}" ${i === S.speed ? "selected" : ""}>${t("player.speedOption", { n: v })}</option>`).join("");
+    /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(Object.keys(choice.changes).length ? "setup.whatChanged" : "setup.what", { gpu: t(`gpu.${choice.preset}`) });
+    speeds();
+    // a tab's bold label takes no more room than its plain one (css/style.css)
+    for (const e of $("tabs").querySelectorAll("span")) e.dataset.text = e.textContent ?? "";
     $("legend").innerHTML = [[STATE.issued, "state.issued"], [STATE.result, "state.result"], [STATE.memory, "state.memory"], [STATE.ready, "state.ready"], [STATE.full, "state.full"], [STATE.empty, "state.empty"]].map(([s, k]) => `<span><canvas data-key="${s}" aria-hidden="true"></canvas>${t(String(k))}</span>`).join("");
     for (const c of $("legend").querySelectorAll("canvas")) paintKey(/** @type {HTMLCanvasElement} */ (c), Number(/** @type {HTMLElement} */ (c).dataset.key));
     $("languages").innerHTML = LOCALES.map((l) => `<button role="menuitemradio" aria-checked="${l === locale()}" data-lang="${l}">${LOCALE_NAMES[l]}</button>`).join("");
     drawDock();
     draw();
+  }
+
+  /** The speeds, in few words when the player is narrow. */
+  const narrowPlayer = () => $("timeline").clientWidth < 600;
+  let short = narrowPlayer();
+  function speeds() {
+    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = SPEEDS.map((v, i) => `<option value="${i}" ${i === S.speed ? "selected" : ""}>${t(short ? "player.speedShort" : "player.speedOption", { n: v })}</option>`).join("");
   }
 
   // ---- moving between levels, tabs and menus
@@ -722,6 +813,24 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b) { S.tab = /** @type {typeof S.tab} */ (b.dataset.v); drawDock(); drawControls(); }
   });
+  /**
+   * The arrows, Home and End move the focus through a row or a column of buttons (K3).
+   * @param {HTMLElement} box @param {string} which @param {(b: HTMLElement) => void} [then]
+   */
+  const arrows = (box, which, then) => box.addEventListener("keydown", (e) => {
+    const all = /** @type {HTMLElement[]} */ ([...box.querySelectorAll(which)]).filter((b) => b.offsetParent), i = all.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+    const to = /** @type {Record<string, number>} */ ({ ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1, Home: 0, End: all.length - 1 })[e.key];
+    if (i < 0 || to === undefined) return;
+    e.preventDefault();
+    const b = all[(to + all.length) % all.length];
+    b.focus();
+    then?.(b);
+  });
+  arrows($("levels"), "button:enabled");
+  arrows($("trail"), "button:enabled");
+  // the tabs are one stop, and going to a tab opens it
+  arrows($("tabs"), "button", (b) => b.click());
+  $("openCore").onclick = () => go("core");
   $("setup").onclick = setup;
   $("panes").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
@@ -783,12 +892,18 @@ export function startPage({ client, config, workload, params, programs, choice, 
     draw();
   }
 
-  // the stage: what is drawn there can be selected
+  // the stage: what is drawn there can be selected, and shows it under the pointer
+  const hitAt = (/** @type {number} */ x, /** @type {number} */ y) => hits.findLast((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h);
   canvas("view").addEventListener("click", (e) => {
-    const b = canvas("view").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    const hit = hits.findLast((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h);
+    const b = canvas("view").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, hit = hitAt(x, y);
     hit?.act(x - hit.x, y - hit.y);
   });
+  canvas("view").addEventListener("pointermove", (e) => {
+    const b = canvas("view").getBoundingClientRect();
+    pointer = e.pointerType === "touch" ? null : { x: e.clientX - b.left, y: e.clientY - b.top };
+    drawHover();
+  });
+  canvas("view").addEventListener("pointerleave", () => { pointer = null; drawHover(); });
   canvas("view").addEventListener("keydown", (e) => {
     if (S.other) return;
     if (S.level === "laptop") { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("picture"); } return; }
@@ -826,9 +941,9 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const c = canvas("timeline");
     const at = (/** @type {PointerEvent} */ e) => {
       if (!S.view) return;
-      const x = e.clientX - c.getBoundingClientRect().left, { x0, full } = span ?? { x0: 0, full: S.view.end };
+      const x = e.clientX - c.getBoundingClientRect().left, { x0, w, full } = span ?? { x0: 0, w: c.clientWidth, full: S.view.end };
       S.playing = false;
-      seek((Math.max(0, x - x0) / (c.clientWidth - x0)) * full);
+      seek((Math.max(0, x - x0) / (w - x0)) * full);
     };
     /** Goes to the start of a launch: the stages are short, and nothing slows down by itself (U13). @param {number} l */
     const toStage = (l) => { if (!S.view?.launches[l]) return; S.playing = false; seek(S.view.launches[l].start); };
@@ -857,7 +972,10 @@ export function startPage({ client, config, workload, params, programs, choice, 
     const items = [...menu.querySelectorAll("button")], i = items.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
     if (e.key === "Escape") { openMenu(false); $("menuButton").focus(); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
   });
+  // Tab leaves the menu, and closes it
+  menu.addEventListener("focusout", (e) => { if (S.menu && e.relatedTarget && !menu.contains(/** @type {Node} */ (e.relatedTarget)) && e.relatedTarget !== $("menuButton")) openMenu(false); });
   menu.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
@@ -869,14 +987,24 @@ export function startPage({ client, config, workload, params, programs, choice, 
     } else if (b.id === "aboutButton") about();
   });
 
+  /** A dialog's head: its title, and the way out. @param {string} id @param {string} title */
+  const dialogHead = (id, title) => `<div class="dhead"><h2 id="${id}">${title}</h2><button class="quiet" type="button" data-close title="${t("dialog.close")}" aria-label="${t("dialog.close")}">${icon("close")}</button></div>`;
+  // the cross, and a click beside a dialog, close it without doing anything
+  for (const id of ["about", "gpuDialog"]) {
+    const d = /** @type {HTMLDialogElement} */ ($(id));
+    let outside = false;
+    d.addEventListener("pointerdown", (e) => { const b = d.getBoundingClientRect(); outside = e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
+    d.addEventListener("click", (e) => { if ((outside && e.target === d) || /** @type {HTMLElement} */ (e.target).closest("[data-close]")) d.close(""); outside = false; });
+  }
+
   // ---- what runs, and on which GPU (U14)
   function setup() {
     const d = /** @type {HTMLDialogElement} */ ($("gpuDialog"));
     const radio = (/** @type {string} */ name, /** @type {string} */ value, /** @type {string} */ title, /** @type {string} */ small, /** @type {boolean} */ on, /** @type {boolean} */ off) =>
-      `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${off ? "disabled" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
+      `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${off ? "disabled" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset, false); }).join("");
     const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
-    d.innerHTML = `<form method="dialog"><h2 id="gpuTitle">${t("setup.title")}</h2><fieldset><legend>${t("setup.runs")}</legend>${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { pixels: PIXELS }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { pixels: PIXELS }), true, false)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText"), false, true)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p>${settings}</fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
@@ -932,7 +1060,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
 
   function about() {
     const d = /** @type {HTMLDialogElement} */ ($("about"));
-    d.innerHTML = `<form method="dialog"><h2 id="aboutTitle">${t("about.title")}</h2><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><button class="go">${t("about.close")}</button></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
     d.showModal();
   }
 
@@ -962,7 +1090,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     };
   }
 
-  new ResizeObserver(() => draw()).observe($("stage"));
+  new ResizeObserver(() => { if (short !== narrowPlayer()) { short = narrowPlayer(); speeds(); } draw(); }).observe($("stage"));
 
   // ---- start: the GPU runs, unless the reader's system asks for less motion
   try { const l = localStorage.getItem(STORE + "language"); if (l && isLocale(l)) setLocale(l); } catch { /* none kept */ }

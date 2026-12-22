@@ -3,13 +3,13 @@
 // opens, waits and can be done, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
-//     node tools/try-lessons.mjs [folder for the screenshots]
+//     node tools/try-lessons.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
-const out = process.argv[2];
+const out = process.argv[2], only = process.argv[3]?.split(",");
 if (out) mkdirSync(out, { recursive: true });
 const browser = await openBrowser({ width: 1366, height: 650 });
 let failed = false;
@@ -17,7 +17,7 @@ const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s
 const press = (/** @type {string} */ act) => browser.evaluate(`(() => { const b = document.querySelector('#sheet [data-do="${act}"]'); if (!b || b.disabled) return false; b.focus(); b.click(); return true; })()`);
 const look = () => browser.evaluate(`(() => {
   const page = document.documentElement, next = document.querySelector('#sheet [data-do=next]'), turn = document.querySelector("#sheet .turn");
-  const cut = [...document.querySelectorAll("button, .status, output, .bar span")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+  const cut = [...document.querySelectorAll("button:not(#edge), .status, output, .bar span")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
   return { title: document.querySelector("#sheet h2")?.textContent ?? "", text: document.getElementById("sheet").innerText, clock: document.getElementById("clock").textContent, next: !!next && !next.disabled, done: !!document.querySelector("#sheet .turn.done"), open: !!turn, options: document.querySelectorAll("#sheet .options button").length, other: glassGpu.state.other?.view.end ?? 0, inDock: document.getElementById("sheet").contains(document.activeElement), overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
 })()`);
 /** @param {(r: any) => boolean} so @param {number} ms */
@@ -25,6 +25,7 @@ const until = async (so, ms) => { for (let i = 0; i < ms / 50; i++) { const r = 
 
 try {
   for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+    if (only && !only.includes(`${lang}-${size}`)) continue;
     await browser.resize(w, h);
     await browser.load(`?lang=${lang}`);
     await browser.evaluate("localStorage.removeItem('glass-gpu.lessons')");
