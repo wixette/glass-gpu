@@ -14,7 +14,14 @@ if (out) mkdirSync(out, { recursive: true });
 const browser = await openBrowser({ width: 1366, height: 650 });
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
-const press = (/** @type {string} */ act) => browser.evaluate(`(() => { const b = document.querySelector('#sheet [data-do="${act}"]'); if (!b || b.disabled) return false; b.focus(); b.click(); return true; })()`);
+// As a person does it with the keys: the focus first, and the press a little later. In the same moment,
+// Safari's engine would scroll to whatever has the focus after the press.
+const press = async (/** @type {string} */ act) => {
+  const on = (/** @type {string} */ what) => browser.evaluate(`(() => { const b = document.querySelector('#sheet [data-do="${act}"]'); if (!b || b.disabled) return false; b.${what}(); return true; })()`);
+  if (!(await on("focus"))) return false;
+  await sleep(50);
+  return on("click");
+};
 const look = () => browser.evaluate(`(() => {
   const page = document.documentElement, next = document.querySelector('#sheet [data-do=next]'), turn = document.querySelector("#sheet .turn");
   const cut = [...document.querySelectorAll("button:not(#edge), .status, output, .bar span")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
