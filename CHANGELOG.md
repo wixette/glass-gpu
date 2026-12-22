@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.6 (not released yet)
+## 0.0.6 (2026-12-22)
 
 It begins where you are.
 
