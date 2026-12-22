@@ -852,7 +852,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const out = (/** @type {string} */ name, /** @type {string} */ s) => { const e = box.querySelector(`[data-out="${name}"]`); if (e && e.textContent !== s) e.textContent = s; };
     if (box.dataset.for === "neuron") {
       const hand = S.hand ?? /** @type {any} */ (params).hand, now = S.learned;
-      box.querySelectorAll("input").forEach((e, i) => { if (Number(e.value) !== hand[i]) e.value = String(hand[i]); out(`knob${i}`, dec(hand[i], 1)); });
+      box.querySelectorAll("input").forEach((e, i) => { if (Number(e.value) !== hand[i]) e.value = String(hand[i]); e.style.setProperty("--at", String((hand[i] - Number(e.min)) / (Number(e.max) - Number(e.min)))); out(`knob${i}`, dec(hand[i], 1)); });
       out("score", now ? t("neuron.of", { n: now.right, all: now.all }) : "");
       return;
     }
