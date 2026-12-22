@@ -861,6 +861,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       out(part, num(S.parts[part])); out(`cost.${part}`, num(costs[part]));
       for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll(`button[data-part=${part}]`))) b.setAttribute("aria-disabled", String(S.parts[part] === (b.dataset.do === "less" ? values[0] : values[values.length - 1])));
     }
+    out("spending", t(spent > BUDGET ? "build.over" : "build.spent"));
     out("spent", t("build.of", { n: spent, all: BUDGET }));
     box.classList.toggle("over", spent > BUDGET);
     run.disabled = spent > BUDGET;

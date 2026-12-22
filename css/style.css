@@ -271,7 +271,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* a bold label takes no more room than a plain one */
 .tabs button > span::after { content: attr(data-text); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .tabs .busy::before { content: ""; position: absolute; right: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
-.sheet { container: sheet / inline-size; overflow-y: auto; padding: 16px; flex: 1; min-height: 0; }
+.sheet { scroll-padding-block: 8px; container: sheet / inline-size; overflow-y: auto; padding: 16px; flex: 1; min-height: 0; }
 .sheet h2 { font-size: var(--t5); margin: 0 0 8px; text-wrap: balance; } .sheet h2.gap { margin-top: 28px; }
 .sheet h3 { font-size: var(--t4); margin: 20px 0 8px; }
 .sheet p { margin: 0 0 12px; text-wrap: pretty; }
@@ -302,6 +302,8 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
 canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 
 /* a lesson's step: one card (U12) */
+/* what is scrolled to, by the focus above all, isn't left under the bar */
+.sheet:has(> .bar) { scroll-padding-top: 100px; }
 .sheet > .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); margin: -16px -16px 8px; padding: 16px 16px 10px; }
 .dots { display: flex; gap: 4px; flex: 1 0 100%; }
 .dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--control); } .dots .was { background: var(--text3); } .dots .now { background: #fff; }
@@ -322,7 +324,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .sheet b.new { font-weight: 700; color: #fff; }
 .sheet button.word { display: inline; height: auto; min-height: 0; padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--text3); border-radius: 0; white-space: inherit; }
 .sheet button.word:hover:enabled, .sheet button.word[aria-expanded=true] { background: none; border-bottom: 1px solid var(--text); color: #fff; }
-.sheet .meaning { margin: 0 0 16px; padding: 8px 12px; border-left: 2px solid var(--text3); background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; color: var(--text2); } .meaning b { color: var(--text); font-weight: 600; }
+.sheet .meaning { margin: 0 0 16px; padding: 8px 12px; border-left: 2px solid var(--text3); background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; color: var(--text2); } .meaning b { display: block; color: var(--text); font-weight: 600; }
 .onward { font-size: var(--t4); font-stretch: 105%; }
 
 /* what a step has to turn: a neuron's knobs (U35), the parts of a GPU (U36) */
@@ -334,7 +336,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .tools small { color: var(--text3); font-size: var(--t1); margin-left: 6px; }
 .tools [role=group] button { width: var(--h); padding: 0; font-size: var(--t4); } .tools button[aria-disabled=true] { color: var(--text3); opacity: .55; }
 .tools .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-weight: 600; } .tools .sum b { color: var(--amber-text); }
-.tools.over .sum b { text-decoration: line-through; }
+.tools.over .sum { color: #fff; }
 .tools .sum b + button { margin-left: 0; } .tools.gpu .sum b { margin-left: auto; }
 .tools h3 { font-size: var(--t3); margin-top: 4px; } .tools .small { margin: 0; }
 .goals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .goals li { display: flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--edge); border-radius: var(--r2); color: var(--text2); }

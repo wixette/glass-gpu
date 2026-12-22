@@ -1491,6 +1491,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
 - **Rules for every step,** in addition to U12: one new word at most; no more than about 45 words before the task; each lesson has a guess in its first half; each end asks the question that the next lesson answers; something new on the stage is named before it is used.
 - **Recommendation:** B. About 5 to 8 minutes for each lesson, and an hour in all, as now.
 - **Decision:** B. (owner, 2026-12-22)
+- **As built:** 38 steps. Lesson 0 has its guess in the fourth of five steps, since freezing, asking a pixel and going back in time come first; all other lessons have one, or something to turn, in their first half. The word "thread" is explained in lesson 0, where a pixel is asked who made it, and "core" in lesson 1.
 
 ### U33. How the lessons begin with what a student knows
 
@@ -1508,6 +1509,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Cons: nothing to see or to measure.
 - **Recommendation:** A, and it is called "one worker", never "a CPU".
 - **Decision:** A. (owner, 2026-12-22)
+- **As built:** four cores are 3.98 times as fast, eight lanes 7.45 times, four warps 2.96 times. The lessons say the rounded numbers where one can see them, and lesson 3 multiplies the exact ones.
 
 ### U34. New words: one at a time, and at hand
 
@@ -1523,6 +1525,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
 - **Also:** the lessons open a program in plain words, and show instructions from lesson 3 on.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **As built:** 13 words. The test also checks that the first use in a step is the one that can be pressed.
 
 ### U35. The neural network without knowing one
 
@@ -1540,6 +1543,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Cons: the student does nothing.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **As built:** the knobs are called "Left to right", "Top to bottom" and "Shift", and are named weights only in the next step. The network needs 135 steps of training to get 60 points right, which is a guess in lesson 6.
 
 ### U36. Something to win: a GPU of one's own
 
@@ -1557,6 +1561,7 @@ U32 to U36 are for v0.0.6. They answer the [review of the lessons](lesson-review
     - Cons: the lessons end with watching.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **As built:** 406 designs fit the budget, more than were tried for the proposal: 73 need fewer than 30,000 cycles, 7 fewer than 20,000, and 2 fewer than 18,000. The learner begins with the Standard GPU less three of its warps, at 49,082 cycles for 168 points. The Standard GPU itself costs 264, so it can't simply be bought.
 
 ## R. Releases
 

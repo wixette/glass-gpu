@@ -49,7 +49,7 @@ function toolsOf(tools, tick, goals) {
   const press = (/** @type {string} */ part, /** @type {"less" | "more"} */ way) => `<button data-do="${way}" data-part="${part}" aria-label="${t(`build.${way}`, { part: t(`build.${part}`) })}">${way === "less" ? "−" : "+"}</button>`;
   const parts = PARTS.map(({ part }) => `<div role="group" aria-label="${t(`build.${part}`)}"><span>${t(`build.${part}`)}<small>${t(`build.price.${part}`, { n: PRICES[part] })}</small></span>${press(part, "less")}<output data-out="${part}"></output>${press(part, "more")}<b data-out="cost.${part}"></b></div>`).join("");
   const aims = goals.map((_, i) => `<li data-goal="${i}">${tick}<span></span></li>`).join("");
-  return `<div class="tools gpu" data-for="gpu">${parts}<div class="sum"><span>${t("build.spent")}</span><b data-out="spent"></b><button class="go" data-do="build">${t("build.run")}</button></div><h3>${t("build.goals")}</h3><ul class="goals">${aims}</ul><p class="small" data-out="best"></p></div>`;
+  return `<div class="tools gpu" data-for="gpu">${parts}<div class="sum"><span data-out="spending"></span><b data-out="spent"></b><button class="go" data-do="build">${t("build.run")}</button></div><h3>${t("build.goals")}</h3><ul class="goals">${aims}</ul><p class="small" data-out="best"></p></div>`;
 }
 
 /**

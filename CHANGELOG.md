@@ -4,6 +4,16 @@
 
 It begins where you are.
 
+- Eight new lessons, for those who know a simple processor but no GPU. They begin with a race between a GPU and one worker with the same clock, and then find out, part by part, why the GPU is 88 times as fast.
+- "One worker" is the same GPU with one core, one warp and one lane. Its core view looks like the processor of a textbook.
+- One new word in a step at most. A word from an earlier step can be pressed for its meaning.
+- Lesson 5, "A neuron draws a line": you turn a neuron's three knobs yourself, and the GPU draws what it says. In lesson 6 the GPU turns all 114 by itself.
+- Lesson 7, "Build your own GPU": a budget, prices, and three goals to reach.
+- Each lesson ends with the question that the next one answers.
+- The number of cores and of lanes are settings in the GPU dialog too.
+- What was kept of the lessons before starts anew, since the steps are others.
+- While the GPU runs, the timeline's hint stands where there is room for it, and high speeds are written short on a phone.
+
 ## 0.0.5 (2026-12-22)
 
 It learns.
