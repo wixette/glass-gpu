@@ -25,6 +25,7 @@ import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { between, chipPose, screenPose } from "../scene/pose.js";
+import { spokenCore, spokenWarp } from "./spoken.js";
 import { hitOf, homePose, inside, paintLaptop } from "./laptop.js";
 import { hashOf, placeOf } from "./link.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
@@ -454,6 +455,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    * @type {{level: Level, start: number, out: boolean, pose: import("../scene/pose.js").Pose, last: HTMLCanvasElement} | null}
    */
   let trip = null;
+  /** The core view in words, as it was drawn last. @type {() => string} */ let coreSays = () => "";
   /** From where the laptop is seen, or would be: where the picture and the chip on it have their place on the stage. @type {import("../scene/pose.js").Pose | null} */ let seen = null;
   /**
    * The laptop in three.js (U47), once it is there: the page doesn't wait for it, and does without
@@ -552,6 +554,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const at = (/** @type {import("./core.js").Room} */ r) => r && { ...r, x: r.x + pad, y: r.y + padY };
       codeRoom = at(drawn.code);
       stepPlace = warps[sel].place;
+      const shown = warps[sel], shownIn = sel;
+      coreSays = () => spokenWarp(cycle, shown, shownIn, lane, shown.pc >= 0 ? p.code[shown.pc] : undefined);
       // its instructions before and after this cycle (U18)
       const { earlier, later } = runs(v, launch, stepPlace, cycle, () => true);
       $("stepsWarp").textContent = alone() ? "" : t("core.warp", { n: sel + 1 });
@@ -702,7 +706,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
     const step = (th, kind, title, { short = title, one = false } = {}) => {
       const who = t("trail.thread", { n: th.thread }), where = t("trail.where", { core: th.core + 1, cycle: th.made });
-      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${sel && sel.launch === th.launch && sel.thread === th.thread ? "sel" : ""}" aria-label="${title}: ${who}, ${where}">${glyph(kind, th)}<b>${small || (tight && kind !== "triangles" && !one) ? short : title}</b><span>${who}</span><span class="at">${one ? t("trail.cycle", { n: th.made }) : where}</span></button>`;
+      const shown = small || (tight && kind !== "triangles" && !one) ? short : title, at = one ? t("trail.cycle", { n: th.made }) : where, chosen = !!sel && sel.launch === th.launch && sel.thread === th.thread;
+      // its name begins with what one sees, so that it can be called by voice
+      const name = [`${shown.replace(/<\/i><i>/g, " ").replace(/<.*?>/g, "")} ${who} ${at}`, ...(shown === title ? [] : [title]), ...(at === where ? [] : [where])].join(", ");
+      return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${chosen ? "sel" : ""}" aria-label="${name}"${chosen ? ' aria-current="true"' : ""}>${glyph(kind, th)}<b>${shown}</b> <span>${who}</span> <span class="at">${at}</span></button>`;
     };
     const items = steps.map(({ held, records, threads }) => {
       const { name, kind } = held.region;
@@ -793,6 +800,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     for (const b of $("levels").querySelectorAll("button")) {
       const v = /** @type {Level} */ (b.dataset.v), later = !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
       b.classList.toggle("on", v === S.level);
+      if (v === S.level) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       b.classList.toggle("asked", use === v);
       b.disabled = later || not;
       b.title = later ? t("lesson.levelLater") : not ? t("compare.notHere") : "";
@@ -805,6 +813,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // what runs, and on which GPU, belongs to the lesson (U12)
     $("setup").toggleAttribute("disabled", !!step);
     $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
+    $("sheet").setAttribute("aria-labelledby", `tab-${S.tab}`);
+    // References has nothing to press, so the keys that scroll need the sheet itself
+    if (S.tab === "refs") $("sheet").tabIndex = 0; else $("sheet").removeAttribute("tabindex");
     for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); /** @type {HTMLElement} */ (b).tabIndex = on ? 0 : -1; }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
@@ -825,20 +836,45 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: wide(S.cycle, end() - 1), end: end() - 1 }))
       : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: wide(S.shown.cycles, 10000) })) : "";
     const th = selected();
-    if (S.freezing) $("status").textContent = t("status.freezing");
-    else if (player.ready && player.locked) $("status").textContent = t("status.guess");
-    else if (S.other) $("status").textContent = t(S.other.points ? "status.compareSame" : "status.compare");
-    else if (S.note && S.view) $("status").textContent = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
-    else if (!S.view || !th) $("status").textContent = t("status.running");
+    let says = "";
+    if (S.freezing) says = t("status.freezing");
+    else if (player.ready && player.locked) says = t("status.guess");
+    else if (S.other) says = t(S.other.points ? "status.compareSame" : "status.compare");
+    else if (S.note && S.view) says = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
+    else if (!S.view || !th) says = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
       const r = place?.record ?? th.thread, width = region?.kind === "image" || region?.kind === "map" ? region.width : 1;
       const name = region ? t(`region.${region.name}.name`, { n: r + 1, x: r % width, y: Math.floor(r / width) }) : t("trail.thread", { n: th.thread });
       const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
-      $("status").textContent = t(`status.thread${alone() ? "Alone" : ""}${phone() ? "Short" : th.made <= S.cycle ? "" : "Later"}`, where);
+      says = t(`status.thread${alone() ? "Alone" : ""}${phone() ? "Short" : th.made <= S.cycle ? "" : "Later"}`, where);
     }
+    // written only when it changes, or a screen reader would say it again and again
+    if ($("status").textContent !== says) $("status").textContent = says;
     $("status").setAttribute("aria-live", S.live ? "off" : "polite");
+    // the time, as a slider says it
+    for (const id of ["timeline", "closeup"]) {
+      const v = S.view, now = v ? S.cycle : 0, e = $(id);
+      const says = v ? `${stageName(v.launches[v.trace.launchAt(S.cycle)].kernel)}, ${secret() ? t("clock.secret", { cycle: num(now) }) : t("clock.frozen", { cycle: num(now), end: num(end() - 1) })}` : t("timeline.freezeFirst");
+      for (const [k, s] of [["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
+    }
+    speak();
   }
+
+  /** What the chip or the core shows, for screen readers: once it stands still, so that nothing is said that is over already. */
+  function speak() {
+    clearTimeout(speaking);
+    const e = $("viewSays");
+    if (S.playing || trip) return;
+    if (!S.view || S.other || (S.level !== "chip" && S.level !== "core")) { e.textContent = ""; return; }
+    speaking = setTimeout(() => {
+      const v = S.view, core = selectedCore();
+      if (!v || S.playing || S.other) return;
+      const says = S.level === "chip" ? spokenCore(S.cycle, core, [...v.trace.statesAt(S.cycle).slice(core * config.warps, (core + 1) * config.warps)]) : S.level === "core" ? coreSays() : "";
+      if (e.textContent !== says) e.textContent = says;
+    }, 250);
+  }
+  /** @type {ReturnType<typeof setTimeout> | undefined} */ let speaking;
 
   function draw() {
     const had = document.activeElement;
@@ -1130,7 +1166,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   function texts() {
     document.documentElement.lang = locale() === "long" ? "en" : locale();
     for (const e of document.querySelectorAll("[data-l10n]")) e.textContent = t(/** @type {HTMLElement} */ (e).dataset.l10n ?? "");
-    for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); e.setAttribute("aria-label", s); }
+    for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); if (e instanceof HTMLSelectElement || !e.textContent?.trim()) e.setAttribute("aria-label", s); }
     for (const e of document.querySelectorAll("[data-l10n-label]")) e.setAttribute("aria-label", t(/** @type {HTMLElement} */ (e).dataset.l10nLabel ?? ""));
     viewTip = "";
     // a low rail shows only the levels' icons (css/style.css)

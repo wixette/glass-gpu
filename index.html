@@ -56,6 +56,7 @@
         "./js/ui/page.js": "./js/ui/page.js?v=0.1.0",
         "./js/ui/paint.js": "./js/ui/paint.js?v=0.1.0",
         "./js/ui/plain.js": "./js/ui/plain.js?v=0.1.0",
+        "./js/ui/spoken.js": "./js/ui/spoken.js?v=0.1.0",
         "./js/ui/theme.js": "./js/ui/theme.js?v=0.1.0",
         "./js/ui/views.js": "./js/ui/views.js?v=0.1.0",
         "./js/workloads/cube.js": "./js/workloads/cube.js?v=0.1.0",
@@ -77,12 +78,12 @@
          name for screen readers); data-icon becomes the icon. -->
     <header class="top">
       <img class="mark" src="images/favicon.svg?v=0.1.0" alt="" draggable="false" />
-      <b class="name" data-l10n="app.name">Glass GPU</b>
+      <h1 class="name" data-l10n="app.name">Glass GPU</h1>
       <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
       <span class="grow"></span>
       <button id="setup" aria-haspopup="dialog"><i data-icon="tune"></i><span class="txt"></span></button>
       <div class="menu-box">
-        <button class="quiet" id="menuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
+        <button class="quiet" id="menuButton" data-l10n-label="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
         <div class="menu" id="menu" role="menu" hidden>
           <div class="menu-head" data-l10n="menu.language">Language</div>
           <div id="languages" role="group"></div>
@@ -121,8 +122,8 @@
             <div id="steps" role="group" data-l10n-label="core.steps" hidden>
               <span id="stepsWarp"></span>
               <div class="group">
-                <button id="prev" data-l10n-tip="core.prevTip"><i data-icon="chevron_left"></i><span class="txt" data-l10n="core.prev">Previous instruction</span></button>
-                <button id="next" data-l10n-tip="core.nextTip"><span class="txt" data-l10n="core.next">Next instruction</span><span class="brief" data-l10n="core.nextShort">Instruction</span><i data-icon="chevron_right"></i></button>
+                <button id="prev" data-l10n-tip="core.prevTip" data-l10n-label="core.prev"><i data-icon="chevron_left"></i><span class="txt" data-l10n="core.prev">Previous instruction</span></button>
+                <button id="next" data-l10n-tip="core.nextTip" data-l10n-label="core.next"><span class="txt" data-l10n="core.next">Next instruction</span><span class="brief" data-l10n="core.nextShort">Instruction</span><i data-icon="chevron_right"></i></button>
               </div>
             </div>
             <div id="panes" class="switch" role="group" data-l10n-label="pane.name" hidden>
@@ -131,7 +132,9 @@
               <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
             </div>
           </div>
-          <canvas id="view" tabindex="0" role="img"></canvas>
+          <!-- it takes the keys itself, so a screen reader must not keep them -->
+          <canvas id="view" tabindex="0" role="application" aria-describedby="viewSays"></canvas>
+          <p class="unseen" id="viewSays" role="status"></p>
           <div id="hover" aria-hidden="true" hidden></div>
           <section id="trail" class="side" data-l10n-label="trail.title" hidden></section>
           <section id="code" class="side code" data-l10n-label="code.panel" hidden>
@@ -152,17 +155,17 @@
           <div class="transport">
             <button id="freeze" class="go"></button>
             <div class="group">
-              <button id="back" aria-keyshortcuts="," data-l10n-tip="player.back"><span aria-hidden="true">−1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+              <button id="back" aria-keyshortcuts="," data-l10n-tip="player.back"><span>−1</span> <span class="wide" data-l10n="player.cycle">cycle</span></button>
               <button id="play" aria-keyshortcuts="K"></button>
-              <button id="step" aria-keyshortcuts="." data-l10n-tip="player.step"><span aria-hidden="true">+1</span><span class="wide" data-l10n="player.cycle" aria-hidden="true">cycle</span></button>
+              <button id="step" aria-keyshortcuts="." data-l10n-tip="player.step"><span>+1</span> <span class="wide" data-l10n="player.cycle">cycle</span></button>
             </div>
             <select id="speed" data-l10n-tip="player.speed"></select>
             <span class="grow"></span>
-            <output id="clock"></output>
-            <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip"><i data-icon="zoom_in"></i><span class="txt" data-l10n="player.more">Close-up</span></button>
+            <output id="clock" aria-live="off"></output>
+            <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip" data-l10n-label="player.more"><i data-icon="zoom_in"></i><span class="txt" data-l10n="player.more">Close-up</span></button>
           </div>
-          <canvas id="timeline" tabindex="0" role="img" data-l10n-label="timeline.name"></canvas>
-          <canvas id="closeup" tabindex="0" role="img" data-l10n-label="closeup.name" hidden></canvas>
+          <canvas id="timeline" tabindex="0" role="slider" aria-valuemin="0" data-l10n-label="timeline.name"></canvas>
+          <canvas id="closeup" tabindex="0" role="slider" aria-valuemin="0" data-l10n-label="closeup.name" hidden></canvas>
           <div class="legend" id="legend"></div>
         </section>
       </div>
@@ -170,16 +173,16 @@
       <aside class="dock" data-l10n-label="dock.name">
         <button id="edge" data-l10n-tip="dock.resize"></button>
         <div class="tabs" id="tabs" role="tablist" data-l10n-label="dock.name">
-          <button role="tab" data-v="start" aria-controls="sheet"><span data-l10n="tab.start">Get started</span></button>
-          <button role="tab" data-v="lessons" aria-controls="sheet"><span data-l10n="tab.lessons">Lessons</span></button>
-          <button role="tab" data-v="refs" aria-controls="sheet"><span data-l10n="tab.refs">References</span></button>
+          <button role="tab" id="tab-start" data-v="start" aria-controls="sheet"><span data-l10n="tab.start">Get started</span></button>
+          <button role="tab" id="tab-lessons" data-v="lessons" aria-controls="sheet"><span data-l10n="tab.lessons">Lessons</span></button>
+          <button role="tab" id="tab-refs" data-v="refs" aria-controls="sheet"><span data-l10n="tab.refs">References</span></button>
         </div>
         <div class="sheet" id="sheet" role="tabpanel"></div>
       </aside>
     </main>
 
     <p class="unseen" id="said" role="status"></p>
-    <footer class="status" id="status" role="status">Starting the GPU…</footer>
+    <footer class="status"><span id="status" role="status">Starting the GPU…</span></footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
     <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>

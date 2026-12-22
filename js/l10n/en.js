@@ -175,6 +175,8 @@ export default {
   "core.if": "if",
   "core.then": "then",
   "core.else": "else",
+  "spoken.lane": "Lane {n}",
+  "spoken.out": "Lane {n} doesn’t take part in this instruction",
   "why.empty": "No threads here in this cycle",
   "why.issued": "Running in this cycle",
   "why.branch": "Just branched, finding its next instruction",

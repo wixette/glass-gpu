@@ -264,6 +264,14 @@ Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-w
 - **K6. Focus never moves by itself.** It moves into a dialog, to what is chosen there, or the menu, and comes back when it closes. Nothing takes it when the page opens. Redrawing a part leaves it where it was. When the part that has it goes away (the trail, when the core opens), the stage takes it. Pressing a button that opens a lesson's step moves it to the step's title.
 - **K7. Focus can always be seen** (the amber ring), and every stop has a name for screen readers that says what its keys do. References lists them all under "Keys".
 
+**For screen readers** (v0.1.0):
+
+- **The chip and the core say what they show** (`js/ui/spoken.js`): "Cycle 8,366. Warp 3: Running in this cycle. GET r1, %index. Lane 2: %index, = r1: 817." The sentence is made from the views' own data and words. It comes after each step, and when another core, warp or lane is selected, but never while the GPU plays, since it would be over before it is said.
+- **The stage takes the arrow keys itself,** so its role is `application`; the timeline and the close-up are sliders whose value is the stage and the cycle.
+- **What is said is written only when it changes.** The cycle counter isn't said at all.
+- **A button's name begins with the words that can be seen on it,** so that it can be called by voice. Its tooltip is its description.
+- **In high contrast,** where the system chooses the colors, what is chosen has the system's color for it. At 400% zoom, which is 320 pixels, everything still fits.
+
 The keys:
 
 | Part | Keys |

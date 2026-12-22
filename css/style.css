@@ -256,7 +256,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px) 18px; } .more { --player-h: calc(var(--h) + var(--timeline-h) + var(--closeup-h, 74px) + 63px); }
 #closeup { cursor: pointer; }
 .legend { display: flex; gap: 0 18px; overflow: hidden; white-space: nowrap; color: var(--text2); font-size: var(--t2); line-height: 18px; transition: opacity .2s var(--ease); }
-.live .legend { opacity: .5; }
+.live .legend { opacity: .7; }
 .legend canvas, .samples canvas { display: inline-block; }
 .legend span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .legend canvas { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
@@ -264,7 +264,8 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* ---- the dock: Get started, Lessons and References; its one edge resizes it ---- */
 .dock { grid-area: dock; position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r4); }
 #edge { position: absolute; z-index: 4; left: calc(-1px - var(--gap)); top: 0; bottom: 0; width: var(--gap); height: auto; padding: 0; border: 0; border-radius: var(--r1); background: none; cursor: ew-resize; touch-action: none; }
-#edge::before { content: ""; position: absolute; inset: 0 -4px; }
+/* 24 pixels to press, most of them on the dock's empty margin */
+#edge::before { content: ""; position: absolute; inset: 0 -12px 0 -4px; }
 #edge::after { content: ""; position: absolute; left: calc(50% - 2px); top: calc(50% - 20px); width: 4px; height: 40px; border-radius: 2px; background: var(--edge); transition: background-color .12s var(--ease); }
 #edge:hover::after, #edge:focus-visible::after { background: var(--amber); }
 .tabs { flex: none; display: flex; gap: 4px; height: var(--bar-h); padding: 0 8px; border-bottom: 1px solid var(--line); }
@@ -431,7 +432,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   main { grid: "machine" minmax(var(--machine-min), 1fr) "dock" minmax(96px, var(--dock-h)) / minmax(0, 1fr); }
   .tabs { justify-content: stretch; } .tabs button { flex: 1 1 0; }
   #edge { left: 0; right: 0; top: calc(-1px - var(--gap)); bottom: auto; width: auto; height: var(--gap); cursor: ns-resize; }
-  #edge::before { inset: -5px 0; }
+  #edge::before { inset: -6px 0 -12px; }
   #edge::after { left: calc(50% - 20px); top: calc(50% - 2px); width: 40px; height: 4px; }
   /* opened fully: the rail stays, with the live picture (P2) */
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
@@ -480,3 +481,9 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* a finger needs more room than a pointer */
 @media (pointer: coarse) and (min-width: 600px) and (min-height: 521px) { :root { --h: 38px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+/* a page zoomed to 400% is as narrow as this */
+@media (max-width: 359px) and (orientation: portrait) { .transport { gap: 4px; } .transport .group button { min-width: 28px; padding: 0 3px; } #speed { padding-left: 6px; } }
+/* colors that the system chooses (high contrast): what is chosen has to show without ours */
+@media (forced-colors: active) {
+  .rail button.on, .tabs button.on, .switch button[aria-pressed="true"], .steps button.now, .row.sel { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+}
