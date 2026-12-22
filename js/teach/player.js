@@ -11,9 +11,12 @@
 /**
  * What is kept of a step. `values` are the numbers of its last text, as they were measured
  * when it was done, so that the text stays true when the learner goes on from there.
- * @typedef {{done?: boolean, guess?: number, hit?: boolean, values?: Values}} Entry
+ * `best` is the fewest cycles that a GPU of the learner's own has needed (U36).
+ * @typedef {{done?: boolean, guess?: number, hit?: boolean, values?: Values, best?: number}} Entry
  */
-/** What is kept between visits. @typedef {{entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
+/** The lessons that a log is about: those before v0.0.6 were others, so what was kept of them says nothing here. */
+const EDITION = 2;
+/** What is kept between visits. @typedef {{edition: number, entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
 
 /** Numbers that every text can use: the GPU's and the picture's. @param {Scene} s @returns {Values} */
 export function common(s) {
@@ -57,7 +60,7 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     get locked() { return locked(); },
     get away() { return away(); },
     /** Until a comparison is over, nothing on the page may say how it ends. */
-    get secret() { return !!step()?.other && !entry().done; },
+    get secret() { const s = step(); return s?.secret === "always" || (!!(s?.other || s?.secret) && !entry().done); },
 
     /** Goes to a step. The page then brings the machine to where it begins, and calls `begin`. @param {number} lesson @param {number} n */
     open(lesson, n) {
@@ -96,6 +99,8 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     solve() { if (ready && !entry().done && !locked() && !away()) step()?.solve?.(scene, from); },
     /** "Start over": forgets the step. The page then opens it again. */
     forget() { if (at) { delete log.entries[key(at.lesson, at.step)]; keep(); } },
+    /** A GPU of the learner's own has drawn the picture. @param {number} cycles */
+    tried(cycles) { if (cycles < (entry().best ?? Infinity)) note({ best: cycles }); },
     leave() { at = null; ready = false; began = null; },
 
     /** @param {number} lesson  how many of its steps are done */
@@ -123,9 +128,9 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
 export function readLog(text) {
   try {
     const x = JSON.parse(text ?? "");
-    if (x && typeof x.entries === "object" && x.entries) return { entries: x.entries, last: x.last ?? null };
+    if (x?.edition === EDITION && typeof x.entries === "object" && x.entries) return { edition: EDITION, entries: x.entries, last: x.last ?? null };
   } catch { /* none, or damaged */ }
-  return { entries: {}, last: null };
+  return { edition: EDITION, entries: {}, last: null };
 }
 
 /** @typedef {ReturnType<typeof createPlayer>} Player */

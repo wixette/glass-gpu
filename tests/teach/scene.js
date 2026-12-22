@@ -3,7 +3,7 @@
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { disassemble } from "../../js/gpu/asm.js";
-import { RUNS, configOf, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, RUNS, builtOf, configOf, costOf, searchOf } from "../../js/ui/gpu.js";
 import { PIXEL } from "../../js/teach/lessons.js";
 import { createPlayer } from "../../js/teach/player.js";
 import { learned, stepsBefore } from "../../js/workloads/mlp.js";
@@ -35,11 +35,24 @@ export function stage(lessons, log) {
   let speed = 3000, opened = "";
   /** @type {Scene} */
   const scene = {
-    level: "laptop", live: true, cycle: 0, pixel: PIXEL, pick: null, view: null, other: null, learned: null, config: configOf(STANDARD),
+    level: "laptop", live: true, cycle: 0, pixel: PIXEL, pick: null, view: null, other: null, learned: null, hand: null, config: configOf(STANDARD),
     code: (kernel, pc) => disassemble(KERNELS[kernel].words[pc]) ?? "",
     run(trained) {
+      if (player.locked) return; // the page holds the GPU until the guess is made
       const { s } = open({ ...STANDARD, runs: "mlp" }, { trained }), p = /** @type {any} */ (s.params);
       for (let n = 0; n < p.steps && !player.done; n++) { const { watched } = finish(s.run()); if (watched) scene.learned = { step: stepsBefore(n, p) + 1, ...learned(watched.after) }; player.update(); }
+    },
+    turn(hand) {
+      const { s } = open({ ...STANDARD, runs: "mlp" }, { ...player.step?.params, hand }), { watched } = finish(s.run());
+      scene.hand = hand;
+      if (watched) scene.learned = { step: 0, ...learned(watched.after) };
+      player.update();
+    },
+    build(parts) {
+      if (costOf(parts) > BUDGET) return;
+      scene.other = frozenOn(builtOf(parts));
+      scene.cycle = 0;
+      scene.play();
     },
     thread: () => (scene.view ? (scene.pick ? scene.view.thread(scene.pick.launch, scene.pick.thread) : scene.view.image?.thread(scene.pixel) ?? null) : null),
     core: () => scene.thread()?.core ?? 0,
@@ -53,10 +66,10 @@ export function stage(lessons, log) {
       if (at > scene.cycle) scene.cycle = at;
       player.update();
     },
-    choose(launch, thread) {
+    choose(launch, thread, jump = true) {
       const r = scene.view?.recordOf(launch, thread);
       if (r?.held.region.kind === "map") scene.pixel = r.record;
-      if (r && r.held === scene.view?.image) { scene.pixel = r.record; scene.pick = null; } else scene.pick = { launch, thread };
+      if (r && r.held === scene.view?.image) { scene.pixel = r.record; scene.pick = null; const at = r.held.appears[r.record]; if (jump && at > scene.cycle) scene.cycle = at; } else scene.pick = { launch, thread };
       player.update();
     },
     pickCore(k) { const th = scene.view?.nearestOn(k, scene.cycle); if (th) scene.choose(th.launch, th.thread); },

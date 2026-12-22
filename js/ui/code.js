@@ -18,6 +18,7 @@ import { paintState } from "./paint.js";
  * @typedef {object} CodeModel
  * @property {string} key        what the rows are; when it changes, they are made again
  * @property {string} title
+ * @property {boolean} [alone]   the core has room for one thread only, so there is no need to say which warp
  * @property {string[]} rows     the instructions, or the sentences
  * @property {boolean} plain     the rows are sentences
  * @property {boolean} canPlain  the kernel has sentences
@@ -146,7 +147,7 @@ export function codePanel(root, acts) {
     // when the selected warp runs it
     const warp = m.selected + 1, what = m.mark < 0 ? "" : t(m.plain ? "code.sentence" : "code.line", { n: m.plain ? m.mark + 1 : m.mark });
     earlier.hidden = later.hidden = m.mark < 0;
-    if (m.mark < 0) whenText.textContent = t(m.plain ? "code.pickSentence" : "code.pickLine", { warp });
+    if (m.mark < 0) whenText.textContent = m.alone ? t(m.plain ? "code.pickSentenceAlone" : "code.pickLineAlone") : t(m.plain ? "code.pickSentence" : "code.pickLine", { warp });
     else if (m.when.now) whenText.textContent = t("code.runsNow", { what, warp });
     else if (m.when.earlier < 0 && m.when.later < 0) whenText.textContent = t("code.never", { what, warp });
     else whenText.textContent = t("code.runs", { what, warp });

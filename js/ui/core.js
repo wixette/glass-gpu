@@ -272,12 +272,13 @@ export function paintCore(g, w, h, look) {
   // everything grows a little with the room, up to a half more
   const z = phone ? 1 : Math.max(1, Math.min(1.5, h / 390, w / 520)), W = w, at = all[selected], pt = (/** @type {number} */ n) => Math.round(n * (1 + (z - 1) * 0.5) * 2) / 2;
   // the core's warps: a lane is a column, the same columns as the sum below
-  const left = phone ? 50 : Math.round(64 * z), count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
+  const alone = lanes * warps === 1, left = phone ? (alone ? 74 : 50) : Math.round((alone ? 84 : 64) * z), count = Math.min(lanes, 8), from = look.lane >= 0 ? Math.floor(look.lane / 8) * 8 : 0, pitch = (W - left) / count;
   const allPitch = (W - left) / lanes, cellSize = Math.max(3, Math.min(phone ? 13 : 21 * z, allPitch - (lanes > 8 ? 1 : 4))), rowH = phone ? 18 : Math.round(27 * z), top = phone ? 2 : 4;
   for (let k = 0; k < warps; k++) {
     const y = top + k * rowH, mine = k === selected, now = all[k], cy = y + (rowH - cellSize) / 2;
     if (mine) box(g, -6, y, W + 12, rowH, 6, THEME.raised);
-    text(g, t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
+    // with room for one thread only, there is no warp to speak of
+    text(g, alone && now.who ? t("trail.thread", { n: now.who.thread }) : t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
     paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, mine ? look.lane : -1);
     if (mine && count < lanes) box(g, left + from * allPitch, cy + cellSize + 2, count * allPitch, 2, 1, SELECTED);
     const laneAt = (/** @type {number} */ px) => Math.min(lanes - 1, Math.floor((px - left) / allPitch));

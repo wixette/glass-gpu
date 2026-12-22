@@ -22,10 +22,10 @@ const ACCENT = /** @type {Record<string, string>} */ ({ a: "å", e: "é", i: "î
 
 /**
  * A text in the made-up language: each word of two letters or more gets accents and grows
- * by 40%. Placeholders, numbers and instruction names stay as they are.
+ * by 40%. Placeholders, numbers, instruction names and the names of marked words stay as they are.
  * @param {string} s
  */
-export const lengthen = (s) => s.replace(/\{\w+\}|\b[A-Z0-9]+\b|[A-Za-z]{2,}/g, (w) => (w.startsWith("{") || /^[A-Z0-9]+$/.test(w) ? w : w.replace(/[aeioucn]/g, (c) => ACCENT[c]) + "åöîéü".repeat(4).slice(0, Math.ceil(w.length * 0.4))));
+export const lengthen = (s) => s.replace(/\{\w+\}|\]\(\w+\)|\b[A-Z0-9]+\b|[A-Za-z]{2,}/g, (w) => (/^[{\]]/.test(w) || /^[A-Z0-9]+$/.test(w) ? w : w.replace(/[aeioucn]/g, (c) => ACCENT[c]) + "åöîéü".repeat(4).slice(0, Math.ceil(w.length * 0.4))));
 
 /** @type {Record<Locale, Messages>} */
 const tables = { en, long: Object.fromEntries(Object.entries(en).map(([k, v]) => [k, lengthen(v)])) };
@@ -47,6 +47,9 @@ const numbers = () => (current === "long" ? "en" : current);
 /** A whole number, as the language writes it: 11,668. @param {number} n */
 export const num = (n) => n.toLocaleString(numbers());
 
+/** A large number in little room: 60K. @param {number} n */
+export const brief = (n) => (n < 10000 ? num(n) : n.toLocaleString(numbers(), { notation: "compact" }));
+
 /** A number with so many digits after the point: −0.24. @param {number} x @param {number} digits */
 export const dec = (x, digits) => x.toLocaleString(numbers(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
 
@@ -64,6 +67,9 @@ export function t(key, params = {}) {
   const msg = tables[current][key] ?? tables.en[key] ?? key;
   return msg.replace(/\{(\w+)\}/g, (_, k) => (k in params ? (typeof params[k] === "number" ? num(/** @type {number} */ (params[k])) : String(params[k])) : `{${k}}`));
 }
+
+/** A text without the marks of its words (U34): "[warps](warp) wait" is "warps wait". @param {string} s @param {(text: string, word: string) => string} [as]  what to write in place of each */
+export const marked = (s, as = (text) => text) => s.replace(/\[([^\]]+)\]\((\w+)\)/g, (_, text, word) => as(text, word));
 
 /**
  * Measured values, ready for t(): a share is written as one, and numbers are left to t().

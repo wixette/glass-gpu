@@ -318,6 +318,28 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .points { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; } .points li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button:not(.big) { min-height: 40px; }
 
+/* the words of the lessons (U34): new ones are bold, and those from before can be pressed for their meaning */
+.sheet b.new { font-weight: 700; color: #fff; }
+.sheet button.word { display: inline; height: auto; min-height: 0; padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--text3); border-radius: 0; white-space: inherit; }
+.sheet button.word:hover:enabled, .sheet button.word[aria-expanded=true] { background: none; border-bottom: 1px solid var(--text); color: #fff; }
+.sheet .meaning { margin: 0 0 16px; padding: 8px 12px; border-left: 2px solid var(--text3); background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; color: var(--text2); } .meaning b { color: var(--text); font-weight: 600; }
+.onward { font-size: var(--t4); font-stretch: 105%; }
+
+/* what a step has to turn: a neuron's knobs (U35), the parts of a GPU (U36) */
+.tools { margin-top: 12px; display: grid; gap: 4px; }
+.tools label, .tools [role=group] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.3fr) 44px; gap: 10px; align-items: center; min-height: 36px; }
+.tools [role=group] { grid-template-columns: minmax(0, 1fr) var(--h) 28px var(--h) 34px; gap: 4px; min-height: var(--h); }
+.tools input { width: 100%; height: 28px; margin: 0; accent-color: var(--amber); cursor: pointer; }
+.tools output { text-align: right; font-weight: 600; } .tools [role=group] output { text-align: center; } .tools [role=group] b { text-align: right; font-weight: 400; color: var(--text2); }
+.tools small { color: var(--text3); font-size: var(--t1); margin-left: 6px; }
+.tools [role=group] button { width: var(--h); padding: 0; font-size: var(--t4); } .tools button[aria-disabled=true] { color: var(--text3); opacity: .55; }
+.tools .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-weight: 600; } .tools .sum b { color: var(--amber-text); }
+.tools.over .sum b { text-decoration: line-through; }
+.tools .sum b + button { margin-left: 0; } .tools.gpu .sum b { margin-left: auto; }
+.tools h3 { font-size: var(--t3); margin-top: 4px; } .tools .small { margin: 0; }
+.goals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .goals li { display: flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--edge); border-radius: var(--r2); color: var(--text2); }
+.goals .icon { width: 16px; height: 16px; visibility: hidden; margin-left: -6px; } .goals .got { background: var(--raised); color: #fff; font-weight: 600; } .goals .got .icon { visibility: visible; }
+
 /* ---- dialogs ---- */
 dialog { background: var(--panel); color: inherit; border: 1px solid var(--edge); border-radius: var(--r4); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; box-shadow: 0 24px 72px rgba(0, 0, 0, .6); }
 dialog::backdrop { background: rgba(4, 9, 10, .66); }

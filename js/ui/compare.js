@@ -67,16 +67,16 @@ const times = (m) => (m < 1 ? `1/${num(Math.round(1 / m))}` : `${num(m)}×`);
 
 /**
  * Both timelines, on one scale: as long as the longest answer, so that the scale doesn't
- * say how it ends.
+ * say how it ends. `goals`: cycles for the right one to stay below (U36).
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Side[]} sides @param {number} cycle
- * @param {{secret: boolean, marks?: number[], guess?: number}} look  `marks`: where each answer would end, in times the left GPU's cycles
+ * @param {{secret: boolean, marks?: number[], guess?: number, goals?: number[]}} look  `marks`: where each answer would end, in times the left GPU's cycles
  * @returns {{x0: number, w: number, full: number}}  where cycle 0 is, the width, and how many cycles there are from one to the other
  */
-export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess }) {
+export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess, goals }) {
   const small = w < 480, x0 = small ? Math.min(128, w * 0.36) : 210, first = sides[0].view.end, rowH = h / 2, names = namesOf(sides);
   // an answer that is far off all others would leave no room for what happens: it is at the end
   const near = (marks ?? []).filter((m) => m <= FAR);
-  const full = Math.max(Math.max(1, ...near) * first * 1.075, ...(secret ? [] : sides.map((s) => s.view.end)));
+  const full = Math.max(Math.max(1, ...near, ...(goals ?? []).map((c) => c / first)) * first * 1.075, ...(secret ? [] : sides.map((s) => s.view.end)));
   const X = (/** @type {number} */ c) => x0 + (c / full) * (w - x0);
   sides.forEach(({ view, config }, i) => {
     const y = i * rowH, hidden = secret && i > 0, two = h >= 50, lw = x0 - 10;
@@ -96,6 +96,20 @@ export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess 
     const tw = g.measureText(name).width + 8, lx = x + tw + 3 > w ? x - tw - 3 : x + 3;
     box(g, lx, rowH * 1.5 - 8, tw, 16, 3, THEME.panel);
     text(g, name, lx + 4, rowH * 1.5, { size: 12, weight: 600, color: mine ? "#fff" : THEME.text2 });
+  });
+  // the goals' numbers stand beside their lines, where there is room for them
+  const aims = [...(goals ?? [])].sort((a, b) => a - b);
+  let free = x0;
+  aims.forEach((c, i) => {
+    const x = X(c), room = (i + 1 < aims.length ? X(aims[i + 1]) : w) - x;
+    g.fillStyle = THEME.text;
+    g.fillRect(x - 0.5, rowH, 1, rowH);
+    g.font = font(12, 600);
+    const tw = g.measureText(num(c)).width + 8, lx = tw + 3 <= room ? x + 3 : x - tw - 3;
+    if (lx < free) { free = x; return; }
+    free = Math.max(x, lx + tw);
+    box(g, lx, rowH * 1.5 - 8, tw, 16, 3, THEME.panel);
+    text(g, num(c), lx + 4, rowH * 1.5, { size: 12, weight: 600, color: THEME.text });
   });
   paintNow(g, Math.min(w - 1, X(cycle + 0.5)), 0, h, w);
   return { x0, w, full };

@@ -1,7 +1,8 @@
 // What the dock shows of the lessons: the list, a step's card, and where to go on
 // (docs/ui-design.md, "Lessons"; U12). It only writes HTML; every button names what it does
 // in data-do, and the page does it.
-import { t, written } from "../l10n/l10n.js";
+import { PRICES, SETTINGS } from "./gpu.js";
+import { marked, t, written } from "../l10n/l10n.js";
 
 /** @typedef {import("../teach/player.js").Player} Player */
 /** @typedef {import("../teach/lessons.js").Lesson} Lesson */
@@ -30,15 +31,39 @@ export function wayIn(lessons, player) {
   return `<div class="way"><button class="invite big" data-do="resume">${text}</button><span class="small">${small}</span></div>`;
 }
 
+/** The knobs of a neuron (U35): its weights for x and y, and its bias. */
+export const KNOBS = [{ name: "across", most: 2 }, { name: "down", most: 2 }, { name: "shift", most: 1 }];
+/** The parts of a GPU of one's own (U36), and the numbers each can have. */
+export const PARTS = SETTINGS.flatMap((s) => (s.knob === "latency" ? [] : [{ part: s.knob, values: s.values }]));
+
+/**
+ * What a step has to turn. It is written once and then stays, so that a slider can be dragged
+ * while the card around it changes; the page writes the numbers into its `data-out`s.
+ * @param {"neuron" | "gpu"} tools @param {string} tick @param {number[]} goals  in cycles
+ */
+function toolsOf(tools, tick, goals) {
+  if (tools === "neuron") {
+    const knobs = KNOBS.map(({ name, most }, i) => `<label><span>${t(`neuron.${name}`)}</span><input type="range" data-knob="${i}" min="${-most}" max="${most}" step="0.1"><output data-out="knob${i}"></output></label>`).join("");
+    return `<div class="tools neuron" data-for="neuron">${knobs}<p class="sum"><span>${t("neuron.score")}</span><b data-out="score"></b></p></div>`;
+  }
+  const press = (/** @type {string} */ part, /** @type {"less" | "more"} */ way) => `<button data-do="${way}" data-part="${part}" aria-label="${t(`build.${way}`, { part: t(`build.${part}`) })}">${way === "less" ? "−" : "+"}</button>`;
+  const parts = PARTS.map(({ part }) => `<div role="group" aria-label="${t(`build.${part}`)}"><span>${t(`build.${part}`)}<small>${t(`build.price.${part}`, { n: PRICES[part] })}</small></span>${press(part, "less")}<output data-out="${part}"></output>${press(part, "more")}<b data-out="cost.${part}"></b></div>`).join("");
+  const aims = goals.map((_, i) => `<li data-goal="${i}">${tick}<span></span></li>`).join("");
+  return `<div class="tools gpu" data-for="gpu">${parts}<div class="sum"><span>${t("build.spent")}</span><b data-out="spent"></b><button class="go" data-do="build">${t("build.run")}</button></div><h3>${t("build.goals")}</h3><ul class="goals">${aims}</ul><p class="small" data-out="best"></p></div>`;
+}
+
 /**
  * The card of the step that is open.
  * @param {Lesson[]} lessons @param {Player} player @param {string} tick
+ * @param {{word?: string, meaning?: (word: string) => string, goals?: number[]}} [look]  `word`: the one whose meaning is open (U34)
  */
-export function cardOf(lessons, player, tick) {
+export function cardOf(lessons, player, tick, { word = "", meaning = () => "", goals = [] } = {}) {
   const { at, step, lesson, entry } = player;
   if (!at || !step || !lesson) return "";
   const name = `step.${lesson.id}.${step.id}`, facts = written(player.facts), all = lesson.steps.length, end = step.kind === "end";
-  const say = (/** @type {string} */ part, values = facts) => t(`${name}.${part}`, values);
+  // a new word is bold where it is explained; one that was explained before can be pressed for its meaning (U34)
+  const say = (/** @type {string} */ part, values = facts) => marked(t(`${name}.${part}`, values), (text, w) => (w === step.word ? `<b class="new">${text}</b>` : `<button class="word" data-do="word" data-word="${w}" aria-expanded="${w === word}">${text}</button>`));
+  const means = word ? `<p class="meaning"><b>${t(`word.${word}`)}</b> ${meaning(word)}</p>` : "";
   const why = player.locked ? "lesson.guessFirst" : step.kind === "guess" ? "lesson.runFirst" : "lesson.doFirst";
   const dots = lesson.steps.map((_, i) => `<i class="${i === at.step ? "now" : player.isDone(at.lesson, i) ? "was" : ""}"></i>`).join("");
   const bar = `<div class="bar"><div class="dots" aria-hidden="true">${dots}</div><span class="small"><span class="which">${t("lesson.name", { n: lesson.number, title: title(lesson) })}</span> <span>${t("lesson.step", { n: at.step + 1, all })}</span></span>${button("leave", t("lesson.leave"), 'class="quiet"')}${button("back", t("lesson.back"), at.step ? "" : "disabled")}${button("next", t("lesson.next"), `${!end && player.done ? 'class="go"' : "disabled"} ${!end && !player.done ? `title="${t(why)}"` : ""}`)}</div>`;
@@ -46,7 +71,7 @@ export function cardOf(lessons, player, tick) {
   if (end) {
     const points = Array.from({ length: step.points ?? 0 }, (_, i) => `<li>${tick}<span>${say(`point${i}`)}</span></li>`).join("");
     const { all: asked, hit } = player.guesses(at.lesson), next = at.lesson + 1 < lessons.length;
-    return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}<p class="ways">${next ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), next ? "" : 'class="go"')}</p></div></div>`;
+    return `${bar}<div class="halves"><div>${head}<ul class="points">${points}</ul></div><div>${asked ? `<p>${t("lesson.guesses", { hit, all: asked })}</p>` : ""}${step.note ? `<p class="small"><b>${t("lesson.note")}</b> ${say("note")}</p>` : ""}${step.next ? `<p class="onward">${say("next")}</p>` : ""}<p class="ways">${next ? button("nextLesson", t("lesson.nextLesson", { title: title(lessons[at.lesson + 1]) }), 'class="go big"') : ""}${button("list", t("lesson.all"), next ? "" : 'class="go"')}</p></div></div>`;
   }
   const again = button("again", t("lesson.again")), show = button("show", t("lesson.showMe"));
   const guessed = entry.guess === undefined ? "" : `<b>${t("lesson.yourGuess")}</b> ${say(`option${entry.guess}`)}.`;
@@ -56,5 +81,6 @@ export function cardOf(lessons, player, tick) {
   else if (player.locked) turn = `<div class="turn"><p><b>${t("lesson.think")}</b> ${say("ask")}</p><div class="options">${Array.from({ length: step.options ?? 0 }, (_, k) => button("guess", say(`option${k}`), `data-n="${k}"`)).join("")}</div></div>`;
   else if (step.kind === "guess") turn = `<div class="turn"><p class="guessed">${guessed}</p><p>${say("find")}</p><div class="act">${again}${show}</div></div>`;
   else turn = `<div class="turn"><p><b>${t("lesson.yourTurn")}</b> ${say("task")}</p><div class="act">${show}</div></div>`;
-  return `${bar}<div class="halves"><div>${head}<p>${say("text")}</p></div><div aria-live="polite">${turn}</div></div>`;
+  // a meaning stands where its word was pressed, not under what comes after it
+  return `${bar}<div class="halves"><div>${head}<p>${say("text")}</p>${means}</div><div><div aria-live="polite">${turn}</div>${step.tools && !player.away ? toolsOf(step.tools, tick, goals) : ""}</div></div>`;
 }

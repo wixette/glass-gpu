@@ -247,8 +247,9 @@ export function paintRunningTimeline(g, w, h, frame, names) {
   const starts = frame.launches.map((l) => { const x = (at / scale) * w; at += l.cycles; return x; });
   starts.forEach((x, i) => box(g, x + (i ? 1 : 0), top, (i + 1 < starts.length ? starts[i + 1] : w) - x - 1, h - top, 3, THEME.raised));
   labels(g, starts, names, w, "");
-  const last = starts.at(-1) ?? 0;
-  if (h > 40) text(g, t("timeline.freezeFirst"), (last + w) / 2, (top + h) / 2, { color: THEME.text2, align: "center", max: w - last - 20 });
+  // in the longest launch, which has the most room
+  const ends = [...starts.slice(1), w], long = starts.reduce((best, x, i) => (ends[i] - x > ends[best] - starts[best] ? i : best), 0), from = starts[long] ?? 0, to = ends[long];
+  if (h > 40) text(g, t("timeline.freezeFirst"), (from + to) / 2, (top + h) / 2, { color: THEME.text2, align: "center", max: to - from - 20 });
 }
 
 /** The order in which a column of many cycles is filled, from the bottom. */
