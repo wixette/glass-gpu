@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.5 (not released yet)
+## 0.0.5 (2026-12-22)
 
 It learns.
 
