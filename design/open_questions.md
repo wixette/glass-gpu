@@ -97,6 +97,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U21 | The palette: glass, seen from its edge | UI | P1 | Decided |
 | U22 | Type, sizes, and one look for each control | UI | P1 | Decided |
 | U23 | The one filled button is the next step | UI | P1 | Decided |
+| U24 | The small live picture: a button of the rail, or a part of its own? | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1281,6 +1282,22 @@ U20 to U23 come from the [review of v0.0.4](ui-review-v0.0.4.md). The owner left
   - **C. Fill nothing once frozen.** Calm; but a learner who has just pressed Freeze gets no hint of what to do.
 - **Recommendation:** A. The way into the lessons gets an amber edge and a light wash: to be found, but quieter than the machine's next step.
 - **Decision:** A. In lessons nothing changes: the control the step asks for is filled, then the card's "Next". (agent, for the owner, 2026-12-22)
+
+### U24. The small live picture: a button of the rail, or a part of its own?
+
+- **Priority:** P1 · **Status:** Proposed
+- **Question:** the rail's second button is the live picture (U1, P2). Raised by the owner on 2026-12-22: among three icons, it doesn't look like a fourth choice of the same kind; and since it changes with what is selected, pressing "Chip" changes the look of "Picture". Both are so. That one press changes up to four things in the button: its pixels become dim or bright, a white mark appears, a mesh of dark lines appears, and since U4 was mended the time moves, so part of the picture is gone. Nothing says what any of it means. A row of live previews is common where every item is one (slides, windows, video calls); one among icons isn't.
+- **What has to stay:** the picture is on screen at every level (P2), and lesson 1 uses it to show which pixels a core makes.
+- **Candidates:**
+  - **A. A window of its own at the foot of the rail,** as the map in a strategy game: always in the same corner, under a line, and not a button. The rail gets four buttons of one kind, with an icon for Picture. A line under the window says what it shows: "Live", "576 of 1,024 done", "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons; on narrow rails and phones the line is left out.
+    - Pros: each part does one thing; the window may change as much as it likes, since it is a display; it takes no room from the stage.
+    - Cons: on the Picture level it repeats the stage; on narrow rails the buttons get lower, and on a phone held sideways they lose their names.
+  - **B. A window over a corner of the stage.** Closest to the games. But it covers part of the drawing, and the chip and the core use all of theirs; it breaks P13.
+  - **C. In the player, left of the timeline,** as the picture at that moment. The meaning is the clearest, since the picture is what the time makes. But the timeline loses a sixth of its width, and an upright phone has no room for it.
+  - **D. It stays a button, but shows only the finished picture.** The smallest change. But the bright pixels of a core need another place, and one button still looks unlike the others.
+- **With any of them:** the white mark is there at every level, not only inside the chip; and the mesh goes: it was never meant, the dimmed pixels overlap by a fraction of their width.
+- **Tried:** A, on the running page, in six windows from 667 × 340 to 1366 × 650 ([rail.png](../experiments/ui-picture-window/rail.png), [sizes.png](../experiments/ui-picture-window/sizes.png)). It fits in all of them.
+- **Recommendation:** A.
 
 ## R. Releases
 
