@@ -171,6 +171,7 @@ Decided on 2026-12-17 ([U3](../design/open_questions.md#u3-home-what-the-page-op
 
 - **The page opens with the simulator, running.** The laptop is on the stage, the cube turns on its screen, and the dock offers the first lesson, or the step where a returning learner left off. Lessons and free play share one stage; leaving a lesson changes nothing on it.
 - **Closer in space is slower in time.** Going into the chip or a core freezes the picture, and the page says so. Going back out keeps it frozen, at the same cycle. Only "Full speed" lets the GPU run on.
+- **Inside, there is always something to see.** Freezing shows the finished picture, in its last cycle, when the chip is already empty. So whoever goes into the chip or a core from there comes to the cycle in which the selected thread makes its last store, as with "Watch this thread". A core opens on a thread that is in it in that cycle: if the selected one isn't, another is selected. The status line says both. A moment the learner chose stays, the end too, and in a lesson's step that isn't done the page changes neither the time nor the selection.
 
 ### Visual language
 
@@ -299,7 +300,7 @@ When it plays too fast to follow a request (more than 6 cycles per screen frame)
 
 To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
 
-Built in v0.0.3 (`js/ui/chip.js`, with `chipAt` in `js/ui/frozen.js`). Going into the chip while the GPU runs freezes the picture, and the status line says why until the learner selects something. Selecting a core selects the thread it works on now, or the one nearest to now; selecting a lane selects its thread. On the stage, the arrow keys move between cores. Channels stand upright when there are more than 8 of them.
+Built in v0.0.3 (`js/ui/chip.js`, with `chipAt` in `js/ui/frozen.js`). Going into the chip while the GPU runs freezes the picture, and the status line says why until the learner selects something or moves the time. Selecting a core selects the thread it works on now, or the one nearest to now; selecting a lane selects its thread. On the stage, the arrow keys move between cores. Channels stand upright when there are more than 8 of them.
 
 ### The core view
 

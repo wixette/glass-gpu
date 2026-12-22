@@ -190,7 +190,34 @@ export function frozenFrame(config, { recording }, workload, params) {
 
   /** @type {number[] | null} */ let coreOfRecord = null;
 
+  /** Is a thread in its core in a cycle? @param {Thread} th @param {number} cycle */
+  const isIn = (th, cycle) => {
+    const who = trace.launchAt(cycle) === th.launch ? trace.warpIn(th.core * warps + th.warp, cycle) : null;
+    return !!who && th.thread >= who.thread && th.thread < who.thread + who.threads;
+  };
+
   return {
+    isIn,
+    /**
+     * A thread that is in a core in a cycle, one that still works on its result if there is
+     * one. Null if the core is empty.
+     * @param {number} core @param {number} cycle
+     * @returns {Thread | null}
+     */
+    threadIn(core, cycle) {
+      const near = this.nearestOn(core, cycle);
+      if (near && isIn(near, cycle)) return near;
+      for (let k = 0; k < warps; k++) {
+        const who = trace.warpIn(core * warps + k, cycle);
+        if (who) return thread(trace.launchAt(cycle), who.thread);
+      }
+      return null;
+    },
+    /** The cycle to see a thread at work in: its last store, or where it begins if it stored nothing. @param {Thread} th @returns {number} */
+    workOf(th) {
+      const at = this.lastStore(th);
+      return at >= 0 ? at : th.begun;
+    },
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** Which core made each pixel, -1 if none did. */
     coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),

@@ -103,6 +103,40 @@ try {
   if (!(played[0] > 2000 && played[0] < 4500)) fail("playing doesn't keep its speed");
   if (out) writeFileSync(join(out, "playing.png"), await browser.screenshot());
 
+  // going in shows the GPU at work (U4), and a core opens on a thread that is in it
+  const goTo = (level) => browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
+  const until = async (what) => { for (let i = 0; i < 60 && !(await browser.evaluate(what)); i++) await sleep(50); };
+  const inside = () => browser.evaluate(`(() => {
+    const S = glassGpu.state, v = S.view, th = S.pick ? v.thread(S.pick.launch, S.pick.thread) : v.image.thread(S.pixel);
+    return { cycle: S.cycle, last: v.end - 1, busy: [...v.trace.statesAt(S.cycle)].some((x) => x), core: th.core, thread: th.thread, isIn: v.isIn(th, S.cycle), status: document.getElementById("status").textContent };
+  })()`);
+  const start = async (frozen) => { await browser.load("?lang=en"); await until("!!glassGpu.state.shown"); if (frozen) { await browser.evaluate(`document.getElementById("freeze").click()`); await until("!!glassGpu.state.view"); } };
+  for (const frozen of [true, false]) for (const level of ["chip", "core"]) {
+    await start(frozen);
+    await goTo(level);
+    await until("!!glassGpu.state.view");
+    await sleep(200);
+    const r = await inside();
+    if (!r.busy || !r.isIn || r.cycle >= r.last) fail(`${level}, ${frozen ? "after Freeze" : "while running"}: nothing to see: ${JSON.stringify(r)}`);
+    if (out) writeFileSync(join(out, `in-${level}-${frozen ? "frozen" : "running"}.png`), await browser.screenshot());
+  }
+  // a moment the learner chose stays, with the core's thread changed to one that is in it
+  await start(true);
+  await browser.evaluate(`glassGpu.state.cycle = 4000; document.getElementById("step").click()`);
+  await goTo("chip");
+  const before = await inside();
+  await browser.evaluate(`document.getElementById("openCore").click()`);
+  await sleep(300);
+  const opened = await inside();
+  if (before.isIn || before.cycle !== 4001 || opened.cycle !== 4001 || !opened.isIn || opened.core !== before.core || !opened.status.includes(String(opened.thread))) fail(`opening a core without the selected thread: ${JSON.stringify({ before, opened })}`);
+  if (out) writeFileSync(join(out, "in-core-other.png"), await browser.screenshot());
+  // so does the end, if the learner went there
+  await start(true);
+  await browser.evaluate(`document.getElementById("timeline").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }))`);
+  await goTo("chip");
+  const ended = await inside();
+  if (ended.cycle !== ended.last) fail(`the end that the learner chose didn't stay: ${JSON.stringify(ended)}`);
+
   // a slow computer: the processor four and six times slower
   for (const rate of [4, 6]) {
     await browser.send("Emulation.setCPUThrottlingRate", { rate });

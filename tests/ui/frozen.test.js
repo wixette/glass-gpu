@@ -144,3 +144,27 @@ test("the chip in a cycle has every instruction, block and request where the rec
     assert.deepEqual(fast.memory.map((m) => m.taken), took);
   }
 });
+
+test("a thread's moment to be seen at work has it in its core, on every preset", () => {
+  for (const config of Object.values(PRESETS)) {
+    const { view } = frozen(open(config), 0);
+    view.launches.forEach((l, launch) => {
+      for (let i = 0; i < l.threads; i++) {
+        const th = view.thread(launch, i), at = view.workOf(th);
+        assert.ok(at >= th.begun && at < view.end - 1 && view.isIn(th, at), `${config.cores} cores, launch ${launch}, thread ${i}, cycle ${at}`);
+      }
+    });
+  }
+});
+
+test("a core names a thread that is in it in any cycle, and none only when it is empty", () => {
+  for (const config of Object.values(PRESETS)) {
+    const { view } = frozen(open(config), 0);
+    for (let cycle = view.first; cycle < view.end; cycle += 97) for (let core = 0; core < config.cores; core++) {
+      const th = view.threadIn(core, cycle), any = view.trace.statesAt(cycle).subarray(core * config.warps, (core + 1) * config.warps).some((s) => s !== STATE.empty);
+      assert.equal(!!th, any, `${config.cores} cores, core ${core}, cycle ${cycle}`);
+      if (th) assert.ok(th.core === core && view.isIn(th, cycle));
+    }
+    assert.equal(view.threadIn(0, view.end - 1), null, "in the last cycle everyone has left");
+  }
+});

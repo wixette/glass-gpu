@@ -25,6 +25,11 @@ The page was reviewed and drawn anew ([what was found](design/ui-review-v0.0.4.m
 - The arrow keys work in the rail, the trail and the tabs; Enter on the dock's edge opens the dock fully when it is below. A press beside a dialog closes it.
 - `tools/try-layout.mjs` checks the layout in 30 windows.
 
+Mended:
+
+- Going into the chip or a core right after freezing showed an empty machine, since the picture was done. It now shows the moment the selected thread is at work.
+- Opening a core whose selected thread had left, or hadn't come yet, showed no thread's registers. It now selects one that is there, and says so.
+
 ## 0.0.3 (2026-12-19)
 
 You can go inside.

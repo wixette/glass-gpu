@@ -860,6 +860,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: a second look for the same cores (P10); more to build and explain.
 - **Recommendation:** A. C can be added later without changing A.
 - **Decision:** A. (owner, 2026-12-17) Going back out keeps the picture frozen, at the same cycle: the learner may only want to look, or to pick another pixel. Only "Full speed" lets the GPU run on.
+- **Mended in v0.0.4** (2026-12-22): the learner did meet an empty chip, since freezing stops in the last cycle, when all threads have left. Going in now moves the time to when the selected thread is at work, unless the learner chose the moment. Freezing itself still shows the finished picture: stopping it halfway would show the chip at work too, but Laptop and Picture would lose the picture the learner has just stopped, and the pixels to ask about. And a core now opens on a thread that is in it; keeping the selection and moving the time instead is what "Watch this thread" does.
 
 ### U5. Nothing moves by itself
 

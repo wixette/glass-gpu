@@ -91,8 +91,10 @@ export function startPage({ client, config, workload, params, programs, choice, 
     /** A thread chosen in the trail or on the timeline; null when it is the pixel's. @type {{launch: number, thread: number} | null} */
     pick: null,
     freezing: false,
-    /** Until the learner selects something, the status line says why the picture stopped (U4). */
+    /** Until the learner selects something or moves the time, the status line says what the page did by itself (U4). @type {false | "froze" | "moved" | "other"} */
     note: false,
+    /** The time is where freezing left it, at the end: the learner hasn't chosen it. */
+    fresh: false,
     /** The code panel shows the kernel in plain words (U15). */
     plain: false,
     /** The line, or sentence, marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
@@ -144,9 +146,21 @@ export function startPage({ client, config, workload, params, programs, choice, 
     S.shown = result;
     S.view = frozenFrame(config, result, workload, params);
     timings.freeze.push(performance.now() - began);
-    S.cycle = S.view.end - 1;
+    S.cycle = S.view.end - 1; S.fresh = true;
+    if (S.level === "chip" || S.level === "core") toWork();
     then?.();
     draw();
+  }
+
+  /**
+   * In the last cycle the picture is done and the chip is empty. So who goes in there right after
+   * freezing comes to where the selected thread is at work; a moment the learner chose stays (U4).
+   */
+  function toWork() {
+    const v = S.view, th = selected();
+    if (!v || !th || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
+    S.cycle = v.workOf(th);
+    return true;
   }
 
   function fullSpeed() {
@@ -163,7 +177,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
   /** Where the time ends: with the slower of two GPUs, in a comparison. */
   const end = () => Math.max(S.view?.end ?? 0, S.other?.view.end ?? 0);
   /** @param {number} c */
-  const seek = (c) => { if (S.view && !player.locked) S.cycle = Math.max(0, Math.min(end() - 1, Math.round(c))); draw(); };
+  const seek = (c) => { if (S.view && !player.locked) { S.cycle = Math.max(0, Math.min(end() - 1, Math.round(c))); S.fresh = false; S.note = false; } draw(); };
 
   /**
    * A pixel is chosen. On the picture, if it isn't written yet, the time moves on to when it is.
@@ -206,9 +220,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
   function watch() {
     const v = S.view, th = selected();
     if (!v || !th) return;
-    const at = v.lastStore(th);
     S.playing = false;
-    if (at >= 0) S.cycle = at;
+    S.cycle = v.workOf(th);
     go("core");
   }
 
@@ -331,7 +344,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
   function goWith(place, to) {
     const v = S.view;
     if (!v || to < 0) return;
-    S.playing = false;
+    S.playing = false; S.fresh = false; S.note = false;
     S.cycle = to;
     const th = selected(), who = v.trace.warpIn(place, to), launch = v.trace.launchAt(to);
     if (who && !(th && th.launch === launch && th.thread >= who.thread && th.thread < who.thread + who.threads)) choose(launch, who.thread + Math.min(markLane, who.threads - 1), false);
@@ -453,9 +466,8 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (!on || !S.view) return;
     const s = surface(c);
     if (!s) return;
-    const th = selected(), core = selectedCore(), who = th && S.view.trace.warpIn(th.core * config.warps + th.warp, S.cycle);
+    const th = selected(), core = selectedCore(), here = th && S.view.isIn(th, S.cycle);
     // the selected thread's warp, while it is in its place
-    const here = th && who && S.view.trace.launchAt(S.cycle) === th.launch && th.thread >= who.thread && th.thread < who.thread + who.threads;
     closeupAt = paintCloseup(s.g, s.w, s.h, S.view, config, core, S.cycle, here ? th.warp : -1);
   }
 
@@ -612,7 +624,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
     if (S.freezing) $("status").textContent = t("status.freezing");
     else if (player.ready && player.locked) $("status").textContent = t("status.guess");
     else if (S.other) $("status").textContent = t("status.compare");
-    else if (S.note && S.view) $("status").textContent = t(phone() ? "status.frozeToLookShort" : "status.frozeToLook");
+    else if (S.note && S.view) $("status").textContent = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
     else if (!S.view || !th) $("status").textContent = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
@@ -719,7 +731,7 @@ export function startPage({ client, config, workload, params, programs, choice, 
         if (!S.view) return;
         S.level = step.level; S.pane = "numbers"; S.pick = null;
         if (step.pixel !== undefined || !step.keep) S.pixel = step.pixel ?? (W / 2) * W + W / 2;
-        S.cycle = step.at?.(scene) ?? end() - 1;
+        S.cycle = step.at?.(scene) ?? end() - 1; S.fresh = !step.at; S.note = false;
       }
       if (step.speed) S.speed = SPEEDS.indexOf(step.speed);
       player.begin();
@@ -800,10 +812,18 @@ export function startPage({ client, config, workload, params, programs, choice, 
   // ---- moving between levels, tabs and menus
   /** @param {Level} level */
   function go(level) {
+    const from = S.level;
     S.level = level;
     if (phone()) S.tall = false;
     // going into the chip freezes the picture: inside, a cycle at a time is all there is to see (U4)
-    if ((level === "chip" || level === "core") && S.live) { S.note = true; freeze(); }
+    if ((level === "chip" || level === "core") && S.live) { S.note = "froze"; freeze(); }
+    // a step that isn't done yet looks at the time and the selection: there, both are the learner's alone
+    else if (S.view && !S.other && !(player.step && !player.done && !player.away)) {
+      if ((level === "chip" || level === "core") && toWork()) S.note = "moved";
+      // a core opens on a thread that is in it now
+      const th = selected(), now = level === "core" && from !== "core" && th && !S.view.isIn(th, S.cycle) ? S.view.threadIn(th.core, S.cycle) : null;
+      if (now) { choose(now.launch, now.thread, false); S.note = "other"; }
+    }
     draw();
   }
 
@@ -1040,12 +1060,12 @@ export function startPage({ client, config, workload, params, programs, choice, 
    * @param {import("./gpu.js").Choice} next
    */
   async function changeGpu(next) {
-    const frozen = !S.live, frame = S.shown?.frame ?? 0, cycle = S.cycle;
+    const frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
     await openOn(next, workload.from ? workload.from(frame, params) : params);
     const r = await client.run();
     S.freezing = false;
     if (r) S.shown = r;
-    if (frozen) await freeze(() => { if (S.view) S.cycle = Math.min(cycle, S.view.end - 1); });
+    if (frozen) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
     else { S.live = true; turn(); }
   }
 
