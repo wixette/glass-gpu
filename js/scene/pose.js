@@ -20,8 +20,15 @@ export const LEAN = 0.3;
 export const BODY = { half: 204, deep: 268, thick: 13 };
 export const LID = { half: 202, high: 270, thick: 6 };
 export const SCREEN = { wide: 372, bottom: 22 };
-/** The chip, under a window in the right palm rest, where other laptops have a sticker. */
-export const CHIP = { side: 88, x: 137, z: 203, high: 1.4 };
+/** The GPU's window in the right palm rest, where other laptops have a sticker: it closes flush with the case, and the chip lies below it. */
+export const CHIP = { side: 100, x: 137, z: 203, high: 0 };
+/** On the chip, seen from above, as parts of the window's side: the package, the square its cores share, and the middle and the height of its name. */
+export const FACE = { package: 0.84, cores: { side: 0.56, x: 0.22, y: 0.115 }, name: { y: 0.795, high: 0.15 } };
+/** Where the cores are on the chip, likewise. @param {number} n @returns {{x: number, y: number, side: number}[]} */
+export function coresOn(n) {
+  const columns = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / columns), { side, x, y } = FACE.cores, pitch = side / columns, own = pitch * 0.82;
+  return Array.from({ length: n }, (_, i) => ({ x: x + (i % columns) * pitch + (pitch - own) / 2, y: y + side / 2 + (Math.floor(i / columns) - rows / 2) * pitch + (pitch - own) / 2, side: own }));
+}
 /** The place the laptop turns around. */
 export const MIDDLE = /** @type {P3} */ ([0, 88, 90]);
 /** At first it is seen from a little to the left and above. */
@@ -72,27 +79,13 @@ export function seesChip(from) {
 }
 
 /** The corners of the whole laptop. @type {P3[]} */
-const CORNERS = [-1, 1].flatMap((x) => [[x * BODY.half, -BODY.thick - 2, 0], [x * BODY.half, -BODY.thick - 2, BODY.deep], [x * BODY.half, 0, BODY.deep], [x * BODY.half, 0, 0], onLid(x * LID.half, LID.high), onLid(x * LID.half, LID.high, -LID.thick)].map((p) => /** @type {P3} */ (p)));
-/** The laptop's outline on the canvas: the smallest shape without dents that holds it. @param {Camera} cam @returns {P2[]} */
-export function outline(cam) {
-  const all = CORNERS.map(cam.at).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  /** @param {P2[]} points */
-  const half = (points) => { /** @type {P2[]} */ const out = []; for (const p of points) { while (out.length > 1) { const [a, b] = out.slice(-2); if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; out.pop(); } out.push(p); } return out.slice(0, -1); };
-  return [...half(all), ...half([...all].reverse())];
-}
-
-/**
- * The laptop as it stands on the stage at first: as large as the room lets it be, in its middle.
- * @param {number} w @param {number} h
- * @param {{right?: number, above?: number, below?: number}} [room]  to leave for the names: at the right only if there is any
- * @returns {Pose}
- */
-export function restPose(w, h, { right = 0, above = 0, below = 0 } = {}) {
+export const CORNERS = [-1, 1].flatMap((x) => [[x * BODY.half, -BODY.thick - 2, 0], [x * BODY.half, -BODY.thick - 2, BODY.deep], [x * BODY.half, 0, BODY.deep], [x * BODY.half, 0, 0], onLid(x * LID.half, LID.high), onLid(x * LID.half, LID.high, -LID.thick)].map((p) => /** @type {P3} */ (p)));
+/** The laptop as it stands on the stage at first: as large as the room lets it be, in its middle. @param {number} w @param {number} h @returns {Pose} */
+export function restPose(w, h) {
   /** @type {Pose} */ const pose = { target: MIDDLE, ...REST, eye: EYE, scale: 1, cx: 0, cy: 0 };
   const all = CORNERS.map(cameraOf(pose).at), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const scale = Math.max(0.05, Math.min((w - 24) / (x1 - x0), (h - 20 - above - below) / (y1 - y0), 2.4));
-  const left = Math.min(right, Math.max(0, w - 24 - scale * (x1 - x0))) / 2;
-  return { ...pose, scale, cx: w / 2 - left - (scale * (x0 + x1)) / 2, cy: (h + above - below) / 2 - (scale * (y0 + y1)) / 2 };
+  const scale = Math.max(0.05, Math.min((w - 24) / (x1 - x0), (h - 20) / (y1 - y0), 2.4));
+  return { ...pose, scale, cx: w / 2 - (scale * (x0 + x1)) / 2, cy: h / 2 - (scale * (y0 + y1)) / 2 };
 }
 /**
  * Straight in front of the screen, where the picture is exactly where the picture view has it.

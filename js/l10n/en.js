@@ -60,7 +60,7 @@ export default {
   "mini.core": "Bright: made by core {n}",
   "mini.left": "The left GPU’s picture",
   "view.chip": "Select a core to see which pixels it makes",
-  "stage.laptop": "The laptop. Press Enter to see the picture its GPU draws. The arrow keys turn it, Shift and the arrows move it, plus and minus zoom, Home resets the view.",
+  "stage.laptop": "The laptop. Its screen shows what the GPU makes, and through a window in the case one sees the GPU. Press Enter to look at the screen. The arrow keys turn it, Shift and the arrows move it, plus and minus zoom, Home resets the view.",
   "stage.picture": "The picture the GPU draws. The arrow keys move the selected pixel.",
   "stage.chip": "The GPU chip: its cores, the threads waiting for one, and its memory. The arrow keys move between cores, Home and End go to the first and the last, and Enter opens the selected one.",
   "stage.core": "A core: its warps, and the numbers of the selected thread. The arrow keys move between warps, and between lanes.",
@@ -68,8 +68,6 @@ export default {
   "camera.home": "Reset view",
   "camera.out": "Zoom out",
   "camera.in": "Zoom in",
-  "laptop.shows": "Shows the picture",
-  "laptop.makes": "Makes the picture",
   "picture.running": "Running at full speed",
   "picture.done": "{done} of {all} pixels done",
 

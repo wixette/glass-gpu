@@ -121,6 +121,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U45 | Working without a network | UI | P1 | Decided |
 | U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
 | U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
+| U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1796,12 +1797,22 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **With A or B:**
   - **The chip moves** from the middle to the right palm rest, under a window, where laptops have a sticker, since a laptop needs its pad. It is a little smaller (88 instead of 104 units).
   - **By hand:** drag to turn, the wheel or a pinch to zoom, within limits. A press without dragging still goes into the screen or the chip. Three small buttons, −, + and "Reset view", for those who can't drag. Keys: arrows turn, + and − zoom, Home resets, Enter opens the picture as now. On a phone one finger turns it. This is an exception to "only the dock's edge and the timeline are dragged".
-  - **The names** ("Shows the picture", "Makes the picture") stand upright beside a thin line to their part, so that they can be read at every angle.
+  - (Changed by U48.) **The names** ("Shows the picture", "Makes the picture") stand upright beside a thin line to their part, so that they can be read at every angle.
   - It never turns by itself, and leaving the laptop and coming back puts it as it was at first.
   - **Without WebGL** (rare) the page shows today's drawing.
 - **Recommendation:** A, with all of the above.
 - **Decision:** B, with all that comes with it. (owner, 2026-12-23) The simulators of the series may be combined one day, as in a computer museum for education. With the same 3D library everywhere, their models and renderers can then stand in one scene. So the laptop is an object of its own, which knows nothing of the page. This makes three.js the one exception to B5 and D19.
-- **As built** (2026-12-23): three.js 0.186.1, as in the Leibniz simulator, with its OrbitControls. The page loads it after the rest and shows the simpler drawing until then. The model is one group without any knowledge of the page (`js/scene/laptop.js`); its sizes and the camera are plain numbers (`js/scene/pose.js`), so the ways into the screen and the chip still end on the flat views' own pixels. The shadow is drawn once, since neither the light nor the parts move. Without a graphics chip, or where a frame of a movement takes longer than 45 ms, the shadow and the fine pixels go. Two fingers, or the other mouse button, move the laptop, as in the series.
+- **As built** (2026-12-23): three.js 0.186.1, as in the Leibniz simulator, with its OrbitControls. The page loads it after the rest. The model is one group without any knowledge of the page (`js/scene/laptop.js`); its sizes and the camera are plain numbers (`js/scene/pose.js`), so the ways into the screen and the chip still end on the flat views' own pixels. The shadow is drawn once, since neither the light nor the parts move. Without a graphics chip, or where a frame of a movement takes longer than 45 ms, the shadow and the fine pixels go. Two fingers, or the other mouse button, move the laptop, as in the series.
+
+### U48. The laptop without names around it, and the GPU inside it
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test of the 3D laptop (2026-12-23). The pad and the chip stood out of the case; a GPU is inside it. The names "Shows the picture" and "Makes the picture" didn't say what does it, were wrong for a network that trains, and moved around while the laptop was turned. And at every loading of the page a simpler laptop was there first, and then replaced.
+- **Decision** (owner, 2026-12-23):
+  - **The GPU lies inside the case,** under a transparent part of it. (An open hole was fine too, but not a chip above the case.)
+  - **No names outside the laptop.** The screen needs none. The GPU is named on the chip itself.
+  - **The pad lies lower than the case.**
+- **As built:** The window is level with the case, with the board and the chip 4 to 7 units below it, and a little larger than before (100 instead of 88 units), so that there is room for the name. The name is "GPU", not "Glass GPU" or the logo: three letters can be read at a third of the size, and the logo's four squares would look like four more cores. The keys were too high as well and are level now. While three.js loads, the stage stays empty; the simpler drawing is only for browsers without WebGL.
 
 ## R. Releases
 

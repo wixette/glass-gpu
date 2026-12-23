@@ -71,6 +71,11 @@
       }
     }
     </script>
+    <!-- the laptop's modules, fetched together rather than one after the other; after the import map, which they need -->
+    <link rel="modulepreload" href="js/scene/stage.js?v=0.1.0" />
+    <link rel="modulepreload" href="vendor/three/build/three.module.js?v=0.1.0" />
+    <link rel="modulepreload" href="vendor/three/build/three.core.js?v=0.1.0" />
+    <link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js?v=0.1.0" />
   </head>
   <body>
     <!-- The layout is docs/ui-design.md, Part 3: top bar, rail, stage, player, dock and

@@ -24,9 +24,9 @@ import { KIND, paintCurve, paintNetwork } from "./network.js";
 import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { between, chipPose, screenPose } from "../scene/pose.js";
+import { between, chipPose, restPose, screenPose } from "../scene/pose.js";
 import { spokenCore, spokenWarp } from "./spoken.js";
-import { hitOf, homePose, inside, paintLaptop } from "./laptop.js";
+import { hitOf, inside, paintLaptop } from "./laptop.js";
 import { hashOf, placeOf } from "./link.js";
 import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers, paintRunningTimeline, paintSample, rulerRoom, widthIn } from "./views.js";
 
@@ -458,12 +458,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** The core view in words, as it was drawn last. @type {() => string} */ let coreSays = () => "";
   /** From where the laptop is seen, or would be: where the picture and the chip on it have their place on the stage. @type {import("../scene/pose.js").Pose | null} */ let seen = null;
   /**
-   * The laptop in three.js (U47), once it is there: the page doesn't wait for it, and does without
-   * it where there is no WebGL.
+   * The laptop in three.js (U47), once it is there: the page doesn't wait for it, and does with a
+   * simpler drawing where there is no WebGL.
    * @type {import("../scene/stage.js").Stage | null}
    */
   let stage = null;
-  import("../scene/stage.js").then(({ createStage }) => { stage = createStage({ changed: () => { if (S.level === "laptop") drawView(); }, still: STILL.matches }); Object.assign(/** @type {any} */ (globalThis).glassGpu, { stage }); draw(); }).catch(() => { /* the simpler drawing stays */ });
+  let loading = true;
+  import("../scene/stage.js").then(({ createStage }) => { stage = createStage({ changed: () => { if (S.level === "laptop") drawView(); }, still: STILL.matches }); Object.assign(/** @type {any} */ (globalThis).glassGpu, { stage }); }).catch(() => { /* the simpler drawing */ }).finally(() => { loading = false; draw(); });
   /** By hand, on the laptop only: turn it, move it, and see it larger. */
   const byHand = () => (S.level === "laptop" && !S.other && stage?.works ? stage : null);
   /** The chip's cores as they are now; at full speed they work faster than one can see, and are lit. */
@@ -474,7 +475,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // whoever comes back finds the laptop as it was at first
     if (from !== S.level && S.level === "laptop") stage?.reset(true);
     const c = canvas("view"), last = document.createElement("canvas");
-    if (from === S.level || (from !== "laptop" && S.level !== "laptop") || !seen || S.other || STILL.matches || !c.width || !c.height) return;
+    if (from === S.level || (from !== "laptop" && S.level !== "laptop") || !seen || loading || S.other || STILL.matches || !c.width || !c.height) return;
     last.width = c.width; last.height = c.height;
     last.getContext("2d")?.drawImage(c, 0, 0);
     trip = { level: S.level, start: performance.now(), out: S.level === "laptop", pose: seen, last };
@@ -496,7 +497,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     scene.width = Math.round(w * k); scene.height = Math.round(h * k);
     const to = /** @type {CanvasRenderingContext2D} */ (scene.getContext("2d"));
     to.scale(k, k); to.textBaseline = "middle"; to.fillStyle = THEME.well; to.fillRect(0, 0, w, h);
-    paintLaptop(to, w, h, between(trip.pose, seen, at), { stage, picture: picture(), cores: coresNow(), shapes: shapes(), names: false });
+    paintLaptop(to, w, h, between(trip.pose, seen, at), { stage, picture: picture(), cores: coresNow(), shapes: shapes() });
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     // at the picture's or the chip's end, the laptop and the flat view turn into each other
@@ -526,7 +527,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       return;
     }
     if (S.level === "laptop") {
-      const home = homePose(g, w, h);
+      // a moment without the laptop is calmer than another one that is then replaced
+      if (loading) { hits = []; return; }
+      const home = restPose(w, h);
       seen = stage?.works ? stage.look(home, w, h) : home;
       if (trip) return;
       const { screen, chip } = paintLaptop(g, w, h, seen, { stage, picture: picture(), cores: coresNow(), shapes: shapes() });
@@ -766,8 +769,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     $("viewbar").classList.toggle("incore", at === "core" && !!v);
     $("viewTitle").textContent = at === "core" && v ? t("chip.core", { n: core + 1 }) : t(`rail.${at}`);
     $("viewText").hidden = at === "core" && !!v;
-    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t(byHand() ? "view.laptop" : "view.laptop.still") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
-    camera.hidden = !byHand();
+    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t(byHand() || loading ? "view.laptop" : "view.laptop.still") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
+    camera.hidden = !byHand() && !(loading && at === "laptop");
     const open = $("openCore");
     open.hidden = at !== "chip" || !v || !!S.other;
     const says = t("chip.open", { n: core + 1 }), span = /** @type {HTMLElement} */ (open.firstElementChild);

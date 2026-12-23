@@ -2,7 +2,7 @@
 // chip end exactly where the flat views begin.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHIP, EYE, between, cameraOf, chipPose, onChip, onScreen, outline, restPose, screenPose, seesChip, seesScreen } from "../../js/scene/pose.js";
+import { CHIP, CORNERS, EYE, FACE, between, cameraOf, chipPose, coresOn, onChip, onScreen, restPose, screenPose, seesChip, seesScreen } from "../../js/scene/pose.js";
 import { inside } from "../../js/ui/laptop.js";
 
 const PICTURE = { width: 48, height: 30 };
@@ -24,11 +24,10 @@ test("the way into the chip ends straight above it: a square in the middle", () 
 });
 
 test("the laptop fits into every stage, and the screen and the chip are apart on it", () => {
-  for (const [w, h] of [[1200, 700], [860, 306], [376, 150], [420, 152], [300, 600]]) for (const room of [{}, { right: 120 }, { above: 22, below: 22 }]) {
-    const cam = cameraOf(restPose(w, h, room)), corners = [[0, 0], [1, 0], [1, 1], [0, 1]], at = `${w} × ${h}`;
+  for (const [w, h] of [[1200, 700], [860, 306], [376, 150], [420, 152], [300, 600]]) {
+    const cam = cameraOf(restPose(w, h)), corners = [[0, 0], [1, 0], [1, 1], [0, 1]], at = `${w} × ${h}`;
     const screen = corners.map(([a, b]) => cam.at(onScreen(a, b, PICTURE))), chip = corners.map(([a, b]) => cam.at(onChip(a, b)));
-    for (const [x, y] of outline(cam)) assert.ok(x > 0 && x < w && y >= (room.above ?? 0) && y <= h - (room.below ?? 0), `${at}: ${x}, ${y} is off the stage`);
-    for (const p of [...screen, ...chip]) assert.ok(inside(outline(cam), ...p), `${at}: ${p} is off the laptop`);
+    for (const [x, y] of CORNERS.map(cam.at)) assert.ok(x > 0 && x < w && y > 0 && y < h, `${at}: ${x}, ${y} is off the stage`);
     const middle = cam.at(onScreen(0.5, 0.5, PICTURE)), own = cam.at(onChip(0.5, 0.5));
     assert.ok(inside(screen, ...middle) && !inside(chip, ...middle), `${at}: the screen`);
     assert.ok(inside(chip, ...own) && !inside(screen, ...own), `${at}: the chip`);
@@ -50,4 +49,16 @@ test("what can't be seen can't be selected: the screen from behind, the chip thr
     [-0.42, 0.5, true, true, "at first"], [0, 1.5, true, true, "from above"], [Math.PI, 0.35, false, false, "from behind, low"], [Math.PI, 1, false, true, "from behind, high"],
     [Math.PI - 0.9, 0.4, false, true, "from behind, past the lid"], [0, -0.2, true, false, "from below"],
   ])) assert.deepEqual([seesScreen(from(yaw, pitch)), seesChip(from(yaw, pitch))], [screen, chip], what);
+});
+
+test("the cores are on the chip, apart from one another and from its name", () => {
+  const edge = (1 - FACE.package) / 2;
+  for (let n = 1; n <= 8; n++) {
+    const all = coresOn(n);
+    assert.equal(all.length, n);
+    all.forEach((a, i) => {
+      assert.ok(a.x > edge && a.y > edge && a.x + a.side < 1 - edge && a.y + a.side < FACE.name.y - FACE.name.high / 2, `core ${i + 1} of ${n}`);
+      for (const b of all.slice(0, i)) assert.ok(Math.abs(a.x - b.x) > a.side - 1e-9 || Math.abs(a.y - b.y) > a.side - 1e-9, `${n} cores overlap`);
+    });
+  }
 });

@@ -44,7 +44,7 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image, map, numbers), and the kernel that writes it, if it isn't the CPU (U13). The page draws them, and follows the trail through them, without knowing the workload |
 | `kernels/*.asm` | The kernels. A comment line `;@ n` marks where sentence n of the kernel in plain words begins (U15); the sentences are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of the cube's kernels belongs to exactly one |
 | `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, `js/ui/network.js` the neural network and its error, and `js/ui/lessons.js` writes a lesson's card |
-| `js/scene/` | The laptop in 3D (U47). `pose.js`: its sizes and the camera, as plain numbers; `laptop.js`: the model as one group of three.js, which any scene could take; `stage.js`: the renderer, the light and the controls. It draws on a canvas of its own, which `js/ui/laptop.js` copies into the view, under the names |
+| `js/scene/` | The laptop in 3D (U47). `pose.js`: its sizes and the camera, as plain numbers; `laptop.js`: the model as one group of three.js, which any scene could take; `stage.js`: the renderer, the light and the controls. It draws on a canvas of its own, which `js/ui/laptop.js` copies into the view |
 | `js/teach/lessons.js`, `js/teach/player.js` | The lessons as data (E19), and what counts as done, guessed and kept. They touch no page: they see it as a small "scene", which the page and the tests both provide, so the tests play every lesson |
 
 Four rules keep it clear:
@@ -52,7 +52,7 @@ Four rules keep it clear:
 1. `js/gpu/` imports nothing from outside itself.
 2. Nothing in `js/gpu/`, `js/run/session.js` or `js/workloads/` touches the page or the Worker, so all of it runs in `node --test`.
 3. Views read only copies of the machine and recordings, never the machine itself (D19). The laptop's model gets the same data.
-4. three.js is imported only in `js/scene/laptop.js` and `js/scene/stage.js`, and the page loads those by itself, after the rest: it works before they are there, and without them.
+4. three.js is imported only in `js/scene/laptop.js` and `js/scene/stage.js`, and the page loads those by itself, after the rest: it works before they are there, and without them. `modulepreload` in the page fetches them together.
 
 **One definition per instruction.** Each computing instruction is one function, such as `ADD: (r, d, a, b) => { regs[r + d] = regs[r + a] + regs[r + b]; }`. A hand-written `switch`, as in the performance test, is only 1 to 8% faster in Chrome's and Safari's engines. One table that reads like the specification is worth more than that.
 
