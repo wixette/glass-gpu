@@ -1590,7 +1590,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   function about() {
     const d = /** @type {HTMLDialogElement} */ ($("about"));
-    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<img class="logo" src="${document.querySelector(".name .full")?.getAttribute("src")}" alt="" draggable="false" /><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
     d.showModal();
   }
 

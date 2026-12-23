@@ -23,7 +23,7 @@ export const SCREEN = { wide: 372, bottom: 22 };
 /** The GPU's window in the right palm rest, where other laptops have a sticker: it closes flush with the case, and the chip lies below it. */
 export const CHIP = { side: 100, x: 137, z: 203, high: 0 };
 /** On the chip, seen from above, as parts of the window's side: the package, the square its cores share, and the middle and the height of its name. */
-export const FACE = { package: 0.84, cores: { side: 0.56, x: 0.22, y: 0.115 }, name: { y: 0.795, high: 0.15 } };
+export const FACE = { package: 0.84, cores: { side: 0.56, x: 0.22, y: 0.115 }, name: { y: 0.795, high: 0.135 } };
 /** Where the cores are on the chip, likewise. @param {number} n @returns {{x: number, y: number, side: number}[]} */
 export function coresOn(n) {
   const columns = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / columns), { side, x, y } = FACE.cores, pitch = side / columns, own = pitch * 0.82;

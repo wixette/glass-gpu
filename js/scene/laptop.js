@@ -3,6 +3,7 @@
 //
 // It is made in code: every part is a slab with rounded corners, and with cut or round edges.
 import * as THREE from "three";
+import { BOX, plain, pointsOf, printName } from "./logo.js";
 import { BODY, CHIP, FACE, GLASS, LEAN, LID, SCREEN, coresOn } from "./pose.js";
 
 /** @typedef {[number, number]} P2 */
@@ -103,9 +104,6 @@ const ROWS = /** @type {{high: number, keys: (number | "left" | "both" | "right"
   { high: 1, keys: [2.25, ...Array(10).fill(1), 2.25] },
   { high: 1, keys: [1, 1, 1, 1.25, 5, 1.25, 1, "left", "both", "right"] },
 ]);
-
-/** What is printed on the chip: the same in every language. */
-export const NAME = "GPU";
 
 /** The picture on the screen: every pixel with thin lines around it, smooth at every size and angle. */
 const pictureShader = () => new THREE.ShaderMaterial({
@@ -215,12 +213,10 @@ export function createLaptop({ amber = "#ffb224", white = "#e9f1f1" } = {}) {
   lid.add(new Slabs().add(round(-LID.half, 0, LID.half, LID.high, [4, 15, 15, 4], 12), -LID.thick, 0, 1.4, flat, { steps: 4 }).mesh("lid's case", metal, { casts: true }));
   lid.add(new Slabs().add(round(-LID.half + 3, 5, LID.half - 3, LID.high - 3, [3, 12, 12, 3], 12), -0.5, 0.15, 0.05, flat).mesh("glass", glass));
   lid.add(new Slabs().add(round(-2, LID.high - 11, 2, LID.high - 7, 2, 3), 0, 0.8, 0.1, flat).mesh("camera", soft));
-  // on its back a cube, the first thing the GPU draws
-  const R = 25, corner = (/** @type {number} */ k) => /** @type {P2} */ ([-R * Math.sin((k * Math.PI) / 3), 150 + R * Math.cos((k * Math.PI) / 3)]);
-  for (const [name, color, ...ks] of /** @type {[string, number, number, number, number][]} */ ([["cube's top", 0xb9e8dc, 5, 0, 1], ["cube's left", 0x3f9c86, 1, 2, 3], ["cube's right", 0x1c6ed0, 3, 4, 5]])) {
-    const shape = [/** @type {P2} */ ([0, 150]), ...ks.map(corner)], mx = shape.reduce((s, p) => s + p[0], 0) / 4, my = shape.reduce((s, p) => s + p[1], 0) / 4;
-    lid.add(new Slabs().add(shape.map(([x, y]) => [mx + (x - mx) * 0.93, my + (y - my) * 0.93]), -LID.thick - 0.7, -LID.thick + 1, 0.3, flat).mesh(name, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.4 })));
-  }
+  // on its back the logo's icon, set into the case in one bright metal
+  const turned = (/** @type {import("./logo.js").Corner[]} */ ring) => pointsOf(ring).map(([x, y]) => new THREE.Vector2(x - BOX / 2, BOX / 2 - y));
+  const inlay = new THREE.Mesh(new THREE.ShapeGeometry(plain().map(({ rings: [out, ...holes] }) => { const s = new THREE.Shape(turned(out)); s.holes = holes.map((h) => new THREE.Path(turned(h))); return s; })), new THREE.MeshStandardMaterial({ color: 0xe4eeee, metalness: 0.55, roughness: 0.3, emissive: 0xb9c8ca, emissiveIntensity: 0.3 }));
+  inlay.name = "logo"; inlay.rotation.y = Math.PI; inlay.position.set(0, 150, -LID.thick - 0.25); lid.add(inlay);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pictureShader());
   screen.name = "screen"; screen.scale.set(SCREEN.wide, 1, 1); screen.position.z = GLASS; lid.add(screen);
   const shine = new THREE.PointLight(0xffffff, 0, 420, 1);
@@ -283,8 +279,7 @@ export function createLaptop({ amber = "#ffb224", white = "#e9f1f1" } = {}) {
       // the canvas covers the package only
       const on = (/** @type {number} */ a) => ((a - (1 - FACE.package) / 2) / FACE.package) * PIXELS, places = coresOn(all.length);
       g.clearRect(0, 0, PIXELS, PIXELS);
-      g.fillStyle = "#e9f1f1"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${(FACE.name.high / FACE.package) * PIXELS * 1.25}px "Helvetica Neue", Arial, sans-serif`;
-      g.fillText(NAME, PIXELS / 2, on(FACE.name.y));
+      printName(g, PIXELS / 2, on(FACE.name.y), (FACE.name.high / FACE.package) * PIXELS, "#b9c8ca");
       all.forEach(({ fill, line }, i) => {
         const x = on(places[i].x), y = on(places[i].y), cell = (places[i].side / FACE.package) * PIXELS, wide = cell * 0.07;
         g.beginPath(); g.roundRect(x + wide / 2, y + wide / 2, cell - wide, cell - wide, cell * 0.12);

@@ -38,6 +38,7 @@
         "./js/run/session.js": "./js/run/session.js?v=0.1.0",
         "./js/run/worker.js": "./js/run/worker.js?v=0.1.0",
         "./js/scene/laptop.js": "./js/scene/laptop.js?v=0.1.0",
+        "./js/scene/logo.js": "./js/scene/logo.js?v=0.1.0",
         "./js/scene/pose.js": "./js/scene/pose.js?v=0.1.0",
         "./js/scene/stage.js": "./js/scene/stage.js?v=0.1.0",
         "./js/teach/lessons.js": "./js/teach/lessons.js?v=0.1.0",
@@ -82,8 +83,8 @@
          status line. Texts come from js/l10n (data-l10n: text; data-l10n-tip: tooltip and
          name for screen readers); data-icon becomes the icon. -->
     <header class="top">
-      <img class="mark" src="images/favicon.svg?v=0.1.0" alt="" draggable="false" />
-      <h1 class="name" data-l10n="app.name">Glass GPU</h1>
+      <!-- The name is a drawing, the same in every language (U49); a phone has the icon alone. -->
+      <h1 class="name"><img class="full" src="images/logo-text.svg?v=0.1.0" alt="Glass GPU" draggable="false" /><img class="mark" src="images/logo.svg?v=0.1.0" alt="Glass GPU" draggable="false" /></h1>
       <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
       <span class="grow"></span>
       <button id="setup" aria-haspopup="dialog"><i data-icon="tune"></i><span class="txt"></span></button>

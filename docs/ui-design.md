@@ -105,7 +105,7 @@ Checked against each other and against earlier decisions, four points needed set
 - **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
 - **Where we simplify (P8),** References lists it under "Where this GPU is simpler than a real one", and a lesson says it again on the spot. The first entry: our GPU is deterministic, so its threads finish in the same order every time, and a real GPU's don't. A lesson of its own may come after v1.0.0 ([plan](../design/mvp-plan.md#after-v100)).
 - **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
-- **What isn't translated (P1, P11).** Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
+- **What isn't translated (P1, P11).** The name "Glass GPU" ([The logo](#the-logo)). Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
 
 ## Part 3: Layout and look
 
@@ -252,6 +252,27 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 **What can be pressed shows it:** the pointer becomes a hand, and the pixel, core or lane under it gets a thin light outline. A press beside a dialog closes it, like its cross and Escape, and changes nothing.
 
+### The logo
+
+A pane of glass over a chip, and under the glass its cores ([U49](../design/open_questions.md#u49-one-logo-and-where-it-is-used), 2026-12-23). It comes as the icon alone, and as the icon with "Glass GPU" in our own lettering: "Glass" thin and clear, "GPU" solid. `js/scene/logo.js` is its only drawing; `pnpm icons` makes the files in `images/` from it, and the laptop draws it itself.
+
+| Place | Version |
+|---|---|
+| Top bar | Icon and text, in color; on a phone the icon alone |
+| Browser tab | Icon alone, in its small drawing |
+| Home screen, installed app | Icon alone, in color, on a dark ground of its own |
+| Laptop's lid | Icon alone, in one bright metal |
+| GPU in the laptop | Icon and "GPU", in one light gray, below the cores. The cores stay plain squares: they show what the chip does, and aren't the logo |
+| About, README | Icon and text, large; in the README in one color on a light page |
+| Get started, Lessons, References | None: the top bar has it already |
+
+- **The name is never translated.** "Glass GPU" is a product's name, as "Windows" is: it is written this way in every language and every script, in the logo and in every text, so one drawing serves all of them. Where a language needs it, a short explanation in that language stands beside the name or after it, as text, and never inside the logo. A test checks that no text loses the name.
+- **The small drawing** is for 24 px or less: the cores stand further apart, and at 16 px every edge is on a whole pixel.
+- **In color only on a dark ground.** Elsewhere it has one color, and the glass is clear.
+- **No amber:** that means "act here" (P10).
+- **Free room** around it is at least a quarter of the icon's height. It is never stretched, outlined or drawn at an angle; only the laptop in the scene turns, and the logo with it.
+- **It doesn't act:** no button and no link looks like the logo.
+
 ### Keys and focus
 
 Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-whole-page) (2026-12-19). Seven rules:
@@ -308,7 +329,7 @@ Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-o
 
 - It is the only thing in 3D, drawn with three.js as in the 8800 and Leibniz simulators, so that the models of the series could stand in one scene one day. It is made in code from few faces, lit so that round corners look round, and isn't any real laptop.
 - **By hand** it is turned with a drag, moved with the other button or two fingers, and zoomed with the wheel or a pinch, within limits: never from underneath, and never out of sight. A press without a drag selects. Three buttons in the bar, "Reset view", − and +, and the keys do the same. It never turns by itself, and whoever leaves it and comes back finds it as it was at first.
-- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip** has as many cores as this GPU, each in the color of what it does now. It lies inside the case, under a window that closes level with the right palm rest, and lights the board around it while cores run. "GPU" is printed on it, the same in every language. Both places have an amber edge, which turns white under the pointer, and nothing is written around the laptop ([U48](../design/open_questions.md#u48-the-laptop-without-names-around-it-and-the-gpu-inside-it)). What can't be seen can't be selected.
+- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip** has as many cores as this GPU, each in the color of what it does now. It lies inside the case, under a window that closes level with the right palm rest, and lights the board around it while cores run. The logo's icon and "GPU" are printed on it, the same in every language, and the icon is on the back of the lid ([The logo](#the-logo)). Both places have an amber edge, which turns white under the pointer, and nothing is written around the laptop ([U48](../design/open_questions.md#u48-the-laptop-without-names-around-it-and-the-gpu-inside-it)). What can't be seen can't be selected.
 - Nothing stands out of the case that wouldn't on a real one: the keys are level with it, and the pad lies a little lower.
 - **While three.js loads,** the stage stays empty, for about 0.3 seconds on a fast connection. **Without WebGL,** a simpler drawing with the same proportions has its place. It can't be turned, and the buttons for it aren't shown. A slow computer gets the model without cast shadows and in fewer pixels.
 - **Going in and out** moves the eye. Into the screen, it ends straight in front of it, with every pixel exactly where the picture view has it; into the chip, straight above it. The level changes at once, and only the drawing takes its 0.9 seconds, so nothing waits for it. Any press or key ends it, and with less motion asked for, there is none.

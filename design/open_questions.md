@@ -122,7 +122,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
 | U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
 | U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
-| U49 | One logo, and where it is used | UI | P1 | Proposed |
+| U49 | One logo, and where it is used | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1817,7 +1817,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U49. One logo, and where it is used
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner's test (2026-12-23). The top bar has four squares in an amber frame, the GPU in the laptop four squares and "GPU", and the laptop's lid a cube in three colors: three signs for one product. Two of them also say something else on this page: amber is "act here", and a blue square among green ones is a core that waits for memory. The owner asks for a logo in two versions, the icon alone and the icon with "Glass GPU", with lettering of its own, and for simple rules of use.
 - **Candidates for the icon** (all in [experiments/logo](../experiments/logo/), `candidates.png`):
   - **A. Glass cube.** A cube of glass whose lit edges make a G. *For:* it joins the name (glass, G) with what the GPU here draws (the cube); a solid thing, like the sister simulators' logos; works in one color. *Against:* a G in a hexagon is a known idea among logos; the glass faces hardly show at 16 pixels, where only the G is left.
@@ -1826,18 +1826,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **D. Four cores, tidied.** Today's icon without the amber frame. *For:* the least change. *Against:* looks like other well-known signs of four squares, and like the chip's cores, which it isn't.
 - **Candidates for the lettering:** **1.** drawn for us, as paths: "Glass" thin and clear, "GPU" solid. **2.** the page's font, light and heavy: less work, and less our own.
 - **Recommendation:** A with lettering 1.
-- **Rules of use, a draft:**
-
-  | Place | Version |
-  |---|---|
-  | Top bar | Icon and text, in color; on a phone the icon alone |
-  | Browser tab, home screen | Icon alone, in color; below 24 pixels with thicker lines |
-  | Laptop's lid | Icon alone, in one color, like metal set into the lid |
-  | GPU in the laptop | Icon and "GPU" of the lettering, small, in one light gray, below the cores. The cores stay plain squares: they show what the chip does, and aren't the logo |
-  | About, README | Icon and text, large, in color |
-  | Get started, Lessons, References | None: the top bar has it already |
-
-  In every place: no amber; free room around it of a quarter of the icon's height; in color on dark ground only, in one color elsewhere; never turned, stretched or outlined; "Glass GPU" isn't translated.
+- **Decision** (owner, 2026-12-23): **icon B**, made simpler so that it holds when small, with **lettering 1**; and the proposed rules of use, with one more: **"Glass GPU" is never translated,** like "Windows", so that one drawing serves every language; a short explanation in the language may stand beside it.
+- **As built:** Five simpler versions were compared at real sizes (`panes.png`). Chosen is the last: four cores in place of nine, all inside the glass; the chip only a corner behind it, with a gap between them. A second drawing for 24 pixels or less has every edge on a whole pixel at 16. With the four cores in the glass it looks less like the sign for "copy". A text search found no logo close to it; that is no search of trademarks. The rules are in [UI design, "The logo"](../docs/ui-design.md#the-logo).
 
 ## R. Releases
 

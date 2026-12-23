@@ -111,14 +111,14 @@ export function stamp(html, page, version, modules) {
 
 /**
  * Every file the site needs to work without a network, relative to the repository root: the
- * page ("./"), what it names, the modules, what the stylesheets and the manifest name, and
+ * page ("./"), what its links and pictures name, the modules, what the stylesheets and the manifest name, and
  * the kernels.
  * @param {string} [root]
  * @returns {string[]}
  */
 export function siteFiles(root = ROOT) {
   const read = (/** @type {string} */ f) => readFileSync(join(root, f), "utf8"), plain = (/** @type {string} */ f) => f.replace(/\?.*$/, "");
-  const named = [...read("index.html").matchAll(/<link [^>]*href="([^"]*)"/g)].map((m) => plain(m[1])).filter((f) => !f.includes(":"));
+  const named = [...read("index.html").matchAll(/<(?:link [^>]*href|img [^>]*src)="([^"]*)"/g)].map((m) => plain(m[1])).filter((f) => !f.includes(":"));
   const fonts = stylesheets(root).flatMap((s) => [...read(s).matchAll(/url\((["']?)([^"')#:]+)\1\)/g)].map((m) => join(dirname(s), plain(m[2])).split("\\").join("/")));
   const icons = JSON.parse(read("manifest.webmanifest")).icons.map((/** @type {{src: string}} */ i) => i.src);
   return [...new Set(["./", ...named, ...fonts, ...icons, ...moduleFiles(root), ...walk(root, "kernels", [".asm"])])].sort();

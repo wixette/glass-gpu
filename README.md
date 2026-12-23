@@ -1,4 +1,10 @@
 # glass-gpu
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/logo-text.svg" />
+  <img src="images/logo-text-one-color.svg" alt="Glass GPU" height="72" />
+</picture>
+
 See inside a GPU: from a spinning cube, a learning neural network or a swarm of planets down to every thread and every clock cycle.
 
 > [!WARNING]

@@ -7,6 +7,7 @@ It is ready for everyone.
 - The laptop is a real model in 3D, with the GPU's own picture on its screen and its cores on the chip, which can be seen inside the case through a window in the right palm rest. Drag to turn it, use the wheel or two fingers to zoom, or the buttons and keys. It is drawn with three.js, like the models of the other simulators of the series.
 - Selecting its screen or its chip goes there: into the screen until the picture is the picture view's, or down onto the chip. It takes less than a second, any press or key ends it, and it is left out if the system asks for less motion.
 - While the GPU plays, a lane fades from one state to the next instead of jumping, so nothing flashes, at any speed. When it stands still, the colors are exact.
+- One logo everywhere: a pane of glass over a chip, with the name in its own lettering. It is on the top bar, the browser tab, the laptop's lid and its GPU.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
 - Screen readers hear what the chip and the core show, after every step: each warp, the instruction, and the selected thread's numbers. The timeline is a slider for them. Buttons can be called by the words on them, and high contrast shows what is chosen.
 - "Copy link" in the menu: to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread.

@@ -3,7 +3,6 @@
 
 /** @type {Record<string, string>} */
 export default {
-  "app.name": "Glass GPU",
   "app.preview": "Preview",
   "app.previewTip": "Not finished: a look at the work so far",
 

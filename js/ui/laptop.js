@@ -3,8 +3,9 @@
 // selected on it. Where the browser has no WebGL, a simpler drawing of a few dozen flat faces has
 // its place: the same laptop, seen from the same side.
 import { STATE } from "../gpu/machine.js";
+import { printName } from "../scene/logo.js";
 import { BODY, FACE, LEAN, LID, SCREEN, cameraOf, coresOn, onChip, onLid, onScreen, seesChip, seesScreen } from "../scene/pose.js";
-import { AMBER, LOOK, css, text } from "./paint.js";
+import { AMBER, LOOK, css } from "./paint.js";
 import { THEME } from "./theme.js";
 import { GRID, UNWRITTEN, paintShapes } from "./views.js";
 
@@ -102,7 +103,7 @@ function paintChipOn(g, cam, cores) {
   const [o, a, b] = [onChip(0, 0), onChip(1, 0), onChip(0, 1)].map(cam.at);
   g.save();
   g.transform((a[0] - o[0]) / 100, (a[1] - o[1]) / 100, (b[0] - o[0]) / 100, (b[1] - o[1]) / 100, ...o);
-  text(g, "GPU", 50, FACE.name.y * 100, { size: FACE.name.high * 125, weight: 700, color: THEME.text, align: "center" });
+  printName(g, 50, FACE.name.y * 100, FACE.name.high * 100, THEME.text2);
   g.restore();
 }
 

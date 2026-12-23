@@ -85,8 +85,7 @@ select:hover:enabled { background-color: var(--hover); }
 
 /* ---- top bar and status line ---- */
 .top { display: flex; align-items: center; gap: 8px; padding: 0 var(--gap) 0 16px; min-width: 0; }
-.mark { width: 22px; height: 22px; flex: none; }
-.name { font-size: var(--t4); font-stretch: 118%; font-weight: 650; white-space: nowrap; }
+.name { flex: none; } .name img { display: block; height: 28px; } .name .mark { display: none; }
 .badge { font-size: var(--t1); line-height: 18px; color: var(--text2); border: 1px solid var(--edge); border-radius: 9px; padding: 0 8px; white-space: nowrap; }
 #setup { min-width: 0; flex: 0 1 auto; border-color: var(--line); background: var(--panel); }
 #setup:hover:enabled { background: var(--control); border-color: var(--edge); }
@@ -373,7 +372,7 @@ dialog { background: var(--panel); color: inherit; border: 1px solid var(--edge)
 dialog::backdrop { background: rgba(4, 9, 10, .66); }
 dialog form { padding: 0 20px; }
 dialog .dhead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 14px 12px 10px 20px; background: var(--panel); }
-dialog h2 { font-size: 18px; }
+dialog h2 { font-size: 18px; } #about .logo { display: block; height: 52px; margin: 14px 0 4px; }
 dialog .dhead button { width: var(--h); padding: 0; flex: none; }
 dialog .buttons { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; margin: 4px -20px 0; padding: 12px 20px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 dialog p { margin: 0 0 12px; }
@@ -442,7 +441,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 61px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
   .more { --player-h: calc(var(--h) + var(--timeline-h) + var(--closeup-h, 74px) + 33px); }
   .viewbar { --h: 32px; } #setup .icon { display: none; }
-  .top { padding: 0 4px 0 12px; gap: 6px; } .badge, #menuButton .txt { display: none; } #menuButton { padding: 0 9px; } #setup { margin-left: auto; }
+  .top { padding: 0 4px 0 12px; gap: 6px; } .name .full { display: none; } .name .mark { display: block; } .badge, #menuButton .txt { display: none; } #menuButton { padding: 0 9px; } #setup { margin-left: auto; }
   .machine { grid: "rail" auto "stage" minmax(0, 1fr) "player" auto / minmax(0, 1fr); }
   .rail { container-type: normal; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
   .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 0; min-width: 0; height: 48px; padding: 2px; font-size: var(--t1); }
@@ -462,7 +461,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .turn { padding: 8px 10px; scroll-margin-top: 56px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
 }
 
-@media (max-width: 389px) and (orientation: portrait) { .mark { display: none; } #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+@media (max-width: 389px) and (orientation: portrait) { #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a phone on its side: everything stays, each part as low as it can be */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -472,7 +471,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .sheet { padding: 12px; } .sheet .bar { top: -12px; margin: 0 -12px 6px; padding: 6px 12px; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
-@media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .name .full { display: none; } .name .mark { display: block; } .badge, #menuButton .txt { display: none; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a finger needs more room than a pointer */
 @media (pointer: coarse) and (min-width: 600px) and (min-height: 521px) { :root { --h: 38px; } }

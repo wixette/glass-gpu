@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8" /><title>Glass GPU: simpler versions of icon B</title>
+<link rel="stylesheet" href="../../css/fonts.css" />
+<style>
+  body { margin: 0; padding: 24px 30px; width: 1500px; box-sizing: border-box; background: #0d1719; color: #b9c8ca; font: 14px/1.4 "Roboto Flex Variable", sans-serif; }
+  h1 { color: #e9f1f1; font-size: 22px; margin: 0 0 14px; } .row { display: grid; grid-template-columns: 210px 170px 230px 1fr; gap: 24px; align-items: center; border-top: 1px solid #24353a; padding: 14px 0; }
+  b { color: #e9f1f1; font-size: 16px; } .s { display: flex; gap: 14px; align-items: center; } canvas { image-rendering: pixelated; }
+  .p { background: #f4f7f7; border-radius: 8px; padding: 10px; } .l { background: #2b454e; border-radius: 8px; padding: 10px; }
+</style>
+<h1>Simpler versions of icon B (U49): real pixels, five times larger</h1><div id="rows"></div>
+<script type="module">
+  import { PANES } from "./panes.js";
+  const svg = (d, n) => `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 64 64">${d}</svg>`;
+  const rows = document.getElementById("rows");
+  for (const { name, draw } of PANES) {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<b>${name}</b>${svg(draw({}), 130)}<div class="s"><span class="p">${svg(draw({ one: "#0f4c43" }), 60)}</span><span class="l">${svg(draw({ one: "#b9c8ca" }), 60)}</span></div><div class="s"></div>`;
+    rows.append(row);
+    for (const n of [16, 20, 24, 32]) { const c = document.createElement("canvas"); c.width = c.height = n; c.style.width = `${n * 5}px`; row.lastChild.append(c); const i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(svg(draw({ small: n <= 24 }), n))}`; i.decode().then(() => c.getContext("2d").drawImage(i, 0, 0)); }
+  }
+</script></html>

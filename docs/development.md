@@ -55,6 +55,7 @@ Whoever makes a change says which checks ran and which didn't.
 Three more commands keep the page's files right:
 
 ```
+pnpm icons        # writes the logo's files and the icons in images/ from js/scene/logo.js, with Chrome
 pnpm vendor       # copies three.js, the font and the icons from node_modules into vendor/
 pnpm stamp        # writes the version into every file name the page uses
 pnpm version X.Y.Z  # sets the version, then stamps
