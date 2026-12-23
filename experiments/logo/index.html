@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" /><title>Glass GPU: candidates for the logo</title>
+<link rel="stylesheet" href="../../css/fonts.css" />
+<style>
+  body { margin: 0; padding: 28px 32px; background: #0d1719; color: #b9c8ca; font: 14px/1.4 "Roboto Flex Variable", "Roboto Flex", sans-serif; width: 1560px; box-sizing: border-box; }
+  h1 { color: #e9f1f1; font-size: 22px; margin: 0 0 18px; } h2 { color: #e9f1f1; font-size: 17px; margin: 0 0 10px; }
+  .row { display: grid; grid-template-columns: 150px 330px 190px 250px 200px 200px; gap: 18px; align-items: center; padding: 18px 0; border-top: 1px solid #24353a; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; } small { display: block; color: #8fa2a6; margin-top: 6px; }
+  .bar { background: #0d1719; border: 1px solid #24353a; border-radius: 8px; height: 46px; display: flex; align-items: center; padding: 0 12px; }
+  .lid { height: 126px; border-radius: 12px; background: linear-gradient(160deg, #35505a, #223a42); display: grid; place-items: center; box-shadow: inset 0 1px 0 #6f8a92; }
+  .chip { width: 126px; height: 126px; border-radius: 10px; background: #1d5146; padding: 9px; box-sizing: border-box; margin: auto; } .chip > div { background: #20292c; height: 100%; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
+  .chip i { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 6px; width: 58px; height: 58px; } .chip i b { background: #78f3cf; border-radius: 4px; } .chip i b:last-child { background: #1c6ed0; }
+  .paper { background: #f4f7f7; border-radius: 8px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; justify-content: center; }
+</style>
+<h1>Glass GPU: candidates for the logo (U49)</h1>
+<div id="rows"></div>
+<script type="module">
+  import { C, MARKS, icon, lockup, typed, word } from "./marks.js";
+  const metal = "#b9c8ca", etched = "#9fb0b3";
+  const small = (o) => { const w = word(o); return `<svg height="11" viewBox="${w.wide - 82} 8 82 34">${w.svg}</svg>`; };
+  document.getElementById("rows").innerHTML = MARKS.map(({ id, name, draw }) => `<div class="row">
+    <div><h2>${id}. ${name}</h2>${icon(draw, 112)}</div>
+    <div>${lockup(draw, 60)}<small>icon and text</small></div>
+    <div><div class="sizes">${[48, 32, 24, 16].map((s) => icon(draw, s)).join("")}</div><small>48, 32, 24, 16 pixels</small><div class="paper" style="margin-top:10px">${icon(draw, 32, { one: "#0f4c43" })}${lockup(draw, 26, { one: "#0f4c43", word: { glass: "#0f4c43", gpu: "#0f4c43" } })}</div><small>one color</small></div>
+    <div><div class="bar">${lockup(draw, 28)}</div><small>top bar</small></div>
+    <div><div class="lid">${icon(draw, 46, { one: metal })}</div><small>laptop lid, one color</small></div>
+    <div><div class="chip"><div><i><b></b><b></b><b></b><b></b></i><span style="display:flex;gap:5px;align-items:center">${icon(draw, 17, { one: etched })}${small({ gpu: etched, glass: etched })}</span></div></div><small style="text-align:center">chip: the cores stay cores</small></div>
+  </div>`).join("") + `<div class="row" style="grid-template-columns:150px 1fr 1fr"><h2>Lettering</h2><div><svg height="64" width="420" viewBox="0 0 280 50">${word().svg}</svg><small>1. Drawn for us: "Glass" thin and clear, "GPU" solid</small></div><div><svg height="64" width="420" viewBox="0 0 280 50">${typed()}</svg><small>2. The page's own font, light and heavy</small></div></div>`;
+</script>
+</html>

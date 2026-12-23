@@ -122,6 +122,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
 | U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
 | U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
+| U49 | One logo, and where it is used | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1813,6 +1814,30 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **No names outside the laptop.** The screen needs none. The GPU is named on the chip itself.
   - **The pad lies lower than the case.**
 - **As built:** The window is level with the case, with the board and the chip 4 to 7 units below it, and a little larger than before (100 instead of 88 units), so that there is room for the name. The name is "GPU", not "Glass GPU" or the logo: three letters can be read at a third of the size, and the logo's four squares would look like four more cores. The keys were too high as well and are level now. While three.js loads, the stage stays empty; the simpler drawing is only for browsers without WebGL.
+
+### U49. One logo, and where it is used
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner's test (2026-12-23). The top bar has four squares in an amber frame, the GPU in the laptop four squares and "GPU", and the laptop's lid a cube in three colors: three signs for one product. Two of them also say something else on this page: amber is "act here", and a blue square among green ones is a core that waits for memory. The owner asks for a logo in two versions, the icon alone and the icon with "Glass GPU", with lettering of its own, and for simple rules of use.
+- **Candidates for the icon** (all in [experiments/logo](../experiments/logo/), `candidates.png`):
+  - **A. Glass cube.** A cube of glass whose lit edges make a G. *For:* it joins the name (glass, G) with what the GPU here draws (the cube); a solid thing, like the sister simulators' logos; works in one color. *Against:* a G in a hexagon is a known idea among logos; the glass faces hardly show at 16 pixels, where only the G is left.
+  - **B. Pane over a chip.** Where the glass lies, one sees the cores. *For:* says best what the simulator does. *Against:* many small parts, weak at 16 pixels; looks like the usual sign for "copy".
+  - **C. G of lanes.** Bars side by side, one of another color: the thread one follows. *For:* the most its own, and about parallel work; flat and simple. *Against:* no glass in it; the G isn't seen at once, and the bars look like the timeline.
+  - **D. Four cores, tidied.** Today's icon without the amber frame. *For:* the least change. *Against:* looks like other well-known signs of four squares, and like the chip's cores, which it isn't.
+- **Candidates for the lettering:** **1.** drawn for us, as paths: "Glass" thin and clear, "GPU" solid. **2.** the page's font, light and heavy: less work, and less our own.
+- **Recommendation:** A with lettering 1.
+- **Rules of use, a draft:**
+
+  | Place | Version |
+  |---|---|
+  | Top bar | Icon and text, in color; on a phone the icon alone |
+  | Browser tab, home screen | Icon alone, in color; below 24 pixels with thicker lines |
+  | Laptop's lid | Icon alone, in one color, like metal set into the lid |
+  | GPU in the laptop | Icon and "GPU" of the lettering, small, in one light gray, below the cores. The cores stay plain squares: they show what the chip does, and aren't the logo |
+  | About, README | Icon and text, large, in color |
+  | Get started, Lessons, References | None: the top bar has it already |
+
+  In every place: no amber; free room around it of a quarter of the icon's height; in color on dark ground only, in one color elsewhere; never turned, stretched or outlined; "Glass GPU" isn't translated.
 
 ## R. Releases
 
