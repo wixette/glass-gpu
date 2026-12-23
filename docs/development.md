@@ -27,6 +27,31 @@ pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000
 
 `node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level, in both languages, with the cube and with the neural network, in under a minute. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
 
+`node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.
+
+### Which checks, and when
+
+Playing every lesson at every size takes minutes, so not every change gets every check (the owner's rule, 2026-12-23):
+
+| When | What runs |
+|---|---|
+| Every commit | `pnpm check:refs`, `pnpm typecheck`, `pnpm test`, and what has changed is tried in a real browser, with screenshots. For documents alone, `pnpm check:refs` |
+| Layout or texts changed | `try-layout.mjs` |
+| Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
+| The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
+| The lanes' colors or the playing changed | `try-flashes.mjs` |
+| The list of files or `sw.js` changed | `try-offline.mjs` |
+| The 3D laptop, dragging and keys, or a browser feature not used before | a short try in Firefox and in Safari's engine |
+
+**The full check** is all of them at every size and in both languages, with the lessons in all three browsers. It runs:
+
+1. before a release;
+2. after a change that reaches the whole page: its structure, the shared styles, the lesson player, or a new version of a library;
+3. at the end of a batch of fixes, such as those from a manual test;
+4. when the owner asks.
+
+Whoever makes a change says which checks ran and which didn't.
+
 Three more commands keep the page's files right:
 
 ```
