@@ -11,8 +11,8 @@ import { THEME } from "./theme.js";
 /** @typedef {import("./frozen.js").Thread} Thread */
 /**
  * A place on a canvas that does something when selected. `spot` is the part of it under the
- * pointer, if it has parts, such as a pixel of the picture; `shape` its corners, if it is no box.
- * @typedef {{x: number, y: number, w: number, h: number, act: (x: number, y: number) => void, spot?: (x: number, y: number) => {x: number, y: number, w: number, h: number}, shape?: [number, number][]}} Hit
+ * pointer, if it has parts, such as a pixel of the picture; `shape` its corners, if it is no box; `part` a place of the laptop's, which shows by itself that the pointer is on it.
+ * @typedef {{x: number, y: number, w: number, h: number, act: (x: number, y: number) => void, spot?: (x: number, y: number) => {x: number, y: number, w: number, h: number}, shape?: [number, number][], part?: "screen" | "chip"}} Hit
  */
 
 /**

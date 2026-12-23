@@ -106,14 +106,14 @@ function paintChipOn(g, cam, cores) {
   g.restore();
 }
 
-/** @param {CanvasRenderingContext2D} g @param {Camera} cam @param {Picture} picture @param {number[]} cores @param {import("./views.js").Shapes} [shapes] */
-function paintFlat(g, cam, picture, cores, shapes) {
+/** @param {CanvasRenderingContext2D} g @param {Camera} cam @param {Picture} picture @param {number[]} cores @param {import("./views.js").Shapes | undefined} shapes @param {"screen" | "chip" | null} over */
+function paintFlat(g, cam, picture, cores, shapes, over) {
   g.lineJoin = "round";
   // the lid, and on it the screen
   solid(g, cam, lidSheet, lidOut);
   const tall = (SCREEN.wide * picture.height) / picture.width;
   face(g, sheet(-LID.half + 4, 6, LID.half - 4, SCREEN.bottom + tall + 11, 7, onLid).map(cam.at), "#030606");
-  face(g, paintScreen(g, cam, picture, shapes), null, AMBER, 1.5);
+  face(g, paintScreen(g, cam, picture, shapes), null, over === "screen" ? THEME.text : AMBER, 1.5);
   // the body, with its keys, the pad and the chip
   solid(g, cam, bodySheet, [0, BODY.thick, 0]);
   if (!sees(cam, [0, 0, 0], [0, 1, 0])) return;
@@ -127,7 +127,7 @@ function paintFlat(g, cam, picture, cores, shapes) {
   }
   face(g, flat(-76, 152, 76, 252, 0).map(cam.at), "#7e8d92");
   paintChipOn(g, cam, cores);
-  face(g, [onChip(0, 0), onChip(1, 0), onChip(1, 1), onChip(0, 1)].map(cam.at), null, AMBER, 1.5);
+  face(g, [onChip(0, 0), onChip(1, 0), onChip(1, 1), onChip(0, 1)].map(cam.at), null, over === "chip" ? THEME.text : AMBER, 1.5);
 }
 
 /** The last picture that three.js was given, as bytes. @type {Uint8Array | null} */ let bytes = null;
@@ -147,26 +147,28 @@ function rgbaOf({ width, height, at }) {
  * @param {Picture} o.picture
  * @param {number[]} o.cores  what each core does now
  * @param {import("./views.js").Shapes} [o.shapes]  the corners and triangles written so far, as on the picture view (P10)
+ * @param {"screen" | "chip" | null} [o.over]  the one the pointer is on: its edge is white
  * @returns {{screen: P2[] | null, chip: P2[] | null}}  where the two places are, if they can be seen
  */
-export function paintLaptop(g, w, h, pose, { stage, picture, cores, shapes }) {
+export function paintLaptop(g, w, h, pose, { stage, picture, cores, shapes, over = null }) {
   const cam = cameraOf(pose), corners = /** @type {P2[]} */ ([[0, 0], [1, 0], [1, 1], [0, 1]]);
   const screenAt = corners.map(([a, b]) => onScreen(a, b, picture)), chipAt = corners.map(([a, b]) => onChip(a, b));
   const seen = { screen: seesScreen(cam.from) && screenAt.every(cam.before), chip: seesChip(cam.from) && chipAt.every(cam.before) };
   if (stage?.works) {
     stage.laptop.show(rgbaOf(picture), picture.width, picture.height, GRID);
     stage.laptop.work(cores.map(coreLook), cores.filter((s) => s === STATE.issued).length / Math.max(1, cores.length));
+    stage.laptop.mark(over);
     g.drawImage(stage.draw(pose, w, h), 0, 0, w, h);
     if (shapes && seen.screen) paintShapes(g, ([x, y]) => cam.at(onScreen(x / picture.width, y / picture.height, picture)), (cam.scale * SCREEN.wide) / picture.width, shapes);
-  } else paintFlat(g, cam, picture, cores, shapes);
+  } else paintFlat(g, cam, picture, cores, shapes, over);
   return { screen: seen.screen ? screenAt.map(cam.at) : null, chip: seen.chip ? chipAt.map(cam.at) : null };
 }
 
 /** Whether a place is inside a shape. @param {P2[]} shape @param {number} x @param {number} y */
 export const inside = (shape, x, y) => shape.reduce((is, [x0, y0], i) => { const [x1, y1] = shape[(i + 1) % shape.length]; return y0 > y !== y1 > y && x < ((x1 - x0) * (y - y0)) / (y1 - y0) + x0 ? !is : is; }, false);
 
-/** A shape that can be selected. @param {P2[]} shape @param {() => void} act @returns {Hit} */
-export function hitOf(shape, act) {
+/** One of the laptop's places, to be selected. @param {"screen" | "chip"} part @param {P2[]} shape @param {() => void} act @returns {Hit} */
+export function hitOf(part, shape, act) {
   const xs = shape.map((p) => p[0]), ys = shape.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, act, shape };
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, act, shape, part };
 }

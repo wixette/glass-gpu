@@ -371,16 +371,17 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const codeBeside = () => S.level === "core" && !!S.view && !S.other && $("stage").clientWidth >= 760;
 
   /** Where the pointer is on the stage. @type {{x: number, y: number} | null} */ let pointer = null;
+  /** Which of the laptop's places it is on. @type {"screen" | "chip" | null} */ let over = null;
   /** Outlines what a click would select. While something plays, what is under the pointer changes too fast for it. */
   function drawHover() {
     const c = canvas("view"), box = $("hover"), hit = pointer && !S.playing && !player.locked && !stage?.held ? hitAt(pointer.x, pointer.y) : undefined;
-    box.hidden = !hit;
+    // the laptop's places have an edge already, which turns white (U47)
+    if ((hit?.part ?? null) !== over) { over = hit?.part ?? null; if (S.level === "laptop") paintStage(); }
+    box.hidden = !hit || !!hit.part;
     c.style.cursor = hit ? "pointer" : byHand() ? (stage?.held ? "grabbing" : "grab") : "";
-    if (!hit || !pointer) return;
+    if (!hit || !pointer || hit.part) return;
     const r = hit.spot?.(pointer.x - hit.x, pointer.y - hit.y) ?? hit;
     box.classList.toggle("sharp", r.w < 40 && S.level === "picture");
-    box.classList.toggle("shape", !!hit.shape);
-    box.innerHTML = hit.shape ? `<svg><polygon points="${hit.shape.map(([x, y]) => `${x - r.x + 1},${y - r.y + 1}`).join(" ")}"/></svg>` : "";
     Object.assign(box.style, { left: `${c.offsetLeft + r.x - 1}px`, top: `${c.offsetTop + r.y - 1}px`, width: `${r.w + 2}px`, height: `${r.h + 2}px` });
   }
 
@@ -532,8 +533,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const home = restPose(w, h);
       seen = stage?.works ? stage.look(home, w, h) : home;
       if (trip) return;
-      const { screen, chip } = paintLaptop(g, w, h, seen, { stage, picture: picture(), cores: coresNow(), shapes: shapes() });
-      hits = [...(screen ? [hitOf(screen, () => go("picture"))] : []), ...(chip ? [hitOf(chip, () => go("chip"))] : [])];
+      const { screen, chip } = paintLaptop(g, w, h, seen, { stage, picture: picture(), cores: coresNow(), shapes: shapes(), over });
+      hits = [...(screen ? [hitOf("screen", screen, () => go("picture"))] : []), ...(chip ? [hitOf("chip", chip, () => go("chip"))] : [])];
       return;
     }
     if (S.level !== "picture") seen = chipPose(w, h);

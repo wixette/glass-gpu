@@ -1,7 +1,7 @@
 // The laptop as an object of three.js (U47). It isn't any real laptop. It knows nothing of the
 // page: any scene can take its group, light it, and give it a picture and a chip to show.
 //
-// It is low-poly and made in code: every part is a slab with rounded corners and cut edges.
+// It is made in code: every part is a slab with rounded corners, and with cut or round edges.
 import * as THREE from "three";
 import { BODY, CHIP, FACE, GLASS, LEAN, LID, SCREEN, coresOn } from "./pose.js";
 
@@ -21,28 +21,37 @@ const onDeck = (x, z, y) => [x, y, z];
 /** On the lid, before it is leaned back: across, up, and out of its front. @type {Place} */
 const flat = (x, y, out) => [x, y, out];
 
+/** Faces that meet at less than this are one round surface, and others have an edge between them. */
+const CREASE = Math.cos((32 * Math.PI) / 180);
+
 /** Collects slabs of one material into one mesh. */
 class Slabs {
   /** @type {number[]} */ points = [];
-  /** @param {number[][]} abc @param {THREE.Vector3} middle  of the part, which every face looks away from */
-  face([a, b, c], middle) {
+  /** Faces that another mesh has: they only count for how the ones beside them are lit. @type {number[]} */ others = [];
+  /** @param {number[][]} abc @param {THREE.Vector3} middle  of the part, which every face looks away from @param {number[]} [to] */
+  face([a, b, c], middle, to = this.points) {
     const [A, B, C] = [a, b, c].map((p) => new THREE.Vector3(...p)), n = B.clone().sub(A).cross(C.clone().sub(A));
-    this.points.push(...(n.dot(A.clone().sub(middle)) < 0 ? [...a, ...c, ...b] : [...a, ...b, ...c]));
+    to.push(...(n.dot(A.clone().sub(middle)) < 0 ? [...a, ...c, ...b] : [...a, ...b, ...c]));
   }
   /**
-   * A slab over an outline, from one height to another, its edges cut.
-   * @param {P2[]} shape @param {number} h0 @param {number} h1 @param {number} cut @param {Place} [on] @param {number} [low]  the lower edge's cut, if it is another @param {boolean} [open]  without its upper side
+   * A slab over an outline, from one height to another, its edges cut, or rounded.
+   * @param {P2[]} shape @param {number} h0 @param {number} h1 @param {number} cut @param {Place} [on]
+   * @param {object} [o]
+   * @param {number} [o.low]  the lower edge's cut, if it is another
+   * @param {number} [o.steps]  1: the edges are cut; more: they are round
+   * @param {boolean} [o.open]  another mesh is its upper side
    */
-  add(shape, h0, h1, cut, on = onDeck, low = cut, open = false) {
+  add(shape, h0, h1, cut, on = onDeck, { low = cut, steps = 1, open = false } = {}) {
     const n = shape.length, cx = shape.reduce((s, p) => s + p[0], 0) / n, cy = shape.reduce((s, p) => s + p[1], 0) / n;
     const wx = Math.max(...shape.map((p) => p[0])) - cx, wy = Math.max(...shape.map((p) => p[1])) - cy, middle = new THREE.Vector3(...on(cx, cy, (h0 + h1) / 2));
     const ring = (/** @type {number} */ by, /** @type {number} */ h) => shape.map(([x, y]) => on(cx + (x - cx) * (1 - by / wx), cy + (y - cy) * (1 - by / wy), h));
-    const rings = [ring(low, h0), ring(0, h0 + low), ring(0, h1 - cut), ring(cut, h1)], ends = [on(cx, cy, h0), on(cx, cy, h1)];
+    const turns = Array.from({ length: steps + 1 }, (_, k) => ((k / steps) * Math.PI) / 2);
+    const rings = [...turns.map((a) => ring(low * (1 - Math.sin(a)), h0 + low * (1 - Math.cos(a)))), ...turns.map((a) => ring(cut * (1 - Math.cos(a)), h1 - cut * (1 - Math.sin(a))))], ends = [on(cx, cy, h0), on(cx, cy, h1)], last = rings.length - 1;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      for (let r = 0; r < 3; r++) { this.face([rings[r][i], rings[r][j], rings[r + 1][j]], middle); this.face([rings[r][i], rings[r + 1][j], rings[r + 1][i]], middle); }
+      for (let r = 0; r < last; r++) { this.face([rings[r][i], rings[r][j], rings[r + 1][j]], middle); this.face([rings[r][i], rings[r + 1][j], rings[r + 1][i]], middle); }
       this.face([ends[0], rings[0][i], rings[0][j]], middle);
-      if (!open) this.face([ends[1], rings[3][i], rings[3][j]], middle);
+      this.face([ends[1], rings[last][i], rings[last][j]], middle, open ? this.others : this.points);
     }
     return this;
   }
@@ -56,12 +65,29 @@ class Slabs {
     }
     return this;
   }
+  /** How each corner of each face is lit: like the faces around it that go on smoothly, the larger ones more. */
+  normals() {
+    const all = [...this.points, ...this.others], /** @type {Map<string, number[][]>} */ at = new Map(), own = [], out = [];
+    const key = (/** @type {number} */ i) => `${Math.round(all[i] * 50)},${Math.round(all[i + 1] * 50)},${Math.round(all[i + 2] * 50)}`;
+    for (let f = 0; f < all.length; f += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = all.slice(f, f + 9), ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], size = Math.hypot(...n), one = size > 1e-9 ? [n[0] / size, n[1] / size, n[2] / size, size] : [0, 0, 0, 0];
+      own.push(one);
+      if (size > 1e-9) for (let k = 0; k < 9; k += 3) { const p = key(f + k), list = at.get(p); if (list) list.push(one); else at.set(p, [one]); }
+    }
+    for (let i = 0; i < this.points.length; i += 3) {
+      const me = own[Math.floor(i / 9)], sum = [0, 0, 0];
+      for (const n of at.get(key(i)) ?? []) if (n[0] * me[0] + n[1] * me[1] + n[2] * me[2] > CREASE) for (let k = 0; k < 3; k++) sum[k] += n[k] * n[3];
+      const size = Math.hypot(...sum) || 1;
+      out.push(sum[0] / size, sum[1] / size, sum[2] / size);
+    }
+    return out;
+  }
   /** @param {string} name @param {THREE.Material} material @param {{casts?: boolean}} [o] */
   mesh(name, material, { casts = false } = {}) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.points, 3));
-    // each face has its own normal: flat faces are the style
-    g.computeVertexNormals();
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normals(), 3));
     const m = new THREE.Mesh(g, material);
     m.name = name; m.castShadow = casts; m.receiveShadow = true;
     return m;
@@ -100,9 +126,9 @@ const PIXELS = 512;
 
 /**
  * Builds the laptop. Its unit is a 372nd of the screen's width: about a millimeter.
- * @param {{amber?: string}} [o]  the color of the edges around the screen and the chip
+ * @param {{amber?: string, white?: string}} [o]  the colors of the edges around the screen and the chip, the second for the one under the pointer
  */
-export function createLaptop({ amber = "#ffb224" } = {}) {
+export function createLaptop({ amber = "#ffb224", white = "#e9f1f1" } = {}) {
   const group = new THREE.Group(), lid = new THREE.Group();
   group.name = "laptop"; lid.name = "lid";
   const metal = new THREE.MeshStandardMaterial({ color: 0x98a6aa, metalness: 0.55, roughness: 0.44 });
@@ -117,21 +143,22 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
   // it takes no light, or the glow just above it would leave a spot
   const plastic = new THREE.MeshBasicMaterial({ color: 0x161e21, toneMapped: false });
   const gold = new THREE.MeshStandardMaterial({ color: 0xb79a55, metalness: 0.9, roughness: 0.35 });
-  const lit = new THREE.MeshBasicMaterial({ color: amber, toneMapped: false });
+  const lit = { screen: new THREE.MeshBasicMaterial({ color: amber, toneMapped: false }), chip: new THREE.MeshBasicMaterial({ color: amber, toneMapped: false }) };
   const { half, deep, thick } = BODY;
 
   // the body: thinner towards the front, on four feet
-  const base = round(-half, 0, half, deep, [5, 16, 16, 5]), edge0 = 1.6;
-  group.add(new Slabs().add(base, -thick, 0, edge0, (x, z, y) => [x, y < -4 ? y + 4 * (z / deep) : y, z], 6, true).mesh("body", metal, { casts: true }));
+  const base = round(-half, 0, half, deep, [5, 16, 16, 5], 12), edge0 = 1.6;
+  group.add(new Slabs().add(base, -thick, 0, edge0, (x, z, y) => [x, y < -4 ? y + 4 * (z / deep) : y, z], { low: 6, steps: 4, open: true }).mesh("body", metal, { casts: true }));
   // its upper side has three holes: the keys stand in one, the pad lies in one, and through one the GPU can be seen
   const across = 152, from = 24, unit = (2 * across) / 14.5, row = 20.4, h = CHIP.side / 2;
-  const tray = round(-across - 5, from - 5, across + 5, from + 5.6 * row + 4, 6), bed = round(-77, 151, 77, 253, 7), opening = round(CHIP.x - h, CHIP.z - h, CHIP.x + h, CHIP.z + h, 7);
+  const tray = round(-across - 5, from - 5, across + 5, from + 5.6 * row + 4, 6, 8), bed = round(-77, 151, 77, 253, 7, 8), opening = round(CHIP.x - h, CHIP.z - h, CHIP.x + h, CHIP.z + h, 7, 8);
   const flatOf = (/** @type {P2[]} */ shape) => shape.map(([x, z]) => new THREE.Vector2(x, -z)), top = new THREE.Shape(flatOf(base.map(([x, z]) => [x * (1 - edge0 / half), deep / 2 + (z - deep / 2) * (1 - edge0 / (deep / 2))])));
   top.holes.push(...[tray, bed, opening].map((s) => new THREE.Path(flatOf(s))));
-  const upper = metal.clone(); upper.shadowSide = THREE.DoubleSide;
-  const deck = new THREE.Mesh(new THREE.ShapeGeometry(top), upper);
-  deck.name = "deck"; deck.rotation.x = -Math.PI / 2; deck.castShadow = deck.receiveShadow = true;
-  group.add(deck, new Slabs().hole(tray, 3.6, 0.5).hole(bed, 2.6, 0.3).hole(opening, 7.5, 0.8).mesh("sides of the holes", rim));
+  const deck = new THREE.Mesh(new THREE.ShapeGeometry(top), metal), under = new THREE.Mesh(deck.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }));
+  // its shadow in the holes comes from a sheet a little below it, or it would throw stripes on itself
+  under.name = "deck's shadow"; under.rotation.x = -Math.PI / 2; under.position.y = -1; under.castShadow = true;
+  deck.name = "deck"; deck.rotation.x = -Math.PI / 2; deck.receiveShadow = true;
+  group.add(deck, under, new Slabs().hole(tray, 3.6, 0.5).hole(bed, 2.6, 0.3).hole(opening, 7.5, 0.8).mesh("sides of the holes", rim));
   const holes = new Slabs();
   for (const x of [-170, 170]) for (const z of [22, deep - 26]) holes.add(round(x - 14, z - 3, x + 14, z + 3, 3, 3), -thick - 2.4, -thick + 2, 0.6);
   // sockets on both sides
@@ -146,7 +173,7 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
 
   // the keys, level with the deck: letters are darker than what is around them
   const letters = new Slabs(), others = new Slabs();
-  const cap = (/** @type {Slabs} */ to, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) => to.add(round(x0 + 1.1, z0 + 1.1, x1 - 1.1, z1 - 1.1, 2.2, 2), -3.4, 0.2, 0.9, onDeck, 0);
+  const cap = (/** @type {Slabs} */ to, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) => to.add(round(x0 + 1.1, z0 + 1.1, x1 - 1.1, z1 - 1.1, 2.2, 3), -3.4, 0.2, 0.9, onDeck, { low: 0 });
   let z = from;
   ROWS.forEach(({ high, keys }, r) => {
     let x = -across; const d = high * row;
@@ -160,12 +187,12 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
   });
   group.add(letters.mesh("letter keys", key), others.mesh("other keys", soft));
   // the pad lies a little lower than the deck
-  group.add(new Slabs().add(round(-75.8, 152.2, 75.8, 251.8, 6), -2.6, -1.1, 0.3).mesh("pad", pad));
+  group.add(new Slabs().add(round(-75.8, 152.2, 75.8, 251.8, 6, 8), -2.6, -1.1, 0.3).mesh("pad", pad));
 
   // the GPU: a board below the deck, on it the chip, and over it a window that closes level with the deck
   const chip = new THREE.Group(), p = h * FACE.package;
   chip.name = "chip"; chip.position.set(CHIP.x, 0, CHIP.z);
-  chip.add(new Slabs().add(round(-h, -h, h, h, 7), -8, -7, 0.1).mesh("board", board), new Slabs().add(round(-p, -p, p, p, 3), -7.2, -4, 0.7).mesh("package", plastic));
+  chip.add(new Slabs().add(round(-h, -h, h, h, 7, 8), -8, -7, 0.1).mesh("board", board), new Slabs().add(round(-p, -p, p, p, 3), -7.2, -4, 0.7).mesh("package", plastic));
   const contacts = new Slabs(), out = (h + p) / 2 - 0.4;
   for (let i = 0; i < 13; i++) for (const s of [-1, 1]) { const at = -p + 5 + (i * (2 * p - 10)) / 12, off = s * out; for (const [x, y, a, b] of [[at, off, 1.3, 2.2], [off, at, 2.2, 1.3]]) contacts.add(round(x - a, y - b, x + a, y + b, 0.5, 1), -7.2, -6.2, 0.1); }
   chip.add(contacts.mesh("contacts", gold));
@@ -174,7 +201,7 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
   const cores = new THREE.Mesh(new THREE.PlaneGeometry(2 * p, 2 * p), new THREE.MeshBasicMaterial({ map: face, transparent: true, toneMapped: false }));
   cores.name = "cores and name"; cores.rotation.x = -Math.PI / 2; cores.position.y = -3.9;
   chip.add(cores);
-  const window = new Slabs().add(round(-h, -h, h, h, 7), -1.2, -0.2, 0.1).mesh("window", pane);
+  const window = new Slabs().add(round(-h, -h, h, h, 7, 8), -1.2, -0.2, 0.1).mesh("window", pane);
   window.renderOrder = 1; chip.add(window);
   // light is work: it falls on the board and the sides around the chip
   const glow = new THREE.PointLight(0x78f3cf, 0, 120, 1.2);
@@ -185,8 +212,8 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 300, 14), dark);
   hinge.name = "hinge"; hinge.rotation.z = Math.PI / 2; hinge.position.set(0, 1.5, -1); group.add(hinge);
   lid.position.set(0, 3, -4); lid.rotation.x = -LEAN;
-  lid.add(new Slabs().add(round(-LID.half, 0, LID.half, LID.high, [4, 15, 15, 4]), -LID.thick, 0, 1.4, flat).mesh("lid's case", metal, { casts: true }));
-  lid.add(new Slabs().add(round(-LID.half + 3, 5, LID.half - 3, LID.high - 3, [3, 12, 12, 3]), -0.5, 0.6, 0.4, flat).mesh("glass", glass));
+  lid.add(new Slabs().add(round(-LID.half, 0, LID.half, LID.high, [4, 15, 15, 4], 12), -LID.thick, 0, 1.4, flat, { steps: 4 }).mesh("lid's case", metal, { casts: true }));
+  lid.add(new Slabs().add(round(-LID.half + 3, 5, LID.half - 3, LID.high - 3, [3, 12, 12, 3], 12), -0.5, 0.15, 0.05, flat).mesh("glass", glass));
   lid.add(new Slabs().add(round(-2, LID.high - 11, 2, LID.high - 7, 2, 3), 0, 0.8, 0.1, flat).mesh("camera", soft));
   // on its back a cube, the first thing the GPU draws
   const R = 25, corner = (/** @type {number} */ k) => /** @type {P2} */ ([-R * Math.sin((k * Math.PI) / 3), 150 + R * Math.cos((k * Math.PI) / 3)]);
@@ -200,15 +227,15 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
   shine.position.set(0, 130, 40); lid.add(shine);
   group.add(lid);
 
-  /** A thin frame, as one flat shape with a hole. @param {string} name @param {number} w @param {number} d @param {number} wide @param {number} r */
-  const frame = (name, w, d, wide, r) => {
-    const s = new THREE.Shape(round(-w / 2 - wide, -d / 2 - wide, w / 2 + wide, d / 2 + wide, r + wide).map(([x, y]) => new THREE.Vector2(x, y)));
-    s.holes.push(new THREE.Path(round(-w / 2, -d / 2, w / 2, d / 2, r).map(([x, y]) => new THREE.Vector2(x, y))));
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), lit);
-    m.name = name;
+  /** A thin frame around one of the two places, as one flat shape with a hole. @param {"screen" | "chip"} of @param {number} w @param {number} d @param {number} wide @param {number} r */
+  const frame = (of, w, d, wide, r) => {
+    const s = new THREE.Shape(round(-w / 2 - wide, -d / 2 - wide, w / 2 + wide, d / 2 + wide, r + wide, 8).map(([x, y]) => new THREE.Vector2(x, y)));
+    s.holes.push(new THREE.Path(round(-w / 2, -d / 2, w / 2, d / 2, r, 8).map(([x, y]) => new THREE.Vector2(x, y))));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), lit[of]);
+    m.name = `${of}'s edge`;
     return m;
   };
-  const edge = frame("chip's edge", CHIP.side, CHIP.side, 2, 7);
+  const edge = frame("chip", CHIP.side, CHIP.side, 2, 7);
   edge.rotation.x = -Math.PI / 2; edge.position.y = CHIP.high + 0.3; chip.add(edge);
   /** @type {THREE.Mesh | null} */ let around = null;
 
@@ -232,7 +259,7 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
         screen.scale.y = tall; screen.position.y = SCREEN.bottom + tall / 2;
         uniforms.picture.value = texture; uniforms.size.value.set(width, height);
         if (around) { lid.remove(around); around.geometry.dispose(); }
-        around = frame("screen's edge", SCREEN.wide, tall, 1.8, 0.5);
+        around = frame("screen", SCREEN.wide, tall, 1.8, 0.5);
         around.position.set(0, SCREEN.bottom + tall / 2, GLASS); lid.add(around);
       }
       /** @type {Uint8Array} */ (texture.image.data).set(rgba);
@@ -245,6 +272,8 @@ export function createLaptop({ amber = "#ffb224" } = {}) {
       const n = rgba.length / 4;
       shine.color.setRGB(sum[0] / n, sum[1] / n, sum[2] / n); shine.intensity = 260;
     },
+    /** Which of the two places the pointer is on: its edge is white then. @param {"screen" | "chip" | null} place */
+    mark(place) { for (const of of /** @type {const} */ (["screen", "chip"])) lit[of].color.set(of === place ? white : amber); },
     /** What the chip does: each of its cores, and which share of them runs. @param {Core[]} all @param {number} busy  0 to 1 */
     work(all, busy) {
       glow.intensity = 70 * busy;
