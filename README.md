@@ -44,7 +44,7 @@ nothing to install, on a desktop or a phone, in ten languages.
 1. Open the simulator, [online](https://wixette.github.io/glass-gpu/)
    or [on your own computer](#run-it-locally).
 2. Press **Freeze**. The cube stops, and the timeline shows what each
-   core did to draw this one picture, about 16,000 cycles.
+   core did to draw this one picture, in about 15,000 cycles.
 3. Open **Picture**, and select a pixel of the cube. Beside it you see
    which threads made it.
 4. Press **Watch this thread**. You are inside the core, in the cycle in
