@@ -434,6 +434,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @container rail (max-width: 99px) or (max-height: 359px) { #mini figcaption { display: none; } }
 @container rail (max-width: 99px) or (max-height: 325px) { .rail nav { padding: 6px 4px; } .rail button { height: 46px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
 @container rail (max-width: 77px) { #thumb { width: 56px; height: 38px; } }
+@container rail (max-width: 72px) { .rail nav { padding-inline: 2px; } .rail button { padding-inline: 1px; font-size: var(--t1); } }
 @container rail (max-height: 274px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 56px; height: 38px; } }
 @container rail (max-height: 211px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
 

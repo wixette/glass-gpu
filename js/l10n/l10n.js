@@ -8,12 +8,12 @@
 import en from "./en.js";
 
 /** The languages, in the order the page lists them. The other eight of the series come before v1.0.0. */
-export const LOCALES = /** @type {const} */ (["en", "es", "fr", "de", "zh"]);
+export const LOCALES = /** @type {const} */ (["en", "es", "fr", "de", "it", "pt-BR", "zh"]);
 /** @typedef {(typeof LOCALES)[number]} Locale */
 /** @typedef {Record<string, string>} Messages */
 
 /** What each language calls itself. */
-export const LOCALE_NAMES = /** @type {Record<Locale, string>} */ ({ en: "English", es: "Español", fr: "Français", de: "Deutsch", zh: "简体中文" });
+export const LOCALE_NAMES = /** @type {Record<Locale, string>} */ ({ en: "English", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano", "pt-BR": "Português (Brasil)", zh: "简体中文" });
 
 /** The texts that are here: English, and the languages that loadLocale() has brought. @type {Partial<Record<Locale, Messages>> & {en: Messages}} */
 export const MESSAGES = { en };
