@@ -77,6 +77,8 @@ The page runs on a clock that the tool moves on ([tools/film.mjs](../tools/film.
 
 After a change to the page that can be seen in them, take the README's pictures again.
 
+`node tools/video.mjs`, with the same `--lang`, `--only` and `--out`, makes short clips: the laptop turning, the way from its screen into a core, the race against a simple processor, and the network learning. They are 1920 × 1080 in MP4, without sound, made frame by frame on the same clock, so they are smooth however long the frames take. A drawn mouse pointer shows what is pressed. The scenes are listed in [tools/video.mjs](../tools/video.mjs).
+
 ## The page's files
 
 Three more commands keep the page's files right:
