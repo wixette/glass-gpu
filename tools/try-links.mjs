@@ -1,7 +1,8 @@
 // Shares the page in headless Chrome and opens each link afresh: the page must be as it was,
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
 // each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
-// choices (U51), and that neither a link nor a lesson changes them.
+// choices (U51), and that neither a link nor a lesson changes them; and that Back and Forward go
+// through the views, and only them (U52).
 //
 //     node tools/try-links.mjs
 import { openBrowser, sleep } from "./headless.mjs";
@@ -100,7 +101,65 @@ async function own() {
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
+/** Back and Forward. */
+async function views() {
+  const b = await openBrowser({ width: 1366, height: 700 }), S = "glassGpu.state", where = `[${S}.level, ${S}.live, location.search + location.hash]`;
+  const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
+  const calm = async () => { await sleep(250); for (let i = 0; i < 200 && !(await b.evaluate(`!!globalThis.glassGpu && !${S}.freezing && (${S}.live || !!${S}.view)`).catch(() => false)); i++) await sleep(50); await sleep(150); };
+  const act = async (/** @type {string[]} */ ...all) => { for (const a of all) { await b.evaluate(a); await calm(); } }, at = () => b.evaluate(where), count = () => b.evaluate("history.length");
+  const back = "history.back()", forward = "history.forward()", again = async () => { await b.send("Page.reload"); await sleep(300); await calm(); };
+  try {
+    await b.load("");
+    const first = await count();
+    await act(level("laptop"), tab("refs"), tab("start"), speed);
+    say("only a new view adds to the history", await count(), first);
+    await act(level("picture"), freeze, level("core"), seek(0.5));
+    say("two views, two entries", (await count()) - first, 2);
+    const cycle = await b.evaluate(`${S}.cycle`);
+    await act(back);
+    say("Back to the picture, still frozen", await at(), ["picture", false, "#view=picture"]);
+    say("in the same cycle", await b.evaluate(`${S}.cycle`), cycle);
+    await act(back);
+    say("Back to the laptop, at the bare address", await at(), ["laptop", false, ""]);
+    await act(forward, forward);
+    say("Forward to the core, in the same cycle", [...(await at()), await b.evaluate(`${S}.cycle`)], ["core", false, "#view=core", cycle]);
+    await again();
+    say("a refresh stays in the view", await at(), ["core", false, "?run=cube&gpu=standard#view=core"]);
+    await act(back);
+    say("and Back still works", (await at())[0], "picture");
+    await act(level("chip"), freeze);
+    say("Full speed goes to the laptop", (await at()).slice(0, 2), ["laptop", true]);
+    await act(back);
+    say("Back into the chip freezes the picture", (await at()).slice(0, 2), ["chip", false]);
+    await act(click("#shareButton"), back);
+    say("Back closes a dialog that is over the view", [(await at())[0], await b.evaluate(`document.querySelectorAll("dialog[open]").length`)], ["picture", 0]);
+    await b.evaluate(`${level("chip")}; ${level("core")}; history.go(-2)`); await calm();
+    say("two entries at once", (await at())[0], "picture");
+    // a link that is put into the address of the open page
+    await act(`location.hash = "#view=core&picture=1&cycle=9000&thread=744"`);
+    say("a link in the address is followed, and stays while it is true", [...(await at()), await b.evaluate(`${S}.cycle`)], ["core", false, "?run=cube&gpu=standard#view=core&picture=1&cycle=9000&thread=744", 9000]);
+    await act(level("laptop"), back);
+    say("Back to where the link led", (await at())[0], "core");
+    await act(back);
+    say("and to the view before it", (await at())[0], "picture");
+    // a lesson
+    await act(tab("lessons"), click("#sheet [data-do=lesson][data-n='3']"));
+    const n = "history.state.n", inLesson = await b.evaluate(n), step = await b.evaluate(`[${S}.level, ${S}.cycle]`);
+    await act(level("picture"));
+    say("in a lesson one's own switch is an entry too", [(await b.evaluate(n)) - inLesson, (await at())[0]], [1, "picture"]);
+    await act(back);
+    say("Back to the step's view and moment, still in the lesson", [...(await b.evaluate(`[${S}.level, ${S}.cycle]`)), await b.evaluate(`!!document.querySelector("#sheet .lesson .which")`)], [...step, true]);
+    // the first lesson hasn't come to the core yet, so its button is off, and Back passes it by
+    await b.send("Page.navigate", { url: "about:blank" });
+    await b.load("");
+    await act(level("picture"), level("core"), level("laptop"), tab("lessons"), click("#sheet [data-do=lesson][data-n='0']"));
+    const off = await b.evaluate(`document.querySelector(".rail [data-v=core]").disabled`);
+    await act(level("picture"), level("laptop"), back, back, back);
+    say("Back passes by a view that the lesson hasn't come to", [off, (await at())[0], await b.evaluate(n)], [true, "picture", 1]);
+    if (b.errors.length) say("no errors", b.errors, []);
+  } finally { await b.close(); }
+}
 // three at a time
-for (let i = 0; i < CASES.length; i += 3) await Promise.all([...CASES.slice(i, i + 3).map(round), ...(i ? [] : [own()])]);
-console.log(failed ? `${failed} failed` : "all links bring the page back, and the browser keeps one's own choices");
+for (let i = 0; i < CASES.length; i += 3) await Promise.all([...CASES.slice(i, i + 3).map(round), ...(i === 0 ? [own()] : i === 3 ? [views()] : [])]);
+console.log(failed ? `${failed} failed` : "all links bring the page back, the browser keeps one's own choices, and Back and Forward go through the views");
 process.exit(failed ? 1 : 0);

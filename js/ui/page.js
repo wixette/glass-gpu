@@ -885,7 +885,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const had = document.activeElement;
     // the step is done: the time stops, so that the stage shows what the card says
     if (player.update()) S.playing = false;
-    forget();
+    entry();
     if (S.trying && S.other && S.cycle >= S.other.view.end - 1) { S.trying = false; player.tried(S.other.view.end); }
     drawControls();
     drawThumb();
@@ -1095,7 +1095,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       $("sheet").scrollTop = 0;
       settle(n > 0 && $("sheet").clientHeight < 320);
       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
-    } finally { opening = false; }
+    } finally { opening = false; entry(); }
   }
 
   /** The second GPU of a comparison, recorded once for each step. @param {import("./gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
@@ -1200,10 +1200,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   // ---- moving between levels, tabs and menus
-  /** @param {Level} level */
-  function go(level) {
+  /** @param {Level} level @param {boolean} [back]  by the browser's Back or Forward, which has the entry already */
+  function go(level, back = false) {
     const from = S.level;
     S.level = level;
+    if (level !== from && !back) entry(true);
     setOut(from);
     if (phone()) S.tall = false;
     // going into the chip freezes the picture: inside, a cycle at a time is all there is to see (U4)
@@ -1249,7 +1250,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (b) { S.pane = /** @type {typeof S.pane} */ (b.dataset.v); draw(); }
   });
-  $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
+  $("freeze").onclick = () => {
+    if (S.live) { freeze(); return; }
+    // from inside the chip this goes back to the laptop, and it is the reader who goes
+    if (S.level === "chip" || S.level === "core") { S.level = "laptop"; entry(true); }
+    fullSpeed();
+  };
   $("prev").onclick = () => goInstruction(-1);
   $("next").onclick = () => goInstruction(1);
   $("more").onclick = () => { S.more = !S.more; keepOutside({ closeup: S.more ? "open" : undefined }); draw(); };
@@ -1513,7 +1519,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     workload = RUNS[choice.runs ?? "cube"].workload;
     opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
     given = givenPoints(workload, params);
-    history.replaceState(null, "", searchOf(location.search, next));
+    query = searchOf(location.search, next);
+    history.replaceState(history.state, "", query);
     texts();
   }
 
@@ -1573,7 +1580,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const to = placeOf(hash), lesson = to && "lesson" in to ? LESSONS.findIndex((l) => l.id === to.lesson) : -1;
     const page = setupOf(hash), known = !!to && !("lesson" in to && lesson < 0);
     if (known || Object.keys(page).length) setUp(page, lesson >= 0);
-    if (!to || !known) { if (hashOf(null, page)) { drawDock(); draw(); followed = hashOf(place()); } return false; }
+    if (!to || !known) { if (hashOf(null, page)) { named = hash; followed = hashOf(place()); drawDock(); draw(); } return false; }
     (async () => {
       while (opening || S.freezing) await sleep(PACE);
       if ("lesson" in to) await openStep(lesson, player.whereIn(lesson));
@@ -1599,20 +1606,59 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         } finally { opening = false; }
       }
       // the address keeps the place until the learner goes on from it
-      history.replaceState(null, "", (location.search || location.pathname) + hash);
-      followed = hashOf(place());
+      named = hash; followed = hashOf(place());
+      waiting = false;
+      entry();
     })();
     return true;
   }
-  /** The place that the address still names, in the words of `place`; null if it names none. @type {string | null} */
-  let followed = null;
-  /** An address that names a place where the learner no longer is would mislead. */
-  function forget() {
-    if (followed === null || opening || S.freezing || hashOf(place()) === followed) return;
-    followed = null;
-    history.replaceState(null, "", location.search || location.pathname);
+
+  // ---- Back and Forward (U52): each view that the reader goes to is an entry in the browser's history
+  /** The place that a link named, in its own words, and in those of `place`; the second is null once the learner has gone on. */
+  let named = "", followed = /** @type {string | null} */ (null);
+  /** What runs, as the address says it. An older entry may still say what ran before. */
+  let query = location.search;
+  /** The entry that the browser is at, counted from the first, and the last one there is. */
+  let at = Number(history.state?.n ?? 0), last = at;
+  /** The browser is at an entry that the page hasn't got to yet: until then it isn't written to. */
+  let waiting = true;
+  let presses = 0;
+
+  /** The address of where the page is: a link's own as long as it is true, or else the view. In a lesson the steps choose the view. */
+  function address() {
+    if (followed !== null && hashOf(place()) !== followed) followed = null;
+    return (query || location.pathname) + (followed !== null ? named : player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }));
   }
-  addEventListener("hashchange", () => { followed = null; follow(location.hash); });
+  /** Keeps the browser's entry true to the page; or adds one, for a view that the reader went to. */
+  function entry(add = false) {
+    if (add) { last = ++at; waiting = false; presses++; history.pushState({ view: S.level, n: at }, "", address()); return; }
+    if (waiting || opening || S.freezing) return;
+    const to = address();
+    if (history.state?.view !== S.level || (location.search || location.pathname) + location.hash !== to) history.replaceState({ view: S.level, n: at }, "", to);
+  }
+  addEventListener("popstate", async (e) => {
+    const view = /** @type {Level | undefined} */ (e.state?.view), mine = ++presses;
+    waiting = true;
+    // no entry of the page's own: a link was put into the address, and hashchange follows it
+    if (!view) { last = ++at; return; }
+    const step = Math.sign(e.state.n - at);
+    at = e.state.n;
+    while (opening || S.freezing) await sleep(PACE);
+    if (mine !== presses) return;
+    waiting = false;
+    // the view may be under a dialog
+    for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll("dialog[open]"))) d.close();
+    const b = /** @type {HTMLButtonElement | null} */ ($("levels").querySelector(`[data-v=${view}]`));
+    if (view !== S.level && b && !b.disabled) { go(view, true); return; }
+    // nothing would change, or a lesson hasn't come to that view yet: on to the next one
+    entry();
+    if (step < 0 ? at > 0 : step > 0 && at < last) history.go(step);
+  });
+  addEventListener("hashchange", () => {
+    if (history.state?.view) return; // Back or Forward
+    followed = null;
+    if (!follow(location.hash)) { waiting = false; entry(); }
+  });
 
   /** Share, as in the 8800 simulator: what the link should open, the link, and a button that copies it. */
   function share() {
@@ -1704,7 +1750,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   if (q && isLocale(q)) setLocale(q);
   setUp(own, false);
   texts();
-  if (follow(location.hash)) { /* a link says where to begin */ }
+  waiting = follow(location.hash);
+  if (waiting) { /* a link says where to begin */ }
   else if (STILL.matches) {
     client.run().then((r) => { if (r) { shown(r); freeze(); } });
   } else turn();

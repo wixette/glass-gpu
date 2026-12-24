@@ -339,6 +339,15 @@ After the place comes how the page is set up, and only what the sender changed:
 
 A field that is missing or wrong is left as the page has it. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 
+### Back and Forward
+
+Decided in [U52](../design/open_questions.md#u52-the-browsers-back-and-forward) (2026-12-24). The browser's Back and Forward go through the four views, and nothing else: each view fills the stage, so it is a page to its reader.
+
+- **They do what the view's own button does.** A frozen picture stays frozen, in the same cycle, and going to the chip or a core while the GPU runs freezes it (U4). A dialog over the stage closes.
+- **Only a view that the reader goes to is an entry:** by its button, on the stage, by "Watch this thread", and by "Full speed", which leads from inside the chip to the laptop. A view that a lesson's step or the page itself opens takes the place of the entry before it. Back doesn't leave a lesson or go back to an earlier step, and it passes by a view that the lesson hasn't come to.
+- **The address names the view** (`#view=chip`), but for the laptop, where the page begins, and for lessons, whose steps choose the view. So a refresh stays in the view. It doesn't keep the moment: in the chip and in a core it freezes the first picture again. Share has the link to the moment. An opened link stays in the address as long as it is true.
+- What runs, and on which GPU, isn't undone by Back.
+
 ### What the browser keeps
 
 Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-12-24). The page keeps a reader's own choices in the browser's local storage, for the next time at the bare address:
@@ -349,7 +358,7 @@ Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-1
 | `glass-gpu.lessons` | Which steps of the lessons are done, and the guesses |
 | `glass-gpu.page` | How the page is set up, in the words of a link: `dockwidth`, `dockheight`, `speed`, `closeup`, `code` |
 
-- **How one likes the page is kept, and where one is isn't.** The view, the frozen moment, the open tab and the lifted dock are not: the bare address begins at the beginning, and for a place there are links. What runs, and on which GPU, is in the address, so it is still there after a refresh.
+- **How one likes the page is kept, and where one is isn't.** The view, the frozen moment, the open tab and the lifted dock are not (the view is in the address): the bare address begins at the beginning, and for a place there are links. What runs, and on which GPU, is in the address, so it is still there after a refresh.
 - **Only one's own choices.** What a link sets up is for that visit, and in a lesson the steps set the controls, so neither changes what is kept. The dock's size is kept from anywhere.
 - **A link goes before what is kept,** field by field.
 - **What is as at first isn't kept,** so a later release can change it. A dock dragged to within 10 px of its own size has its own size again, which depends on the window.
