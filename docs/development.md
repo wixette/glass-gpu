@@ -25,6 +25,8 @@ pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000
 
 `node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Do it for me", at the same sizes and in both languages. It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away and then says how it turned out, that a step and a lesson can start over, and that the focus stays in the card. It takes several minutes, since it watches the runs at their own speed. Both take sizes as a second argument, such as `en-phone,long-phone`, so that parts can run at the same time; the speeds `try-page.mjs` measures are only right when nothing else runs.
 
+All of these start the installed Chrome without a window, through `tools/headless.mjs`, each with a profile of its own in the temporary folder. It goes away with the script, also when that fails or is stopped: a Chrome left behind can keep one's own from opening. If a script is killed outright, a small watcher process does it. `pgrep -fl glass-gpu-headless-` lists any that run.
+
 `node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level, in both languages, with the cube and with the neural network, in under a minute. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
 
 `node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.

@@ -19,6 +19,30 @@ const CHROME = process.env.CHROME ?? { darwin: "/Applications/Google Chrome.app/
 /** @param {number} ms */
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Every Chrome that runs now. @type {Set<import("node:child_process").ChildProcess>} */
+const running = new Set();
+// a script that ends, fails or is stopped takes its Chromes with it
+process.on("exit", () => { for (const chrome of running) chrome.kill(); });
+for (const [signal, code] of /** @type {const} */ ([["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]])) process.on(signal, () => process.exit(code));
+
+/**
+ * What the watcher runs: a small process beside each Chrome, for a script that is killed and can't
+ * do anything any more. Its input ends when the script does, however that happens. Then it stops
+ * Chrome, unless it was told that Chrome is gone already, and removes the profile's folder.
+ */
+const WATCHER = `
+  const { rmSync } = require("node:fs"), [pid, profile] = process.argv.slice(1);
+  let gone = false;
+  const kill = (signal) => { try { process.kill(+pid, signal); return true; } catch { return false; } };
+  process.stdin.on("data", () => { gone = true; }).on("error", () => {}).on("close", async () => {
+    if (!gone) {
+      kill("SIGTERM");
+      for (let i = 0; i < 50 && kill(0); i++) await new Promise((r) => setTimeout(r, 100));
+      kill("SIGKILL");
+    }
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });`;
+
 /**
  * @typedef {object} Browser
  * @property {string} site  the page's address
@@ -62,6 +86,11 @@ export async function openBrowser({ width, height, answer }) {
 
   const profile = mkdtempSync(join(tmpdir(), "glass-gpu-headless-"));
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
+  running.add(chrome);
+  // a process group of its own, so that what stops the script's group doesn't stop the watcher
+  const watcher = spawn(process.execPath, ["-e", WATCHER, String(chrome.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true });
+  watcher.unref();
+  const gone = new Promise((r) => chrome.once("exit", () => { running.delete(chrome); watcher.stdin.write("gone"); r(undefined); }));
   /** @type {{type: string, webSocketDebuggerUrl: string}[] | undefined} */
   let targets;
   // Chrome picks a free port and writes it down, so that several can run at once, each with its own
@@ -117,9 +146,11 @@ export async function openBrowser({ width, height, answer }) {
     async screenshot() { return Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"); },
     async close() {
       ws.close();
-      await new Promise((r) => (chrome.once("exit", r), chrome.kill()));
+      chrome.kill();
+      await gone;
       server.close();
       rmSync(profile, { recursive: true, force: true });
+      watcher.stdin.end();
     },
   };
 }
