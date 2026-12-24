@@ -131,11 +131,13 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
 | U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
 | U56 | What Get started says when there are more workloads | UI | P1 | Decided |
+| U57 | One kind of list to choose from | UI | P2 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
 | R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
+| R6 | When the README and the pictures for the public come | Releases | P1 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -2029,6 +2031,15 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Decision:** C. (owner, 2026-12-24)
 - **As built:** A program has four texts: its name, a short name for the top bar, its card in the dialog, and what "Running now" says. The top bar says "Cube on the Standard GPU", and "Cube, Standard GPU" where that has no room, in every language and for every program.
 
+### U57. One kind of list to choose from
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** The list of languages is drawn by the page (U50); the speeds and the settings in the GPU dialog were still the browser's own lists, which look and open differently on each system.
+- **Options:** **A.** Leave them. **B.** The page's own list everywhere.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-24)
+- **As built:** `js/ui/dropdown.js` draws all of them; how they behave is in [ui-design.md](../docs/ui-design.md). On a phone, a setting's name stands over its list: beside it, there was room for a word or two in a line, in every language.
+
 ## R. Releases
 
 ### R1. How to slice the way to v1.0.0
@@ -2109,6 +2120,24 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: the physics example, the third big use of GPUs, comes later.
 - **Recommendation:** B.
 - **Decision:** B. (owner, 2026-12-24)
+
+### R6. When the README and the pictures for the public come
+
+- **Priority:** P1 · **Status:** Decided. Not begun: the owner says when to start.
+- **Context:** Asked by the owner (2026-12-24). The public release needs two things that the `8800-simulator` has: scripts that take screenshots and videos of its best moments, for the README and for posts; and a real README, with a similar structure and learning curve. The owner is fine with either release.
+- **Options:**
+  - **A. In v0.1.0.**
+    - Pros: v1.0.0 stays what the [plan](mvp-plan.md) says, only corrections from the owner's review, and the README and the pictures are a part of what is reviewed. Taking pictures means looking closely at every view, which finds mistakes. The scripts can take every picture again for v1.0.0.
+    - Cons: v0.1.0 comes later.
+  - **B. In v1.0.0.**
+    - Pros: the pictures are taken once, of the final page.
+    - Cons: the last release has new work in it, which nobody has reviewed.
+- **Recommendation:** A.
+- **Decision:** A, with these three parts (owner, 2026-12-25):
+  1. **Screenshots:** a script as in the `8800-simulator` (`tools/shots.mjs` there), for the README and a larger set for posts, in any of the ten languages, at the size of a desktop and of a phone.
+  2. **Videos:** short clips in 1080p, drawn frame by frame. First choice of scenes: the laptop turning, the way from the screen into a core, the race against the simple processor, and the network learning. The method of the `8800-simulator` puts the page on a clock that the tool moves on. It needs a change here, because our GPU runs in a Worker, which has a clock of its own.
+  3. **The README,** in the order of the `8800-simulator`'s: the logo; one sentence; "Try it online"; a main picture; "What you can do", with six pictures; "Try it in a minute"; the guide; for developers; references. The "swarm of planets" goes, since N-body comes after v1.0.0 (R5). The preview warning stays until v1.0.0, but shorter.
+- **For v1.0.0 there remain,** besides the corrections: taking the pictures again, removing the word "preview" and the README's warning, and letting search engines find the page (`noindex` goes).
 
 ## F. Project operations
 
