@@ -1,7 +1,7 @@
 // The laptop's sizes, and from where it is seen (U2, U47): plain numbers, without three.js, so
 // that the page can work out where the screen and the chip are, whoever draws them.
 //
-// Lengths are in units of the model: x to the right, y up, z towards whoever sits at it. The
+// Lengths are in units of the model: x to the right, y up, z toward whoever sits at it. The
 // hinge is at zero, and the screen is 372 wide.
 
 /** @typedef {[number, number, number]} P3 */

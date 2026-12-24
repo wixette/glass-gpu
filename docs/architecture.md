@@ -80,7 +80,7 @@ C15 fixed the shape of this model but not all its numbers. These were used in th
 | Requests a channel accepts | 1 per cycle |
 
 - **Memory is read in lines of 8 words** (32 bytes, like an NVIDIA sector), and the lines are spread over the channels: line *n* belongs to channel *n* mod the number of channels (C21).
-- **A warp's lanes share requests.** A load or store makes one request for each line its lanes touch. If all lanes read the same word, or 8 neighbouring words, that is one request; if they read 8 scattered words, it is 8. This is called coalescing.
+- **A warp's lanes share requests.** A load or store makes one request for each line its lanes touch. If all lanes read the same word, or 8 neighboring words, that is one request; if they read 8 scattered words, it is 8. This is called coalescing.
 - **Each core has a queue of 16 requests per channel**, or as many as a warp has lanes if that is more (32 on Big). A warp's load or store waits until there is room for all its requests. A smaller queue could never take a warp whose lanes all go to one channel, and the machine would stop forever.
 - **A warp doesn't wait for a load until it needs the result.** An instruction that uses the register, or writes it, waits. The warp waits as a whole, even if only some of its threads loaded the register.
 - **A thread's requests to one address stay in order:** they go through the same queue and channel. So a load after a store to the same address sees the store, as isa.md requires.
@@ -124,7 +124,7 @@ watch(params)         // → the part of the memory that the page wants to see a
 
 There are two commands: **write** these words at this address, and **launch** this kernel with these arguments, this many threads and this block size. A launch that names no block size gets the largest that a core has room for. The commands run strictly one after another, and take no cycles of their own (D21): neither starting a launch nor writing memory from the host. The timeline's host lane shows them.
 
-The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterwards, and never feed back.
+The functions return the same commands for the same inputs, and can't read the GPU's memory. So any frame can be repeated exactly, without saving what the host was doing. Charts such as the training loss are computed from results afterward, and never feed back.
 
 The neural network has the third function, for its weights. The page gets them as they were when the frame's first launch began and as they are at its end. From them it draws the network and works out the error.
 
@@ -207,7 +207,7 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **Replay:** a frame frozen, or reached from any copy, equals the first run in memory and cycles.
 - **Recording:** its counts equal the totals; every load's value is that of the last store accepted before it.
 - **Coalescing:** small kernels with known access patterns make the expected number of requests.
-- **Errors:** every message, and that the machine can be looked at afterwards.
+- **Errors:** every message, and that the machine can be looked at afterward.
 - **The message channel:** its two ends with a real `MessageChannel` between them, in Node.js; and the page in headless Chrome (`tools/try-page.mjs`, `tools/try-lessons.mjs`).
 - **Lessons:** every step is played with the controls and with "Do it for me", without a page; nothing else counts as doing it. The texts have no digits: each number is a placeholder that the lesson measures. What the texts claim about the machine is tested too, and so is how they teach: one new word in a step at most, none used before it is explained, few words before the task, and goals that can be reached.
 

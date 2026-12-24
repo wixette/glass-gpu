@@ -138,7 +138,7 @@ export default {
   "core.instructions": "Instructions",
   "plain.vertex.1": "Which corner is mine? Read its x, y and z.",
   "plain.vertex.2": "Turn the corner about the upright axis, by this picture’s angle.",
-  "plain.vertex.3": "Tip the corner towards the eye.",
+  "plain.vertex.3": "Tip the corner toward the eye.",
   "plain.vertex.4": "Move the corner away from the eye, and find 1/z: the nearer the corner, the larger this number.",
   "plain.vertex.5": "Find where the corner lands on the picture: the nearer it is, the farther from the middle.",
   "plain.vertex.6": "Write where the corner lands, and the turned corner itself, for the triangles.",

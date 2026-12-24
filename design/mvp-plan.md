@@ -10,7 +10,7 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 
 | Release | In one sentence | What is new |
 |---|---|---|
-| **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licences |
+| **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licenses |
 | **v0.0.2** | The cube turns in the browser, and can be frozen | The Worker; the page with rail, player, dock and status line; laptop (flat) and picture with its trail; the timeline |
 | **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU; the corners and triangles on the picture, from each workload's description of its memory (U13) |
 | **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |

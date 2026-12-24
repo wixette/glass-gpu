@@ -40,8 +40,8 @@ export const brief = (n) => (n < 10000 ? num(n) : n.toLocaleString(current, { no
 /** A number with so many digits after the point: −0.24. @param {number} x @param {number} digits */
 export const dec = (x, digits) => x.toLocaleString(current, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
 
-/** A share, as the language writes it: 52%. @param {number} x  from 0 to 1 */
-export const percent = (x) => Math.round(x * 100).toLocaleString(current) + "%";
+/** A share, as the language writes it: 52%, or 52 %. @param {number} x  from 0 to 1 */
+export const percent = (x) => x.toLocaleString(current, { style: "percent", maximumFractionDigits: 0 });
 
 /**
  * A message in the current language (English if it has none), with its placeholders filled.

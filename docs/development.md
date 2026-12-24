@@ -11,6 +11,10 @@ pnpm test         # everything in tests/
 
 GitHub runs them on every push, together with the license check (`reuse lint`).
 
+## Writing
+
+**English is in US spelling,** in every text of the page, in the documents and in the code: color, gray, neighbor, toward, labeled. `tests/ui/spelling.test.js` looks for the common British forms.
+
 ## Trying the page
 
 Any web server for the repository's folder will do, for example:

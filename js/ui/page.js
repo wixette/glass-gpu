@@ -745,7 +745,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (s) paintNetwork(s.g, s.w, s.h, words, S.view ? S.pixel : -1, { width: W, height: H });
   }
 
-  /** A button whose label changes keeps the room of its longest label, so its neighbours stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
+  /** A button whose label changes keeps the room of its longest label, so its neighbors stay put. @param {string} id @param {[keyof typeof ICONS, string][]} labels @param {number} k */
   function label(id, labels, k) {
     const b = $(id);
     b.setAttribute("aria-label", labels[k][1]);

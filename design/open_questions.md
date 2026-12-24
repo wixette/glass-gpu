@@ -327,7 +327,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: one instruction for any value.
     - Cons: variable-length instructions complicate fetch and the program view.
 - **Recommendation:** data C (D later); constants A for literals in code, plus B's mechanism for kernel arguments only (C12).
-- **Decision:** Data: C for v1.0.0, with the encoding open to D (fp16 and bf16) afterwards, depending on user feedback and new lessons. Constants: A for literals, plus B's constant bank for kernel arguments only; the bank is also shown on screen, to explain how a kernel is launched. (owner, 2026-12-12) How D fits later: see the cross-check, K4.
+- **Decision:** Data: C for v1.0.0, with the encoding open to D (fp16 and bf16) afterward, depending on user feedback and new lessons. Constants: A for literals, plus B's constant bank for kernel arguments only; the bank is also shown on screen, to explain how a kernel is launched. (owner, 2026-12-12) How D fits later: see the cross-check, K4.
 
 ### C8. Memory sizes, addressing and branch range
 
@@ -371,7 +371,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: assembly becomes mask bookkeeping; too heavy for high-school readers.
   - **E. A PC per thread, and min-PC scheduling:** each warp's next instruction is the lowest PC among its live threads, and the threads at that PC are the active ones.
     - Pros: no new instructions and no stack. Reconvergence happens by itself for code laid out in order (if/else, loops), which our kernels must follow. It is the most visual option: each thread's PC is an arrow in the program listing, and the arrows visibly split and rejoin. Mandelbrot works naturally: threads that leave the loop wait further down until the others finish.
-    - Cons: not exactly what any single shipping GPU does (an honesty callout: NVIDIA GPUs since Volta also keep a PC per thread, but the compiler marks where threads rejoin; AMD uses masks and Apple a mask stack); badly laid-out code (jumping backwards into earlier code) can serialize, which the assembler can warn about. Related research: Diamos et al., "SIMD Re-Convergence at Thread Frontiers", MICRO 2011.
+    - Cons: not exactly what any single shipping GPU does (an honesty callout: NVIDIA GPUs since Volta also keep a PC per thread, but the compiler marks where threads rejoin; AMD uses masks and Apple a mask stack); badly laid-out code (jumping backward into earlier code) can serialize, which the assembler can warn about. Related research: Diamos et al., "SIMD Re-Convergence at Thread Frontiers", MICRO 2011.
 - **Recommendation:** E.
 - **Decision:** E, on condition that it doesn't block features planned after v1.0.0. (owner, 2026-12-12) Checked: it doesn't, given the three rules in the cross-check, K2.
 
@@ -566,7 +566,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C21. Coalescing: do a warp's lanes share memory requests? (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighbouring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
+- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighboring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
 
   | | One request per lane (draft) | Same word merged | Lines of 8 words merged |
   |---|---|---|---|
@@ -574,7 +574,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   | Training step | 16,709 | 14,553 | 11,935 |
   | MLP picture | 55,715 | 36,659 | 30,779 |
   | Cube frame, Big | 8,229 | 2,154 | 2,382 |
-  | Test: neighbouring words | 4,939 | 4,939 | 2,251 |
+  | Test: neighboring words | 4,939 | 4,939 | 2,251 |
   | Test: scattered words | 4,939 | 4,939 | 4,939 |
   | Test: every 8th word | 17,371 | 17,371 | 4,907 |
 
@@ -582,12 +582,12 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Options:**
   - **A. One request per lane,** as drafted.
     - Pros: simplest.
-    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighbouring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
+    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighboring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
   - **B. Lanes reading the same word share a request.**
     - Pros: fixes our kernels' traffic; simple to explain.
-    - Cons: still can't show why neighbouring words are better.
+    - Cons: still can't show why neighboring words are better.
   - **C. Lanes touching the same line of 8 words share a request,** and lines are spread over the channels.
-    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighbouring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
+    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighboring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
     - Cons: one more idea to explain; a request now carries several lanes, which the memory view must draw.
   - **D. Caches.**
     - Pros: most realistic.
@@ -870,7 +870,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### U2. Does the zoom start outside, at a laptop?
 
 - **Priority:** P1 · **Status:** Decided
-- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labelled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
+- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labeled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
 - **What it would teach:** where a GPU is, and that the picture and the chip are two different places, joined by memory: the chip computes the pixels, memory holds them, the screen shows them. None of our views says this.
 - **Options:**
   - **A. No laptop.** The outermost level is the picture.
@@ -885,7 +885,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Rules that would come with B:**
   - Moving is the learner's choice. The zoom takes a second or two, can be skipped, and becomes a plain cut when motion is turned off. No lesson waits for it.
   - The picture on the laptop's screen is the real framebuffer, and large enough that the page still opens with the spinning cube (P2).
-  - It is labelled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
+  - It is labeled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
   - No 3D library: a laptop made of a few dozen flat faces can be drawn with Canvas 2D.
   - Everything else works without it, so it can't hold up a release.
 - **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
@@ -1150,14 +1150,14 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: the picture still shows nothing.
   - **D. Leave it to the trail and lesson 2.**
     - Pros: no work.
-    - Cons: the trail explains one pixel afterwards, not a stage as it happens.
+    - Cons: the trail explains one pixel afterward, not a stage as it happens.
   - **Either way,** two things go with it. Selecting a stage's name on the timeline jumps to its start, since at 3,000 cycles a second the first two stages last a fifth of a second, and the page must not slow down by itself (P5). And References says that on a real GPU the step between the vertex and the pixel shaders is done by fixed hardware; our triangle and pixel kernels are a rasterizer in software (P8).
 - **Part 2: how general**
   - **A. The cube only, in the page's code.**
     - Pros: the least work now, about a day.
     - Cons: the trail is already cube-only; a second cube-only piece makes the move to the neural network (v0.0.5) and to learners' own workloads (v1.1) larger, and the refactoring comes when the code is no longer fresh.
   - **B. Each workload describes its memory, as plain data, with a small fixed set of kinds.** A workload already says what it writes and where its output is. It would also say what its regions of memory hold, and how they look: for example "8 points, x and y at words 0 and 1 of every 8, from address 256", "12 triangles of 16 words from 512, their corners in the index list at 64, word 0 is 0 when they face away", "an image of 32 × 32 from 1024". The picture draws whatever regions there are, as far as they are written in this cycle. The same description names any address ("triangle 5, word 2"), so the trail can follow any workload's data through `writerOf` and `sourceOf`, and isn't cube-only any more.
-    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterwards (architecture.md, section 4).
+    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterward (architecture.md, section 4).
     - Pros: everything drawn is memory read one way, never a drawing made up by code (P8); one kind always looks the same, in every workload (P10); being data, it can cross to the Worker, be checked by tests, and later be written by a learner beside their own kernel, so "a 3D workload turns on corners and triangles" is a learner's workload saying it has them; `js/workloads/` stays free of the page (architecture.md, rule 2). About a day and a half now.
     - Cons: a little more work now; the kinds for the neural network are guesses until v0.0.5 tries them.
   - **C. A framework of plug-in views:** categories that register their own drawing code, for all 3D or all learning workloads, and for learners.
@@ -1223,7 +1223,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **B. Tabs** above the panel.
     - Cons: tabs already mean "a different panel" in the dock, while this is the same program in two forms (P10).
 - **Part 3: what selecting a line does**
-  - **A. Selecting a line only marks it.** It gets a white outline, as every selection does (U6), and keeps it while time moves. Moving in time is a separate, labelled act: the marked line shows two buttons, "◂ Earlier" and "Later ▸", meaning the previous or next cycle in which the selected warp runs it. The status line says which warp and which cycle. The current line keeps its gray band and the warps their squares, so "where the warp is" and "what I chose" never look alike. The same works for a sentence of plain words. **Recommended.**
+  - **A. Selecting a line only marks it.** It gets a white outline, as every selection does (U6), and keeps it while time moves. Moving in time is a separate, labeled act: the marked line shows two buttons, "◂ Earlier" and "Later ▸", meaning the previous or next cycle in which the selected warp runs it. The status line says which warp and which cycle. The current line keeps its gray band and the warps their squares, so "where the warp is" and "what I chose" never look alike. The same works for a sentence of plain words. **Recommended.**
     - Pros: one act per click, and each is named. A lesson can ask "select the line that waits for memory" without time moving. Going back is possible too.
     - Cons: two clicks to go somewhere, where there was one.
   - **B. A click moves time, and says so** ("Go to the next time warp 2 runs this", shown on hover).
@@ -1823,7 +1823,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 - **Priority:** P1 · **Status:** Decided
 - **Context:** The owner (2026-12-23): the laptop can't be turned or zoomed like the models of the 8800 and Leibniz simulators, and its drawing is too simple; low-poly is fine, but it should look like a laptop. Today's one (U2) has real 3D coordinates, but it is a few dozen flat faces on a 2D canvas, painted from the back to the front in an order that is right from one side only. The other two simulators use three.js with a model made in Blender (2.6 and 4.2 MB), lights and shadows.
-- **Prototype:** [experiments/laptop-3d](../experiments/laptop-3d/), to be turned by hand; `laptops.png` compares. The laptop is made in code: rounded, chamfered aluminium, a full keyboard, speakers, a pad, a hinge, sockets, feet, a cube on the lid's back. About 22,000 triangles, made in 20 ms.
+- **Prototype:** [experiments/laptop-3d](../experiments/laptop-3d/), to be turned by hand; `laptops.png` compares. The laptop is made in code: rounded, chamfered aluminum, a full keyboard, speakers, a pad, a hinge, sockets, feet, a cube on the lid's back. About 22,000 triangles, made in 20 ms.
 - **Options for the drawing:**
   - **A. Our own small renderer in WebGL,** without a library, for this one model.
     - Pros: 7 KB with the model, compressed; as smooth as three.js to look at; draws in 0.4 ms, and in 19 ms on a computer without a graphics chip; Chrome, Firefox and WebKit draw it the same; stays without dependencies (B5, D19); the way into the screen can still end on the picture view's own pixels.

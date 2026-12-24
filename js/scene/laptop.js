@@ -17,7 +17,7 @@ function round(x0, y0, x1, y1, r, n = 5) {
 }
 
 /** From across, along and out of a part to its place. @typedef {(x: number, y: number, h: number) => [number, number, number]} Place */
-/** On the deck: across, towards the user, and up. @type {Place} */
+/** On the deck: across, toward the user, and up. @type {Place} */
 const onDeck = (x, z, y) => [x, y, z];
 /** On the lid, before it is leaned back: across, up, and out of its front. @type {Place} */
 const flat = (x, y, out) => [x, y, out];
@@ -144,7 +144,7 @@ export function createLaptop({ amber = "#ffb224", white = "#e9f1f1" } = {}) {
   const lit = { screen: new THREE.MeshBasicMaterial({ color: amber, toneMapped: false }), chip: new THREE.MeshBasicMaterial({ color: amber, toneMapped: false }) };
   const { half, deep, thick } = BODY;
 
-  // the body: thinner towards the front, on four feet
+  // the body: thinner toward the front, on four feet
   const base = round(-half, 0, half, deep, [5, 16, 16, 5], 12), edge0 = 1.6;
   group.add(new Slabs().add(base, -thick, 0, edge0, (x, z, y) => [x, y < -4 ? y + 4 * (z / deep) : y, z], { low: 6, steps: 4, open: true }).mesh("body", metal, { casts: true }));
   // its upper side has three holes: the keys stand in one, the pad lies in one, and through one the GPU can be seen
