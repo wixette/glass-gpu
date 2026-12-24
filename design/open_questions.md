@@ -130,7 +130,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
 | U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
-| U56 | What Get started says when there are more workloads | UI | P1 | Proposed |
+| U56 | What Get started says when there are more workloads | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2002,7 +2002,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U56. What Get started says when there are more workloads
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Raised by the owner (2026-12-24). Three things in Get started depend on what runs: the first paragraph, step 2 of "Or explore the GPU on your own", and the button that goes to the other workload. Each is written twice, for the cube and for the network, and chosen by "is it the network?". This doesn't carry over to R5's workloads:
   - Mandelbrot, Life and the galaxy would each need these texts, in ten languages.
   - A learner's own workload (C25) has none. Today it would be told that it draws the cube.
@@ -2025,6 +2025,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - Step 2: "Select a pixel. Beside the picture you see who made that pixel: its thread, and the threads whose results it used."
   - Running now, for the cube: "Turning cube. The GPU turns the cube's 8 corners, finds its 12 triangles, and then colors each pixel." For the network: "Neural network. The GPU trains a small network to tell pink points from green ones. After every step it colors each pixel by the network's answer."
   - The top bar: "{program} on the {gpu} GPU", with the program's name from the workload.
+- **Decision:** C. (owner, 2026-12-24)
+- **As built:** A program has four texts: its name, a short name for the top bar, its card in the dialog, and what "Running now" says. The top bar says "Cube on the Standard GPU", and "Cube, Standard GPU" where that has no room, in every language and for every program.
 
 ## R. Releases
 

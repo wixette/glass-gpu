@@ -14,6 +14,7 @@ It is ready for everyone.
 - The browser keeps the dock's size, the speed, the close-up and "Plain words" for your next visit.
 - A dock that covers the GPU says how to get back: "Show the GPU" beside its tabs. Any view's button brings the GPU back too, and only a press on the small bar of the dock's edge lifts it.
 - Clearer English: titles, buttons, questions and answers say what they are about. "One worker" is now "the simple processor", and five lessons have a new title.
+- Get started says the same whatever runs, and under "Running now" what the program does, with a button to choose another one.
 - Chinese: the whole page and all lessons, in the list of languages at the top or with `?lang=zh`.
 - The list of languages always opens right under its button, and lists keep their arrow under the pointer.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.

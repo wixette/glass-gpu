@@ -908,9 +908,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const KEYS = ["player", "rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs"];
   const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
   function drawDock() {
-    const sheet = $("sheet"), net = choice.runs === "mlp";
+    const sheet = $("sheet");
     if (S.tab === "start") {
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t(net ? "start.textNetwork" : "start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t(net ? "start.step2Network" : "start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><p><button data-do="run">${t(net ? "start.toCube" : "start.toNetwork")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
+      // the page says the same whatever runs; what a program does is its own to say (U56)
+      const runs = `program.${choice.runs ?? "cube"}`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog">${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
@@ -1157,7 +1159,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         break;
       }
       case "build": S.tall = false; build(); break;
-      case "run": S.tall = false; change({ preset: choice.preset, changes: choice.changes, ...(choice.runs ? {} : { runs: "mlp" }) }); break;
+      case "choose": setup(); break;
     }
   });
 
@@ -1192,8 +1194,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     draw();
   }
 
-  /** What runs, and on which GPU, on the button that changes it. */
-  const setupText = () => { /** @type {HTMLElement} */ ($("setup").querySelector(".txt")).textContent = t(isWorker(config) && !choice.runs ? "setup.whatWorker" : choice.runs && phone() ? "setup.whatNetworkShort" : `setup.what${choice.runs ? "Network" : ""}${Object.keys(choice.changes).length ? "Changed" : ""}`, { gpu: t(`gpu.${choice.preset}`) }); };
+  /** What runs, and on which GPU, on the button that changes it; in a few words if it has no room for more. */
+  const setupText = () => {
+    const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), about = { program: t(`program.${choice.runs ?? "cube"}.short`), gpu: t(`gpu.${choice.preset}`) };
+    to.textContent = t(isWorker(config) ? "setup.whatWorker" : `setup.what${Object.keys(choice.changes).length ? "Changed" : ""}`, about);
+    if (!isWorker(config) && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
+  };
 
   /** The speeds, in few words when the player is narrow. */
   const narrowPlayer = () => $("timeline").clientWidth < 600;
@@ -1460,7 +1466,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset); }).join("");
     const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("setup.cube"), t("setup.cubeText", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("setup.mlp"), t("setup.mlpText", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
@@ -1482,7 +1488,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         const v = Number(/** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)).value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
       }
-      if (!runsOn(next)) change(next);
+      if (runsOn(next)) return;
+      S.tall = false; // to be seen
+      // the dock is drawn anew: the button that opened the dialog from there is another one now (K6)
+      change(next).then(() => { if (document.activeElement === document.body) /** @type {HTMLElement} */ ($("sheet").querySelector("[data-do=choose]") ?? $("setup")).focus({ preventScroll: true }); });
     };
     d.returnValue = "";
     d.showModal();

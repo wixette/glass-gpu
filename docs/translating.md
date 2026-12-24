@@ -48,7 +48,7 @@ Every text of the page is a message in `js/l10n/en.js`, and each other language 
 | `core.jumps` | Does the program jump to another line? The answer is `core.yes` or `core.no` |
 | `chip.waiting` | `{stage}` is what the threads are for: "Pixels: 576 threads wait" |
 | `code.*`, `{what}` | "Line 5" or "Sentence 3" |
-| `setup.what*`, `{gpu}` | Tiny, Standard or Big. It stands on a button, which has little room |
+| `setup.what*` | The button in the top bar. `{program}` is a `program.*.short`, `{gpu}` is Tiny, Standard or Big. Both are put in as they are, so write the sentence so that no ending has to change. `setup.whatShort` is for a phone |
 | `launch.other` | The name of a stage that has none |
 | `region.triangles.trail` | The triangle that covers the selected pixel. Lesson 4 tells the reader to select these words |
 | `lesson.wrong` | The guess was wrong. Friendly: one may guess again in the next step |
