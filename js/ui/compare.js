@@ -1,7 +1,7 @@
 // Two GPUs side by side (docs/ui-design.md, "Comparing two GPUs"): the same picture, at the
 // same cycle, on the stage; and two timelines on one scale below. While a lesson's guess is
 // open, the right GPU is drawn only as far as the learner has seen it.
-import { num, percent, t, tn } from "../l10n/l10n.js";
+import { listed, num, percent, t, tn } from "../l10n/l10n.js";
 import { paintChip } from "./chip.js";
 import { SETTINGS, isWorker } from "./gpu.js";
 import { SELECTED, box, font, text } from "./paint.js";
@@ -81,7 +81,7 @@ export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess,
   sides.forEach(({ view, config }, i) => {
     const y = i * rowH, hidden = secret && i > 0, two = h >= 50, lw = x0 - 10;
     text(g, names[i], 0, y + (two ? rowH / 2 - 6 : rowH / 2), { size: small ? 11 : 13, weight: 600, max: lw });
-    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : `${t("compare.cycles", { n: view.end })}, ${t("timeline.busyShort", { share: percent(view.busy) })}`, 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
+    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : listed([t("compare.cycles", { n: view.end }), t("timeline.busyShort", { share: percent(view.busy) })]), 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
     g.save();
     if (hidden) { g.beginPath(); g.rect(x0, y, Math.max(0, X(Math.min(cycle + 1, view.end)) - x0), rowH); g.clip(); }
     const bar = Math.max(1, Math.floor(X(view.end) - x0));

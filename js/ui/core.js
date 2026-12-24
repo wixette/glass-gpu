@@ -279,7 +279,11 @@ export function paintCore(g, w, h, look) {
     const y = top + k * rowH, mine = k === selected, now = all[k], cy = y + (rowH - cellSize) / 2;
     if (mine) box(g, -6, y, W + 12, rowH, 6, THEME.raised);
     // with room for one thread only, there is no warp to speak of
-    text(g, alone && now.who ? t("trail.thread", { n: now.who.thread }) : t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
+    const size = phone ? 12 : pt(13), long = t("core.warp", { n: k + 1 });
+    g.font = font(size, 600);
+    // the number must be seen: a long word gives way to a short one
+    const name = alone && now.who ? t("trail.thread", { n: now.who.thread }) : g.measureText(long).width > left - 6 ? t("core.warpShort", { n: k + 1 }) : long;
+    text(g, name, 0, y + rowH / 2, { weight: mine ? 600 : 400, size, color: mine ? "#fff" : THEME.text2, max: left - 6 });
     paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, look.fade, look.core * warps + k);
     if (mine && count < lanes) box(g, left + from * allPitch, cy + cellSize + 2, count * allPitch, 2, 1, SELECTED);
     const laneAt = (/** @type {number} */ px) => Math.min(lanes - 1, Math.floor((px - left) / allPitch));

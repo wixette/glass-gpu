@@ -6,14 +6,17 @@
 //   or running (U5);
 // - the panel at the stage's right stands on its edge, from the bar to the player;
 // - no control is cut off by the part it is in;
-// - in English, no button has to shorten its words;
+// - in no language does a button have to shorten its words (with long words it may);
 // - the dock has two columns when it is wide enough, and one otherwise (U27), and a press on its
 //   edge makes it wide and puts it back, with everything else still in order;
 // - only what is there to read can be selected, and only links can be dragged.
 //
-//     node tools/try-layout.mjs [folder for a screenshot of each window that fails]
+//     node tools/try-layout.mjs [folder for a screenshot of each window that fails] [languages, such as en,zh]
+//
+// "long" is English with long words. Without a choice it tries that, and every language there is.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { LOCALES } from "../js/l10n/l10n.js";
 import { openBrowser, sleep } from "./headless.mjs";
 import { longWords } from "./long-words.mjs";
 
@@ -96,7 +99,7 @@ async function sweep(lang, run) {
           const { wrong, cut, same } = await browser.evaluate(LOOK), was = first ?? same;
           first = was;
           for (const q of Object.keys(same)) if (same[q] !== was[q]) wrong.push(`${q} moved: ${was[q]} is now ${same[q]}`);
-          if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+          if (lang !== "long" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
           if (!wrong.length) continue;
           failed++;
           console.log(`FAIL ${lang} ${run} ${w} × ${h}, ${level}${frozen ? "" : ", running"}: ${wrong.join("; ")}`);
@@ -134,7 +137,7 @@ async function sweep(lang, run) {
         await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
         await sleep(60);
         const { wrong, cut } = await browser.evaluate(LOOK);
-        if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+        if (lang !== "long" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
         if (wrong.length) { fail(`${w} × ${h}, wide dock, ${level}`, wrong.join("; ")); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-wide-${level}.png`), await browser.screenshot()); }
       }
       await press(await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return r.left + r.width / 2; })()`));
@@ -155,7 +158,7 @@ async function sweep(lang, run) {
         // the way back is there to see, and hides nothing
         const back = document.getElementById("lower").getBoundingClientRect(), row = document.querySelector(".tabrow").getBoundingClientRect(), last = document.querySelector("#tabs button:last-child").getBoundingClientRect();
         if (back.width < 32 || back.right > row.right || back.top < row.top || back.bottom > row.bottom || back.left < last.right) return "the button that brings the stage back has the wrong place";
-        ${lang === "en" ? `if ([...document.querySelectorAll("#tabs button > span")].some((e) => e.scrollWidth > e.clientWidth + 1)) return "a tab's name is cut off";` : ""}
+        ${lang !== "long" ? `if ([...document.querySelectorAll("#tabs button > span")].some((e) => e.scrollWidth > e.clientWidth + 1)) return "a tab's name is cut off";` : ""}
         return cut.length ? "cut off: " + cut.map((e) => e.textContent.trim()).join(", ") : "";
       })()`);
       if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-lifted.png`), await browser.screenshot()); }
@@ -165,6 +168,8 @@ async function sweep(lang, run) {
     if (browser.errors.length) { failed++; console.log(`FAIL ${lang} ${run}: ${browser.errors.join("; ")}`); }
   } finally { await browser.close(); }
 }
-await Promise.all(["en", "long"].flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in English and with long words, with the cube and the network: all right`);
+const langs = process.argv[3]?.split(",") ?? ["long", ...LOCALES];
+// two languages at a time, each with both programs: four browsers
+for (let i = 0; i < langs.length; i += 2) await Promise.all(langs.slice(i, i + 2).flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube and the network: all right`);
 process.exit(failed ? 1 : 0);

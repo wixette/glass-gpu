@@ -2,7 +2,7 @@
 // (docs/ui-design.md, "Lessons"; U12). It only writes HTML; every button names what it does
 // in data-do, and the page does it.
 import { PRICES, SETTINGS } from "./gpu.js";
-import { marked, t, written } from "../l10n/l10n.js";
+import { listed, marked, t, written } from "../l10n/l10n.js";
 
 /** @typedef {import("../teach/player.js").Player} Player */
 /** @typedef {import("../teach/lessons.js").Lesson} Lesson */
@@ -89,7 +89,7 @@ export function cardOf(lessons, player, tick, icons, { word = "", meaning = () =
     const rows = Array.from({ length: step.options ?? 0 }, (_, k) => {
       const text = say(`option${k}`), mine = k === visit.guess, right = player.done && k === visit.right;
       if (player.locked) return button("guess", text, `data-n="${k}"`);
-      const says = [...(right ? [t("lesson.theAnswer")] : []), ...(mine ? [t("lesson.yourGuess")] : [])].join(", ");
+      const says = listed([...(right ? [t("lesson.theAnswer")] : []), ...(mine ? [t("lesson.yourGuess")] : [])]);
       return `<p class="${right ? "right" : ""} ${mine ? "mine" : ""}"><i>${right ? tick : player.done && mine ? icons.close : ""}</i><span>${text}</span><small>${says}</small></p>`;
     });
     return `<div class="options">${rows.join("")}</div>`;

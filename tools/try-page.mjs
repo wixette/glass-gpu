@@ -3,7 +3,7 @@
 // how many pictures a second the cube turns at and how long freezing takes, checks every
 // pixel's trail against the recording, and saves a screenshot of each size.
 //
-//     node tools/try-page.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
+//     node tools/try-page.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone]
 //
 // It fails if the page throws, or misses a target.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
 try {
-  for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+  for (const lang of new Set(["en", "long", ...(only ?? []).map((x) => x.replace(/-\w+$/, ""))])) for (const [size, [w, h]] of Object.entries(SIZES)) {
     if (only && !only.includes(`${lang}-${size}`)) continue;
     long = lang === "long";
     await browser.resize(w, h);

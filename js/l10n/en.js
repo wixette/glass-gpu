@@ -4,6 +4,11 @@
 /** @type {Record<string, string>} */
 export default {
 
+  // between the parts of a text that the page puts together (listed, about and sentences in l10n.js)
+  "text.comma": ", ",
+  "text.colon": ": ",
+  "text.stop": ". ",
+
   "setup.what": "Cube on the {gpu} GPU",
   "setup.whatChanged": "Cube on the {gpu} GPU, changed",
   "setup.whatWorker": "Cube on a simple processor",
@@ -94,6 +99,8 @@ export default {
   "chip.channels": "{n} memory channels",
   "chip.nobody": "no thread waits",
   "core.warp": "Warp {n}",
+  // where there is little room, at most 6 letters
+  "core.warpShort": "Warp {n}",
   "core.steps": "The selected warp’s instructions",
   "core.prev": "Previous instruction",
   "core.prevTip": "Go back to the last cycle in which this warp ran an instruction",
@@ -408,9 +415,9 @@ export default {
   "build.more": "{part}: more",
   "build.spent": "Spent",
   "build.over": "Too many",
-  "build.of": "{n} of {all} points",
+  "build.of": "{n} of {all} coins",
   "build.run": "Draw the cube",
-  "build.tooMuch": "This costs more points than you have",
+  "build.tooMuch": "This GPU costs more coins than you have",
   "build.goals": "Goals, in cycles",
   "build.reached": "{n}, reached",
   "build.open": "{n}, not reached yet",
@@ -559,11 +566,11 @@ export default {
   "step.stages.end.next": "A GPU doesn’t know that it draws. It only runs many threads that do the same thing with different numbers. What other work can be done that way?",
 
   "step.neuron.hand.title": "You are the teacher",
-  "step.neuron.hand.text": "Pink points and green points: where is the border between them? A [neuron](neuron) can draw a border, but only a straight one. Turn the neuron’s three knobs, and the GPU asks the neuron again about every pixel.",
-  "step.neuron.hand.task": "Get at least {goal} of the {points} points onto their own color. The first two knobs turn the border, and the third one moves it.",
+  "step.neuron.hand.text": "Pink points and green points: where is the border between them? A [neuron](neuron) can draw a border, but only a straight one. Move the neuron’s three sliders, and the GPU asks the neuron again about every pixel.",
+  "step.neuron.hand.task": "Get at least {goal} of the {points} points onto their own color. The first two sliders turn the border, and the third one moves it.",
   "step.neuron.hand.done": "{right} of {points}. You have just taught a neuron. Go on if you like: can you get even more points right?",
   "step.neuron.undecided.title": "What the neuron says",
-  "step.neuron.undecided.text": "The first two knobs are [weights](weight). The [neuron](neuron) multiplies the place of the pixel, x and y, by these weights, and adds the third knob. Above zero is green, below zero pink. For this pixel, the neuron’s answer is {far} away from zero.",
+  "step.neuron.undecided.text": "The first two sliders are [weights](weight). The [neuron](neuron) multiplies the place of the pixel, x and y, by these weights, and adds the third one. Above zero is green, below zero pink. For this pixel, the neuron’s answer is {far} away from zero.",
   "step.neuron.undecided.task": "Find a pixel where the neuron is undecided: less than {near} away from zero.",
   "step.neuron.undecided.done": "This answer is only {answer} away from zero, so the pixel is dark. All pixels like it make a dark line, and that is the border you have drawn.",
   "step.neuron.more.title": "When one line isn’t enough",
@@ -583,7 +590,7 @@ export default {
   "step.neuron.end.point1": "One neuron draws a straight border. A network can bend it.",
   "step.neuron.end.point2": "A network does the same small sum again and again. That is the work a GPU is built for.",
   "step.neuron.end.note": "a language model has billions of weights instead of {weights}, and a real GPU has circuits that multiply whole blocks of numbers at once.",
-  "step.neuron.end.next": "You have turned three knobs. This network has {weights} knobs, its weights. Who turns them all?",
+  "step.neuron.end.next": "You have moved three sliders. This network has {weights} weights. Who sets them all?",
 
   "step.learning.run.title": "A network that knows nothing yet",
   "step.learning.run.text": "The {weights} [weights](weight) of this [network](network) are random, so it gets only {first} of {points} points right. Now the GPU will change all the weights by itself, a little at a time. Each such change is a [training step](step).",
@@ -625,9 +632,9 @@ export default {
   "step.build.channels.find": "Press Play to find out.",
   "step.build.channels.done": "{right} cycles, only {saved} less. All cores read the same triangles in the same order, so they all want the same channels: {used} of the {many} at once, on average.",
   "step.build.yours.title": "Build your own GPU",
-  "step.build.yours.text": "You have {budget} points to spend. The prices are ours, but what your GPU does with them is real. The Standard GPU costs {standard} and needs {left} [cycles](cycle).",
+  "step.build.yours.text": "You have {budget} coins to spend. The prices are ours, but what your GPU does with them is real. The Standard GPU costs {standard} coins and needs {left} [cycles](cycle).",
   "step.build.yours.task": "Draw the cube in fewer than {goal} cycles.",
-  "step.build.yours.done": "{right} cycles for {cost} points. The next goals are harder: fewer than {second}, and fewer than {third}.",
+  "step.build.yours.done": "{right} cycles for {cost} coins. The next goals are harder: fewer than {second}, and fewer than {third}.",
   "step.build.end.title": "Now you know how a GPU works",
   "step.build.end.point0": "Cores and lanes do much at once. Warps fill the time while others wait.",
   "step.build.end.point1": "Every part of a GPU has its price, and helps only as long as there is work for it.",

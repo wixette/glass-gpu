@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import en from "../../js/l10n/en.js";
-import { MESSAGES } from "../../js/l10n/l10n.js";
+import { LOCALES, MESSAGES, loadLocale } from "../../js/l10n/l10n.js";
 import { BOX, lettering, parts, plain, pointsOf } from "../../js/scene/logo.js";
 import { FILES } from "../../tools/logo.mjs";
 
@@ -22,6 +22,7 @@ test("every part is inside the icon, and in one color nothing hides the cores", 
   assert.ok(from > 0 && wide > from);
 });
 
-test("the product's name is never translated", () => {
+test("the product's name is never translated", async () => {
+  await Promise.all(LOCALES.map(loadLocale));
   for (const [locale, texts] of Object.entries(MESSAGES)) for (const [k, v] of Object.entries(en)) if (k in texts) assert.equal(texts[k].split("Glass GPU").length, v.split("Glass GPU").length, `${locale}: ${k}`);
 });

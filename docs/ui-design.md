@@ -72,7 +72,7 @@ A thread, a core, a memory request looks the same at every zoom level and in eve
 
 Laptops and Chromebooks come first. A phone, upright or on its side, has every lesson and every feature, and needs no hovering and no precise dragging. What hovering or a second tap does, a visible button does too. Everything works by keyboard and has a name for screen readers. Motion can be turned off. The page needs no network but its own site.
 
-Every text is in a language file from day one. v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, the layout tools try it with longer words.
+Every text is in a language file from day one. It says what it is about: a title, a label or a button can be understood alone, and a question and its answers are whole ([U55](../design/open_questions.md#u55-english-that-can-be-translated-texts-that-say-what-they-are-about)). v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, the layout tools try it with longer words.
 
 *It fails if* a lesson can't be finished on a phone, a longer language breaks a layout, or something can only be done by an action nothing on the page mentions.
 
@@ -105,7 +105,7 @@ Checked against each other and against earlier decisions, four points needed set
 - **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
 - **Where we simplify (P8),** References lists it under "Where this GPU is simpler than a real one", and a lesson says it again on the spot. The first entry: our GPU is deterministic, so its threads finish in the same order every time, and a real GPU's don't. A lesson of its own may come after v1.0.0 ([plan](../design/mvp-plan.md#after-v100)).
 - **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
-- **What isn't translated (P1, P11).** The name "Glass GPU" ([The logo](#the-logo)). Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
+- **What isn't translated (P1, P11).** The name "Glass GPU" ([The logo](#the-logo)). Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else. How to translate, and the terms: [translating.md](translating.md).
 
 ## Part 3: Layout and look
 

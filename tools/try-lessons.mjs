@@ -3,7 +3,7 @@
 // opens, waits and can be done, that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
-//     node tools/try-lessons.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
+//     node tools/try-lessons.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
@@ -33,7 +33,7 @@ const look = () => browser.evaluate(`(() => {
 const until = async (so, ms) => { for (let i = 0; i < ms / 50; i++) { const r = await look(); if (so(r)) return r; await sleep(50); } return look(); };
 
 try {
-  for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+  for (const lang of new Set(["en", "long", ...(only ?? []).map((x) => x.replace(/-\w+$/, ""))])) for (const [size, [w, h]] of Object.entries(SIZES)) {
     if (only && !only.includes(`${lang}-${size}`)) continue;
     long = lang === "long";
     await browser.resize(w, h);

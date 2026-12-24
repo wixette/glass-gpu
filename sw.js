@@ -34,6 +34,7 @@ const FILES = [
   "js/gpu/trace.js",
   "js/l10n/en.js",
   "js/l10n/l10n.js",
+  "js/l10n/zh.js",
   "js/main.js",
   "js/run/client.js",
   "js/run/files.js",

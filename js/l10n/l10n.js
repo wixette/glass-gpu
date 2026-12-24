@@ -7,23 +7,25 @@
 // language needs), chosen by tn() with Intl.PluralRules.
 import en from "./en.js";
 
-/** The languages, in the order the page lists them. The other nine of the series come before v1.0.0. */
-export const LOCALES = /** @type {const} */ (["en"]);
+/** The languages, in the order the page lists them. The other eight of the series come before v1.0.0. */
+export const LOCALES = /** @type {const} */ (["en", "zh"]);
 /** @typedef {(typeof LOCALES)[number]} Locale */
 /** @typedef {Record<string, string>} Messages */
 
 /** What each language calls itself. */
-export const LOCALE_NAMES = /** @type {Record<Locale, string>} */ ({ en: "English" });
+export const LOCALE_NAMES = /** @type {Record<Locale, string>} */ ({ en: "English", zh: "简体中文" });
 
-/** @type {Record<Locale, Messages>} */
+/** The texts that are here: English, and the languages that loadLocale() has brought. @type {Partial<Record<Locale, Messages>> & {en: Messages}} */
 export const MESSAGES = { en };
+/** Brings a language's texts, a file of its own, so that the page loads only what it shows. @param {Locale} locale */
+export async function loadLocale(locale) { MESSAGES[locale] ??= /** @type {{default: Messages}} */ (await import(`./${locale}.js`)).default; }
 /** @type {Locale} */
 let current = "en";
 
 /** @param {string} x @returns {x is Locale} */
 export const isLocale = (x) => /** @type {readonly string[]} */ (LOCALES).includes(x);
 
-/** @param {Locale} locale */
+/** Its texts are loaded before (loadLocale); until then, they are in English. @param {Locale} locale */
 export function setLocale(locale) { current = locale; }
 
 /** @returns {Locale} */
@@ -49,7 +51,7 @@ export const percent = (x) => Math.round(x * 100).toLocaleString(current) + "%";
  * @returns {string}
  */
 export function t(key, params = {}) {
-  const msg = MESSAGES[current][key] ?? MESSAGES.en[key] ?? key;
+  const msg = MESSAGES[current]?.[key] ?? MESSAGES.en[key] ?? key;
   return msg.replace(/\{(\w+)\}/g, (_, k) => (k in params ? (typeof params[k] === "number" ? num(/** @type {number} */ (params[k])) : String(params[k])) : `{${k}}`));
 }
 
@@ -68,7 +70,15 @@ export const written = (values) => Object.fromEntries(Object.entries(values).map
  * @param {string} key @param {number} n @param {Record<string, string | number>} [params]
  */
 export function tn(key, n, params = {}) {
-  const rule = new Intl.PluralRules(current).select(n), table = MESSAGES[current];
+  const rule = new Intl.PluralRules(current).select(n), table = MESSAGES[current] ?? en;
   const k = [`${key}.${rule}`, `${key}.other`].find((v) => v in table) ?? key;
   return t(k, { n, ...params });
 }
+
+// Texts that the page puts together, with the punctuation of the language
+/** One after the other: "core 1, cycle 5". @param {(string | number)[]} parts */
+export const listed = (parts) => parts.join(t("text.comma"));
+/** What it is about, and what is said of it: "Lane 1: 5". @param {string} what @param {string | number} says */
+export const about = (what, says) => what + t("text.colon") + says;
+/** Sentences, each with its full stop. @param {(string | undefined)[]} parts */
+export const sentences = (parts) => parts.filter(Boolean).map((s) => (/[.!?…。！？]$/.test(String(s)) ? String(s) : s + t("text.stop").trimEnd())).join(t("text.stop").endsWith(" ") ? " " : "");

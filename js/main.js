@@ -2,6 +2,7 @@
 // Standard GPU, or what the address names, and hands over to the page (docs/architecture.md, section 6).
 import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
+import { isLocale, loadLocale, setLocale } from "./l10n/l10n.js";
 import { createClient, startWorker } from "./run/client.js";
 import { RUNS, choiceOf, configOf } from "./ui/gpu.js";
 import { startPage } from "./ui/page.js";
@@ -12,7 +13,17 @@ const status = /** @type {HTMLElement} */ (document.getElementById("status"));
 /** The version is in this module's own address, and the kernels' addresses get it too (tools/stamp.mjs). */
 const stamp = new URL(import.meta.url).search;
 
+/** The language: what the address says, or what was chosen here before, or English. */
+async function language() {
+  let kept = null;
+  try { kept = localStorage.getItem("glass-gpu.language"); } catch { /* none kept */ }
+  const l = [new URLSearchParams(location.search).get("lang"), kept].find((x) => x && isLocale(x));
+  // without its file, the page is in English
+  if (l && isLocale(l)) await loadLocale(l).then(() => setLocale(l), () => {});
+}
+
 async function main() {
+  const speaks = language();
   const programs = Object.fromEntries(await Promise.all(Object.values(RUNS).flatMap((r) => r.workload.kernels).map(async (name) => {
     const source = await (await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp)).text();
     const p = assemble(source, name);
@@ -31,6 +42,7 @@ async function main() {
   const reopen = (c, p) => client.open(asked(c, p));
   /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
   const record = (c, p) => client.record(asked(c, p));
+  await speaks;
   startPage({ client, config, params, programs, choice, reopen, record, version: pkg.version });
   // from the second visit on, the page works without a network (sw.js); not while one works on it
   if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").catch(() => { /* it needs the network, then */ });

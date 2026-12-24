@@ -6,7 +6,7 @@
 // the views read the recording, at the cycle the player is at.
 import { disassemble } from "../gpu/asm.js";
 import { STATE, machineState } from "../gpu/machine.js";
-import { LOCALES, LOCALE_NAMES, brief, dec, isLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, brief, dec, isLocale, listed, loadLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { codePanel } from "./code.js";
@@ -713,7 +713,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const who = t("trail.thread", { n: th.thread }), where = t("trail.where", { core: th.core + 1, cycle: th.made });
       const shown = small || (tight && kind !== "triangles" && !one) ? short : title, at = one ? t("trail.cycle", { n: th.made }) : where, chosen = !!sel && sel.launch === th.launch && sel.thread === th.thread;
       // its name begins with what one sees, so that it can be called by voice
-      const name = [`${shown.replace(/<\/i><i>/g, " ").replace(/<.*?>/g, "")} ${who} ${at}`, ...(shown === title ? [] : [title]), ...(at === where ? [] : [where])].join(", ");
+      const name = listed([`${shown.replace(/<\/i><i>/g, " ").replace(/<.*?>/g, "")} ${who} ${at}`, ...(shown === title ? [] : [title]), ...(at === where ? [] : [where])]);
       return `<button data-launch="${th.launch}" data-thread="${th.thread}" class="row ${one ? "one" : ""} ${chosen ? "sel" : ""}" aria-label="${name}"${chosen ? ' aria-current="true"' : ""}>${glyph(kind, th)}<b>${shown}</b> <span>${who}</span> <span class="at">${at}</span></button>`;
     };
     const items = steps.map(({ held, records, threads }) => {
@@ -860,7 +860,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // the time, as a slider says it
     for (const id of ["timeline", "closeup"]) {
       const v = S.view, now = v ? S.cycle : 0, e = $(id);
-      const says = v ? `${stageName(v.launches[v.trace.launchAt(S.cycle)].kernel)}, ${secret() ? t("clock.secret", { cycle: num(now) }) : t("clock.frozen", { cycle: num(now), end: num(end() - 1) })}` : t("timeline.freezeFirst");
+      const says = v ? listed([stageName(v.launches[v.trace.launchAt(S.cycle)].kernel), secret() ? t("clock.secret", { cycle: num(now) }) : t("clock.frozen", { cycle: num(now), end: num(end() - 1) })]) : t("timeline.freezeFirst");
       for (const [k, s] of [["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
     }
     speak();
@@ -1429,9 +1429,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   $("language").onchange = () => {
     const { value } = /** @type {HTMLSelectElement} */ ($("language"));
     if (!isLocale(value)) return;
-    setLocale(value);
-    try { localStorage.setItem(STORE + "language", value); } catch { /* not kept */ }
-    texts();
+    loadLocale(value).then(() => {
+      if (/** @type {HTMLSelectElement} */ ($("language")).value !== value) return; // another one was chosen meanwhile
+      setLocale(value);
+      try { localStorage.setItem(STORE + "language", value); } catch { /* not kept */ }
+      texts();
+    }, () => { /** @type {HTMLSelectElement} */ ($("language")).value = locale(); }); // no network: the page stays as it is
   };
 
   /** A dialog's head: its title, and the way out. @param {string} id @param {string} title */
@@ -1760,9 +1763,6 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   new ResizeObserver(() => { if (short !== narrowPlayer()) { short = narrowPlayer(); speeds(); } setupText(); draw(); }).observe($("stage"));
 
   // ---- start: the GPU runs, unless the reader's system asks for less motion
-  try { const l = localStorage.getItem(STORE + "language"); if (l && isLocale(l)) setLocale(l); } catch { /* none kept */ }
-  const q = new URLSearchParams(location.search).get("lang");
-  if (q && isLocale(q)) setLocale(q);
   setUp(own, false);
   texts();
   // a lesson brings what it runs; a moment of something else would be a wrong one here
