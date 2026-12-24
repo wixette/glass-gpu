@@ -393,7 +393,10 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .choice input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--text3); border-radius: 50%; outline: none; cursor: inherit; }
 .choice input:checked { border: 5px solid #fff; }
 @media (min-width: 520px) { dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; } dialog .two .choice { margin: 0; } }
-.setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 4px 0; }
+/* one grid for all rows, so that all lists are as wide as the widest */
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 4px 0; }
+.setting { display: contents; }
+.setting select { justify-self: stretch; }
 
 /* ---- less room ---- */
 @container stage (max-width: 759px) { #prev .txt { display: none; } }
