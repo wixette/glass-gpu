@@ -64,7 +64,7 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 | weight | peso | poids | Gewicht | peso | peso | 权重 | 權重 | 重み | 가중치 |
 | neural network | red neuronal | réseau de neurones | neuronales Netz | rete neurale | rede neural | 神经网络 | 神經網路 | ニューラルネットワーク | 신경망 |
 | error | error | erreur | Fehler | errore | erro | 误差 | 誤差 | 誤差 | 오차 |
-| training step | paso de entrenamiento | pas d'apprentissage | Trainingsschritt | passo di addestramento | passo de treinamento | 训练步 | 訓練步驟 | 学習ステップ | 학습 스텝 |
+| training step | paso de entrenamiento | pas d’apprentissage | Trainingsschritt | passo di addestramento | passo de treinamento | 训练步 | 訓練步驟 | 学習ステップ | 학습 스텝 |
 | batch | lote | lot | Batch | lotto | lote | 批次 | 批次 | バッチ | 배치 |
 | Tiny, Standard, Big | Mini, Estándar, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Padrão, Maxi | 微型、标准、大型 | 微型、標準、大型 | 小型、標準、大型 | 소형, 표준, 대형 |
 | the reader | tú | vous | Sie | tu | você | 你 | 你 | です・ます | 합니다・하세요 |

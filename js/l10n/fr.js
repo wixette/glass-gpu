@@ -346,7 +346,7 @@ export default {
   "tab.lessons": "Leçons",
   "tab.refs": "Références",
 
-  "start.title": "Que se passe-t-il dans un GPU ?",
+  "start.title": "Comment fonctionne un GPU ?",
   "start.text": "La puce de cet ordinateur portable est un petit GPU. Il exécute un programme avec beaucoup de threads à la fois, et ils font les {pixels} pixels de l’écran, encore et encore. Vous pouvez l’arrêter à tout moment et regarder dedans.",
   "start.first": "Commencer la première leçon",
   "start.goOn": "Continuer la leçon {n}, étape {step}",
