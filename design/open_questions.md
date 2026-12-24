@@ -2137,7 +2137,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### R6. When the README and the pictures for the public come
 
-- **Priority:** P1 · **Status:** Decided. Not begun: the owner says when to start.
+- **Priority:** P1 · **Status:** Decided, and built on 2026-12-25.
 - **Context:** Asked by the owner (2026-12-24). The public release needs two things that the `8800-simulator` has: scripts that take screenshots and videos of its best moments, for the README and for posts; and a real README, with a similar structure and learning curve. The owner is fine with either release.
 - **Options:**
   - **A. In v0.1.0.**
@@ -2149,8 +2149,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A, with these three parts (owner, 2026-12-25):
   1. **Screenshots:** a script as in the `8800-simulator` (`tools/shots.mjs` there), for the README and a larger set for posts, in any of the ten languages, at the size of a desktop and of a phone.
-  2. **Videos:** short clips in 1080p, drawn frame by frame. First choice of scenes: the laptop turning, the way from the screen into a core, the race against the simple processor, and the network learning. The method of the `8800-simulator` puts the page on a clock that the tool moves on. It needs a change here, because our GPU runs in a Worker, which has a clock of its own.
+  2. **Videos:** short clips in 1080p, drawn frame by frame. First choice of scenes: the laptop turning, the way from the screen into a core, the race against the simple processor, and the network learning. The method of the `8800-simulator` puts the page on a clock that the tool moves on. Our GPU runs in a Worker, which has a clock of its own.
   3. **The README,** in the order of the `8800-simulator`'s: the logo; one sentence; "Try it online"; a main picture; "What you can do", with six pictures; "Try it in a minute"; the guide; for developers; references. The "swarm of planets" goes, since N-body comes after v1.0.0 (R5). The preview warning stays until v1.0.0, but shorter.
+- **As built:**
+  - `tools/shots.mjs` takes 26 pictures in each language; seven of them, in [screenshots/](../screenshots/), are the README's. `tools/video.mjs` makes the four clips. Both say in [docs/development.md](../docs/development.md) how to use them, and both use the clock in `tools/film.mjs`.
+  - The Worker needed no change. The tool counts the questions that the page asks it, and moves the clock on only when all are answered.
+  - The place of a shot is a link as Share makes it, so the pictures try the links too. This found a fault: a link to the first lesson opened with a dark screen. It is corrected.
 - **For v1.0.0 there remain,** besides the corrections: taking the pictures again, removing the word "preview" and the README's warning, and letting search engines find the page (`noindex` goes).
 
 ## F. Project operations
