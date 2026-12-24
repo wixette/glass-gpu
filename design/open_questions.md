@@ -129,6 +129,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
+| U55 | English that can be translated: texts that say what they are about | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1948,6 +1949,52 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A, B and C together: fewer mistakes, a way back that can be seen, and one that works by guessing.
 - **Decision:** A, B and C. (owner, 2026-12-24)
 - **As built:** On a phone the button says only "GPU", beside the arrow, and on a very small one it is the arrow alone. A press counts as on the bar up to 48 px from its middle, along the edge. At the right of the machine a dock never covers the stage, so it needs no such button. "Do it for me", and trying a GPU of one's own, bring the stage back too.
+
+### U55. English that can be translated: texts that say what they are about
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Raised by the owner (2026-12-24), before the translations. Some English texts are short and friendly, but don't say what they are about: "It teaches itself", "One worker", "Never wait". An English reader gets that from the page around them. A translator who works from the text alone can't, and a word-for-word translation can be meaningless. A reading of all 717 messages found that roughly 100 of them have this problem, in four kinds:
+  - **An image in place of the thing:** "worker", in 17 messages. It means our GPU with one core, one lane and one warp.
+  - **Titles without their subject:** "It teaches itself", "Never wait", "Somebody else can work", "A little better". A lesson's title is also read alone, in the list of lessons and in the Share dialog.
+  - **Half questions and half answers:** "And the right one?", "About half as many". Many languages need the noun here, for its gender or its counting word.
+  - **Labels with a loose word:** "What runs, and on which GPU", "Change one thing", "Or look around yourself".
+- **Options:**
+  - **A. Translate the texts as they are,** and let each translation find its own words.
+    - Pros: no work on the English.
+    - Cons: the same riddle is solved nine times, perhaps in nine ways; the English stays vague for the many who read it as a second language.
+  - **B. Leave the English, and write notes for the translators:** what each short text means, and a list of terms.
+    - Pros: the English keeps its tone; notes are needed anyway.
+    - Cons: the English stays vague for its own readers.
+  - **C. Make the English specific first, then write the notes and the list of terms, then translate.**
+    - Pros: one repair serves all ten languages; the notes stay few.
+    - Cons: some titles get longer or a little less playful; the layout and the lessons have to be tried again.
+- **Recommendation:** C, with these rules for the English:
+  1. A title, a label or a button can be understood alone. "It", "this one" and "the others" stand only where the same text names what they mean.
+  2. The thing is called by its name. "The one worker" becomes "the simple processor", which readers know before the first lesson.
+  3. A question and its answers are whole: "How many cycles does the GPU on the right need?", "About half as many cycles".
+  4. One thing has one name everywhere.
+  5. The tone stays friendly, and the texts stay short. A pronoun beside its noun is fine, and so are "Do it for me" and "Who made this pixel?".
+
+  | Now | Proposed |
+  |---|---|
+  | One worker against a GPU | A simple processor against a GPU |
+  | One worker | Inside a simple processor |
+  | Many at once | Many threads at once |
+  | Never wait | Keep the cores busy |
+  | From corners to pixels | How a GPU draws a cube |
+  | It teaches itself | A neural network learns |
+  | What runs, and on which GPU | Choose a program and a GPU |
+  | Change one thing | Change one setting |
+  | Or look around yourself | Or explore the GPU on your own |
+  | Four workers | Four cores instead of one |
+  | Somebody else can work | Another warp can work |
+  | The thread next door | The thread of the next pixel |
+  | Where the crowd is | The stage with the most threads |
+  | It begins with nothing | A network that knows nothing yet |
+  | A little better | Every weight gets a little better |
+
+  "A neuron draws a line" and "Build your own GPU" stay. So do the names of lessons and steps inside the code and in links.
+- **Then the translations:** a page for translators holds the terms (thread, warp, lane, core, stage, weight and so on) with one agreed word per language, and a note for each text that is still short or has little room. They translate the meaning, not the words. Chinese comes first, as a trial that the owner reads; what it shows about the English is mended before the other eight languages begin.
 
 ## R. Releases
 
