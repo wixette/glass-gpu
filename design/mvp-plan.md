@@ -78,6 +78,14 @@ The biggest risks, and what we do about them:
 
 ## After v1.0.0
 
-In the order the decisions suggest: writing kernels in the page; Mandelbrot and why threads don't finish together; N-body with shared memory and barriers; the Game of Life; a small C-like language. Which release brings what is proposed in [R5](open_questions.md#r5-the-order-of-the-releases-after-v100), and learners' own workloads in [C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links).
+Decided on 2026-12-24 ([R5](open_questions.md#r5-the-order-of-the-releases-after-v100)):
+
+| Release | What is new |
+|---|---|
+| **v1.1** | Edit the kernels of the cube and the network, and share them in a link ([C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links)) |
+| **v1.2** | Mandelbrot, and why threads don't finish together; the Game of Life; the dialog with a picture for each workload ([U53](open_questions.md#u53-the-dialog-for-what-runs-with-more-than-two-workloads)) |
+| **v1.3** | Learners' own workloads, described as plain data (C25) |
+| **v1.4** | N-body, with shared memory and barriers in the machine |
+| later | A small C-like language; a lesson on determinism |
 
 **A lesson on determinism** (asked for by the owner, 2026-12-18). Our GPU is deterministic: the same frame always runs the same way, which rewinding and lessons with exact numbers need. Real GPUs are not: threads finish in a different order from run to run, and that is a key idea for anyone who programs them. The lesson would show why the order changes on real hardware, why a program must not count on it, and where it shows anyway: floating-point sums made by many threads at once (atomic additions, reductions) can differ in their last digits, which matters for training neural networks. It needs a way to run with the order shaken up, as a choice in the setup, so that two runs can be compared side by side. Until then, References says it in "Where this GPU is simpler than a real one" (v0.0.2).

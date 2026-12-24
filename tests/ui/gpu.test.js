@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/ui/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 
@@ -19,6 +19,8 @@ test("an address names a preset and settings; anything else is left as the prese
 test("an address can name the neural network", () => {
   assert.deepEqual(choiceOf("?run=network&gpu=big"), { runs: "mlp", preset: "big", changes: {} });
   assert.deepEqual(choiceOf("?run=planets"), { preset: "standard", changes: {} });
+  // the page says so, if it doesn't have what the address asks for
+  assert.deepEqual(["", "?gpu=big", "?run=cube", "?run=network&gpu=tiny", "?run=planets", "?run="].map(knownRun), [true, true, true, true, false, false]);
   assert.equal(searchOf("?lang=en", { runs: "mlp", preset: "standard", changes: { warps: 1 } }), "?lang=en&run=network&gpu=standard&warps=1");
   assert.equal(searchOf("?run=network&gpu=big", { preset: "standard", changes: {} }), "?run=cube&gpu=standard");
 });

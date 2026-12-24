@@ -39,6 +39,12 @@ export function choiceOf(search) {
   return { ...(q.get("run") === NETWORK && { runs: /** @type {const} */ ("mlp") }), preset, changes };
 }
 
+/** Is what an address asks to run something that there is, or doesn't it say? A later version may have more. @param {string} search */
+export function knownRun(search) {
+  const run = new URLSearchParams(search).get("run");
+  return run === null || run === CUBE || run === NETWORK;
+}
+
 /**
  * The address for a choice: the old one, with what runs, the preset, and the settings that differ from it.
  * It always names the first two: what the page shows by itself may change one day, and a link may not (U50).

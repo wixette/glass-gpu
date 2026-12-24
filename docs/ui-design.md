@@ -337,7 +337,7 @@ After the place comes how the page is set up, and only what the sender changed:
 - **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
 - **A picture that a lesson made** has no number. Once the lesson is left, a link brings back the view and the page, with the GPU's own first picture, and Share says so.
 
-A field that is missing or wrong is left as the page has it. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
+A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 
 ### Back and Forward
 

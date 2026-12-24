@@ -63,7 +63,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C20 | Memory channels of the Big preset | Machine | P1 | Decided |
 | C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
 | C22 | Registers read before they are written | Machine | P2 | Decided |
-| C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Proposed |
+| C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -127,12 +127,12 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U50 | The top bar, and what a link brings back | UI | P1 | Decided |
 | U51 | What the browser keeps | UI | P1 | Decided |
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
-| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Proposed |
+| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
-| R5 | The order of the releases after v1.0.0 | Releases | P1 | Proposed |
+| R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -617,7 +617,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C25. A learner's own programs and workloads: their form, and their links
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Asked by the owner (2026-12-24). R2 puts an editor for kernels first in v1.1. U13 and U26 speak of learners' own *workloads* in v1.1, but no decision says what that is: a workload is also the data in memory and the launches of each frame, and today these are JavaScript functions (C12, A).
 - **What is ready:** the assembler runs in the page and reports every mistake with its line. The Worker takes any program that it is given. A wrong instruction or address stops the machine, and so does a launch of more than 10 million cycles, so an endless loop ends too. What memory holds is described as plain data (U13). A link ignores fields that it doesn't know, so new ones can be added.
 - **What is missing:**
@@ -643,6 +643,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **2. A short link to a program that is kept on a server.** Cons: a server, its costs, and other people's content to look after.
   - **3. A file only,** to save and open. Cons: a class can't be given a link.
 - **Recommendation:** A first, then B, and never C. For links 1, with a file as well for large programs. What runs and the GPU stay where they are, and the program is a new field: `?run=cube&gpu=standard#zip=…&view=core&cycle=…`. Nothing in today's links has to change for it, so v1.0.0 needn't wait. One small thing is worth doing before v1.0.0: a link with an unknown workload says so.
+- **Decision:** As recommended: own kernels in v1.1, own workloads as plain data in v1.3 (R5), both shared inside the link. (owner, 2026-12-24) The link with an unknown workload says so since v0.1.0.
 
 ## D. Engine and tools
 
@@ -1907,7 +1908,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U53. The dialog for what runs, with more than two workloads
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** Asked by the owner (2026-12-24). The dialog has two workloads as cards, then three GPUs, then five settings. It already scrolls at 1366 × 700 and on a phone. Measured with six cards: "Which GPU" moves from 177 to 310 pixels below the dialog's top on a laptop, and from 226 to 478 of the 638 that a phone shows.
 - **Options:**
   - **A. More cards of the same kind.**
@@ -1923,6 +1924,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: each stays short.
     - Cons: a second button in the top bar, which has little room on a phone.
 - **Recommendation:** C, with the third workload. Two cards are fine until then.
+- **Decision:** C, with the third workload (v1.2). (owner, 2026-12-24)
 
 ## R. Releases
 
@@ -1986,7 +1988,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### R5. The order of the releases after v1.0.0
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Asked by the owner (2026-12-24). A3, R2 and E20 say what comes in v1.x, and the [plan](mvp-plan.md#after-v100) has an order without releases: the editor; Mandelbrot; N-body; the Game of Life; a C-like language. Own workloads have no place in it (C25).
 - **Options:**
   - **A. The plan's order,** one release for each.
@@ -2003,6 +2005,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: Mandelbrot and Life run on the machine as it is; four workloads show what a notation for own ones must be able to say.
     - Cons: the physics example, the third big use of GPUs, comes later.
 - **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-24)
 
 ## F. Project operations
 

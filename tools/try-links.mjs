@@ -149,6 +149,19 @@ async function views() {
     say("in a lesson one's own switch is an entry too", [(await b.evaluate(n)) - inLesson, (await at())[0]], [1, "picture"]);
     await act(back);
     say("Back to the step's view and moment, still in the lesson", [...(await b.evaluate(`[${S}.level, ${S}.cycle]`)), await b.evaluate(`!!document.querySelector("#sheet .lesson .which")`)], [...step, true]);
+    // something to run that there isn't: the page says so, and keeps the address until the reader goes on
+    const asked = `[document.getElementById("linkDialog").open, location.search + location.hash]`, other = "?run=planets&gpu=big#view=core&picture=2&cycle=900";
+    const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await calm(); };
+    await open(other);
+    say("a link to an unknown workload says so, and the cube runs", [...(await b.evaluate(asked)), ...(await at()).slice(0, 2)], [true, other, "laptop", true]);
+    await act(click("#linkDialog .go"));
+    say("closing it changes nothing", await b.evaluate(asked), [false, other]);
+    await act(level("picture"));
+    say("then the address names what runs", await b.evaluate(asked), [false, "?run=cube&gpu=big#view=picture"]);
+    await open("?run=planets#lesson=wait");
+    say("a lesson brings its own", [(await b.evaluate(asked))[0], await b.evaluate(`!!document.querySelector("#sheet .lesson .which")`)], [false, true]);
+    await open("?run=network&gpu=tiny");
+    say("a known one opens without a word", await b.evaluate(asked), [false, "?run=network&gpu=tiny"]);
     // the first lesson hasn't come to the core yet, so its button is off, and Back passes it by
     await b.send("Page.navigate", { url: "about:blank" });
     await b.load("");

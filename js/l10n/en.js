@@ -53,6 +53,10 @@ export default {
   "share.copy": "Copy link",
   "share.copied": "Link copied",
   "share.byHand": "Copy the marked link",
+  "strange.title": "This link asks for something else",
+  "strange.text": "It names a program for the GPU that this page doesn't have. So the turning cube runs instead, from the beginning.",
+  "strange.newer": "The link may come from a newer version of Glass GPU. Then refreshing the page can help.",
+  "strange.done": "Go to the cube",
 
   "rail.name": "Zoom",
   "rail.laptop": "Laptop",

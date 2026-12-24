@@ -13,7 +13,7 @@ import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
-import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, searchOf } from "./gpu.js";
+import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
@@ -1436,7 +1436,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** A dialog's head: its title, and the way out. @param {string} id @param {string} title */
   const dialogHead = (id, title) => `<div class="dhead"><h2 id="${id}">${title}</h2><button class="quiet" type="button" data-close title="${t("dialog.close")}" aria-label="${t("dialog.close")}">${icon("close")}</button></div>`;
   // the cross, and a click beside a dialog, close it without doing anything
-  for (const id of ["about", "shareDialog", "gpuDialog"]) {
+  for (const id of ["about", "shareDialog", "gpuDialog", "linkDialog"]) {
     const d = /** @type {HTMLDialogElement} */ ($(id));
     let outside = false;
     d.addEventListener("pointerdown", (e) => { const b = d.getBoundingClientRect(); outside = e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
@@ -1618,6 +1618,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   let named = "", followed = /** @type {string | null} */ (null);
   /** What runs, as the address says it. An older entry may still say what ran before. */
   let query = location.search;
+  /** Does the address ask for something to run that there isn't? It keeps that until the reader goes on: a newer version may know it. */
+  let unknown = !knownRun(query);
   /** The entry that the browser is at, counted from the first, and the last one there is. */
   let at = Number(history.state?.n ?? 0), last = at;
   /** The browser is at an entry that the page hasn't got to yet: until then it isn't written to. */
@@ -1627,6 +1629,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** The address of where the page is: a link's own as long as it is true, or else the view. In a lesson the steps choose the view. */
   function address() {
     if (followed !== null && hashOf(place()) !== followed) followed = null;
+    if (unknown && followed === null) { unknown = false; query = searchOf(query, choice); }
     return (query || location.pathname) + (followed !== null ? named : player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }));
   }
   /** Keeps the browser's entry true to the page; or adds one, for a view that the reader went to. */
@@ -1685,6 +1688,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       try { await navigator.clipboard.writeText(field.value); } catch { field.focus(); field.select(); done = "share.byHand"; }
       copy.textContent = said.textContent = t(done);
     };
+    d.showModal();
+  }
+
+  /** A link asks for something to run that this version doesn't have. What it names isn't shown: anyone can write a link. */
+  function strange() {
+    const d = /** @type {HTMLDialogElement} */ ($("linkDialog"));
+    d.innerHTML = `<form method="dialog">${dialogHead("linkTitle", t("strange.title"))}<p>${t("strange.text")}</p><p>${t("strange.newer")}</p><div class="buttons"><button class="go" autofocus>${t("strange.done")}</button></div></form>`;
     d.showModal();
   }
 
@@ -1750,7 +1760,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   if (q && isLocale(q)) setLocale(q);
   setUp(own, false);
   texts();
-  waiting = follow(location.hash);
+  // a lesson brings what it runs; a moment of something else would be a wrong one here
+  const asked = placeOf(location.hash);
+  if (unknown && !(asked && "lesson" in asked)) { named = location.hash; followed = hashOf(place()); waiting = false; strange(); }
+  else waiting = follow(location.hash);
   if (waiting) { /* a link says where to begin */ }
   else if (STILL.matches) {
     client.run().then((r) => { if (r) { shown(r); freeze(); } });
