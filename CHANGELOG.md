@@ -22,6 +22,7 @@ It is ready for everyone.
 - A link to the first lesson opens it with the GPU running, not with a dark screen.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.
 - The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.
+- A README that shows and says what one can do here. Its pictures, and more pictures and short clips for posts, in any of the ten languages, are taken from the page itself by one command each.
 - After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
 
 ## 0.0.6 (2026-12-22)
