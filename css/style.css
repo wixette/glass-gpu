@@ -49,7 +49,7 @@ a { color: var(--amber-text); text-underline-offset: 2px; }
    on them marks text. Something new belongs to the second kind until it is added to the first. */
 body, dialog { -webkit-user-select: none; user-select: none; cursor: default; }
 .sheet, .code ol, .status, dialog p, noscript { -webkit-user-select: text; user-select: text; cursor: auto; }
-button, select, .bar, canvas { -webkit-user-select: none; user-select: none; }
+button, .bar, canvas { -webkit-user-select: none; user-select: none; }
 .bar { cursor: default; }
 ::selection { background: rgba(255, 178, 36, .3); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -60,12 +60,12 @@ button i, .menu i { display: inline-flex; }
 * { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 
 /* ---- controls: one component for each kind (P12) ---- */
-button, select { font: inherit; color: inherit; height: var(--h); padding: 0 12px; border: 1px solid transparent; border-radius: var(--r2); background: var(--control); cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+button { font: inherit; color: inherit; height: var(--h); padding: 0 12px; border: 1px solid transparent; border-radius: var(--r2); background: var(--control); cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-button, select, .choice { transition: background-color .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease); }
+button, .choice { transition: background-color .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease); }
 button:hover:enabled { background: var(--hover); }
 button:active:enabled { background: var(--edge); }
-button:disabled, select:disabled { color: var(--text3); opacity: .55; cursor: default; }
+button:disabled { color: var(--text3); opacity: .55; cursor: default; }
 /* quiet: once a session, or one of many */
 button.quiet { background: none; color: var(--text2); } button.quiet:hover:enabled, button.quiet[aria-expanded=true] { background: var(--control); color: var(--text); }
 /* amber (U19): the next thing to press, one at a time; in a lesson, what the step asks for */
@@ -74,8 +74,10 @@ button.go:hover:enabled, button.asked:hover:enabled, button.go:active:enabled, b
 /* the way into the lessons: the page's own color, but not the machine's next step */
 button.invite { background: var(--amber-wash); border-color: var(--amber-edge); color: var(--amber-text); font-weight: 600; }
 button.invite:hover:enabled { background: rgba(255, 178, 36, .2); }
-select { appearance: none; padding-right: 28px; background: var(--control) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23b9c8ca' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center; }
-select:hover:enabled { background-color: var(--hover); }
+/* one of a list: all choices lie in one place, so that it is as wide as the longest needs */
+.select { justify-content: space-between; padding-right: 8px; }
+.select .all { display: grid; text-align: left; } .select .all span { grid-area: 1 / 1; visibility: hidden; } .select .all .on { visibility: visible; }
+.select .icon { flex: none; width: 18px; height: 18px; } .select[aria-expanded=true] .icon { transform: scaleY(-1); }
 /* a group: buttons that do parts of one thing */
 .group { display: inline-flex; flex: none; } .group button { border-radius: 0; } .group button + button { margin-left: 1px; }
 .group button:first-child { border-radius: var(--r2) 0 0 var(--r2); } .group button:last-child { border-radius: 0 var(--r2) var(--r2) 0; }
@@ -98,12 +100,14 @@ select:hover:enabled { background-color: var(--hover); }
 #menuButton { display: none; width: var(--h); padding: 0; }
 .language { position: relative; } .language .txt { display: none; }
 #language { padding-right: 8px; } #language .icon:last-child { width: 18px; height: 18px; } #language[aria-expanded=true] i:last-child { transform: scaleY(-1); }
-/* its list (js/ui/dropdown.js): always right under the button */
-#languages { position: absolute; z-index: 10; right: 0; top: calc(100% + 6px); min-width: 100%; max-height: calc(100vh - var(--top-h) - 12px); margin: 0; padding: 6px; overflow-y: auto; list-style: none; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--r3); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
-#languages[hidden] { display: none; }
-#languages li { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 8px; border-radius: var(--r2); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
-#languages li:hover { background: var(--hover); } #languages li:focus-visible { outline-offset: -2px; } #languages li[aria-selected=true] { font-weight: 600; }
-#languages li i { display: inline-flex; width: 18px; } #languages li .icon { width: 18px; height: 18px; }
+/* its list: always right under the button */
+#languages { position: absolute; z-index: 10; right: 0; top: calc(100% + 6px); min-width: 100%; max-height: calc(100vh - var(--top-h) - 12px); }
+/* every list to choose from (js/ui/dropdown.js); one that is a popover is put in its place there */
+.droplist { margin: 0; padding: 6px; color: var(--text); font-size: var(--t3); font-weight: 400; overflow-y: auto; list-style: none; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--r3); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.droplist[popover] { position: fixed; inset: auto; }
+.droplist li { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 8px; border-radius: var(--r2); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.droplist li:hover { background: var(--hover); } .droplist li:focus-visible { outline-offset: -2px; } .droplist li[aria-selected=true] { font-weight: 600; }
+.droplist li i { display: inline-flex; width: 18px; } .droplist li .icon { width: 18px; height: 18px; }
 @media (max-width: 759px) {
   #menuButton { display: inline-flex; }
   .menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 240px; max-width: calc(100vw - 16px); flex-direction: column; align-items: stretch; gap: 0; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--r3); padding: 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
@@ -410,7 +414,9 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* one grid for all rows, so that all lists are as wide as the widest */
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 4px 0; }
 .setting { display: contents; }
-.setting select { justify-self: stretch; }
+.setting .select { justify-self: stretch; }
+/* on a phone, a name stands over its list: beside it, it would have a word to a line */
+@media (max-width: 479px) { .settings { grid-template-columns: minmax(0, 1fr); gap: 4px; } .setting .select { margin-bottom: 8px; } }
 
 /* ---- less room ---- */
 @container stage (max-width: 759px) { #prev .txt { display: none; } }
@@ -474,7 +480,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); }
   .legend { display: none; }
   .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { min-width: 34px; padding: 0 6px; }
-  #speed { flex: none; width: 76px; padding: 0 18px 0 9px; background-position: right 7px center; }
+  #speed { flex: none; padding: 0 4px 0 9px; gap: 2px; }
   .side > header { display: none; }
   #trail ol { padding: 4px; } #trail .row { padding: 4px; column-gap: 5px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
   #trail li + li { margin-top: 2px; } #trail li + li::before { left: 11px; top: -8px; height: 14px; }

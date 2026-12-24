@@ -82,14 +82,14 @@ for (const name of gpu ? [gpu] : ["standard", "big"]) {
       await to(level);
       for (const speed of level === "chip" || level === "core" ? [30, 300, 3000] : [3000]) {
         // from the beginning of the last stage, the longest
-        await run(`(() => { const s = document.getElementById("speed"), S = glassGpu.state; s.value = "${speed}"; s.dispatchEvent(new Event("change")); if (S.playing) document.getElementById("play").click(); document.getElementById("timeline").dispatchEvent(new KeyboardEvent("keydown", { key: "3" })); document.getElementById("play").click(); })()`);
+        await run(`(() => { const S = glassGpu.state; document.querySelector('#speeds [data-value="${speed}"]').click(); if (S.playing) document.getElementById("play").click(); document.getElementById("timeline").dispatchEvent(new KeyboardEvent("keydown", { key: "3" })); document.getElementById("play").click(); })()`);
         await sleep(100);
         if (!(await run("glassGpu.state.playing"))) { failed = true; console.log(`FAIL ${name}, ${level}: it doesn't play`); }
         await row(`${level}, ${speed} cycles/s`);
       }
     }
     await to("core");
-    await run(`(() => { document.getElementById("more")?.click(); const s = document.getElementById("speed"); s.value = "30"; s.dispatchEvent(new Event("change")); if (!glassGpu.state.playing) document.getElementById("play").click(); })()`);
+    await run(`(() => { document.getElementById("more")?.click(); document.querySelector('#speeds [data-value="30"]').click(); if (!glassGpu.state.playing) document.getElementById("play").click(); })()`);
     await sleep(200);
     await row("close-up, 30 cycles/s", "closeup");
     if (browser.errors.length) { failed = true; console.log(`FAIL ${name}: ${browser.errors.join("; ")}`); }

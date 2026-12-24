@@ -16,7 +16,7 @@ It is ready for everyone.
 - Clearer English: titles, buttons, questions and answers say what they are about. "One worker" is now "the simple processor", and five lessons have a new title.
 - Get started says the same whatever runs, and under "Running now" what the program does, with a button to choose another one.
 - Ten languages, for the whole page and all lessons: English, Spanish, French, German, Italian, Brazilian Portuguese, Chinese (Simplified and Traditional), Japanese and Korean. The page starts in your browser's language if it is one of them; the list at the top, or `?lang=` in the address, chooses another.
-- The list of languages always opens right under its button, and lists keep their arrow under the pointer.
+- Every list to choose from (the languages, the speeds, the settings of a GPU) is drawn by the page and looks and works the same in every browser, right beside its button.
 - On a phone, the warps of a GPU with many cores or warps stay inside their cores on the chip, and are as wide as the core.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.

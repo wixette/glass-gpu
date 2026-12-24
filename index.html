@@ -105,7 +105,7 @@
           <button class="quiet" id="shareButton" aria-haspopup="dialog"><i data-icon="share"></i><span data-l10n="menu.share">Share</span></button>
           <div class="language">
             <button class="quiet" id="language" data-l10n-title="menu.language" aria-haspopup="listbox" aria-expanded="false" aria-controls="languages"><i data-icon="translate"></i><span class="txt" data-l10n="menu.language">Language</span><span class="now"></span><i data-icon="keyboard_arrow_down"></i></button>
-            <ul id="languages" role="listbox" data-l10n-label="menu.language" hidden></ul>
+            <ul id="languages" class="droplist" role="listbox" data-l10n-label="menu.language" hidden></ul>
           </div>
           <button class="quiet" id="aboutButton" aria-haspopup="dialog"><i data-icon="info"></i><span data-l10n="menu.about">About</span></button>
         </div>
@@ -177,7 +177,8 @@
               <button id="play" aria-keyshortcuts="K"></button>
               <button id="step" aria-keyshortcuts="." data-l10n-tip="player.step"><span>+1</span> <span class="wide" data-l10n="player.cycle">cycle</span></button>
             </div>
-            <select id="speed" data-l10n-tip="player.speed"></select>
+            <button id="speed" class="select" data-l10n-tip="player.speed" aria-haspopup="listbox" aria-expanded="false" aria-controls="speeds"></button>
+            <ul id="speeds" class="droplist" role="listbox" popover="manual" data-l10n-label="player.speed"></ul>
             <span class="grow"></span>
             <output id="clock" aria-live="off"></output>
             <button id="more" aria-expanded="false" aria-controls="closeup" data-l10n-tip="player.moreTip" data-l10n-label="player.more"><i data-icon="zoom_in"></i><span class="txt" data-l10n="player.more">Close-up</span></button>

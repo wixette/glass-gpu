@@ -13,7 +13,7 @@ import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
-import { createDropdown } from "./dropdown.js";
+import { createDropdown, createSelect } from "./dropdown.js";
 import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
@@ -833,7 +833,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       $(id).toggleAttribute("disabled", !frozen || player.locked || not);
       $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : `${t(TIPS[id])}${key ? ` (${key})` : ""}`;
     }
-    /** @type {HTMLSelectElement} */ ($("speed")).value = String(S.speed);
+    pace.set(String(S.speed));
     // how long the slower GPU takes is what the learner guesses
     const above = clockAbove(), few = canvas("timeline").clientWidth < 760;
     // a number keeps the room of the largest one it can be, so that the buttons beside it stay put
@@ -1174,7 +1174,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   function texts() {
     document.documentElement.lang = locale();
     for (const e of document.querySelectorAll("[data-l10n]")) e.textContent = t(/** @type {HTMLElement} */ (e).dataset.l10n ?? "");
-    for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); if (e instanceof HTMLSelectElement || !e.textContent?.trim()) e.setAttribute("aria-label", s); }
+    for (const e of document.querySelectorAll("[data-l10n-tip]")) { const s = t(/** @type {HTMLElement} */ (e).dataset.l10nTip ?? ""); e.setAttribute("title", s); if (!e.textContent?.trim()) e.setAttribute("aria-label", s); }
     for (const e of document.querySelectorAll("[data-l10n-label]")) e.setAttribute("aria-label", t(/** @type {HTMLElement} */ (e).dataset.l10nLabel ?? ""));
     viewTip = "";
     // a low rail shows only the levels' icons (css/style.css)
@@ -1205,7 +1205,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const narrowPlayer = () => $("timeline").clientWidth < 600;
   let short = narrowPlayer();
   function speeds() {
-    /** @type {HTMLSelectElement} */ ($("speed")).innerHTML = [...SPEEDS, ...(S.fast ? [S.fast] : [])].map((v) => `<option value="${v}" ${v === S.speed ? "selected" : ""}>${t(short ? "player.speedShort" : "player.speedOption", { n: short ? brief(v) : v })}</option>`).join("");
+    pace.fill(t("player.speed"), [...SPEEDS, ...(S.fast ? [S.fast] : [])].map((v) => ({ value: String(v), label: t(short ? "player.speedShort" : "player.speedOption", { n: short ? brief(v) : v }) })), String(S.speed));
   }
 
   // ---- moving between levels, tabs and menus
@@ -1288,7 +1288,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
   $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
   $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
-  $("speed").onchange = () => { S.speed = Number(/** @type {HTMLSelectElement} */ ($("speed")).value); if (SPEEDS.includes(S.speed)) keepOutside({ speed: S.speed === SPEEDS[SPEEDS.length - 1] ? undefined : S.speed }); };
+  const pace = createSelect($("speed"), $("speeds"), { tick: TICK, arrow: icon("keyboard_arrow_down") }, (v) => { S.speed = Number(v); if (SPEEDS.includes(S.speed)) keepOutside({ speed: S.speed === SPEEDS[SPEEDS.length - 1] ? undefined : S.speed }); });
   $("trail").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest(".watch")) { watch(); return; }
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-launch]");
@@ -1315,7 +1315,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   // the player's keys work while the focus is anywhere in the machine's frame, and nowhere else (U44):
   // the dock, and an editor to come, keep every key
   /** @type {HTMLElement} */ (document.querySelector(".machine")).addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || !S.view || /** @type {HTMLElement} */ (e.target).closest("select, input, textarea")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !S.view || /** @type {HTMLElement} */ (e.target).closest("[role=listbox], input, textarea")) return;
     // on a keyboard with other letters, the key in the same place
     const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, number>} */ ({ ",": -1, ".": 1 })[key];
     if (!k && !d) return;
@@ -1465,17 +1465,18 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const radio = (/** @type {string} */ name, /** @type {string} */ value, /** @type {string} */ title, /** @type {string} */ small, /** @type {boolean} */ on) =>
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset); }).join("");
-    const settings = SETTINGS.map((s) => `<label class="setting"><span>${t(`setting.${s.knob}`)}</span><select name="${s.knob}"></select></label>`).join("");
+    const settings = SETTINGS.map((s) => `<div class="setting"><span>${t(`setting.${s.knob}`)}</span><button class="select" type="button" id="set-${s.knob}" aria-haspopup="listbox" aria-expanded="false" aria-controls="set-${s.knob}-list"></button><ul class="droplist" id="set-${s.knob}-list" role="listbox" popover="manual" aria-label="${t(`setting.${s.knob}`)}"></ul></div>`).join("");
     d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
+    const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }) }));
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
       const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
-      for (const s of SETTINGS) {
-        const sel = /** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)), own = PRESETS[preset][s.knob];
-        const was = keep ? Number(sel.value || (choice.changes[s.knob] ?? PRESETS[choice.preset][s.knob])) : own;
+      for (const { s, list } of lists) {
+        const own = PRESETS[preset][s.knob];
+        const was = keep ? Number(list.value || (choice.changes[s.knob] ?? PRESETS[choice.preset][s.knob])) : own;
         const values = [...new Set([...s.values, own])].sort((a, b) => a - b);
-        sel.innerHTML = values.map((v) => `<option value="${v}" ${v === was ? "selected" : ""}>${v === own ? t("setup.asChosen", { n: v, gpu: t(`gpu.${preset}`) }) : num(v)}</option>`).join("");
+        list.fill(t(`setting.${s.knob}`), values.map((v) => ({ value: String(v), label: v === own ? t("setup.asChosen", { n: v, gpu: t(`gpu.${preset}`) }) : num(v) })), String(was));
       }
     };
     fill(true);
@@ -1484,8 +1485,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (d.returnValue !== "done") return;
       const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
       /** @type {import("./gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
-      for (const s of SETTINGS) {
-        const v = Number(/** @type {HTMLSelectElement} */ (form.querySelector(`[name=${s.knob}]`)).value);
+      for (const { s, list } of lists) {
+        const v = Number(list.value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
       }
       if (runsOn(next)) return;

@@ -16,7 +16,7 @@ const STATE = `(() => {
 const click = (/** @type {string} */ q) => `document.querySelector(${JSON.stringify(q)}).click()`;
 const level = (/** @type {string} */ l) => click(`.rail [data-v=${l}]`), tab = (/** @type {string} */ t) => click(`#tabs [data-v=${t}]`), freeze = click("#freeze");
 const key = (/** @type {string} */ id, /** @type {string} */ k) => `document.getElementById("${id}").dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", bubbles: true }))`;
-const speed = `(() => { const s = document.getElementById("speed"); s.value = "300"; s.dispatchEvent(new Event("change")); })()`;
+const speed = `document.querySelector('#speeds [data-value="300"]').click()`;
 const seek = (/** @type {number} */ part) => `(() => { const c = document.getElementById("timeline"), r = c.getBoundingClientRect(); for (const type of ["pointerdown", "pointerup"]) c.dispatchEvent(new PointerEvent(type, { clientX: r.left + r.width * ${part}, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1 })); })()`;
 const BIG = "gpu=big&cores=8&lanes=32&warps=8&channels=1&delay=96", SLOW = "cores=1&lanes=1&warps=1&channels=1&delay=96";
 /** @type {[string, [number, number], string, string[]][]} */
