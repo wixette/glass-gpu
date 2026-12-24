@@ -15,6 +15,7 @@ It is ready for everyone.
 - A dock that covers the GPU says how to get back: "Show the GPU" beside its tabs. Any view's button brings the GPU back too, and only a press on the small bar of the dock's edge lifts it.
 - Clearer English: titles, buttons, questions and answers say what they are about. "One worker" is now "the simple processor", and five lessons have a new title.
 - Chinese: the whole page and all lessons, in the list of languages at the top or with `?lang=zh`.
+- The list of languages always opens right under its button, and lists keep their arrow under the pointer.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.
 - The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.

@@ -144,6 +144,25 @@ async function sweep(lang, run) {
       const back = await browser.evaluate(width);
       if (back !== was) fail(`${w} × ${h}`, `the dock was ${was} px wide, and is ${back} after two presses`);
     }
+    // the list of languages opens right under its button, inside the window, also when it is long
+    for (const [w, h] of [[320, 568], [390, 664], [667, 340], [768, 950], [932, 430], [1366, 650]]) {
+      await browser.resize(w, h);
+      await sleep(80);
+      const wrong = await browser.evaluate(`(() => {
+        const $ = (id) => document.getElementById(id), folded = $("menuButton").offsetWidth > 0, list = $("languages");
+        if (folded) $("menuButton").click();
+        $("language").click();
+        for (let i = list.children.length; i < 10; i++) list.append(list.lastElementChild.cloneNode(true));
+        const b = $("language").getBoundingClientRect(), r = list.getBoundingClientRect(), inside = (folded ? $("menu") : list).getBoundingClientRect(), seen = document.activeElement === list.querySelector("[aria-selected=true]");
+        const says = !seen ? "the chosen language doesn't have the focus" : r.top < b.bottom - 1 || r.top > b.bottom + 8 || Math.abs(r.right - b.right) > 1 ? "the list isn't right under its button" : inside.bottom > innerHeight || inside.left < 0 || inside.right > innerWidth ? "the list leaves the window" : "";
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        const after = !list.hidden || document.activeElement !== $("language") ? "Escape doesn't lead back to the button" : folded && !$("menu").classList.contains("open") ? "Escape closes the menu too" : "";
+        while (list.children.length > ${LOCALES.length}) list.lastElementChild.remove();
+        if (folded) $("menuButton").click();
+        return says || after;
+      })()`);
+      if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, languages: ${wrong}`); }
+    }
     // the dock lifted over the stage: only the rail stays above it
     await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
     for (const [w, h] of [[320, 568], [390, 664], [640, 800], [768, 950], [1024, 1300]]) {

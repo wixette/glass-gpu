@@ -6,13 +6,14 @@
 // the views read the recording, at the cycle the player is at.
 import { disassemble } from "../gpu/asm.js";
 import { STATE, machineState } from "../gpu/machine.js";
-import { LOCALES, LOCALE_NAMES, brief, dec, isLocale, listed, loadLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, about as said, brief, dec, isLocale, listed, loadLocale, locale, num, setLocale, t, tn } from "../l10n/l10n.js";
 import { ICONS } from "../../vendor/material-symbols/icons.js";
 import { paintChip } from "./chip.js";
 import { codePanel } from "./code.js";
 import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
+import { createDropdown } from "./dropdown.js";
 import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "./gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
@@ -1184,7 +1185,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     for (const e of $("tabs").querySelectorAll("span")) e.dataset.text = e.textContent ?? "";
     $("legend").innerHTML = [[STATE.issued, "state.issued"], [STATE.result, "state.result"], [STATE.memory, "state.memory"], [STATE.ready, "state.ready"], [STATE.full, "state.full"], [STATE.empty, "state.empty"]].map(([s, k]) => `<span><canvas data-key="${s}" aria-hidden="true"></canvas>${t(String(k))}</span>`).join("");
     for (const c of $("legend").querySelectorAll("canvas")) paintKey(/** @type {HTMLCanvasElement} */ (c), Number(/** @type {HTMLElement} */ (c).dataset.key));
-    $("language").innerHTML = LOCALES.map((l) => `<option value="${l}" ${l === locale() ? "selected" : ""} lang="${l}">${LOCALE_NAMES[l]}</option>`).join("");
+    $("language").setAttribute("aria-label", said(t("menu.language"), LOCALE_NAMES[locale()]));
+    /** @type {HTMLElement} */ (document.querySelector("#language .now")).textContent = LOCALE_NAMES[locale()];
+    languages.fill(LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l], lang: l })), locale(), TICK);
     drawDock();
     draw();
   }
@@ -1416,7 +1419,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   // Share, the language and About: side by side, or in a menu when the window is narrow (U50)
   const menu = $("menu");
-  const openMenu = (/** @type {boolean} */ on) => { S.menu = on; menu.classList.toggle("open", on); $("menuButton").setAttribute("aria-expanded", String(on)); if (on) $("shareButton").focus(); };
+  const openMenu = (/** @type {boolean} */ on) => { S.menu = on; if (!on) languages.close(); menu.classList.toggle("open", on); $("menuButton").setAttribute("aria-expanded", String(on)); if (on) $("shareButton").focus(); };
   $("menuButton").onclick = (e) => { e.stopPropagation(); openMenu(!S.menu); };
   document.addEventListener("click", (e) => { if (S.menu && !menu.contains(/** @type {Node} */ (e.target))) openMenu(false); });
   menu.addEventListener("keydown", (e) => { if (S.menu && e.key === "Escape") { openMenu(false); $("menuButton").focus(); } });
@@ -1426,16 +1429,19 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const fromMenu = (dialog) => () => { if (S.menu) { openMenu(false); $("menuButton").focus(); } dialog(); };
   $("shareButton").onclick = fromMenu(() => share());
   $("aboutButton").onclick = fromMenu(() => about());
-  $("language").onchange = () => {
-    const { value } = /** @type {HTMLSelectElement} */ ($("language"));
+  /** The language chosen last: its texts may come after those of another one. */
+  let speaks = "";
+  const languages = createDropdown($("language"), $("languages"), (value) => {
+    if (S.menu) { openMenu(false); $("menuButton").focus(); }
     if (!isLocale(value)) return;
+    speaks = value;
     loadLocale(value).then(() => {
-      if (/** @type {HTMLSelectElement} */ ($("language")).value !== value) return; // another one was chosen meanwhile
+      if (speaks !== value) return;
       setLocale(value);
       try { localStorage.setItem(STORE + "language", value); } catch { /* not kept */ }
       texts();
-    }, () => { /** @type {HTMLSelectElement} */ ($("language")).value = locale(); }); // no network: the page stays as it is
-  };
+    }, () => { /* no network: the page stays as it is */ });
+  });
 
   /** A dialog's head: its title, and the way out. @param {string} id @param {string} title */
   const dialogHead = (id, title) => `<div class="dhead"><h2 id="${id}">${title}</h2><button class="quiet" type="button" data-close title="${t("dialog.close")}" aria-label="${t("dialog.close")}">${icon("close")}</button></div>`;

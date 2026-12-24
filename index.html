@@ -48,6 +48,7 @@
         "./js/ui/code.js": "./js/ui/code.js?v=0.1.0",
         "./js/ui/compare.js": "./js/ui/compare.js?v=0.1.0",
         "./js/ui/core.js": "./js/ui/core.js?v=0.1.0",
+        "./js/ui/dropdown.js": "./js/ui/dropdown.js?v=0.1.0",
         "./js/ui/fade.js": "./js/ui/fade.js?v=0.1.0",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=0.1.0",
         "./js/ui/gpu.js": "./js/ui/gpu.js?v=0.1.0",
@@ -94,7 +95,10 @@
         <button class="quiet" id="menuButton" data-l10n-tip="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i></button>
         <div class="menu" id="menu">
           <button class="quiet" id="shareButton" aria-haspopup="dialog"><i data-icon="share"></i><span data-l10n="menu.share">Share</span></button>
-          <label class="language"><i data-icon="translate"></i><span class="txt" data-l10n="menu.language">Language</span><select id="language" data-l10n-tip="menu.language"></select></label>
+          <div class="language">
+            <button class="quiet" id="language" data-l10n-title="menu.language" aria-haspopup="listbox" aria-expanded="false" aria-controls="languages"><i data-icon="translate"></i><span class="txt" data-l10n="menu.language">Language</span><span class="now"></span><i data-icon="keyboard_arrow_down"></i></button>
+            <ul id="languages" role="listbox" data-l10n-label="menu.language" hidden></ul>
+          </div>
           <button class="quiet" id="aboutButton" aria-haspopup="dialog"><i data-icon="info"></i><span data-l10n="menu.about">About</span></button>
         </div>
       </div>

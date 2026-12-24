@@ -61,7 +61,7 @@ button i, .menu i { display: inline-flex; }
 button, select { font: inherit; color: inherit; height: var(--h); padding: 0 12px; border: 1px solid transparent; border-radius: var(--r2); background: var(--control); cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 button, select, .choice { transition: background-color .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease); }
-button:hover:enabled, select:hover:enabled { background: var(--hover); }
+button:hover:enabled { background: var(--hover); }
 button:active:enabled { background: var(--edge); }
 button:disabled, select:disabled { color: var(--text3); opacity: .55; cursor: default; }
 /* quiet: once a session, or one of many */
@@ -94,14 +94,23 @@ select:hover:enabled { background-color: var(--hover); }
 .menu-box { position: relative; flex: none; }
 .menu { display: flex; align-items: center; gap: 4px; }
 #menuButton { display: none; width: var(--h); padding: 0; }
-.language { display: flex; align-items: center; height: var(--h); padding-left: 10px; border-radius: var(--r2); color: var(--text2); cursor: pointer; } .language:hover { background: var(--control); color: var(--text); }
-.language .txt { display: none; } .language select { padding-left: 6px; background-color: transparent; }
+.language { position: relative; } .language .txt { display: none; }
+#language { padding-right: 8px; } #language .icon:last-child { width: 18px; height: 18px; } #language[aria-expanded=true] i:last-child { transform: scaleY(-1); }
+/* its list (js/ui/dropdown.js): always right under the button */
+#languages { position: absolute; z-index: 10; right: 0; top: calc(100% + 6px); min-width: 100%; max-height: calc(100vh - var(--top-h) - 12px); margin: 0; padding: 6px; overflow-y: auto; list-style: none; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--r3); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+#languages[hidden] { display: none; }
+#languages li { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 8px; border-radius: var(--r2); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+#languages li:hover { background: var(--hover); } #languages li:focus-visible { outline-offset: -2px; } #languages li[aria-selected=true] { font-weight: 600; }
+#languages li i { display: inline-flex; width: 18px; } #languages li .icon { width: 18px; height: 18px; }
 @media (max-width: 759px) {
   #menuButton { display: inline-flex; }
   .menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 240px; max-width: calc(100vw - 16px); flex-direction: column; align-items: stretch; gap: 0; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--r3); padding: 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
   .menu.open { display: flex; }
-  .menu > * { justify-content: flex-start; gap: 10px; height: 40px; padding: 0 12px; color: var(--text); } .menu > :focus-visible, .menu select:focus-visible { outline-offset: -2px; }
-  .language .txt { display: inline; flex: 1; } .language { padding-right: 0; }
+  .menu { max-height: calc(100vh - var(--top-h) - 12px); overflow-y: auto; }
+  .menu button { justify-content: flex-start; gap: 10px; width: 100%; height: 40px; padding: 0 12px; flex: none; color: var(--text); } .menu button:focus-visible { outline-offset: -2px; }
+  .language .txt { display: inline; flex: 1; text-align: left; } #language .now { color: var(--text2); }
+  /* in the menu, the list opens in place, under its row */
+  #languages { position: static; max-height: none; padding: 0 0 4px 22px; background: none; border: 0; box-shadow: none; } #languages li { height: 40px; }
 }
 .status { padding: 0 16px; line-height: var(--status-h); font-size: var(--t2); color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

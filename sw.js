@@ -50,6 +50,7 @@ const FILES = [
   "js/ui/code.js",
   "js/ui/compare.js",
   "js/ui/core.js",
+  "js/ui/dropdown.js",
   "js/ui/fade.js",
   "js/ui/frozen.js",
   "js/ui/gpu.js",
