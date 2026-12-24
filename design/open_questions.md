@@ -63,6 +63,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C20 | Memory channels of the Big preset | Machine | P1 | Decided |
 | C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
 | C22 | Registers read before they are written | Machine | P2 | Decided |
+| C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -126,10 +127,12 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U50 | The top bar, and what a link brings back | UI | P1 | Decided |
 | U51 | What the browser keeps | UI | P1 | Decided |
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
+| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
+| R5 | The order of the releases after v1.0.0 | Releases | P1 | Proposed |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -611,6 +614,35 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Decision:** B: registers start at 0, and the assembler warns about a register that may be read before it is written. (owner, 2026-12-17)
 
 ---
+
+### C25. A learner's own programs and workloads: their form, and their links
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Asked by the owner (2026-12-24). R2 puts an editor for kernels first in v1.1. U13 and U26 speak of learners' own *workloads* in v1.1, but no decision says what that is: a workload is also the data in memory and the launches of each frame, and today these are JavaScript functions (C12, A).
+- **What is ready:** the assembler runs in the page and reports every mistake with its line. The Worker takes any program that it is given. A wrong instruction or address stops the machine, and so does a launch of more than 10 million cycles, so an endless loop ends too. What memory holds is described as plain data (U13). A link ignores fields that it doesn't know, so new ones can be added.
+- **What is missing:**
+  - The page does nothing with a failure that the engine reports.
+  - The page and the Worker know two workloads by name. Unknown names in a link open the cube, without a word.
+  - A link names a picture by its number and begins with it, which needs a workload that can say how picture *n* begins (`from`). The Game of Life, the galaxy and a learner's own workload can't: the GPU has to run through the pictures before it.
+  - The part after `#` is written anew when one goes to another view (U52). A program in it would have to stay.
+  - The sentences in plain words are written by hand for each kernel. An edited one has none.
+- **Options for the form:**
+  - **A. Own kernels only,** in a ready-made workload: change the cube's pixel kernel, and see what happens.
+    - Pros: always something to see; small; what R2 decided.
+    - Cons: the data, the number of threads and the launches stay ours.
+  - **B. Own workloads, described as plain data** (C12, B): the kernels, the words to put in memory, and the launches of each frame with their threads and arguments, with a few numbers that change from frame to frame.
+    - Pros: a real workload of one's own; data can be checked, shared and run without risk.
+    - Cons: a small notation to design; a host program with decisions in it can't be said.
+  - **C. Own workloads with JavaScript for the CPU's side.**
+    - Pros: anything can be done.
+    - Cons: a link would run a stranger's code in the reader's browser.
+- **Options for the link:**
+  - **1. The program in the link, after `#`,** deflated and in URL-safe base64, as the 8800 simulator does with its memory (`zip`). Measured, with their comments: the pixel kernel 808 characters, all kernels of the cube or of the network 3,136 each. The part after `#` isn't sent to the server, so its limit doesn't count (GitHub Pages refuses 16,000 characters).
+    - Pros: no server and no accounts; the link holds everything, for good.
+    - Cons: long; a changed program is another link.
+  - **2. A short link to a program that is kept on a server.** Cons: a server, its costs, and other people's content to look after.
+  - **3. A file only,** to save and open. Cons: a class can't be given a link.
+- **Recommendation:** A first, then B, and never C. For links 1, with a file as well for large programs. What runs and the GPU stay where they are, and the program is a new field: `?run=cube&gpu=standard#zip=…&view=core&cycle=…`. Nothing in today's links has to change for it, so v1.0.0 needn't wait. One small thing is worth doing before v1.0.0: a link with an unknown workload says so.
 
 ## D. Engine and tools
 
@@ -1873,6 +1905,25 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - The address names the view (`#view=chip`), so a refresh stays in it. It doesn't name the moment: a refresh in the chip or a core freezes the first picture again, and Share gives the link to the exact moment. The bare address still begins with the laptop (U51).
 - **As built:** "Full speed" from inside the chip is the reader's switch too, since it leads to the laptop: otherwise Back would seem to do nothing after it. Back passes by an entry that would change nothing, or whose view a lesson hasn't come to yet; only at the first entry can a press be without effect. In a lesson the address doesn't name the view, since the steps choose it. `tools/try-links.mjs` checks all of it.
 
+### U53. The dialog for what runs, with more than two workloads
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** Asked by the owner (2026-12-24). The dialog has two workloads as cards, then three GPUs, then five settings. It already scrolls at 1366 × 700 and on a phone. Measured with six cards: "Which GPU" moves from 177 to 310 pixels below the dialog's top on a laptop, and from 226 to 478 of the 638 that a phone shows.
+- **Options:**
+  - **A. More cards of the same kind.**
+    - Pros: nothing to build.
+    - Cons: the GPU moves out of sight; six texts look alike.
+  - **B. A list to choose from,** as for the settings.
+    - Pros: always one line.
+    - Cons: hides what there is, and there is no room to say what each shows.
+  - **C. Cards with a small picture,** three beside each other, two on a phone; the three GPUs in one row; the settings folded under "Change one thing", open if one is changed. A learner's own programs come after ours, under a heading of their own, with "New".
+    - Pros: each workload is known by its picture; all choices in sight without scrolling; room for own programs.
+    - Cons: the most to build; a small picture for each workload.
+  - **D. Two dialogs,** one for what runs and one for the GPU.
+    - Pros: each stays short.
+    - Cons: a second button in the top bar, which has little room on a phone.
+- **Recommendation:** C, with the third workload. Two cards are fine until then.
+
 ## R. Releases
 
 ### R1. How to slice the way to v1.0.0
@@ -1932,6 +1983,26 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: changes U2, which wanted the 3D laptop before v1.0.0; without lesson 5 the AI part shows a network working, but not learning.
 - **Recommendation:** B, and only if needed. Nothing suggests so far that it will be.
 - **Decision:** B, and only if needed. (owner, 2026-12-17)
+
+### R5. The order of the releases after v1.0.0
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Asked by the owner (2026-12-24). A3, R2 and E20 say what comes in v1.x, and the [plan](mvp-plan.md#after-v100) has an order without releases: the editor; Mandelbrot; N-body; the Game of Life; a C-like language. Own workloads have no place in it (C25).
+- **Options:**
+  - **A. The plan's order,** one release for each.
+  - **B. What needs no new hardware first:**
+
+    | Release | What is new |
+    |---|---|
+    | v1.1 | Edit the kernels of the cube and the network, and share them (C25, A) |
+    | v1.2 | Mandelbrot and the Game of Life, with their lessons; the new dialog (U53) |
+    | v1.3 | Own workloads (C25, B) |
+    | v1.4 | N-body, with shared memory and barriers in the machine |
+    | later | A small C-like language; the lesson on determinism |
+
+    - Pros: Mandelbrot and Life run on the machine as it is; four workloads show what a notation for own ones must be able to say.
+    - Cons: the physics example, the third big use of GPUs, comes later.
+- **Recommendation:** B.
 
 ## F. Project operations
 

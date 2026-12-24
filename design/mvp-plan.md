@@ -78,6 +78,6 @@ The biggest risks, and what we do about them:
 
 ## After v1.0.0
 
-In the order the decisions suggest: writing kernels in the page; Mandelbrot and why threads don't finish together; N-body with shared memory and barriers; the Game of Life; a small C-like language.
+In the order the decisions suggest: writing kernels in the page; Mandelbrot and why threads don't finish together; N-body with shared memory and barriers; the Game of Life; a small C-like language. Which release brings what is proposed in [R5](open_questions.md#r5-the-order-of-the-releases-after-v100), and learners' own workloads in [C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links).
 
 **A lesson on determinism** (asked for by the owner, 2026-12-18). Our GPU is deterministic: the same frame always runs the same way, which rewinding and lessons with exact numbers need. Real GPUs are not: threads finish in a different order from run to run, and that is a key idea for anyone who programs them. The lesson would show why the order changes on real hardware, why a program must not count on it, and where it shows anyway: floating-point sums made by many threads at once (atomic additions, reductions) can differ in their last digits, which matters for training neural networks. It needs a way to run with the order shaken up, as a choice in the setup, so that two runs can be compared side by side. Until then, References says it in "Where this GPU is simpler than a real one" (v0.0.2).
