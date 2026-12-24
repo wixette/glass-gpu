@@ -32,6 +32,7 @@ const FILES = [
   "js/gpu/semantics.js",
   "js/gpu/sfu.js",
   "js/gpu/trace.js",
+  "js/l10n/de.js",
   "js/l10n/en.js",
   "js/l10n/l10n.js",
   "js/l10n/zh.js",
