@@ -34,10 +34,10 @@ const WIDEST = 1240;
  * One warp: a row of lanes, the same at every level (U6). A lane whose thread takes part
  * in the instruction has the warp's color; one that sits out is gray.
  * @param {CanvasRenderingContext2D} g @param {{state: number, mask: number}} p @param {number} lanes
- * @param {number} x @param {number} y @param {number} cell @param {number} gap @param {number} selectedLane  -1 if none
+ * @param {number} x @param {number} y @param {number} cell @param {number} gap
  * @param {import("./fade.js").Fade} [fade]  while it plays, lanes fade (U46) @param {number} [place]  the warp's, by which its lanes are known from one drawing to the next
  */
-export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane, fade, place = 0) {
+export function paintWarp(g, p, lanes, x, y, cell, gap, fade, place = 0) {
   const pad = Math.min(3, gap), on = p.state !== STATE.empty;
   if (cell < 1.5) {
     // no room for single lanes: one bar, as long as the share of them that take part
@@ -54,10 +54,18 @@ export function paintWarp(g, p, lanes, x, y, cell, gap, selectedLane, fade, plac
     else if (cell < 5) box(g, cx, y, cell, cell, 1, has ? LOOK[p.state] : THEME.control);
     else if (on && !has) box(g, cx, y, cell, cell, cell / 4, IDLE);
     else paintState(g, has ? p.state : STATE.empty, cx, y, cell, cell);
-    if (l !== selectedLane) continue;
-    if (cell >= 6) box(g, cx - 2, y - 2, cell + 4, cell + 4, cell / 3, null, SELECTED, 2);
-    else { g.strokeStyle = SELECTED; g.lineWidth = 1.5; g.strokeRect(cx - 1.75, y - 1.75, cell + 3.5, cell + 3.5); }
   }
+}
+
+/**
+ * The white mark around the selected lane of a warp. It reaches over the gap, so it is drawn
+ * once all warps are there: or else the next lane and the next warp would cover a part of it.
+ * @param {CanvasRenderingContext2D} g @param {number} lane @param {number} x  the warp's, as for paintWarp @param {number} y @param {number} cell @param {number} gap
+ */
+export function markLane(g, lane, x, y, cell, gap) {
+  const cx = x + lane * (cell + gap);
+  if (cell >= 6) box(g, cx - 2, y - 2, cell + 4, cell + 4, cell / 3, null, SELECTED, 2);
+  else if (cell >= 1.5) { g.strokeStyle = SELECTED; g.lineWidth = 1.5; g.strokeRect(cx - 1.75, y - 1.75, cell + 3.5, cell + 3.5); }
 }
 
 /**
@@ -145,10 +153,11 @@ function paintAll(g, w, h, chip, look) {
     let running = "";
     for (let i = 0; i < warps; i++) {
       const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * (cell + vg);
-      paintWarp(g, p, lanes, wx, ty, cell, gap, mine?.place === place ? mine.lane : -1, look.fade, (look.side ?? 0) * 512 + place);
+      paintWarp(g, p, lanes, wx, ty, cell, gap, look.fade, (look.side ?? 0) * 512 + place);
       if (p.issued) running = look.instruction(p.pc);
       if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))), spot: (px) => ({ x: wx + Math.min(lanes - 1, Math.floor(px / (cell + gap))) * (cell + gap), y: ty, w: cell, h: cell }) });
     }
+    if (mine && Math.floor(mine.place / warps) === k) markLane(g, mine.lane, wx, wy + (mine.place % warps) * (cell + vg), cell, gap);
     if (foot && !fast) text(g, running || t("chip.idle"), x + side, y + ch - 14, { size: 12, color: running ? LOOK[STATE.issued] : THEME.text3, face: running ? CODE : undefined, max: cw - 2 * side });
   }
 

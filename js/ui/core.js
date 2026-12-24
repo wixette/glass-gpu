@@ -12,7 +12,7 @@ import { NOW, STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
 import { CODE, LOOK, SELECTED, box, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
-import { paintWarp } from "./chip.js";
+import { markLane, paintWarp } from "./chip.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {ReturnType<typeof import("../gpu/machine.js").machineState>} MachineState */
@@ -280,7 +280,7 @@ export function paintCore(g, w, h, look) {
     if (mine) box(g, -6, y, W + 12, rowH, 6, THEME.raised);
     // with room for one thread only, there is no warp to speak of
     text(g, alone && now.who ? t("trail.thread", { n: now.who.thread }) : t("core.warp", { n: k + 1 }), 0, y + rowH / 2, { weight: mine ? 600 : 400, size: phone ? 12 : pt(13), color: mine ? "#fff" : THEME.text2, max: left - 6 });
-    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, mine ? look.lane : -1, look.fade, look.core * warps + k);
+    paintWarp(g, { state: now.state, mask: now.who ? (now.issued ? now.mask : 2 ** now.who.threads - 1) : 0 }, lanes, left + (allPitch - cellSize) / 2, cy, cellSize, allPitch - cellSize, look.fade, look.core * warps + k);
     if (mine && count < lanes) box(g, left + from * allPitch, cy + cellSize + 2, count * allPitch, 2, 1, SELECTED);
     const laneAt = (/** @type {number} */ px) => Math.min(lanes - 1, Math.floor((px - left) / allPitch));
     hits.push({
@@ -288,6 +288,8 @@ export function paintCore(g, w, h, look) {
       spot: (px) => (px < left ? { x: -6, y, w: W + 12, h: rowH } : { x: left + laneAt(px) * allPitch + (allPitch - cellSize) / 2, y: cy, w: cellSize, h: cellSize }),
     });
   }
+
+  if (look.lane >= 0) markLane(g, look.lane, left + (allPitch - cellSize) / 2, top + selected * rowH + (rowH - cellSize) / 2, cellSize, allPitch - cellSize);
 
   // the selected warp: why it waits, its instruction, and the sum in columns
   const sum = top + warps * rowH + (phone ? 12 : 22 * z);

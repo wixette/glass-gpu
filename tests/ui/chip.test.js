@@ -1,5 +1,5 @@
 // The chip view at many sizes, drawn on a canvas that only notes its texts: none lies over
-// another, and none leaves the drawing.
+// another, and none leaves the drawing. And nothing is painted over the selected lane's mark.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { finish, openSession } from "../../js/run/session.js";
@@ -44,6 +44,33 @@ test("the chip's texts never lie over each other, on every GPU and at every size
         assert.ok(a.y >= -1 && a.b <= h + 1, `${where}: "${a.says}" leaves the drawing`);
         for (const b of texts.slice(i + 1)) assert.ok(a.r <= b.x || b.r <= a.x || a.b <= b.y || b.b <= a.y, `${where}: "${a.says}" lies over "${b.says}"`);
       });
+    }
+  }
+});
+
+test("nothing in a core is painted over the selected lane's white mark, on every GPU and at every size", () => {
+  for (const choice of [{ preset: "tiny", changes: {} }, { preset: "standard", changes: {} }, { preset: "big", changes: { warps: 8 } }]) {
+    const config = configOf(/** @type {import("../../js/ui/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
+    const view = frozenFrame(s.config, finish(s.freeze(0)), cube, s.params), cycle = Math.round((view.first + view.end) / 2), chip = view.chipAt(cycle);
+    const place = chip.places.findIndex((p) => p.who), { warps, lanes } = config, who = /** @type {{thread: number}} */ (chip.places[place].who);
+    for (let w = 340; w <= 1300; w += 120) for (let h = 110; h <= 700; h += 60) for (const lane of [0, 1, lanes - 1]) {
+      // every box that is filled or outlined, in the order of painting
+      /** @type {{x: number, y: number, r: number, b: number, white: boolean}[]} */ const boxes = [];
+      let at = [0, 0, 0, 0];
+      /** @type {Record<string, any>} */ const own = {
+        measureText: () => ({ width: 10 }),
+        roundRect: (/** @type {number[]} */ ...r) => { at = r; },
+        fill: () => boxes.push({ x: at[0], y: at[1], r: at[0] + at[2], b: at[1] + at[3], white: false }),
+        stroke: () => boxes.push({ x: at[0], y: at[1], r: at[0] + at[2], b: at[1] + at[3], white: own.strokeStyle === "#fff" && at[2] === at[3] }),
+        strokeRect: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {number} */ b) => boxes.push({ x, y, r: x + a, b: y + b, white: own.strokeStyle === "#fff" }),
+        beginPath: () => { at = [-9, -9, 0, 0]; },
+      };
+      const g = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (new Proxy(own, { get: (o, k) => (k in o ? o[/** @type {string} */ (k)] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[/** @type {string} */ (k)] = v; return true; } })));
+      const core = Math.floor(place / warps), selected = /** @type {any} */ ({ launch: chip.launch, core, warp: place % warps, thread: who.thread + lane });
+      paintChip(g, w, h, chip, { config, stage: "Pixels", selected, core, done: false, instruction: () => "", pickCore() {}, pickLane() {} });
+      const i = boxes.findIndex((b) => b.white), mark = boxes[i], where = `${choice.preset} ${w} × ${h}, lane ${lane}`;
+      if (i < 0) continue; // too small for single lanes
+      for (const b of boxes.slice(i + 1)) assert.ok(b.r <= mark.x || b.x >= mark.r || b.b <= mark.y || b.y >= mark.b, `${where}: something is painted over the mark`);
     }
   }
 });
