@@ -125,6 +125,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U49 | One logo, and where it is used | UI | P1 | Decided |
 | U50 | The top bar, and what a link brings back | UI | P1 | Decided |
 | U51 | What the browser keeps | UI | P1 | Decided |
+| U52 | The browser's Back and Forward | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1856,6 +1857,20 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **Not kept:** the view, the frozen moment, the selected thread, the open tab, the lifted dock (it would cover the stage at the start), the pane of a narrow core view, and the way the laptop is turned.
   - **What runs, and on which GPU,** stays in the address alone. The bare address always begins with the same, as the first texts and lessons expect.
   - Links and lessons set the page up without changing what is kept. The form is a link's (`glass-gpu.page`: `#speed=300&dockwidth=620`), so one module reads and checks both. `tools/try-links.mjs` checks all of it.
+
+### U52. The browser's Back and Forward
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner switches often between the laptop, the picture, the chip and the core, and asks (2026-12-24) whether Back and Forward should go through these views, and only these. Today the page never adds to the browser's history, so Back leaves the app.
+- **What others do:** People expect Back to bring what they saw as the page before, whatever the address says ([Baymard](https://baymard.com/blog/back-button-expectations)). A page adds an entry for a new place, and replaces the entry for a change of the same place ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API)). Chrome's Back button skips entries of a page that the reader hasn't touched ([Chromium](https://chromium.googlesource.com/chromium/src/+/127.0.6533.99/docs/history_manipulation_intervention.md)).
+- **Options:**
+  - **A. As now.** Pros: nothing to build. Cons: Back leaves the app, and a frozen moment is lost.
+  - **B. The four views only.** Pros: each view fills the stage and looks like a page; easy to foresee. Cons: after many switches it takes many presses to leave the app.
+  - **C. Also freezing, cycles, threads, the dock's tabs and the lessons' steps.** Pros: Back undoes everything. Cons: the history fills up with small steps, and the page has its own controls for all of them.
+- **Recommendation:** B, with these rules:
+  - Back and Forward do exactly what the view's own button does. So a frozen picture stays frozen on the way back to the laptop, and going to the chip or a core while the GPU runs freezes it, as now (U4).
+  - Only a switch that the reader makes adds an entry. The same view again adds none, and a view that a lesson's step or the page itself opens replaces the entry.
+  - The address names the view (`#view=chip`), so a refresh stays in it. It doesn't name the moment: a refresh in the chip or a core freezes the first picture again, and Share gives the link to the exact moment. The bare address still begins with the laptop (U51).
 
 ## R. Releases
 
