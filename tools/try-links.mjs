@@ -160,6 +160,9 @@ async function views() {
     say("then the address names what runs", await b.evaluate(asked), [false, "?run=cube&gpu=big#view=picture"]);
     await open("?run=planets#lesson=wait");
     say("a lesson brings its own", [(await b.evaluate(asked))[0], await b.evaluate(`!!document.querySelector("#sheet .lesson .which")`)], [false, true]);
+    const dark = [];
+    for (const id of ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build"]) { await open(`#lesson=${id}`); if (!(await b.evaluate(`!!${S}.shown && !!document.querySelector("#sheet .turn")`))) dark.push(id); }
+    say("a link to each lesson opens it, with its picture", dark, []);
     await open("?run=network&gpu=tiny");
     say("a known one opens without a word", await b.evaluate(asked), [false, "?run=network&gpu=tiny"]);
     // the first lesson hasn't come to the core yet, so its button is off, and Back passes it by

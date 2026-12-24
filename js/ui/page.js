@@ -1073,7 +1073,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (step.live) {
         if (!runsOn(gpu) || opened.key !== key || (step.anew && S.shown?.frame)) await open();
         S.level = step.level;
-        if (!S.live) fullSpeed();
+        // where a link opened the page with this step, nothing runs yet
+        if (S.live) turn(); else fullSpeed();
       } else {
         // a step that goes on may do so with any picture of what it is about
         const kept = step.keep && S.view && !S.other && runsOn(gpu) && (opened.key === key || (opened.free && key === keyOf(gpu)));
