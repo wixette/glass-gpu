@@ -130,6 +130,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
 | U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
+| U56 | What Get started says when there are more workloads | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1998,6 +1999,32 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Decision:** C: the English first, then the Chinese trial. (owner, 2026-12-24)
 - **As built:** 203 messages have new words, more than the first count, because the sentences of the programs in plain words and the References had the same problem. Two more changes are not in the table: "First, the corners", "Second, the triangles" and "Third, the pixels" now count the stages, and "Its triangle" beside the picture is "The triangle". The main view was called "Stage" for screen readers, the word that the lessons use for a part of the work; it is "Main view" now.
 - **The Chinese trial, as built:** `js/l10n/zh.js`, all messages, and [translating.md](../docs/translating.md) with the terms. A language's file is loaded only when it is used. The page's own punctuation between parts is a message too. The trial showed three more things in the English, now mended: "knobs" were sliders; "points" were both dots of the picture and the money of lesson 7, which is coins now; and on a phone a longer word for "warp" hid the warps' numbers, so it has a short form. The page doesn't pick the language of the browser yet; it will, as the other simulators do, once all ten are there.
+
+### U56. What Get started says when there are more workloads
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Raised by the owner (2026-12-24). Three things in Get started depend on what runs: the first paragraph, step 2 of "Or explore the GPU on your own", and the button that goes to the other workload. Each is written twice, for the cube and for the network, and chosen by "is it the network?". This doesn't carry over to R5's workloads:
+  - Mandelbrot, Life and the galaxy would each need these texts, in ten languages.
+  - A learner's own workload (C25) has none. Today it would be told that it draws the cube.
+  - "Watch a neural network learn" and "Back to the turning cube" are a switch between two. With five there is no "other one".
+  - The welcome of the page changes under the reader's eyes when something else runs, though what a GPU is stays the same.
+
+  The name in the top bar has the same root: "Cube on the {gpu} GPU" and "Network on the {gpu} GPU" are whole messages for each workload.
+- **Options:**
+  - **A. Go on with a text for each workload,** and a general one for a learner's own.
+    - Pros: nothing changes now; the first sentence is about what one sees.
+    - Cons: every workload costs three texts more in ten languages, mostly saying the same; the switch still has to go.
+  - **B. One text for all.** Get started says what a GPU does and how to look inside, whatever runs.
+    - Pros: written once; always true.
+    - Cons: nobody says what the picture shows, and why pink and green.
+  - **C. One text for all, and beside it a part of its own for what runs.** The welcome, the way into the lessons and the four steps are general. Under them, "Running now" has the workload's name, one or two sentences about it, and the button "Choose another program", which opens the dialog of the top bar. The name and the sentences belong to the workload, like its kernels. A learner's own brings its own, in the learner's words; without any, the name stands alone.
+    - Pros: the general part is written once and never changes; each new workload needs a name and one text; own workloads fit in without a special case; one way to choose, also with ten.
+    - Cons: from the cube to the network it takes a press more than now.
+- **Recommendation:** C, before the other eight translations, since it changes texts. The texts would be:
+  - Welcome: "The chip in this laptop is a small GPU. It runs a program with many threads at once, and they make every pixel of the screen, again and again. You can stop it at any moment and look inside."
+  - Step 2: "Select a pixel. Beside the picture you see who made that pixel: its thread, and the threads whose results it used."
+  - Running now, for the cube: "Turning cube. The GPU turns the cube's 8 corners, finds its 12 triangles, and then colors each pixel." For the network: "Neural network. The GPU trains a small network to tell pink points from green ones. After every step it colors each pixel by the network's answer."
+  - The top bar: "{program} on the {gpu} GPU", with the program's name from the workload.
 
 ## R. Releases
 
