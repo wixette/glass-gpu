@@ -429,7 +429,7 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 - **The instruction as a sum:** `r11`, `× r4`, `+ r12`, `= r12`, with each lane's own numbers. Lanes that sit out show a dot. A branch shows "yes" or "no" for each lane.
 - **Why the warp waits,** in one line, with the register or the warp it waits for.
 - **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory.
-- **All registers of the selected thread,** and only of that one. When there is too little room for all of them, the view says so.
+- **All registers of the selected thread,** and only of that one. A thread that sits out keeps its numbers, and the box shows them ([U58](../design/open_questions.md#u58-the-registers-of-a-thread-that-sits-out-an-instruction)). When there is too little room for all of them, the view says so.
 - **The code,** with a narrow column for each warp that marks where it is. It scrolls only when the line would leave the panel.
 - **The bar above the numbers and the code** ([U18](../design/open_questions.md#u18-where-the-controls-for-a-warps-instructions-are)) names the selected warp and has "Previous instruction" and "Next instruction", which go to the last and the next time it runs one. It stays in that warp's place when other threads take it over, and is there whichever half a narrow stage shows.
 - For the Big GPU there are numbers for the eight lanes around the selected one.

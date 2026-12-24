@@ -9,7 +9,7 @@ import { finish, openSession } from "../../js/run/session.js";
 import { registersOf, warpAt } from "../../js/ui/core.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { cube } from "../../js/workloads/cube.js";
-import { KERNELS } from "../kernels.js";
+import { KERNELS, program } from "../kernels.js";
 
 const f = Math.fround;
 /** @type {Record<string, (a: number, b: number, c: number) => number>} */
@@ -67,4 +67,72 @@ test("registers are read as fractions when every instruction that writes them ma
   assert.equal(regs.get(1), false, "r1: the index");
   assert.equal(regs.get(10), true, "r10: x turned");
   assert.equal(regs.get(4), null, "r4: loaded, so it depends on the number");
+});
+
+/** Half of the threads go one way with a load and a result still on their way to all of them, and only that half loads another number and works out a third. */
+const PARTS = program(`
+.args triangles, count, width, image, background
+        GET   r1, %index
+        LDC   r5, c[triangles]
+        LI    r6, 1
+        AND   r2, r1, r6
+        ADDI  r3, r1, 100
+        LD    r3, [r5+1]
+        SIN   r9, r1
+        BNZ   r2, odd
+        LD    r4, [r5+2]
+        SIN   r7, r1
+        ADDI  r7, r7, 5
+        ADD   r4, r4, r3
+odd:    ADDI  r8, r3, 7
+        ADD   r8, r8, r9
+        EXIT`, "raster");
+
+test("a thread that sits out keeps its numbers, and what is on its way to it is what arrives (U58)", () => {
+  /** @param {Record<string, import("../../js/gpu/asm.js").Program>} programs @param {number} n  the picture @param {number} skip  cycles after the launch begins @param {number} many */
+  const follow = (programs, n, skip, many) => {
+    const s = openSession({ config: PRESETS.standard, workload: cube, programs });
+    for (let i = 0; i < n; i++) finish(s.run());
+    const result = finish(s.freeze(n)), view = frozenFrame(s.config, result, cube, s.params), { words } = programs.raster, used = registersOf(words), start = view.launches[2].start + skip;
+    /** @type {Map<string, {bits: number, thread: number}>} */ const coming = new Map();
+    const seen = { held: 0, landed: 0, computed: 0, othersLoads: 0, othersResults: 0, began: 0 };
+    let before = machineState(s.config, finish(s.seek(start)).copy);
+    for (let cycle = start; cycle < start + many; cycle++) {
+      const after = machineState(s.config, finish(s.seek(cycle + 1)).copy);
+      for (let place = 0; place < 16; place++) {
+        const w = warpAt({ view, config: s.config, words, before, after, place, cycle });
+        for (let l = 0; l < 8; l++) for (const { r } of used) {
+          const key = `${place} ${l} ${r}`, reg = place * 32 + r, at = (place * 8 + l) * 32 + r, was = coming.get(key);
+          if (was && (w.threadOf(l) !== was.thread || before.loading[reg] === 0)) {
+            if (w.threadOf(l) === was.thread) { assert.equal(before.registers[at], was.bits, `r${r} of thread ${was.thread}, cycle ${cycle}`); seen.landed++; }
+            coming.delete(key);
+          }
+          if (w.on(l) || !w.who || l >= w.who.threads) continue;
+          const c = w.heldBy(l, r, false);
+          assert.ok(c && "bits" in c);
+          if (c.wait === STATE.memory) { coming.set(key, { bits: c.bits, thread: w.threadOf(l) }); continue; }
+          if (!before.live[place] && after.live[place]) { assert.deepEqual([c.bits, c.wait], [after.registers[at], 0]); seen.began++; continue; }
+          assert.equal(c.bits, before.registers[at]);
+          if (c.wait === STATE.result) seen.computed++;
+          else if (before.loading[reg] > 0) seen.othersLoads++;
+          else if (before.readyAt[reg] > before.now[1]) seen.othersResults++;
+          else seen.held++;
+        }
+      }
+      before = after;
+    }
+    return { s, view, words, seen };
+  };
+  const { seen } = follow({ ...KERNELS, raster: PARTS }, 0, 0, 400);
+  for (const [what, n] of Object.entries(seen)) assert.ok(n > 10, `${what}: only ${n} checked`);
+
+  const { s, view, words, seen: real } = follow(KERNELS, 33, 5000, 200);
+  assert.ok(real.held > 1000);
+  // the thread of the README's pictures, in a cycle in which it sits out
+  const [before, after] = [6114, 6115].map((c) => machineState(s.config, finish(s.seek(c)).copy));
+  const w = Array.from({ length: 16 }, (_, place) => warpAt({ view, config: s.config, words, before, after, place, cycle: 6114 })).find((x) => x.who && x.who.thread <= 598 && 598 < x.who.thread + x.who.threads);
+  assert.ok(w?.who);
+  const lane = 598 - w.who.thread, r1 = w.heldBy(lane, 1, false), r3 = w.heldBy(lane, 3, true);
+  assert.ok(!w.on(lane) && r1 && "bits" in r1 && r3 && "bits" in r3);
+  assert.deepEqual([r1.bits, floatOf(r3.bits)], [598, 22.5]);
 });

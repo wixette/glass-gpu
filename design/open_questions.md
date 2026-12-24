@@ -132,7 +132,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
 | U56 | What Get started says when there are more workloads | UI | P1 | Decided |
 | U57 | One kind of list to choose from | UI | P2 | Decided |
-| U58 | The registers of a thread that sits out an instruction | UI | P1 | Proposed |
+| U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2043,7 +2043,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U58. The registers of a thread that sits out an instruction
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Found while taking the pictures for the README (2026-12-25). When the threads of a warp part ways, some lanes sit out an instruction: they are gray, and the instruction's own numbers show a dot there, which is right. But the Registers box below shows 0 for every register of such a thread, and that is wrong: the machine still holds its numbers. For example, picture 33 of the cube on the Standard GPU, thread 598, cycle 6,114: `r1` holds 598 and `r3` 22.5, and the box shows 0 for both. The machine and its results are right; only this box is wrong (`paintRegisters` in `js/ui/core.js`).
 - **Options:**
   - **A. Show the numbers the thread holds.**
@@ -2053,6 +2053,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: no wrong number, the smallest change.
     - Cons: it hides numbers that are there, and the box empties and fills again while one steps through a branch.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** `heldBy` in `js/ui/core.js`. A load or a result that is still on its way to such a thread has its color, as for any other thread; one that only the others of its warp wait for has none.
 
 ## R. Releases
 

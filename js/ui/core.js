@@ -127,6 +127,33 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
     });
   };
 
+  // a warp that arrives in this cycle begins with empty registers: until then, the place still holds the last one's
+  const arrives = !!who && !before.live[place] && !!after.live[place];
+  /** The lanes that took part in the warp's last instruction before this cycle that writes a register. @param {number} r */
+  const wrote = (r) => {
+    for (let i = i0 - 1; i >= 0 && issues.cycle[i] >= info.start; i--) {
+      if (issues.warp[i] !== place) continue;
+      const w = decode(words[issues.pc[i]]);
+      if (w && writes(w) === r) return issues.mask[i];
+    }
+    return 0;
+  };
+  /**
+   * A register of one thread, also of one that sits the instruction out: sitting out changes
+   * nothing in a thread, so it is what the thread holds as the cycle begins, or what is on its way (U58).
+   * @param {number} l @param {number} r @param {boolean | null} float
+   * @returns {Cell | null}
+   */
+  const heldBy = (l, r, float) => {
+    if (on(l)) return lanesOf(r, float)[l];
+    if (!who || l >= who.threads) return null;
+    const wait = arrives ? 0 : waitOf(r), loaded = wait === STATE.memory ? coming(r, cycle - 1)?.get(threadOf(l)) : undefined;
+    const bits = r === 0 ? 0 : loaded ?? (arrives ? after : before).registers[(lane0 + l) * 32 + r];
+    // what the others of its warp wait for is not on its way to a thread that took no part
+    const waits = loaded !== undefined || (wait === STATE.result && ((wrote(r) >>> l) & 1) === 1);
+    return { bits, float: float ?? looksFloat(bits), wait: waits ? wait : 0 };
+  };
+
   /** @type {Line[]} */ const lines = [];
   if (d) {
     const name = d.instruction.name, ins = FLOAT_IN.has(name), out = FLOAT_OUT.has(name);
@@ -187,7 +214,7 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
     why = pc < 0 ? ["why.done", {}] : r !== undefined ? [state === STATE.memory ? "why.memory" : "why.result", { r: `r${r}` }] : ["why.memoryAny", {}];
   }
 
-  return { place, state, who, issued, pc, mask, instruction: d, lines, sources, target, why, launch, threadOf, lanesOf, on };
+  return { place, state, who, issued, pc, mask, instruction: d, lines, sources, target, why, launch, threadOf, lanesOf, heldBy, on };
 }
 
 /** @typedef {ReturnType<typeof warpAt>} WarpNow */
@@ -349,7 +376,7 @@ function paintRegisters(g, x, y, w, h, look, z) {
   if (!fits) { text(g, t("core.noRoom"), x + pad, y + 38, { size: 12, color: THEME.text2, max: w - 2 * pad }); return; }
   used.forEach(({ r, float }, i) => {
     const cx = x + pad + Math.floor(i / high) * cw, cy = y + head + 7 + (i % high) * row, now = at.sources.includes(r) || at.target === r;
-    const c = at.lanesOf(r, float)[lane] ?? { bits: 0, float: false, wait: 0 };
+    const c = at.heldBy(lane, r, float) ?? { bits: 0, float: false, wait: 0 };
     text(g, `r${r}`, cx, cy, { size: 12, color: now ? "#fff" : THEME.text3, weight: now ? 600 : 400 });
     cell(g, c, cx + 26 + (cw - 34) / 2, cy, cw - 34, { color: now ? "#fff" : THEME.text2, weight: now ? 600 : 400, size: cw < 76 ? 11 : z > 1.2 ? 13 : 12 });
   });
