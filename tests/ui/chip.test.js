@@ -74,3 +74,24 @@ test("nothing in a core is painted over the selected lane's white mark, on every
     }
   }
 });
+
+test("the warps of a core stay inside it, on every GPU and at every size", () => {
+  for (const choice of [{ preset: "tiny", changes: {} }, { preset: "standard", changes: { warps: 8 } }, { preset: "standard", changes: { cores: 8, lanes: 4, warps: 8 } }, { preset: "big", changes: {} }, { preset: "big", changes: { warps: 8 } }]) {
+    const config = configOf(/** @type {import("../../js/ui/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
+    const view = frozenFrame(s.config, finish(s.freeze(0)), cube, s.params), chip = view.chipAt(Math.round((view.first + view.end) / 2));
+    for (let w = 340; w <= 1300; w += 120) for (let h = 110; h <= 700; h += 20) for (const fill of [false, true]) {
+      /** @type {number[][]} */ const boxes = [];
+      /** @type {Record<string, any>} */ const own = { measureText: () => ({ width: 10 }), roundRect: (/** @type {number[]} */ ...r) => { boxes.push(r); } };
+      const g = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (new Proxy(own, { get: (o, k) => (k in o ? o[/** @type {string} */ (k)] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[/** @type {string} */ (k)] = v; return true; } })));
+      const inner = Math.min(w, 1240), cores = paintChip(g, w, h, chip, { config, stage: "Pixels", selected: null, core: 0, done: false, fill, instruction: () => "", pickCore() {}, pickLane() {} }).filter((x) => !x.spot).map((x) => [x.x - (w - inner >> 1), x.y, x.w, x.h]);
+      // what is painted between one core and the next belongs to the first
+      const starts = cores.map((c) => boxes.findIndex((b) => c.every((v, i) => Math.abs(v - b[i]) < 1)));
+      assert.equal(starts.length, config.cores);
+      assert.ok(!starts.includes(-1));
+      for (let k = 0; k + 1 < starts.length; k++) for (const b of boxes.slice(starts[k] + 1, starts[k + 1])) {
+        const c = cores[k];
+        assert.ok(b[2] > 0 && b[3] > 0 && b[0] >= c[0] && b[1] >= c[1] && b[0] + b[2] <= c[0] + c[2] && b[1] + b[3] <= c[1] + c[3], `${JSON.stringify(choice)} ${w} × ${h}${fill ? ", filled" : ""}: a warp leaves core ${k + 1}: ${b.slice(0, 4).map(Math.round)} in ${c.map(Math.round)}`);
+      }
+    }
+  }
+});

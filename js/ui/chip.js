@@ -39,14 +39,6 @@ const WIDEST = 1240;
  */
 export function paintWarp(g, p, lanes, x, y, cell, gap, fade, place = 0) {
   const pad = Math.min(3, gap), on = p.state !== STATE.empty;
-  if (cell < 1.5) {
-    // no room for single lanes: one bar, as long as the share of them that take part
-    let n = 0;
-    for (let l = 0; l < lanes; l++) n += (p.mask >>> l) & 1;
-    box(g, x, y, lanes * (cell + gap) - gap, Math.max(2, 3 * cell), 1, THEME.control);
-    if (on) box(g, x, y, ((lanes * (cell + gap) - gap) * n) / lanes, Math.max(2, 3 * cell), 1, LOOK[p.state]);
-    return;
-  }
   if (cell >= 5) box(g, x - pad, y - pad, lanes * (cell + gap) - gap + 2 * pad, cell + 2 * pad, cell / 4 + pad, on ? THEME.control : THEME.raised);
   for (let l = 0; l < lanes; l++) {
     const cx = x + l * (cell + gap), has = on && (p.mask >>> l) & 1;
@@ -55,6 +47,18 @@ export function paintWarp(g, p, lanes, x, y, cell, gap, fade, place = 0) {
     else if (on && !has) box(g, cx, y, cell, cell, cell / 4, IDLE);
     else paintState(g, has ? p.state : STATE.empty, cx, y, cell, cell);
   }
+}
+
+/**
+ * One warp where there is no room for single lanes: a bar, colored for the share of them that take part.
+ * @param {CanvasRenderingContext2D} g @param {{state: number, mask: number}} p @param {number} lanes
+ * @param {number} x @param {number} y @param {number} w @param {number} h
+ */
+function paintBar(g, p, lanes, x, y, w, h) {
+  let n = 0;
+  for (let l = 0; l < lanes; l++) n += (p.mask >>> l) & 1;
+  box(g, x, y, w, h, Math.min(1, h / 2), THEME.control);
+  if (p.state !== STATE.empty && n) box(g, x, y, (w * n) / lanes, h, Math.min(1, h / 2), LOOK[p.state]);
 }
 
 /**
@@ -89,16 +93,21 @@ function paintAll(g, w, h, chip, look) {
   const cols = Math.min(cores, 4), rows = Math.ceil(cores / cols), many = channels > 8, fast = chip.span > 6;
   // little room: a narrow stage, or one too low for a core's name over its warps
   const small = w < 480 || (h - 64 - (many ? 128 : 114) - (rows - 1) * 12) / rows < 36 + warps * 3;
-  const sp = small ? 6 : 12, hTop = small ? 24 : 40, hMem = many ? (small ? Math.max(34, Math.min(64, h * 0.34)) : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
+  const sp = small ? 6 : 12, hTop = small ? 24 : 40, hFull = many ? (small ? Math.max(34, Math.min(64, h * 0.34)) : 104) : small ? 40 : 84, wires = many ? (small ? 18 : 24) : small ? 14 : 30;
   const gap = lanes > 8 ? (small ? 0 : 1) : small || w < 560 ? 2 : 3, side = small || lanes > 8 ? 6 : 12, cw = (w - (cols - 1) * sp) / cols;
   const vg = Math.min(gap + 2, 5);
-  const ch0 = (h - hTop - sp - hMem - wires - (rows - 1) * sp) / rows;
+  // on a phone the memory gives some of its height to cores whose warps would be too thin to see
+  const roomFor = (/** @type {number} */ mem) => (h - hTop - sp - mem - wires - (rows - 1) * sp) / rows;
+  const hMem = small && many ? Math.max(34, hFull - rows * Math.max(0, 8 + warps * 3 - roomFor(hFull))) : hFull, ch0 = roomFor(hMem);
   // two halves of a phone have no room for the cores' names
   const tight = ch0 < (look.fill && rows > 1 ? 44 : 34), head = tight ? 5 : small ? 18 : 28;
   // the running instruction stands below the warps, if they leave it a line of its own
   const foot = !small && rows === 1 && ch0 >= head + 36 + warps * 6 + (warps - 1) * vg ? 28 : 0;
-  const cell = Math.max(0.4, Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 32));
-  const bw = lanes * (cell + gap) - gap, bh = warps * (cell + vg) - vg, ch = Math.min(ch0, head + bh + foot + (small ? 8 : 12));
+  const cell = Math.min((cw - 2 * side - (lanes - 1) * gap) / lanes, (ch0 - head - foot - 8 - (warps - 1) * vg) / warps, 32);
+  // too small for single lanes: bars as wide as the core, which share the height that it has
+  const bars = cell < 1.5, edge = Math.min(4, ch0 / 5), above = bars && tight ? edge : head;
+  const pitch = bars ? Math.min(7, (ch0 - above - foot - edge) / warps) : cell + vg, thick = bars ? pitch * 0.65 : cell;
+  const bw = bars ? cw - 2 * side : lanes * (cell + gap) - gap, bh = warps * pitch - (pitch - thick), ch = Math.min(ch0, above + bh + foot + (small ? 8 : 12));
   // room left over goes to the wires first, so that the requests' way is longer; then the chip
   // stands in the middle
   const over = Math.max(0, h - (hTop + sp + rows * (ch + sp) - sp + wires + hMem)), more = Math.min(over, look.fill ? Infinity : many ? 40 : 130), y0 = Math.floor((over - more) / 2);
@@ -152,15 +161,16 @@ function paintAll(g, w, h, chip, look) {
     box(g, x, y, cw, ch, small ? 7 : 10, THEME.panel, on ? SELECTED : THEME.edge, on ? 2 : 1);
     if (!tight) text(g, cw < 64 ? `${k + 1}` : t("chip.core", { n: k + 1 }), x + side, y + head / 2 + 1, { weight: 600, size: small ? 12 : 13, max: cw - side - 3 });
     hits.push({ x, y, w: cw, h: ch, act: () => look.pickCore(k) });
-    const wx = x + (cw - bw) / 2, wy = y + head + Math.max(0, (ch - head - foot - bh - 6) / 2);
+    const wx = x + (cw - bw) / 2, wy = y + above + Math.max(0, (ch - above - foot - bh - (bars ? edge : 6)) / 2);
     let running = "";
     for (let i = 0; i < warps; i++) {
-      const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * (cell + vg);
-      paintWarp(g, p, lanes, wx, ty, cell, gap, look.fade, (look.side ?? 0) * 512 + place);
+      const place = k * warps + i, p = look.done ? { ...chip.places[place], state: STATE.empty } : chip.places[place], ty = wy + i * pitch;
+      if (bars) paintBar(g, p, lanes, wx, ty, bw, thick);
+      else paintWarp(g, p, lanes, wx, ty, cell, gap, look.fade, (look.side ?? 0) * 512 + place);
       if (p.issued) running = look.instruction(p.pc);
       if (cell >= 12 && p.who) hits.push({ x: wx, y: ty - 2, w: bw, h: cell + 4, act: (px) => look.pickLane(place, Math.min(lanes - 1, Math.floor(px / (cell + gap)))), spot: (px) => ({ x: wx + Math.min(lanes - 1, Math.floor(px / (cell + gap))) * (cell + gap), y: ty, w: cell, h: cell }) });
     }
-    if (mine && Math.floor(mine.place / warps) === k) markLane(g, mine.lane, wx, wy + (mine.place % warps) * (cell + vg), cell, gap);
+    if (mine && Math.floor(mine.place / warps) === k) markLane(g, mine.lane, wx, wy + (mine.place % warps) * pitch, cell, gap);
     if (foot && !fast) text(g, running || t("chip.idle"), x + side, y + ch - 14, { size: 12, color: running ? LOOK[STATE.issued] : THEME.text3, face: running ? CODE : undefined, max: cw - 2 * side });
   }
 
