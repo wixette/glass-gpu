@@ -11,6 +11,7 @@ It is ready for everyone.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
 - Screen readers hear what the chip and the core show, after every step: each warp, the instruction, and the selected thread's numbers. The timeline is a slider for them. Buttons can be called by the words on them, and high contrast shows what is chosen.
 - Share, in the top bar: a link to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread, and with the page as you set it up: the dock, the speed, the close-up and the marked line.
+- The browser keeps the dock's size, the speed, the close-up and "Plain words" for your next visit.
 - The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.
 - After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
 

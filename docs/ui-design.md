@@ -339,6 +339,22 @@ After the place comes how the page is set up, and only what the sender changed:
 
 A field that is missing or wrong is left as the page has it. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 
+### What the browser keeps
+
+Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-12-24). The page keeps a reader's own choices in the browser's local storage, for the next time at the bare address:
+
+| Name | Holds |
+|---|---|
+| `glass-gpu.language` | The language, once chosen |
+| `glass-gpu.lessons` | Which steps of the lessons are done, and the guesses |
+| `glass-gpu.page` | How the page is set up, in the words of a link: `dockwidth`, `dockheight`, `speed`, `closeup`, `code` |
+
+- **How one likes the page is kept, and where one is isn't.** The view, the frozen moment, the open tab and the lifted dock are not: the bare address begins at the beginning, and for a place there are links. What runs, and on which GPU, is in the address, so it is still there after a refresh.
+- **Only one's own choices.** What a link sets up is for that visit, and in a lesson the steps set the controls, so neither changes what is kept. The dock's size is kept from anywhere.
+- **A link goes before what is kept,** field by field.
+- **What is as at first isn't kept,** so a later release can change it. A dock dragged to within 10 px of its own size has its own size again, which depends on the window.
+- Nothing is sent anywhere, and without local storage the page works the same, but forgets.
+
 ### The laptop
 
 Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0, and since [U47](../design/open_questions.md#u47-a-laptop-that-can-be-turned-and-looks-like-one) a model that can be turned (`js/scene/`, `js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**

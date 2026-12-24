@@ -124,6 +124,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
 | U49 | One logo, and where it is used | UI | P1 | Decided |
 | U50 | The top bar, and what a link brings back | UI | P1 | Decided |
+| U51 | What the browser keeps | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1844,6 +1845,17 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **A link brings back what one had set up,** such as the dock's size, and works for every GPU.
   - **Every link names what runs and the GPU,** also the ones the page begins with, in case these change (asked by the owner on the same day). A test holds what the names mean.
 - **As built:** Share is a dialog with the choice of the 8800 simulator's: the moment, or only what runs. The review of U43's links found these missing: the view while the GPU runs, the dock's tab and size, the speed, the close-up, the program in plain words and its marked line, and what a narrow core view shows. They are new fields, only there when changed, so older links work as before. Length is no limit: a link names what to compute and holds no data. `tools/try-links.mjs` opens links from the smallest GPU to the largest: 27 to 118 characters, open in about 2 seconds or less. The language is not in a link, since it is the reader's. The longer words live on in the layout tools alone (`tools/long-words.mjs`), until the real languages do their work.
+
+### U51. What the browser keeps
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-24). After changing the dock's size, a refresh of the bare address gave it its first size again. The browser kept only the language and the lessons' progress.
+- **Decision** (owner, 2026-12-24): the browser keeps the dock's size, and what else is needed after a look at every state.
+- **As built:** The line is between how one likes the page and where one is.
+  - **Kept as well:** the speed, the open close-up, and the program in plain words.
+  - **Not kept:** the view, the frozen moment, the selected thread, the open tab, the lifted dock (it would cover the stage at the start), the pane of a narrow core view, and the way the laptop is turned.
+  - **What runs, and on which GPU,** stays in the address alone. The bare address always begins with the same, as the first texts and lessons expect.
+  - Links and lessons set the page up without changing what is kept. The form is a link's (`glass-gpu.page`: `#speed=300&dockwidth=620`), so one module reads and checks both. `tools/try-links.mjs` checks all of it.
 
 ## R. Releases
 

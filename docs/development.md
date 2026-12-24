@@ -25,7 +25,7 @@ Other languages need more room than English. Until they come, the layout tools b
 
 `node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Do it for me", at the same sizes and in both languages. It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away and then says how it turned out, that a step and a lesson can start over, and that the focus stays in the card. It takes several minutes, since it watches the runs at their own speed. Both take sizes as a second argument, such as `en-phone,long-phone`, so that parts can run at the same time; the speeds `try-page.mjs` measures are only right when nothing else runs.
 
-`node tools/try-links.mjs` sets the page up in nine ways, on the smallest and the largest GPU, and opens the link that Share gives for each: everything must be as it was, field by field. It takes about 20 seconds.
+`node tools/try-links.mjs` sets the page up in nine ways, on the smallest and the largest GPU, and opens the link that Share gives for each: everything must be as it was, field by field. It also checks what the browser keeps for the next visit. It takes about 20 seconds.
 
 All of these start the installed Chrome without a window, through `tools/headless.mjs`, each with a profile of its own in the temporary folder. It goes away with the script, also when that fails or is stopped: a Chrome left behind can keep one's own from opening. If a script is killed outright, a small watcher process does it. `pgrep -fl glass-gpu-headless-` lists any that run.
 

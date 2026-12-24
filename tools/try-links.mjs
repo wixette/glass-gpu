@@ -1,6 +1,7 @@
 // Shares the page in headless Chrome and opens each link afresh: the page must be as it was,
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
-// each link is, and how long it takes to open.
+// each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
+// choices (U51), and that neither a link nor a lesson changes them.
 //
 //     node tools/try-links.mjs
 import { openBrowser, sleep } from "./headless.mjs";
@@ -42,6 +43,8 @@ async function round([name, [w, h], query, acts]) {
     const was = await b.evaluate(STATE);
     await b.evaluate(click("#shareButton"));
     const shared = `document.getElementById("shareLink").value`, link = await b.evaluate(shared);
+    // for someone else, whose browser has kept nothing
+    await b.evaluate("localStorage.clear()");
     // another address first, so that the page is loaded and not only its # changed
     await b.send("Page.navigate", { url: "about:blank" });
     const t = Date.now();
@@ -61,7 +64,43 @@ async function round([name, [w, h], query, acts]) {
     console.log(`${wrong.length ? "     " : "ok   "}${name}: ${link.length - site.origin.length} characters, open in ${(took / 1000).toFixed(1)} s, ${was.live ? "running" : `cycle ${was.cycle.toLocaleString("en")} of ${was.end.toLocaleString("en")}`}\n       ${site.search}${site.hash}`);
   } finally { await b.close(); }
 }
+/** What stays for the next visit to the bare address. */
+async function own() {
+  const b = await openBrowser({ width: 1366, height: 700 });
+  const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await sleep(300); };
+  const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
+  const how = `(() => { const S = glassGpu.state, r = document.documentElement.style; return [r.getPropertyValue("--dock-w"), r.getPropertyValue("--dock-h"), S.speed, S.more, S.plain]; })()`, kept = `localStorage.getItem("glass-gpu.page")`;
+  const plain = click("#code [data-v=plain]"), mine = ["620px", "", 300, true, true];
+  try {
+    await open("");
+    say("at first nothing is kept", await b.evaluate(kept), null);
+    for (const act of [key("edge", "Enter"), speed, freeze]) { await b.evaluate(act); await sleep(700); }
+    for (const act of [level("core"), click("#more"), plain]) { await b.evaluate(act); await sleep(200); }
+    await open("");
+    say("one's own choices are there at the bare address", await b.evaluate(how), mine);
+    say("and where one was is not", await b.evaluate("[glassGpu.state.level, glassGpu.state.live, glassGpu.state.tab]"), ["laptop", true, "start"]);
+    const was = await b.evaluate(kept);
+    await open("?run=cube&gpu=standard#view=picture&speed=30&dockwidth=400");
+    say("a link goes before them", (await b.evaluate(how)).slice(0, 3), ["400px", "", 30]);
+    await b.send("Page.navigate", { url: "about:blank" });
+    await b.send("Page.navigate", { url: `${b.site}?run=cube&gpu=standard#view=core&picture=1&cycle=9000&thread=744&line=3` });
+    for (let i = 0; i < 100 && !(await b.evaluate("!!globalThis.glassGpu?.state.mark").catch(() => false)); i++) await sleep(50);
+    say("a link's line is one of the instructions", await b.evaluate("[glassGpu.state.plain, glassGpu.state.mark?.row]"), [false, 2]);
+    await open("#lesson=wait");
+    await sleep(700);
+    await b.evaluate(click("#more"));
+    say("neither a link nor a lesson changes them", await b.evaluate(kept), was);
+    await b.resize(768, 950);
+    await open("");
+    for (let i = 0; i < 3; i++) await b.evaluate(key("edge", "ArrowUp"));
+    const tall = await b.evaluate(kept);
+    say("the dock's height is kept beside its width", /dockwidth=620&dockheight=\d+$/.test(tall), true);
+    for (let i = 0; i < 3; i++) await b.evaluate(key("edge", "ArrowDown"));
+    say("back at its own height nothing is kept of it", await b.evaluate(kept), was);
+    if (b.errors.length) say("no errors", b.errors, []);
+  } finally { await b.close(); }
+}
 // three at a time
-for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(round));
-console.log(failed ? `${failed} failed` : "all links bring the page back");
+for (let i = 0; i < CASES.length; i += 3) await Promise.all([...CASES.slice(i, i + 3).map(round), ...(i ? [] : [own()])]);
+console.log(failed ? `${failed} failed` : "all links bring the page back, and the browser keeps one's own choices");
 process.exit(failed ? 1 : 0);

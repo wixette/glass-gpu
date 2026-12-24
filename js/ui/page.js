@@ -394,6 +394,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       // the mark goes with the switch: from a line to its sentence, from a sentence to its first line
       if (S.mark && p && plain !== S.plain) S.mark = { kernel: S.mark.kernel, row: plain ? p.of[S.mark.row] - 1 : p.of.indexOf(S.mark.row + 1) };
       S.plain = plain;
+      keepOutside({ code: plain ? "plain" : undefined });
       drawView();
     },
   });
@@ -1251,7 +1252,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   $("freeze").onclick = () => (S.live ? freeze() : fullSpeed());
   $("prev").onclick = () => goInstruction(-1);
   $("next").onclick = () => goInstruction(1);
-  $("more").onclick = () => { S.more = !S.more; draw(); };
+  $("more").onclick = () => { S.more = !S.more; keepOutside({ closeup: S.more ? "open" : undefined }); draw(); };
   {
     const c = canvas("closeup");
     c.onpointerdown = (e) => {
@@ -1271,7 +1272,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
   $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
   $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
-  $("speed").onchange = () => { S.speed = Number(/** @type {HTMLSelectElement} */ ($("speed")).value); };
+  $("speed").onchange = () => { S.speed = Number(/** @type {HTMLSelectElement} */ ($("speed")).value); if (SPEEDS.includes(S.speed)) keepOutside({ speed: S.speed === SPEEDS[SPEEDS.length - 1] ? undefined : S.speed }); };
   $("trail").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest(".watch")) { watch(); return; }
     const b = /** @type {HTMLElement} */ (e.target).closest("button[data-launch]");
@@ -1547,9 +1548,25 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (to.speed && SPEEDS.includes(to.speed)) S.speed = to.speed;
     if (to.closeup) S.more = true;
     if (to.pane) S.pane = to.pane;
-    if (to.code) S.plain = true;
+    // a marked line is one of the instructions, if it isn't said to be of the plain words
+    if (to.code || to.line) S.plain = !!to.code;
     speeds();
   }
+
+  /**
+   * How this reader likes the page (U51): it is kept in the browser, in the words of a link, for the
+   * next time. Only their own choices are kept, not what a link or a lesson's step sets up.
+   */
+  let own = /** @type {import("./link.js").Setup} */ ({});
+  try { own = setupOf(localStorage.getItem(STORE + "page") ?? ""); } catch { /* none kept */ }
+  /** @param {import("./link.js").Setup} now  what was chosen; undefined is as at first */
+  function keep(now) {
+    own = { ...own, ...now };
+    const text = hashOf(null, own);
+    try { if (text) localStorage.setItem(STORE + "page", text); else localStorage.removeItem(STORE + "page"); } catch { /* not kept */ }
+  }
+  /** In a lesson the controls belong to its steps. @param {import("./link.js").Setup} now */
+  function keepOutside(now) { if (!player.lesson) keep(now); }
 
   /** Goes where a link says. False if it names no place that there is. @param {string} hash */
   function follow(hash) {
@@ -1639,11 +1656,21 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     /** @type {{x: number, y: number, w: number, h: number, moved: boolean} | null} */ let from = null;
     const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
     const WIDE = 620, dockWidth = () => /** @type {HTMLElement} */ (document.querySelector(".dock")).offsetWidth;
+    /** Keeps the dock's new size; one very near the size it has by itself is that one again, in every window. */
+    const settle = () => {
+      const low = below(), name = low ? "--dock-h" : "--dock-w", set = root.getPropertyValue(name), d = /** @type {HTMLElement} */ (document.querySelector(".dock"));
+      const size = () => (low ? d.offsetHeight : d.offsetWidth), now = size();
+      root.removeProperty(name);
+      if (set && Math.abs(size() - now) >= 10) root.setProperty(name, set);
+      const kept = parseInt(root.getPropertyValue(name)) || undefined;
+      keep(low ? { dockheight: kept } : { dockwidth: kept });
+    };
     const toggle = () => {
       if (below()) { S.tall = !S.tall; draw(); return; }
       const now = dockWidth();
       root.removeProperty("--dock-w");
       if (now <= dockWidth()) root.setProperty("--dock-w", WIDE + "px"); // the style sheet keeps room for the machine
+      settle();
     };
     e.onpointerdown = (p) => { e.setPointerCapture(p.pointerId); const d = /** @type {HTMLElement} */ (document.querySelector(".dock")); from = { x: p.clientX, y: p.clientY, w: d.offsetWidth, h: d.offsetHeight, moved: false }; };
     e.onpointermove = (p) => {
@@ -1655,8 +1682,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (below()) root.setProperty("--dock-h", clamp(from.h + dy, 120, innerHeight - 380) + "px");
       else root.setProperty("--dock-w", clamp(from.w + dx, 280, innerWidth - 640) + "px");
     };
-    e.onpointerup = () => { if (from && !from.moved) toggle(); from = null; };
-    e.onpointercancel = () => { from = null; };
+    e.onpointerup = () => { if (from) { if (from.moved) settle(); else toggle(); } from = null; };
+    e.onpointercancel = () => { if (from?.moved) settle(); from = null; };
     e.onkeydown = (k) => {
       if (k.key === "Enter" || k.key === " ") { k.preventDefault(); toggle(); return; }
       const step = { ArrowLeft: 16, ArrowRight: -16, ArrowUp: 16, ArrowDown: -16 }[k.key];
@@ -1665,6 +1692,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const d = /** @type {HTMLElement} */ (document.querySelector(".dock"));
       if (below()) root.setProperty("--dock-h", clamp(d.offsetHeight + step, 120, innerHeight - 380) + "px");
       else root.setProperty("--dock-w", clamp(d.offsetWidth + step, 280, innerWidth - 640) + "px");
+      settle();
     };
   }
 
@@ -1674,6 +1702,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   try { const l = localStorage.getItem(STORE + "language"); if (l && isLocale(l)) setLocale(l); } catch { /* none kept */ }
   const q = new URLSearchParams(location.search).get("lang");
   if (q && isLocale(q)) setLocale(q);
+  setUp(own, false);
   texts();
   if (follow(location.hash)) { /* a link says where to begin */ }
   else if (STILL.matches) {
