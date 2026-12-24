@@ -7,7 +7,7 @@ import { finish, openSession } from "../../js/run/session.js";
 import { LESSONS } from "../../js/teach/lessons.js";
 import { createPlayer, readLog } from "../../js/teach/player.js";
 import { RUNS } from "../../js/ui/gpu.js";
-import { hashOf, placeOf } from "../../js/ui/link.js";
+import { hashOf, placeOf, setupOf } from "../../js/ui/link.js";
 import { KERNELS } from "../kernels.js";
 
 test("a link names a lesson, or a moment", () => {
@@ -51,4 +51,17 @@ test("a picture is the same, cycle by cycle, whether the GPU came to it or began
     const plain = (/** @type {typeof a} */ r) => ({ ...r.recording, launches: r.recording.launches.map(({ number, ...l }) => l) });
     assert.deepEqual(plain(a), plain(b));
   }
+});
+
+test("a link says how the page is set up, and only what was changed", () => {
+  const all = { tab: "refs", speed: 300, closeup: "open", pane: "code", code: "plain", line: 3, dockwidth: 620, dockheight: 400 };
+  const hash = "#view=core&picture=37&cycle=8249&thread=744&tab=refs&speed=300&closeup=open&pane=code&code=plain&line=3&dockwidth=620&dockheight=400";
+  assert.deepEqual(setupOf(hash), all);
+  assert.equal(hashOf(placeOf(hash), setupOf(hash)), hash);
+  assert.equal(hashOf({ lesson: "wait" }, { dockheight: "full" }), "#lesson=wait&dockheight=full");
+  assert.deepEqual(setupOf("#lesson=wait&dockheight=full"), { dockheight: "full" });
+  assert.equal(hashOf(null, { tab: "lessons" }), "#tab=lessons");
+  assert.equal(placeOf("#tab=lessons"), null);
+  // links from before have none of it, and what is wrong is left out
+  for (const h of ["#view=core&picture=37&cycle=8249&thread=744", "#lesson=wait", "#tab=attic&speed=fast&closeup=1&dockwidth=-5&line=x&code=c", ""]) assert.deepEqual(setupOf(h), {});
 });

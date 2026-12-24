@@ -85,17 +85,16 @@
     <header class="top">
       <!-- The name is a drawing, the same in every language (U49); a phone has the icon alone. -->
       <h1 class="name"><img class="full" src="images/logo-text.svg?v=0.1.0" alt="Glass GPU" draggable="false" /><img class="mark" src="images/logo.svg?v=0.1.0" alt="Glass GPU" draggable="false" /></h1>
-      <span class="badge" data-l10n="app.preview" data-l10n-title="app.previewTip">Preview</span>
-      <span class="grow"></span>
+      <!-- What acts on the machine is on the left, and what acts on the app on the right, as in
+           the other simulators (U50). A narrow window folds the right side into a menu. -->
       <button id="setup" aria-haspopup="dialog"><i data-icon="tune"></i><span class="txt"></span></button>
+      <span class="grow"></span>
       <div class="menu-box">
-        <button class="quiet" id="menuButton" data-l10n-label="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i><span class="txt" data-l10n="menu">Menu</span></button>
-        <div class="menu" id="menu" role="menu" hidden>
-          <div class="menu-head" data-l10n="menu.language">Language</div>
-          <div id="languages" role="group"></div>
-          <hr />
-          <button role="menuitem" id="linkButton"><i data-icon="link"></i><span id="linkText"></span></button>
-          <button role="menuitem" id="aboutButton"><i data-icon="info"></i><span data-l10n="menu.about">About Glass GPU</span></button>
+        <button class="quiet" id="menuButton" data-l10n-tip="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i></button>
+        <div class="menu" id="menu">
+          <button class="quiet" id="shareButton" aria-haspopup="dialog"><i data-icon="share"></i><span data-l10n="menu.share">Share</span></button>
+          <label class="language"><i data-icon="translate"></i><span class="txt" data-l10n="menu.language">Language</span><select id="language" data-l10n-tip="menu.language"></select></label>
+          <button class="quiet" id="aboutButton" aria-haspopup="dialog"><i data-icon="info"></i><span data-l10n="menu.about">About</span></button>
         </div>
       </div>
     </header>
@@ -187,9 +186,9 @@
       </aside>
     </main>
 
-    <p class="unseen" id="said" role="status"></p>
     <footer class="status"><span id="status" role="status">Starting the GPU…</span></footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
+    <dialog id="shareDialog" aria-labelledby="shareTitle"></dialog>
     <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
     <script type="module" src="js/main.js?v=0.1.0"></script>

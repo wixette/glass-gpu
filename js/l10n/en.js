@@ -3,8 +3,6 @@
 
 /** @type {Record<string, string>} */
 export default {
-  "app.preview": "Preview",
-  "app.previewTip": "Not finished: a look at the work so far",
 
   "setup.what": "Cube on the {gpu} GPU",
   "setup.whatChanged": "Cube on the {gpu} GPU, changed",
@@ -37,13 +35,24 @@ export default {
   "gpu.big": "Big",
 
   "menu": "Menu",
+  "menu.share": "Share",
   "menu.language": "Language",
-  "menu.link": "Copy link",
-  "menu.linkLesson": "Copy link to this lesson",
-  "menu.linkMoment": "Copy link to this moment",
-  "menu.linkDone": "Link copied",
-  "menu.linkAddress": "It is in the address bar now",
-  "menu.about": "About Glass GPU",
+  "menu.about": "About",
+  "share.title": "Share a link",
+  "share.question": "What should the link open?",
+  "share.lesson": "This lesson: {title}",
+  "share.lesson.text": "It opens at its first step, or where its reader left off, and brings its own GPU.",
+  "share.moment": "This moment",
+  "share.moment.text": "Cycle {cycle} of this picture, with the thread you selected and the page as you set it up.",
+  "share.page": "The page as it is now",
+  "share.page.text": "The GPU runs, with the view you are in and the page as you set it up.",
+  "share.page.lesson": "The view you are in, and the page as you set it up. This picture belongs to a lesson, so the link opens the first one of the GPU instead.",
+  "share.runs": "Only what runs",
+  "share.runs.text": "{what}, from the beginning.",
+  "share.link": "The link",
+  "share.copy": "Copy link",
+  "share.copied": "Link copied",
+  "share.byHand": "Copy the marked link",
 
   "rail.name": "Zoom",
   "rail.laptop": "Laptop",
@@ -710,8 +719,6 @@ export default {
   "keys.tabs.text": "Left, Right: the next one. Home, End: the first and the last",
   "keys.edge": "The edge between the machine and the text",
   "keys.edge.text": "Arrows: more or less room. Enter: much more room for the text, or back",
-  "keys.menu": "Menu",
-  "keys.menu.text": "Up, Down: its items. Escape: close it",
   "sample.thread": "A thread is a square, like the pixel it makes. The place it sits in is a lane.",
   "sample.warp": "A warp: its threads share one band, because they move together.",
   "sample.issued": "Running: its instruction goes out in this cycle.",

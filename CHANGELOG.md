@@ -10,7 +10,8 @@ It is ready for everyone.
 - One logo everywhere: a pane of glass over a chip, with the name in its own lettering. It is on the top bar, the browser tab, the laptop's lid and its GPU.
 - Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
 - Screen readers hear what the chip and the core show, after every step: each warp, the instruction, and the selected thread's numbers. The timeline is a slider for them. Buttons can be called by the words on them, and high contrast shows what is chosen.
-- "Copy link" in the menu: to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread.
+- Share, in the top bar: a link to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread, and with the page as you set it up: the dock, the speed, the close-up and the marked line.
+- The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.
 - After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
 
 ## 0.0.6 (2026-12-22)

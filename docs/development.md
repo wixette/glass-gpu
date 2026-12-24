@@ -19,11 +19,13 @@ Any web server for the repository's folder will do, for example:
 pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000/
 ```
 
-`?lang=long` shows the page in the made-up language with long words, which keeps the layouts honest until the other languages come; the menu has it too.
+Other languages need more room than English. Until they come, the layout tools below also try the page with every English word about 40% longer; `tools/long-words.mjs` makes them, and the tools' own server sends them, so the page itself knows nothing of it.
 
 `node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing; does the same with the neural network; opens the picture, the chip and a core with its close-up, checks that there is work to see in them right after freezing, and that nothing is cut off or larger than the window; also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
 
 `node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Do it for me", at the same sizes and in both languages. It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away and then says how it turned out, that a step and a lesson can start over, and that the focus stays in the card. It takes several minutes, since it watches the runs at their own speed. Both take sizes as a second argument, such as `en-phone,long-phone`, so that parts can run at the same time; the speeds `try-page.mjs` measures are only right when nothing else runs.
+
+`node tools/try-links.mjs` sets the page up in nine ways, on the smallest and the largest GPU, and opens the link that Share gives for each: everything must be as it was, field by field. It takes about 20 seconds.
 
 All of these start the installed Chrome without a window, through `tools/headless.mjs`, each with a profile of its own in the temporary folder. It goes away with the script, also when that fails or is stopped: a Chrome left behind can keep one's own from opening. If a script is killed outright, a small watcher process does it. `pgrep -fl glass-gpu-headless-` lists any that run.
 
@@ -42,6 +44,7 @@ Playing every lesson at every size takes minutes, so not every change gets every
 | Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
 | The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
 | The lanes' colors or the playing changed | `try-flashes.mjs` |
+| Links, or anything that a link brings back | `try-links.mjs` |
 | The list of files or `sw.js` changed | `try-offline.mjs` |
 | The 3D laptop, dragging and keys, or a browser feature not used before | a short try in Firefox and in Safari's engine |
 

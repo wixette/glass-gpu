@@ -1,0 +1,67 @@
+// Shares the page in headless Chrome and opens each link afresh: the page must be as it was,
+// field by field, on small and large GPUs, in a small and a large window. It also says how long
+// each link is, and how long it takes to open.
+//
+//     node tools/try-links.mjs
+import { openBrowser, sleep } from "./headless.mjs";
+
+/** What a link has to bring back. */
+const STATE = `(() => {
+  const S = glassGpu.state, r = document.documentElement.style, live = S.live;
+  return { what: document.querySelector("#setup .txt").textContent, level: S.level, live, tab: S.tab, tall: S.tall, more: S.more, plain: S.plain, pane: S.pane, speed: S.speed, mark: S.mark, dockw: r.getPropertyValue("--dock-w"), dockh: r.getPropertyValue("--dock-h"),
+    cycle: live ? 0 : S.cycle, end: live ? 0 : S.view.end, clock: live ? "" : document.getElementById("clock").textContent, lesson: document.querySelector("#sheet .lesson .which")?.textContent ?? "" };
+})()`;
+const click = (/** @type {string} */ q) => `document.querySelector(${JSON.stringify(q)}).click()`;
+const level = (/** @type {string} */ l) => click(`.rail [data-v=${l}]`), tab = (/** @type {string} */ t) => click(`#tabs [data-v=${t}]`), freeze = click("#freeze");
+const key = (/** @type {string} */ id, /** @type {string} */ k) => `document.getElementById("${id}").dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", bubbles: true }))`;
+const speed = `(() => { const s = document.getElementById("speed"); s.value = "300"; s.dispatchEvent(new Event("change")); })()`;
+const seek = (/** @type {number} */ part) => `(() => { const c = document.getElementById("timeline"), r = c.getBoundingClientRect(); for (const type of ["pointerdown", "pointerup"]) c.dispatchEvent(new PointerEvent(type, { clientX: r.left + r.width * ${part}, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1 })); })()`;
+const BIG = "gpu=big&cores=8&lanes=32&warps=8&channels=1&delay=96", SLOW = "cores=1&lanes=1&warps=1&channels=1&delay=96";
+/** @type {[string, [number, number], string, string[]][]} */
+const CASES = [
+  ["the laptop, running, dock wide, References", [1366, 700], "", [key("edge", "Enter"), tab("refs")]],
+  ["the picture, running, slow speed", [1366, 700], "?gpu=tiny", [level("picture"), speed]],
+  ["a core, plain words, a marked line, the close-up", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#more"), click("#code [data-plain], #code .switch button:last-child"), key("code", "x"), `document.querySelector("#code ol li:nth-child(3)").click()`]],
+  ["the largest GPU, the cube", [1366, 700], `?${BIG}`, [freeze, level("chip"), seek(0.5), key("edge", "ArrowLeft")]],
+  ["the largest GPU, the network", [1366, 700], `?run=network&${BIG}`, [freeze, level("core"), seek(0.7)]],
+  ["the slowest GPU, the network", [1366, 700], `?run=network&${SLOW}`, [freeze, level("core"), seek(0.9), click("#more")]],
+  ["a phone, the dock lifted, a core's program", [390, 664], "", [freeze, level("core"), click("#panes [data-v=code]"), key("edge", "Enter")]],
+  ["a small window, the dock lower", [768, 950], "?run=network", [freeze, level("picture"), key("edge", "ArrowDown"), key("edge", "ArrowDown")]],
+  ["a lesson, dock wide", [1366, 700], "?gpu=big", [tab("lessons"), click("#sheet [data-do=lesson][data-n='3']"), key("edge", "Enter")]],
+];
+let failed = 0;
+/** @param {typeof CASES[number]} c */
+async function round([name, [w, h], query, acts]) {
+  const b = await openBrowser({ width: w, height: h }), idle = "!!globalThis.glassGpu && !glassGpu.state.freezing && (glassGpu.state.live ? glassGpu.timings.pictures.length > 1 : !!glassGpu.state.view)";
+  const ready = async () => { for (let i = 0; i < 400; i++) { if (await b.evaluate(idle).catch(() => false)) return true; await sleep(50); } return false; };
+  const fail = (/** @type {string} */ s) => { failed++; console.log(`FAIL ${name}: ${s}`); };
+  try {
+    await b.load(query);
+    for (const act of acts) { await b.evaluate(act).catch((e) => fail(`${act.slice(0, 80)}: ${String(e).slice(0, 100)}`)); await sleep(120); await ready(); }
+    await sleep(500);
+    const was = await b.evaluate(STATE);
+    await b.evaluate(click("#shareButton"));
+    const shared = `document.getElementById("shareLink").value`, link = await b.evaluate(shared);
+    // another address first, so that the page is loaded and not only its # changed
+    await b.send("Page.navigate", { url: "about:blank" });
+    const t = Date.now();
+    await b.send("Page.navigate", { url: link });
+    await sleep(50);
+    if (!(await ready())) fail("the link doesn't open");
+    const took = Date.now() - t;
+    await sleep(700);
+    const now = await b.evaluate(STATE);
+    // the page that the link opens gives the same link, with the same thread
+    await b.evaluate(click("#shareButton"));
+    was.link = link; now.link = await b.evaluate(shared);
+    const wrong = Object.keys(was).filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
+    for (const k of wrong) fail(`${k} was ${JSON.stringify(was[k])} and is ${JSON.stringify(now[k])}`);
+    if (b.errors.length) fail(b.errors.join("; "));
+    const site = new URL(link);
+    console.log(`${wrong.length ? "     " : "ok   "}${name}: ${link.length - site.origin.length} characters, open in ${(took / 1000).toFixed(1)} s, ${was.live ? "running" : `cycle ${was.cycle.toLocaleString("en")} of ${was.end.toLocaleString("en")}`}\n       ${site.search}${site.hash}`);
+  } finally { await b.close(); }
+}
+// three at a time
+for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(round));
+console.log(failed ? `${failed} failed` : "all links bring the page back");
+process.exit(failed ? 1 : 0);

@@ -1,10 +1,11 @@
 // The page's texts: every key it names is in the English file, and every English message
-// is used. The made-up language keeps placeholders and numbers as they are.
+// is used. The long words of the layout tools keep placeholders and numbers as they are.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import en from "../../js/l10n/en.js";
-import { lengthen, setLocale, t, tn } from "../../js/l10n/l10n.js";
+import { setLocale, t, tn } from "../../js/l10n/l10n.js";
+import { lengthen } from "../../tools/long-words.mjs";
 
 const root = new URL("../../", import.meta.url);
 const sources = [...readdirSync(new URL("js/ui/", root)).map((f) => `js/ui/${f}`), ...readdirSync(new URL("js/teach/", root)).map((f) => `js/teach/${f}`), "js/main.js", "index.html"].map((f) => readFileSync(new URL(f, root), "utf8")).join("\n");
@@ -22,7 +23,7 @@ test("every key the page names is in the English file", () => {
   assert.deepEqual(unused, [], "messages nobody uses");
 });
 
-test("the made-up language is longer, and keeps placeholders, numbers and names", () => {
+test("the layout tools' words are longer, and keep placeholders, numbers and names", () => {
   assert.equal(lengthen("Cycle {cycle} of 1,024 on the GPU"), "Cyçléåö {cycle} öfå 1,024 öñå théåö GPU");
   for (const [k, v] of Object.entries(en)) {
     const long = lengthen(v);
@@ -36,7 +37,4 @@ test("placeholders are filled, and numbers written as the language writes them",
   assert.equal(t("clock.frozen", { cycle: 11668, end: 11880 }), "Cycle 11,668 / 11,880");
   assert.equal(t("no.such.key"), "no.such.key");
   assert.equal(tn("clock.frozen", 3, { cycle: 1, end: 2 }), "Cycle 1 / 2");
-  setLocale("long");
-  assert.equal(t("clock.frozen", { cycle: 11668, end: 11880 }), "Cyçléåö 11,668 / 11,880");
-  setLocale("en");
 });

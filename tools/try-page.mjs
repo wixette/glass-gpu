@@ -1,5 +1,5 @@
 // Tries the page in headless Chrome, as docs/mvp-plan.md asks of v0.0.2: at the four sizes
-// of the UI design, in English and in the made-up language with long words. It measures
+// of the UI design, in English and with long words (long-words.mjs). It measures
 // how many pictures a second the cube turns at and how long freezing takes, checks every
 // pixel's trail against the recording, and saves a screenshot of each size.
 //
@@ -9,16 +9,19 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
+import { longWords } from "./long-words.mjs";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
 const out = process.argv[2], only = process.argv[3]?.split(",");
 if (out) mkdirSync(out, { recursive: true });
-const browser = await openBrowser({ width: 1366, height: 650 });
+let long = false;
+const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => long) });
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
 try {
   for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
     if (only && !only.includes(`${lang}-${size}`)) continue;
+    long = lang === "long";
     await browser.resize(w, h);
     await browser.load(`?lang=${lang}`);
     await sleep(1500);

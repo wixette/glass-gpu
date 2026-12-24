@@ -123,6 +123,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
 | U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
 | U49 | One logo, and where it is used | UI | P1 | Decided |
+| U50 | The top bar, and what a link brings back | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1828,6 +1829,20 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A with lettering 1.
 - **Decision** (owner, 2026-12-23): **icon B**, made simpler so that it holds when small, with **lettering 1**; and the proposed rules of use, with one more: **"Glass GPU" is never translated,** like "Windows", so that one drawing serves every language; a short explanation in the language may stand beside it.
 - **As built:** Five simpler versions were compared at real sizes (`panes.png`). Chosen is the last: four cores in place of nine, all inside the glass; the chip only a corner behind it, with a gap between them. A second drawing for 24 pixels or less has every edge on a whole pixel at 16. With the four cores in the glass it looks less like the sign for "copy". A text search found no logo close to it; that is no search of trademarks. The rules are in [UI design, "The logo"](../docs/ui-design.md#the-logo).
+
+### U50. The top bar, and what a link brings back
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-24). The top bar had a "Preview" tag, the button for what runs on the right, and a menu at every width, with a made-up language in it. The sister simulators have what acts on the machine on the left, and Share, the language and About as buttons on the right. "Copy link" (U43) left out much of what one had set up.
+- **Decision** (owner, 2026-12-24):
+  - **No "Preview" tag:** v1.0.0 is close.
+  - **What runs, and on which GPU, is on the left,** beside the name.
+  - **The menu's items are buttons on a wide screen,** and fold into a menu on a narrow one.
+  - **The language is a list to choose from,** with English alone until the others come.
+  - **No made-up language** in the page.
+  - **"Copy link" is named as in the 8800 simulator:** Share.
+  - **A link brings back what one had set up,** such as the dock's size, and works for every GPU.
+- **As built:** Share is a dialog with the choice of the 8800 simulator's: the moment, or only what runs. The review of U43's links found these missing: the view while the GPU runs, the dock's tab and size, the speed, the close-up, the program in plain words and its marked line, and what a narrow core view shows. They are new fields, only there when changed, so older links work as before. Length is no limit: a link names what to compute and holds no data. `tools/try-links.mjs` opens links from the smallest GPU to the largest: 24 to 105 characters, open in about 2 seconds or less. The language is not in a link, since it is the reader's. The longer words live on in the layout tools alone (`tools/long-words.mjs`), until the real languages do their work.
 
 ## R. Releases
 

@@ -72,7 +72,7 @@ A thread, a core, a memory request looks the same at every zoom level and in eve
 
 Laptops and Chromebooks come first. A phone, upright or on its side, has every lesson and every feature, and needs no hovering and no precise dragging. What hovering or a second tap does, a visible button does too. Everything works by keyboard and has a name for screen readers. Motion can be turned off. The page needs no network but its own site.
 
-Every text is in a language file from day one. v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, a made-up test language with long words keeps the layout honest.
+Every text is in a language file from day one. v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, the layout tools try it with longer words.
 
 *It fails if* a lesson can't be finished on a phone, a longer language breaks a layout, or something can only be done by an action nothing on the page mentions.
 
@@ -121,7 +121,7 @@ Laptop ─┬─ its screen: Picture
 **One frame, three places** ([U20](../design/open_questions.md#u20-one-frame-and-the-same-three-places-at-every-level), 2026-12-22):
 
 ```
-┌ top bar: name ─────────────── what runs, on which GPU ─ menu ┐
+┌ top bar: name, what runs ─────────── share, language, about ┐
 │ ┌ the machine ───────────────────────────┐ ┌ the dock ─────┐ │
 │ │ rail │ bar: name, what it shows, acts  │ │ tabs          │ │
 │ │      ├──────────────────────┬──────────┤ │               │ │
@@ -138,8 +138,8 @@ Laptop ─┬─ its screen: Picture
 - **The small picture** stands at the foot of the rail, like the map in a strategy game, so the picture is on screen everywhere (P2, [U24](../design/open_questions.md#u24-the-small-live-picture-a-button-of-the-rail-or-a-part-of-its-own)). It only shows, and is no button. The selected pixel is marked on it at every level. A line under it says what it shows: "Live", how many pixels are done, or inside the chip, "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons. A low or narrow rail gives up the line first, then the picture's size, then the names of the levels.
 - **The player** belongs to the stage, like the controls under a video, and can't be closed. It has the same controls and the same height at every level: Freeze or Full speed; a group of -1 cycle, Play and +1 cycle; the speed; the clock; and "Close-up", which opens the single cycles of one core. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did.
 - **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press or Enter on the edge gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
-- **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
-- **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is behind the top bar's two buttons.
+- **The top bar** ([U50](../design/open_questions.md#u50-the-top-bar-and-what-a-link-brings-back)) has on its left what acts on the machine: one button for what runs and on which GPU, which opens a dialog. On its right is what acts on the app: Share, the language and About, side by side. Below 760 px of width, these three fold into a menu. The **status line** is at the bottom.
+- **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is in the top bar.
 - **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and five settings each from a short list: cores (1 to 8) and lanes per core (1, 2, 4, 8, 16, 32), both since v0.0.6, warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the cube on the Standard GPU (`?run=network&gpu=big&warps=1&delay=96`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
 - **Narrow windows:** see the table below. In a narrow player, words go before controls do: every control is there at every size. When there is no room beside the buttons, the clock stands above the timeline's right end.
@@ -313,13 +313,29 @@ The keys:
 
 ### Links
 
-Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) (2026-12-23), `js/ui/link.js`. What runs, and on which GPU, is in the address after `?`. "Copy link" in the menu adds where one is, after `#`:
+Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) and [U50](../design/open_questions.md#u50-the-top-bar-and-what-a-link-brings-back) (`js/ui/link.js`). What runs, and on which GPU, is in the address after `?`. **Share** in the top bar opens a dialog, as in the 8800 simulator: what the link should open (this moment, or only what runs; in a lesson, the lesson), the link itself, and "Copy link". Where one is comes after `#`:
 
 | Link | Opens |
 |---|---|
 | `#lesson=wait` | A lesson, by its name, at the step where the learner left off |
 | `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
 | `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
+| `#view=picture` | A view, while the GPU runs |
+
+After the place comes how the page is set up, and only what the sender changed:
+
+| Field | Values |
+|---|---|
+| `tab` | `lessons`, `refs`: the dock's tab |
+| `speed` | Cycles a second: 30 or 300 |
+| `closeup` | `open` |
+| `pane` | `code`, `registers`: what a narrow core view shows |
+| `code`, `line` | `plain`: the program in plain words; its marked line, from 1 |
+| `dockwidth`, `dockheight` | The dock's size in pixels, beside the machine and below it; `full`: lifted over the stage. A smaller window gives it what it has room for |
+
+- **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
+- **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
+- **A picture that a lesson made** has no number. Once the lesson is left, a link brings back the view and the page, with the GPU's own first picture, and Share says so.
 
 A field that is missing or wrong is left as the page has it. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 

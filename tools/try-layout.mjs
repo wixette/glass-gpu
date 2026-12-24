@@ -15,6 +15,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
+import { longWords } from "./long-words.mjs";
 
 const WINDOWS = [
   // phones, upright and on their side
@@ -77,7 +78,7 @@ const HOLD = `(() => {
 let failed = 0;
 /** @param {string} lang @param {string} run  what runs: "" is the cube */
 async function sweep(lang, run) {
-  const browser = await openBrowser({ width: 1366, height: 650 });
+  const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => lang === "long") });
   try {
     await browser.load(`?lang=${lang}${run && `&run=${run}`}`);
     for (const frozen of [false, true]) {
@@ -103,7 +104,7 @@ async function sweep(lang, run) {
         }
       }
     }
-    for (const id of ["setup", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
+    for (const id of ["setup", "shareButton", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
     for (const tab of ["start", "lessons", "refs"]) {
       await browser.evaluate(`document.querySelector("#tabs [data-v=${tab}]").click()`);
       const wrong = await browser.evaluate(HOLD);
@@ -157,5 +158,5 @@ async function sweep(lang, run) {
   } finally { await browser.close(); }
 }
 await Promise.all(["en", "long"].flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in both languages, with the cube and the network: all right`);
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in English and with long words, with the cube and the network: all right`);
 process.exit(failed ? 1 : 0);
