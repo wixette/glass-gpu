@@ -506,6 +506,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* a finger needs more room than a pointer */
 @media (pointer: coarse) and (min-width: 600px) and (min-height: 521px) { :root { --h: 38px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+@container player (max-width: 360px) { .transport { gap: 4px; } }
 /* a page zoomed to 400% is as narrow as this */
 @media (max-width: 359px) and (orientation: portrait) { .transport { gap: 4px; } .transport .group button { min-width: 28px; padding: 0 3px; } #speed { padding-left: 6px; } }
 /* colors that the system chooses (high contrast): what is chosen has to show without ours */
