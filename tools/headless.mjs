@@ -1,4 +1,4 @@
-// The page in headless Chrome, for tools/try-page.mjs: serves the repository on a free port,
+// The page in headless Chrome, for the tools: serves the repository on a free port,
 // starts Chrome at a window size and talks to it over the DevTools protocol. Chrome is found
 // at its usual place, or set CHROME. Taken over from the Leibniz simulator.
 
@@ -48,7 +48,7 @@ const WATCHER = `
  * @property {string} site  the page's address
  * @property {(method: string, params?: object) => Promise<any>} send  a DevTools command
  * @property {(expression: string) => Promise<any>} evaluate  JavaScript in the page, awaiting a promise
- * @property {(width: number, height: number) => Promise<void>} resize
+ * @property {(width: number, height: number, scale?: number) => Promise<void>} resize  `scale`: pixels of the screen for one of the page
  * @property {(query: string) => Promise<void>} load  loads the page afresh, and waits until it runs
  * @property {() => Promise<Buffer>} screenshot  a PNG
  * @property {string[]} errors  what the page threw or logged as errors since the last load
@@ -128,8 +128,8 @@ export async function openBrowser({ width, height, answer }) {
   };
   await send("Runtime.enable");
   await send("Log.enable");
-  /** @param {number} w @param {number} h */
-  const resize = async (w, h) => { await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); };
+  /** @type {Browser["resize"]} */
+  const resize = async (w, h, scale = 1) => { await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: scale, mobile: w < 600 }); };
   await resize(width, height);
 
   return {

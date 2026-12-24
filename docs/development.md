@@ -61,6 +61,24 @@ Playing every lesson at every size takes minutes, so not every change gets every
 
 Whoever makes a change says which checks ran and which didn't.
 
+## Screenshots and videos
+
+The README's pictures, and a larger set for posts, are taken from the page itself in headless Chrome:
+
+```
+node tools/shots.mjs --readme        # the README's pictures, into screenshots/ (needs ffmpeg)
+node tools/shots.mjs                 # all of them in English, into ~/Downloads/glass-gpu-v<version>-media/shots/en/
+node tools/shots.mjs --lang en,ja    # in other languages, or `--lang all`
+```
+
+`--only <name>` takes those whose names hold it. Each shot in [tools/shots.mjs](../tools/shots.mjs) names a place in the page as a link does, and what is pressed there, so it shows nothing that a reader couldn't have on the screen.
+
+The page runs on a clock that the tool moves on ([tools/film.mjs](../tools/film.mjs)), so a picture is the same whenever it is taken: the same turn of the cube, the same cycle. The GPU's Worker keeps the real clock, and the tool's waits for each of its answers.
+
+After a change to the page that can be seen in them, take the README's pictures again.
+
+## The page's files
+
 Three more commands keep the page's files right:
 
 ```
