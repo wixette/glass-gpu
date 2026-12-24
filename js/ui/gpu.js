@@ -22,8 +22,8 @@ export const SETTINGS = /** @type {const} */ ([
  * picture in every frame (U28).
  */
 export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp, params: { picture: true } } };
-/** The network's name in the address: ?run=network. */
-const NETWORK = "network";
+/** Their names in the address: ?run=network. */
+const CUBE = "cube", NETWORK = "network";
 
 /** `runs` is there only if it isn't the cube. @typedef {{runs?: "mlp", preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice */
 
@@ -39,17 +39,20 @@ export function choiceOf(search) {
   return { ...(q.get("run") === NETWORK && { runs: /** @type {const} */ ("mlp") }), preset, changes };
 }
 
-/** The address for a choice: the old one, with only what differs from the cube on the standard GPU. @param {string} search @param {Choice} c */
+/**
+ * The address for a choice: the old one, with what runs, the preset, and the settings that differ from it.
+ * It always names the first two: what the page shows by itself may change one day, and a link may not (U50).
+ * @param {string} search @param {Choice} c
+ */
 export function searchOf(search, { runs, preset, changes }) {
   const q = new URLSearchParams(search);
   q.delete("run");
   q.delete("gpu");
-  if (runs === "mlp") q.set("run", NETWORK);
+  q.set("run", runs === "mlp" ? NETWORK : CUBE);
   for (const s of SETTINGS) q.delete(s.key);
-  if (preset !== "standard") q.set("gpu", preset);
+  q.set("gpu", preset);
   for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));
-  const out = q.toString();
-  return out ? `?${out}` : "";
+  return `?${q}`;
 }
 
 /** @param {Choice} c @returns {Config} */

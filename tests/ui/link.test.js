@@ -6,7 +6,7 @@ import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { LESSONS } from "../../js/teach/lessons.js";
 import { createPlayer, readLog } from "../../js/teach/player.js";
-import { RUNS } from "../../js/ui/gpu.js";
+import { RUNS, choiceOf, searchOf } from "../../js/ui/gpu.js";
 import { hashOf, placeOf, setupOf } from "../../js/ui/link.js";
 import { KERNELS } from "../kernels.js";
 
@@ -23,6 +23,20 @@ test("what a link says wrongly is left out", () => {
   assert.deepEqual(placeOf("#view=chip&picture=-1&cycle=1e9&thread=x&planet=mars"), { view: "chip" });
   assert.deepEqual(placeOf("#cycle=80"), { view: "picture", cycle: 80 });
   assert.equal(hashOf(null), "");
+});
+
+test("a link always names what runs and the GPU, and the names keep their meaning", () => {
+  // whatever the page shows by itself one day, these open the same
+  assert.equal(searchOf("", choiceOf("")), "?run=cube&gpu=standard");
+  assert.deepEqual(choiceOf("?run=cube&gpu=standard"), { preset: "standard", changes: {} });
+  assert.deepEqual(choiceOf("?run=network&gpu=standard"), { runs: "mlp", preset: "standard", changes: {} });
+  // another GPU gets another name: a preset isn't changed once links name it
+  const speed = { latency: 24, alu: 4, special: 16, branch: 2 };
+  assert.deepEqual(PRESETS, {
+    tiny: { cores: 2, lanes: 4, warps: 1, blocks: 1, channels: 4, queue: 16, ...speed },
+    standard: { cores: 4, lanes: 8, warps: 4, blocks: 1, channels: 4, queue: 16, ...speed },
+    big: { cores: 8, lanes: 32, warps: 4, blocks: 1, channels: 32, queue: 32, ...speed },
+  });
 });
 
 test("the lessons' names stay", () => assert.deepEqual(LESSONS.map((l) => l.id), ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build"]));

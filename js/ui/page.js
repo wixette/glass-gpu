@@ -1512,7 +1512,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     workload = RUNS[choice.runs ?? "cube"].workload;
     opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
     given = givenPoints(workload, params);
-    history.replaceState(null, "", searchOf(location.search, next) || location.pathname);
+    history.replaceState(null, "", searchOf(location.search, next));
     texts();
   }
 
