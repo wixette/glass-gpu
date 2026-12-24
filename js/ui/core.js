@@ -141,11 +141,12 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
   /**
    * A register of one thread, also of one that sits the instruction out: sitting out changes
    * nothing in a thread, so it is what the thread holds as the cycle begins, or what is on its way (U58).
+   * The same goes for registers that the instruction of this cycle doesn't use (U59).
    * @param {number} l @param {number} r @param {boolean | null} float
    * @returns {Cell | null}
    */
   const heldBy = (l, r, float) => {
-    if (on(l)) return lanesOf(r, float)[l];
+    if (on(l) && (!issued || r === target || sources.includes(r))) return lanesOf(r, float)[l];
     if (!who || l >= who.threads) return null;
     const wait = arrives ? 0 : waitOf(r), loaded = wait === STATE.memory ? coming(r, cycle - 1)?.get(threadOf(l)) : undefined;
     const bits = r === 0 ? 0 : loaded ?? (arrives ? after : before).registers[(lane0 + l) * 32 + r];

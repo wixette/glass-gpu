@@ -133,7 +133,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U56 | What Get started says when there are more workloads | UI | P1 | Decided |
 | U57 | One kind of list to choose from | UI | P2 | Decided |
 | U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
-| U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Proposed |
+| U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2059,7 +2059,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U59. A number that is still on its way, in a cycle in which its warp runs
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** Found while building U58 (2026-12-25). In the Registers box, a number on its way from memory is on blue, and one that is being computed is on teal. But in a cycle in which the warp runs another instruction, all of the box's colors go, and the number looks as if it were there. One cycle later it is on blue again. For example, picture 0 of the cube on the Standard GPU, thread 488, cycle 6,001: `r10` is still on its way. In 300 cycles looked at, this was so in 86 of the 554 cycles in which a warp ran. The numbers are right; only the color is missing.
 - **Options:**
   - **A. Keep the color until the number is there,** as for a thread that sits out (U58).
@@ -2069,6 +2069,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing changes before v0.1.0.
     - Cons: who steps through several loads in a row sees the color come and go.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** also in `heldBy` (`js/ui/core.js`): only the registers that the running instruction uses are read as it reads them.
 
 ## R. Releases
 

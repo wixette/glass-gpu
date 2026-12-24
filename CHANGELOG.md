@@ -19,7 +19,7 @@ It is ready for everyone.
 - Every list to choose from (the languages, the speeds, the settings of a GPU) is drawn by the page and looks and works the same in every browser, right beside its button.
 - On a phone, the warps of a GPU with many cores or warps stay inside their cores on the chip, and are as wide as the core.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
-- The registers of a thread that sits out an instruction show the numbers it holds, not 0.
+- The registers of a thread that sits out an instruction show the numbers it holds, not 0. A number still on its way keeps its color until it is there.
 - A link to the first lesson opens it with the GPU running, not with a dark screen.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.
 - The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.

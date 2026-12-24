@@ -88,14 +88,14 @@ odd:    ADDI  r8, r3, 7
         ADD   r8, r8, r9
         EXIT`, "raster");
 
-test("a thread that sits out keeps its numbers, and what is on its way to it is what arrives (U58)", () => {
+test("a thread keeps its numbers, and what is on its way to it is what arrives, whether it sits out or runs something else (U58, U59)", () => {
   /** @param {Record<string, import("../../js/gpu/asm.js").Program>} programs @param {number} n  the picture @param {number} skip  cycles after the launch begins @param {number} many */
   const follow = (programs, n, skip, many) => {
     const s = openSession({ config: PRESETS.standard, workload: cube, programs });
     for (let i = 0; i < n; i++) finish(s.run());
     const result = finish(s.freeze(n)), view = frozenFrame(s.config, result, cube, s.params), { words } = programs.raster, used = registersOf(words), start = view.launches[2].start + skip;
     /** @type {Map<string, {bits: number, thread: number}>} */ const coming = new Map();
-    const seen = { held: 0, landed: 0, computed: 0, othersLoads: 0, othersResults: 0, began: 0 };
+    const seen = { held: 0, landed: 0, computed: 0, othersLoads: 0, othersResults: 0, began: 0, besidesLoads: 0, besidesResults: 0 };
     let before = machineState(s.config, finish(s.seek(start)).copy);
     for (let cycle = start; cycle < start + many; cycle++) {
       const after = machineState(s.config, finish(s.seek(cycle + 1)).copy);
@@ -107,9 +107,13 @@ test("a thread that sits out keeps its numbers, and what is on its way to it is 
             if (w.threadOf(l) === was.thread) { assert.equal(before.registers[at], was.bits, `r${r} of thread ${was.thread}, cycle ${cycle}`); seen.landed++; }
             coming.delete(key);
           }
-          if (w.on(l) || !w.who || l >= w.who.threads) continue;
+          // it may arrive and be written over in the same cycle: then there is nothing left to compare
+          if (w.issued && r === w.target) coming.delete(key);
+          const besides = w.on(l) && w.issued && r !== w.target && !w.sources.includes(r);
+          if ((w.on(l) && !besides) || !w.who || l >= w.who.threads) continue;
           const c = w.heldBy(l, r, false);
           assert.ok(c && "bits" in c);
+          if (besides && c.wait) seen[c.wait === STATE.memory ? "besidesLoads" : "besidesResults"]++;
           if (c.wait === STATE.memory) { coming.set(key, { bits: c.bits, thread: w.threadOf(l) }); continue; }
           if (!before.live[place] && after.live[place]) { assert.deepEqual([c.bits, c.wait], [after.registers[at], 0]); seen.began++; continue; }
           assert.equal(c.bits, before.registers[at]);
