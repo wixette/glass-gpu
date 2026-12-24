@@ -64,7 +64,7 @@ export function searchOf(search, { runs, preset, changes }) {
 /** @param {Choice} c @returns {Config} */
 export const configOf = ({ preset, changes }) => configure(PRESETS[preset], changes);
 
-/** The GPU cut down to a core that does one thing after the other (U33). The lessons call it "one worker". */
+/** The GPU cut down to a core that does one thing after the other (U33). The lessons call it "the simple processor". */
 export const WORKER = /** @type {Choice} */ ({ preset: "standard", changes: { cores: 1, lanes: 1, warps: 1 } });
 /** @param {Config} c */
 export const isWorker = (c) => c.cores * c.lanes * c.warps === 1;

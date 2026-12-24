@@ -129,7 +129,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
-| U55 | English that can be translated: texts that say what they are about | UI | P1 | Proposed |
+| U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1952,7 +1952,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U55. English that can be translated: texts that say what they are about
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Raised by the owner (2026-12-24), before the translations. Some English texts are short and friendly, but don't say what they are about: "It teaches itself", "One worker", "Never wait". An English reader gets that from the page around them. A translator who works from the text alone can't, and a word-for-word translation can be meaningless. A reading of all 717 messages found that roughly 100 of them have this problem, in four kinds:
   - **An image in place of the thing:** "worker", in 17 messages. It means our GPU with one core, one lane and one warp.
   - **Titles without their subject:** "It teaches itself", "Never wait", "Somebody else can work", "A little better". A lesson's title is also read alone, in the list of lessons and in the Share dialog.
@@ -1995,6 +1995,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
   "A neuron draws a line" and "Build your own GPU" stay. So do the names of lessons and steps inside the code and in links.
 - **Then the translations:** a page for translators holds the terms (thread, warp, lane, core, stage, weight and so on) with one agreed word per language, and a note for each text that is still short or has little room. They translate the meaning, not the words. Chinese comes first, as a trial that the owner reads; what it shows about the English is mended before the other eight languages begin.
+- **Decision:** C: the English first, then the Chinese trial. (owner, 2026-12-24)
+- **As built:** 203 messages have new words, more than the first count, because the sentences of the programs in plain words and the References had the same problem. Two more changes are not in the table: "First, the corners", "Second, the triangles" and "Third, the pixels" now count the stages, and "Its triangle" beside the picture is "The triangle". The main view was called "Stage" for screen readers, the word that the lessons use for a part of the work; it is "Main view" now.
 
 ## R. Releases
 

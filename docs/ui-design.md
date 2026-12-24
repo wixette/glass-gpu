@@ -483,12 +483,12 @@ As built in v0.0.4, where the design left something open:
 
 As built in v0.0.6 ([U32 to U36](../design/open_questions.md#u32-the-lessons-as-a-whole)), for students who know a simple processor but no GPU:
 
-- **Eight lessons around one question,** why a GPU is so fast: 0, "One worker against a GPU"; 1, "One worker"; 2, "Many at once"; 3, "Never wait"; 4, "From corners to pixels"; 5, "A neuron draws a line"; 6, "It teaches itself"; 7, "Build your own GPU". They have 38 steps in all.
-- **"One worker" is our GPU with one core, one warp and one lane,** and never called a CPU. With one lane, the core view calls its rows "Thread 744", not "Warp 1", and the code view speaks of the program, not of a warp.
+- **Eight lessons around one question,** why a GPU is so fast: 0, "A simple processor against a GPU"; 1, "Inside a simple processor"; 2, "Many threads at once"; 3, "Keep the cores busy"; 4, "How a GPU draws a cube"; 5, "A neuron draws a line"; 6, "A neural network learns"; 7, "Build your own GPU". They have 38 steps in all.
+- **The "simple processor" is our GPU with one core, one warp and one lane,** and never called a CPU. (In the code it is the `worker`.) With one lane, the core view calls its rows "Thread 744", not "Warp 1", and the code view speaks of the program, not of a warp.
 - **Each step has one new word at most,** in bold where it is explained. The first time a word from before comes up in a step, it has a thin dotted line and can be pressed: its meaning opens in the card, and a second press closes it.
 - **No step has more than 45 words before its task,** and a guess, or something to turn, comes in each lesson's first half. Lesson 0 is the exception: three short steps show the controls before the race. Tests check all of this.
 - **Programs open in plain words** in lessons 1 and 2, and as instructions from lesson 3 on.
 - **A step can bring its own controls,** under its task: three sliders for a neuron, or four rows with − and + for the parts of a GPU. They stay in place while the card above them changes, and keep the focus.
 - **A neuron set by hand** runs on the GPU at full speed. While a slider moves, the page always runs the newest setting, and leaves out those in between that it has no time for.
-- **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Run it" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
+- **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Draw the cube" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
 - **Progress from v0.0.5** can't be carried over, since the steps are others: the lessons start anew.
