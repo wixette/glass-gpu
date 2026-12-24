@@ -123,8 +123,10 @@ async function sweep(lang, run) {
       const n = await browser.evaluate(columns);
       if (n !== below) fail(`${w} × ${h}`, `the dock has ${n} columns`);
       if (h > w) continue; // the dock is below: see "lifted"
-      const was = await browser.evaluate(width), [x, y] = await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40]; })()`);
-      const press = async (/** @type {number} */ at) => { for (const type of ["mousePressed", "mouseReleased"]) await browser.send("Input.dispatchMouseEvent", { type, x: at, y, button: "left", clickCount: 1 }); await sleep(80); };
+      const was = await browser.evaluate(width), [x, y] = await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      const press = async (/** @type {number} */ at, high = y) => { for (const type of ["mousePressed", "mouseReleased"]) await browser.send("Input.dispatchMouseEvent", { type, x: at, y: high, button: "left", clickCount: 1 }); await sleep(80); };
+      await press(x, y - 60);
+      if ((await browser.evaluate(width)) !== was) fail(`${w} × ${h}`, "a press on the edge beside its bar changes the dock");
       await press(x);
       const now = await browser.evaluate(width), cols = await browser.evaluate(columns);
       if (now <= was || cols !== wide) fail(`${w} × ${h}`, `a press on the edge makes the dock ${now} px wide after ${was}, with ${cols} columns`);
@@ -141,7 +143,7 @@ async function sweep(lang, run) {
     }
     // the dock lifted over the stage: only the rail stays above it
     await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
-    for (const [w, h] of [[390, 664], [640, 800], [768, 950], [1024, 1300]]) {
+    for (const [w, h] of [[320, 568], [390, 664], [640, 800], [768, 950], [1024, 1300]]) {
       await browser.resize(w, h);
       await browser.evaluate(`glassGpu.state.tall || document.getElementById("edge").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
       await sleep(80);
@@ -150,9 +152,15 @@ async function sweep(lang, run) {
         const rail = document.querySelector(".rail").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect();
         if (dock.top < rail.bottom - 1 || dock.height < innerHeight / 2) return "the lifted dock has the wrong place";
         const cut = [...document.querySelectorAll(".rail button")].filter((e) => e.getClientRects().length && e.scrollHeight > e.clientHeight + 1);
+        // the way back is there to see, and hides nothing
+        const back = document.getElementById("lower").getBoundingClientRect(), row = document.querySelector(".tabrow").getBoundingClientRect(), last = document.querySelector("#tabs button:last-child").getBoundingClientRect();
+        if (back.width < 32 || back.right > row.right || back.top < row.top || back.bottom > row.bottom || back.left < last.right) return "the button that brings the stage back has the wrong place";
+        ${lang === "en" ? `if ([...document.querySelectorAll("#tabs button > span")].some((e) => e.scrollWidth > e.clientWidth + 1)) return "a tab's name is cut off";` : ""}
         return cut.length ? "cut off: " + cut.map((e) => e.textContent.trim()).join(", ") : "";
       })()`);
       if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-lifted.png`), await browser.screenshot()); }
+      await browser.evaluate(w < 700 ? `document.getElementById("lower").click()` : `document.querySelector('.rail [data-v=laptop]').click()`);
+      if (await browser.evaluate(`glassGpu.state.tall || document.getElementById("stage").offsetHeight < 100 || document.getElementById("lower").offsetWidth > 0`)) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}: the stage doesn't come back`); }
     }
     if (browser.errors.length) { failed++; console.log(`FAIL ${lang} ${run}: ${browser.errors.join("; ")}`); }
   } finally { await browser.close(); }

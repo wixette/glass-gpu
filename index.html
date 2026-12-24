@@ -177,10 +177,13 @@
 
       <aside class="dock" data-l10n-label="dock.name">
         <button id="edge" data-l10n-tip="dock.resize"></button>
+        <div class="tabrow">
         <div class="tabs" id="tabs" role="tablist" data-l10n-label="dock.name">
           <button role="tab" id="tab-start" data-v="start" aria-controls="sheet"><span data-l10n="tab.start">Get started</span></button>
           <button role="tab" id="tab-lessons" data-v="lessons" aria-controls="sheet"><span data-l10n="tab.lessons">Lessons</span></button>
           <button role="tab" id="tab-refs" data-v="refs" aria-controls="sheet"><span data-l10n="tab.refs">References</span></button>
+        </div>
+        <button id="lower" data-l10n-label="dock.lower"><i data-icon="keyboard_arrow_down"></i><span class="long" data-l10n="dock.lower">Show the GPU</span><span class="short" data-l10n="dock.lowerShort">GPU</span></button>
         </div>
         <div class="sheet" id="sheet" role="tabpanel"></div>
       </aside>

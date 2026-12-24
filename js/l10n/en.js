@@ -324,7 +324,9 @@ export default {
   "region.pixels.at": "Row {y}, column {x}",
 
   "dock.name": "Lessons and references",
-  "dock.resize": "Drag to resize, or press for much more room and back",
+  "dock.resize": "Drag to resize. Press the bar for much more room, or back",
+  "dock.lower": "Show the GPU",
+  "dock.lowerShort": "GPU",
   "tab.start": "Get started",
   "tab.lessons": "Lessons",
   "tab.refs": "References",

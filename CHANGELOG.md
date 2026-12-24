@@ -12,6 +12,7 @@ It is ready for everyone.
 - Screen readers hear what the chip and the core show, after every step: each warp, the instruction, and the selected thread's numbers. The timeline is a slider for them. Buttons can be called by the words on them, and high contrast shows what is chosen.
 - Share, in the top bar: a link to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread, and with the page as you set it up: the dock, the speed, the close-up and the marked line.
 - The browser keeps the dock's size, the speed, the close-up and "Plain words" for your next visit.
+- A dock that covers the GPU says how to get back: "Show the GPU" beside its tabs. Any view's button brings the GPU back too, and only a press on the small bar of the dock's edge lifts it.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.
 - The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.

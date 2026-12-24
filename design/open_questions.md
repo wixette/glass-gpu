@@ -128,7 +128,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U51 | What the browser keeps | UI | P1 | Decided |
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
-| U54 | Finding the way back from a dock that covers the stage | UI | P1 | Proposed |
+| U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1929,7 +1929,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U54. Finding the way back from a dock that covers the stage
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The owner's test (2026-12-24). Where the dock is below the machine (windows under 900 px, or upright), a press on its edge lifts it over the stage and the player (U7), and only another press brings them back. Who did it by mistake may not find that out. A press on a view does bring them back on a phone; from 600 px on it doesn't: the button is marked, and nothing else happens. And the edge reacts to a press over its whole width, not only at its small bar, so a mistake is easy.
 - **What others do:** A press on the bar of a sheet that comes from below, to open and to close it, is what people know ([Android](https://developer.android.com/reference/com/google/android/material/bottomsheet/BottomSheetDragHandleView), [Nielsen Norman Group](https://www.nngroup.com/articles/bottom-sheet/)). When such a sheet fills the screen, Material Design asks for a visible control that closes it ([sheets](https://material.io/components/sheets-bottom)).
 - **Options:**
@@ -1946,6 +1946,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: as on a computer's split windows; hardly a mistake.
     - Cons: nobody finds it on a phone, and it isn't what a sheet's bar does there.
 - **Recommendation:** A, B and C together: fewer mistakes, a way back that can be seen, and one that works by guessing.
+- **Decision:** A, B and C. (owner, 2026-12-24)
+- **As built:** On a phone the button says only "GPU", beside the arrow, and on a very small one it is the arrow alone. A press counts as on the bar up to 48 px from its middle, along the edge. At the right of the machine a dock never covers the stage, so it needs no such button. "Do it for me", and trying a GPU of one's own, bring the stage back too.
 
 ## R. Releases
 

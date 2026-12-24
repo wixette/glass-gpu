@@ -266,7 +266,10 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #edge::before { content: ""; position: absolute; inset: 0 -12px 0 -4px; }
 #edge::after { content: ""; position: absolute; left: calc(50% - 2px); top: calc(50% - 20px); width: 4px; height: 40px; border-radius: 2px; background: var(--edge); transition: background-color .12s var(--ease); }
 #edge:hover::after, #edge:focus-visible::after { background: var(--amber); }
-.tabs { flex: none; display: flex; gap: 4px; height: var(--bar-h); padding: 0 8px; border-bottom: 1px solid var(--line); }
+.tabrow { flex: none; display: flex; align-items: center; height: var(--bar-h); border-bottom: 1px solid var(--line); }
+.tabs { flex: 1; min-width: 0; display: flex; gap: 4px; height: 100%; padding: 0 8px; }
+/* the way back from a dock that covers the stage (U54); above the edge, which reaches into the dock */
+#lower { display: none; position: relative; z-index: 5; flex: none; height: var(--h); margin-right: 8px; padding: 0 12px 0 6px; } #lower .short { display: none; }
 .tabs button { position: relative; height: 100%; padding: 0 8px; border: 0; border-radius: 0; background: none; color: var(--text2); min-width: 0; }
 .tabs button > span { overflow: hidden; text-overflow: ellipsis; }
 .tabs button:hover:enabled { background: none; color: #fff; }
@@ -437,6 +440,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   #edge::before { inset: -6px 0 -12px; }
   #edge::after { left: calc(50% - 20px); top: calc(50% - 2px); width: 40px; height: 4px; }
   /* opened fully: the rail stays, with the live picture (P2) */
+  .tall #lower { display: flex; align-items: center; gap: 4px; }
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
   .tall .machine { grid: "rail" auto / minmax(0, 1fr); } .tall .stage, .tall .player { display: none; }
   .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 48px; }
@@ -462,13 +466,13 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   #trail ol { padding: 4px; } #trail .row { padding: 4px 6px; column-gap: 7px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
   #trail li + li { margin-top: 2px; } #trail li + li::before { left: 13px; top: -8px; height: 14px; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
-  .tabs { height: 40px; }
+  .tabrow { height: 40px; } #lower { height: 32px; margin-right: 6px; padding: 0 10px 0 4px; } #lower .long { display: none; } #lower .short { display: inline; } .tall .tabs { padding: 0 4px; gap: 0; } .tall .tabs button { flex: 1 1 auto; padding: 0 6px; }
   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
   .sheet .bar { --h: 34px; top: -10px; margin: 0 -14px 6px; padding: 5px 14px; }
   .turn { padding: 8px 10px; scroll-margin-top: 56px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
 }
 
-@media (max-width: 389px) and (orientation: portrait) { #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+@media (max-width: 389px) and (orientation: portrait) { #lower { padding: 0 8px; } #lower .short { display: none; } #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a phone on its side: everything stays, each part as low as it can be */
 @media (max-height: 520px) and (orientation: landscape) {

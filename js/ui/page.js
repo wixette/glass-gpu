@@ -1148,15 +1148,15 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
       case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
-      case "show": light(); player.solve(); draw(); break;
+      case "show": S.tall = false; light(); player.solve(); draw(); break;
       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
       case "less": case "more": {
         const { part, values } = /** @type {(typeof PARTS)[number]} */ (PARTS.find((x) => x.part === b.dataset.part)), i = /** @type {readonly number[]} */ (values).indexOf(S.parts[part]) + (b.dataset.do === "more" ? 1 : -1);
         if (values[i]) { S.parts = { ...S.parts, [part]: values[i] }; drawTools(); }
         break;
       }
-      case "build": build(); break;
-      case "run": change({ preset: choice.preset, changes: choice.changes, ...(choice.runs ? {} : { runs: "mlp" }) }); break;
+      case "build": S.tall = false; build(); break;
+      case "run": S.tall = false; change({ preset: choice.preset, changes: choice.changes, ...(choice.runs ? {} : { runs: "mlp" }) }); break;
     }
   });
 
@@ -1206,7 +1206,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     S.level = level;
     if (level !== from && !back) entry(true);
     setOut(from);
-    if (phone()) S.tall = false;
+    // who goes to a view wants to see it, also if it is the same one (U54)
+    S.tall = false;
     // going into the chip freezes the picture: inside, a cycle at a time is all there is to see (U4)
     if ((level === "chip" || level === "core") && S.live) { S.note = "froze"; freeze(); }
     // a step that isn't done yet looks at the time and the selection: there, both are the learner's alone
@@ -1706,7 +1707,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   // the dock's one edge: drag it to share out the room. A press without dragging gives the dock
   // much more room, or puts it back: under the stage it opens fully, beside it it gets wide enough
-  // for two columns (U27)
+  // for two columns (U27). Only a press on its small bar, or near it, does so (U54)
   {
     const e = $("edge");
     /** @type {{x: number, y: number, w: number, h: number, moved: boolean} | null} */ let from = null;
@@ -1738,7 +1739,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (below()) root.setProperty("--dock-h", clamp(from.h + dy, 120, innerHeight - 380) + "px");
       else root.setProperty("--dock-w", clamp(from.w + dx, 280, innerWidth - 640) + "px");
     };
-    e.onpointerup = () => { if (from) { if (from.moved) settle(); else toggle(); } from = null; };
+    /** Is the press near enough to the bar in the edge's middle? */
+    const onBar = (/** @type {{x: number, y: number}} */ p) => { const r = e.getBoundingClientRect(); return Math.abs(below() ? p.x - r.left - r.width / 2 : p.y - r.top - r.height / 2) <= 48; };
+    e.onpointerup = () => { if (from) { if (from.moved) settle(); else if (onBar(from)) toggle(); } from = null; };
+    // the way back that can be seen, while the dock covers the stage
+    $("lower").onclick = () => { S.tall = false; draw(); /** @type {HTMLElement | null} */ ($("levels").querySelector(".on"))?.focus(); };
     e.onpointercancel = () => { if (from?.moved) settle(); from = null; };
     e.onkeydown = (k) => {
       if (k.key === "Enter" || k.key === " ") { k.preventDefault(); toggle(); return; }
