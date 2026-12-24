@@ -85,7 +85,7 @@ export async function openBrowser({ width, height, answer }) {
   const site = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}/`;
 
   const profile = mkdtempSync(join(tmpdir(), "glass-gpu-headless-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "--accept-lang=en-US", "about:blank"], { stdio: "ignore" });
   running.add(chrome);
   // a process group of its own, so that what stops the script's group doesn't stop the watcher
   const watcher = spawn(process.execPath, ["-e", WATCHER, String(chrome.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true });

@@ -72,7 +72,7 @@ A thread, a core, a memory request looks the same at every zoom level and in eve
 
 Laptops and Chromebooks come first. A phone, upright or on its side, has every lesson and every feature, and needs no hovering and no precise dragging. What hovering or a second tap does, a visible button does too. Everything works by keyboard and has a name for screen readers. Motion can be turned off. The page needs no network but its own site.
 
-Every text is in a language file from day one. The English is in US spelling. It says what it is about: a title, a label or a button can be understood alone, and a question and its answers are whole ([U55](../design/open_questions.md#u55-english-that-can-be-translated-texts-that-say-what-they-are-about)). v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, the layout tools try it with longer words.
+Every text is in a language file from day one. The English is in US spelling. It says what it is about: a title, a label or a button can be understood alone, and a question and its answers are whole ([U55](../design/open_questions.md#u55-english-that-can-be-translated-texts-that-say-what-they-are-about)). It is there in the ten languages of the series: English, Spanish, French, German, Italian, Brazilian Portuguese, Chinese (Simplified and Traditional), Japanese and Korean. The first visit is in the first of the browser's languages that is among them, or in English; a link with `?lang=` and the reader's own choice come before that. [translating.md](translating.md) says how the texts are written.
 
 *It fails if* a lesson can't be finished on a phone, a longer language breaks a layout, or something can only be done by an action nothing on the page mentions.
 
@@ -357,7 +357,7 @@ Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-1
 
 | Name | Holds |
 |---|---|
-| `glass-gpu.language` | The language, once chosen |
+| `glass-gpu.language` | The language, once chosen. Until then, the browser's own |
 | `glass-gpu.lessons` | Which steps of the lessons are done, and the guesses |
 | `glass-gpu.page` | How the page is set up, in the words of a link: `dockwidth`, `dockheight`, `speed`, `closeup`, `code` |
 

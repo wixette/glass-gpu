@@ -25,6 +25,26 @@ let current = "en";
 /** @param {string} x @returns {x is Locale} */
 export const isLocale = (x) => /** @type {readonly string[]} */ (LOCALES).includes(x);
 
+/**
+ * The language to start in: the first of these that the page has. What the address asks for,
+ * what was chosen here before, then the languages of the browser, in their order, and English.
+ * @param {string | null} asked  must be the name of one of LOCALES, like the next
+ * @param {string | null} kept
+ * @param {readonly string[]} tags  as the browser gives them: "fr-CA", "zh-Hant-HK"
+ * @returns {Locale}
+ */
+export function pickLocale(asked, kept, tags) {
+  for (const l of [asked, kept]) if (l && isLocale(l)) return l;
+  for (const tag of tags) {
+    const [base, ...rest] = tag.toLowerCase().split("-");
+    // Traditional characters are read in Taiwan, Hong Kong and Macao, unless the tag says which
+    if (base === "zh") return !rest.includes("hans") && rest.some((x) => ["hant", "tw", "hk", "mo"].includes(x)) ? "zh-TW" : "zh";
+    const l = base === "pt" ? "pt-BR" : base;
+    if (isLocale(l)) return l;
+  }
+  return "en";
+}
+
 /** Its texts are loaded before (loadLocale); until then, they are in English. @param {Locale} locale */
 export function setLocale(locale) { current = locale; }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import en from "../../js/l10n/en.js";
-import { LOCALES, LOCALE_NAMES, MESSAGES, loadLocale, setLocale, t, tn } from "../../js/l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, MESSAGES, loadLocale, pickLocale, setLocale, t, tn } from "../../js/l10n/l10n.js";
 import { lengthen } from "../../tools/long-words.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -64,4 +64,13 @@ test("placeholders are filled, and numbers written as the language writes them",
   assert.equal(t("clock.frozen", { cycle: 11668, end: 11880 }), "Cycle 11,668 / 11,880");
   assert.equal(t("no.such.key"), "no.such.key");
   assert.equal(tn("clock.frozen", 3, { cycle: 1, end: 2 }), "Cycle 1 / 2");
+});
+
+test("the page starts in the language asked for, or chosen before, or the browser's", () => {
+  assert.equal(pickLocale("de", "fr", ["ja"]), "de");
+  assert.equal(pickLocale("xx", "fr", ["ja"]), "fr", "a language that isn't there asks for nothing");
+  assert.equal(pickLocale(null, "xx", ["nl", "ja-JP", "en"]), "ja", "the first of the reader's languages that is there");
+  const tags = { "en-GB": "en", "es-MX": "es", "fr-CA": "fr", "pt-PT": "pt-BR", pt: "pt-BR", "ko-KR": "ko", zh: "zh", "zh-CN": "zh", "zh-SG": "zh", "zh-Hans-HK": "zh", "zh-TW": "zh-TW", "zh-HK": "zh-TW", "zh-Hant": "zh-TW", "zh-Hant-MO": "zh-TW", "nl-NL": "en" };
+  for (const [tag, l] of Object.entries(tags)) assert.equal(pickLocale(null, null, [tag]), l, tag);
+  assert.equal(pickLocale(null, null, []), "en");
 });

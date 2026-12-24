@@ -2,7 +2,7 @@
 // Standard GPU, or what the address names, and hands over to the page (docs/architecture.md, section 6).
 import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
-import { isLocale, loadLocale, setLocale } from "./l10n/l10n.js";
+import { loadLocale, pickLocale, setLocale } from "./l10n/l10n.js";
 import { createClient, startWorker } from "./run/client.js";
 import { RUNS, choiceOf, configOf } from "./ui/gpu.js";
 import { startPage } from "./ui/page.js";
@@ -13,13 +13,13 @@ const status = /** @type {HTMLElement} */ (document.getElementById("status"));
 /** The version is in this module's own address, and the kernels' addresses get it too (tools/stamp.mjs). */
 const stamp = new URL(import.meta.url).search;
 
-/** The language: what the address says, or what was chosen here before, or English. */
+/** The language: what the address says, or what was chosen here before, or the browser's, or English. */
 async function language() {
   let kept = null;
   try { kept = localStorage.getItem("glass-gpu.language"); } catch { /* none kept */ }
-  const l = [new URLSearchParams(location.search).get("lang"), kept].find((x) => x && isLocale(x));
+  const l = pickLocale(new URLSearchParams(location.search).get("lang"), kept, navigator.languages);
   // without its file, the page is in English
-  if (l && isLocale(l)) await loadLocale(l).then(() => setLocale(l), () => {});
+  await loadLocale(l).then(() => setLocale(l), () => {});
 }
 
 async function main() {

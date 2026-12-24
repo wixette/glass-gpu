@@ -15,7 +15,7 @@ It is ready for everyone.
 - A dock that covers the GPU says how to get back: "Show the GPU" beside its tabs. Any view's button brings the GPU back too, and only a press on the small bar of the dock's edge lifts it.
 - Clearer English: titles, buttons, questions and answers say what they are about. "One worker" is now "the simple processor", and five lessons have a new title.
 - Get started says the same whatever runs, and under "Running now" what the program does, with a button to choose another one.
-- Chinese: the whole page and all lessons, in the list of languages at the top or with `?lang=zh`.
+- Ten languages, for the whole page and all lessons: English, Spanish, French, German, Italian, Brazilian Portuguese, Chinese (Simplified and Traditional), Japanese and Korean. The page starts in your browser's language if it is one of them; the list at the top, or `?lang=` in the address, chooses another.
 - The list of languages always opens right under its button, and lists keep their arrow under the pointer.
 - The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
 - A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.

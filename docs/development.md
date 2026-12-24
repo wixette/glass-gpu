@@ -23,7 +23,7 @@ Any web server for the repository's folder will do, for example:
 pnpm serve        # python3 -m http.server 8000, then open http://localhost:8000/
 ```
 
-Other languages need more room than English. Until they come, the layout tools below also try the page with every English word about 40% longer; `tools/long-words.mjs` makes them, and the tools' own server sends them, so the page itself knows nothing of it.
+Other languages need more room than English. The layout tools below try the page in all of them, and also with every English word about 40% longer; `tools/long-words.mjs` makes them, and the tools' own server sends them, so the page itself knows nothing of it.
 
 `node tools/try-page.mjs [folder]` tries it in headless Chrome, as [the plan](../design/mvp-plan.md) asks of each release: at the four sizes of the UI design, in English and with long words. It measures how many pictures a second the cube turns at, how long freezing takes, and playing; does the same with the neural network; opens the picture, the chip and a core with its close-up, checks that there is work to see in them right after freezing, and that nothing is cut off or larger than the window; also with the processor slowed down, and saves a screenshot of each size in the folder. It fails if the page throws or misses a target. Chrome is found at its usual place, or set `CHROME`.
 
