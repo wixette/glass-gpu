@@ -128,6 +128,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U51 | What the browser keeps | UI | P1 | Decided |
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
 | U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
+| U54 | Finding the way back from a dock that covers the stage | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1925,6 +1926,26 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: a second button in the top bar, which has little room on a phone.
 - **Recommendation:** C, with the third workload. Two cards are fine until then.
 - **Decision:** C, with the third workload (v1.2). (owner, 2026-12-24)
+
+### U54. Finding the way back from a dock that covers the stage
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner's test (2026-12-24). Where the dock is below the machine (windows under 900 px, or upright), a press on its edge lifts it over the stage and the player (U7), and only another press brings them back. Who did it by mistake may not find that out. A press on a view does bring them back on a phone; from 600 px on it doesn't: the button is marked, and nothing else happens. And the edge reacts to a press over its whole width, not only at its small bar, so a mistake is easy.
+- **What others do:** A press on the bar of a sheet that comes from below, to open and to close it, is what people know ([Android](https://developer.android.com/reference/com/google/android/material/bottomsheet/BottomSheetDragHandleView), [Nielsen Norman Group](https://www.nngroup.com/articles/bottom-sheet/)). When such a sheet fills the screen, Material Design asks for a visible control that closes it ([sheets](https://material.io/components/sheets-bottom)).
+- **Options:**
+  - **A. A press on a view brings the stage back, at every size,** also on the view that is chosen already.
+    - Pros: whoever looks for the machine presses there first; it is so on a phone already.
+    - Cons: nothing says so.
+  - **B. A visible button in the row of tabs while the dock is lifted,** at its right end: an arrow down, "Show the GPU".
+    - Pros: the way back can be seen; the usual way for a panel that fills the screen.
+    - Cons: one more button, for as long as the dock is lifted.
+  - **C. A press lifts the dock only at the small bar,** and a little around it; dragging goes on working along the whole edge.
+    - Pros: far fewer mistakes.
+    - Cons: none known, if the bar stays large enough for a finger.
+  - **D. Only a double press lifts it.**
+    - Pros: as on a computer's split windows; hardly a mistake.
+    - Cons: nobody finds it on a phone, and it isn't what a sheet's bar does there.
+- **Recommendation:** A, B and C together: fewer mistakes, a way back that can be seen, and one that works by guessing.
 
 ## R. Releases
 
