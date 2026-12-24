@@ -37,7 +37,8 @@ for (const l of LOCALES) test(`${LOCALE_NAMES[l]}: every message is there, with 
     // the form for one may leave the number out
     if (!k.endsWith(".one")) assert.deepEqual(holds(has[k]), holds(like), k);
     assert.deepEqual(marks(has[k]), marks(like), k);
-    assert.equal(has[k], has[k].trim() + (/^text\./.test(k) && has[k].endsWith(" ") ? " " : ""), k);
+    // the colon and the like may have a space beside them
+    if (!/^text\./.test(k)) assert.equal(has[k], has[k].trim(), k);
   }
 });
 

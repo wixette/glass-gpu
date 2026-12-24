@@ -4,7 +4,7 @@
 // memory's delay, one step per cycle.
 import { STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
-import { CODE, IDLE, LOOK, REQUEST, SELECTED, box, laneLook, paintLane, paintRequest, paintState, text } from "./paint.js";
+import { CODE, FONT, IDLE, LOOK, REQUEST, SELECTED, box, laneLook, paintLane, paintRequest, paintState, text } from "./paint.js";
 import { THEME } from "./theme.js";
 
 /** @typedef {import("./frozen.js").Chip} Chip */
@@ -111,10 +111,13 @@ function paintAll(g, w, h, chip, look) {
     return who && selected.thread >= who.thread && selected.thread < who.thread + who.threads ? { place, lane: selected.thread - who.thread } : null;
   })();
 
-  // the threads that wait for a core, a block at a time
-  const lw = small ? 124 : 200, room = w - lw, bx = Math.min(room / Math.max(1, chip.queue.length), small ? 12 : 22), bs = Math.max(1.5, bx - Math.min(4, bx * 0.3)), by = y0 + (hTop - bs) / 2;
+  // the threads that wait for a core, a block at a time; the words before them have the room they need, whatever the number
+  const says = small ? "chip.waitingShort" : "chip.waiting";
+  g.font = `600 ${small ? 12 : 14}px ${FONT}`;
+  const wide = g.measureText(t(says, { stage: look.stage, n: 8888 })).width + 14;
+  const lw = Math.min(w / 2, Math.max(small ? 124 : 200, wide)), room = w - lw, bx = Math.min(room / Math.max(1, chip.queue.length), small ? 12 : 22), bs = Math.max(1.5, bx - Math.min(4, bx * 0.3)), by = y0 + (hTop - bs) / 2;
   const xb = (/** @type {number} */ k) => lw + k * bx;
-  const waiting = look.done ? t("chip.allDone") : t(small ? "chip.waitingShort" : "chip.waiting", { stage: look.stage, n: chip.waiting });
+  const waiting = look.done ? t("chip.allDone") : t(says, { stage: look.stage, n: chip.waiting });
   text(g, waiting, 0, y0 + hTop / 2, { weight: 600, size: small ? 12 : 14, max: lw - 10 });
   chip.queue.forEach((b, k) => box(g, xb(k), by, bs, bs, bs / 5, b.taken && !look.done ? null : look.done ? null : "#95a5a8", b.taken || look.done ? (bs < 4 ? null : THEME.line) : null));
 

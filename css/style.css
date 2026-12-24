@@ -413,9 +413,10 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* ---- less room ---- */
 @container stage (max-width: 759px) { #prev .txt { display: none; } }
 @container stage (max-width: 639px) { #stepsWarp { display: none; } }
+@container stage (max-width: 539px) { #next .txt { display: none; } #next .brief { display: inline; } }
 @container stage (max-width: 479px) {
   .viewbar { gap: 8px; padding: 0 4px 0 12px; }
-  .viewbar.incore h2, #next .txt { display: none; } #next .brief { display: inline; } .viewbar.incore { padding-left: 4px; }
+  .viewbar.incore h2 { display: none; } .viewbar.incore { padding-left: 4px; }
   #steps { justify-content: flex-start; } .switch button { padding: 0 8px; }
 }
 @container player (max-width: 860px) { #play .txt, #more .txt, .group .wide { display: none; } .legend { gap: 0 12px; font-size: var(--t1); } }
@@ -431,7 +432,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 
 /* the rail gives up the words under the picture first, then size, then the names of the levels */
 @container rail (max-width: 99px) or (max-height: 359px) { #mini figcaption { display: none; } }
-@container rail (max-width: 99px) or (max-height: 325px) { .rail button { height: 46px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
+@container rail (max-width: 99px) or (max-height: 325px) { .rail nav { padding: 6px 4px; } .rail button { height: 46px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
 @container rail (max-width: 77px) { #thumb { width: 56px; height: 38px; } }
 @container rail (max-height: 274px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 56px; height: 38px; } }
 @container rail (max-height: 211px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
@@ -472,8 +473,8 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { min-width: 34px; padding: 0 6px; }
   #speed { flex: none; width: 76px; padding: 0 18px 0 9px; background-position: right 7px center; }
   .side > header { display: none; }
-  #trail ol { padding: 4px; } #trail .row { padding: 4px 6px; column-gap: 7px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
-  #trail li + li { margin-top: 2px; } #trail li + li::before { left: 13px; top: -8px; height: 14px; }
+  #trail ol { padding: 4px; } #trail .row { padding: 4px; column-gap: 5px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
+  #trail li + li { margin-top: 2px; } #trail li + li::before { left: 11px; top: -8px; height: 14px; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
   .tabrow { height: 40px; } #lower { height: 32px; margin-right: 6px; padding: 0 10px 0 4px; } #lower .long { display: none; } #lower .short { display: inline; } .tall .tabs { padding: 0 4px; gap: 0; } .tall .tabs button { flex: 1 1 auto; padding: 0 6px; }
   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
@@ -487,7 +488,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (max-height: 520px) and (orientation: landscape) {
   :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
-  .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 8px; } #trail .row { padding: 3px 8px; line-height: 16px; } #trail .one { padding: 2px 8px; } #trail li + li { margin-top: 1px; }
+  .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 4px; } #trail .row { padding: 3px 8px; line-height: 16px; } #trail .one { padding: 2px 8px; } #trail li + li { margin-top: 1px; }
   .sheet { padding: 12px; } .sheet .bar { top: -12px; margin: 0 -12px 6px; padding: 6px 12px; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
