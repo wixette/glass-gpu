@@ -135,6 +135,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
 | U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Decided |
 | U60 | How the page tells full speed and Play apart | UI | P1 | Decided |
+| U61 | A picture of a real GPU | UI | P2 | Proposed |
+| U62 | Why to learn this, in the Lessons tab | UI | P1 | Proposed |
+| U63 | What References holds, and how it looks | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2238,6 +2241,60 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-25)
 - **As built:** "Full speed" says "Let the GPU run on, picture after picture", and "Play" says "Go through this picture slowly, cycle by cycle". The status line speaks only outside of the lessons: there, a step says what is to be seen, and it is often seen for the first time.
+
+### U61. A picture of a real GPU
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** The owner asks whether Get started should show a real GPU (2026-12-25), and isn't sure: it may be a good first look, or say nothing new. What most people know is a graphics card, with its fans and its metal. That is the case, not the GPU. Few have seen the chip without its cover, where the same block repeats many times: its cores. Good photos of such chips are on Wikimedia Commons, by Fritzchens Fritz, under CC0, for example NVIDIA's TU104 from the GeForce RTX 2080.
+- **Options:**
+  - **A. A graphics card in Get started.**
+    - Pros: something known to begin with.
+    - Cons: shows nothing of what the page is about; pushes the first lesson's button down; competes with the laptop, which is the first look already.
+  - **B. The open chip, in References,** beside "Where this GPU is simpler than a real one".
+    - Pros: says something new, and the drawing of our own GPU is near it to compare; no room taken from the first screen.
+    - Cons: seen by fewer people; about 150 KB more to load, though only when References is opened.
+  - **C. None.**
+    - Pros: nothing to do.
+    - Cons: the page never shows what it is a model of.
+- **Recommendation:** B.
+
+### U62. Why to learn this, in the Lessons tab
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The README now says why it is worth knowing how a GPU works. The Lessons tab only says "Why is a GPU so fast? You find out by trying and guessing", and then lists the lessons. Who has the page open is about to choose whether to spend an hour on it.
+- **Options:**
+  - **A. Two or three sentences above the list:** a CPU does one thing after the other as fast as it can, a GPU does very many at once, and much of today's AI is trained and run on GPUs.
+    - Pros: seen by everyone who opens the tab; the list is still in sight on a laptop and a phone.
+    - Cons: three more lines above the first lesson.
+  - **B. The README's three paragraphs.**
+    - Pros: says it all.
+    - Cons: a page of text before the first lesson, on a phone more than a screen.
+  - **C. A, and under each lesson one line on what it is for,** as in the README's table.
+    - Pros: helps to choose, above all for those who come back.
+    - Cons: the list is twice as long; eight more texts in every language. The titles say most of it.
+- **Recommendation:** A.
+
+### U63. What References holds, and how it looks
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** References is one long column of words and explanations, all in the same form (owner, 2026-12-25). It should show the diagram of the GPU, link to what the README links to (as B5 decided), perhaps show a short program, and be more pleasant to look at. A mock-up in the dock's usual width was made for this question.
+- **What it holds,** in this order: the GPU as a drawing, with its parts; the words, as a table in groups (the work, the machine, the network); a program for the GPU; a real GPU, with "here" and "on a real GPU" side by side in a table, and the photo of U61; colors and shapes, as now; the explanations of the picture and the network, as questions that open; the keys, as a table with key caps; and links to read more.
+- **Options for the diagram:**
+  - **A. The picture from the documents.**
+    - Pros: exists already, and is kept right by a test.
+    - Cons: it is 1,000 points wide, and in a dock of 400 its words can't be read; it is in English only, and always shows Standard.
+  - **B. Drawn by the page for the dock.** The same parts and the same colors, but fewer words, in the page's language, with the numbers of the GPU that runs now. The full diagram is a link away.
+    - Pros: can be read; changes when one chooses another GPU.
+    - Cons: a second drawing to look after; for the Big GPU the lanes have to be drawn as bars.
+- **Options for finding one's way:**
+  - **C. A row of links at the top,** one for each part.
+    - Pros: shows what there is; everything stays on one page, for the browser's search too.
+    - Cons: two or three rows on a phone.
+  - **D. Tabs within the tab.**
+    - Pros: short pages.
+    - Cons: tabs in tabs; hides most of it.
+- **The program:** adding two lists, from isa.md, beside the one-line loop that a CPU would run, with the cycles that both take. It shows in twelve lines what `%index` is for, and that there is no loop.
+- **Recommendation:** all of the parts above, with B and C.
 
 ---
 
