@@ -111,7 +111,7 @@ function core() {
   const y1 = 74;
   o += rect(x0, y1, 300, 214, "part", { r: 12 }) + text(x0 + 16, y1 + 28, "Places for warps", { size: 16, weight: 600 }) + text(x0 + 284, y1 + 28, `Warps: ${std.warps}`, { size: 15, weight: 600, color: SETTING, at: "end" });
   const says = ["can run", "waits for memory", "can run", "waits for a result"];
-  for (let w = 0; w < std.warps; w++) { const y = y1 + 42 + w * 41; o += rect(x0 + 14, y, 272, 34, "store", { r: 6 }) + text(x0 + 26, y + 22, `Warp ${w + 1}`, { size: 14, weight: 600 }) + text(x0 + 88, y + 22, `${std.lanes} PCs`, { size: 13, color: SOFT }) + text(x0 + 274, y + 22, says[w % 4], { size: 13, color: w % 4 === 0 || w % 4 === 2 ? KIND.compute[0] : KIND.memory[0], at: "end" }); }
+  for (let w = 0; w < std.warps; w++) { const y = y1 + 42 + w * 41; o += rect(x0 + 14, y, 272, 34, "store", { r: 6 }) + text(x0 + 26, y + 22, `Warp ${w + 1}`, { size: 14, weight: 600 }) + text(x0 + 88, y + 22, `${std.lanes} PCs`, { size: 13, color: SOFT }) + text(x0 + 274, y + 22, says[w % 4], { size: 13, color: [KIND.compute[0], KIND.memory[0], KIND.compute[0], SOFT][w % 4], at: "end" }); }
   // the front
   const steps = /** @type {[string, string, string[]][]} */ ([["control", "Scheduler", ["asks the warps in turn, and takes", "the first one that can run"]], ["control", "Lowest PC", ["of its threads that can run: this is", "the warp’s next instruction"]], ["control", "Fetch and decode", ["once for the whole warp"]]]);
   const sx = 420, sw = 296; let y = y1;

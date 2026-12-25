@@ -21,7 +21,7 @@
 <rect x="58" y="239" width="272" height="34" rx="6" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
 <text x="70" y="261" font-size="14" fill="#e9f1f1" font-weight="600">Warp 4</text>
 <text x="132" y="261" font-size="13" fill="#b9c8ca">8 PCs</text>
-<text x="318" y="261" font-size="13" fill="#6fb1ff" text-anchor="end">waits for a result</text>
+<text x="318" y="261" font-size="13" fill="#b9c8ca" text-anchor="end">waits for a result</text>
 <rect x="420" y="74" width="296" height="66" rx="8" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
 <text x="568" y="94" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Scheduler</text>
 <text x="568" y="114" font-size="14" fill="#b9c8ca" text-anchor="middle">asks the warps in turn, and takes</text>
