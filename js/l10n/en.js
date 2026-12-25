@@ -239,7 +239,8 @@ export default {
   "player.pause": "Pause",
   "player.back": "One cycle back",
   "player.step": "One cycle forward",
-  "player.playPause": "Play or pause",
+  "player.fullTip": "Let the GPU run on, picture after picture",
+  "player.playTip": "Go through this picture slowly, cycle by cycle",
   "player.cycle": "cycle",
   "player.speed": "Speed",
   "player.speedOption": "{n} cycles/s",
@@ -270,6 +271,8 @@ export default {
   "state.empty": "no threads",
 
   "status.running": "The GPU is running. Freeze the picture to look inside.",
+  "status.playing": "This picture is being drawn again, slowly. Press Full speed to let the GPU go on with new ones.",
+  "status.playingShort": "This picture again, slowly",
   "status.froze": "The picture is frozen while the selected thread is at work. Press Play to run it on slowly, or Full speed to let the GPU go on.",
   "status.frozeShort": "Frozen, with your thread at work",
   "status.moved": "The time went back to when the selected thread is at work. Press Play to go on from here.",

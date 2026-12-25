@@ -233,7 +233,8 @@ export default {
   "player.pause": "一時停止",
   "player.back": "1 サイクル戻る",
   "player.step": "1 サイクル進む",
-  "player.playPause": "再生または一時停止",
+  "player.fullTip": "GPU を動かし続けて、画像を次々に描く",
+  "player.playTip": "この画像を 1 サイクルずつ、ゆっくりたどる",
   "player.cycle": "サイクル",
   "player.speed": "速さ",
   "player.speedOption": "{n} サイクル/秒",
@@ -264,6 +265,8 @@ export default {
   "state.empty": "スレッドなし",
 
   "status.running": "GPU が動いています。画像を静止して中を見てみましょう。",
+  "status.playing": "この画像をもう一度、ゆっくり描いています。「全速」で GPU は新しい画像へ進みます。",
+  "status.playingShort": "この画像をゆっくり描き直し中",
   "status.froze": "選んだスレッドが動いているところで、画像が静止しています。「再生」でゆっくり進み、「全速」で GPU が動き続けます。",
   "status.frozeShort": "静止中：スレッドが動いています",
   "status.moved": "選んだスレッドが動いている時点に戻りました。「再生」でここから進みます。",

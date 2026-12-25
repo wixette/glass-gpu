@@ -134,7 +134,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U57 | One kind of list to choose from | UI | P2 | Decided |
 | U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
 | U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Decided |
-| U60 | How the page tells full speed and Play apart | UI | P1 | Proposed |
+| U60 | How the page tells full speed and Play apart | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2223,7 +2223,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U60. How the page tells full speed and Play apart
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** An early tester was really confused by full speed and Play (owner, 2026-12-25). The README explains them now, but who opens the page first hasn't read it. On the page, "Play" beside "Full speed" can look like the same thing at two speeds. In fact full speed makes new pictures, and Play goes through the frozen one again. The two buttons have no tooltip, and nothing says so once Play has been pressed.
 - **Options:**
   - **A. Say it where it happens.** Both buttons get a tooltip, and while Play runs, the status line says that this picture is being drawn again, slowly.
@@ -2236,6 +2236,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing changes before v0.1.0.
     - Cons: doesn't reach those who only open the page.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** "Full speed" says "Let the GPU run on, picture after picture", and "Play" says "Go through this picture slowly, cycle by cycle". The status line speaks only outside of the lessons: there, a step says what is to be seen, and it is often seen for the first time.
 
 ---
 

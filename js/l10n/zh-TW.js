@@ -233,7 +233,8 @@ export default {
   "player.pause": "暫停",
   "player.back": "後退一個週期",
   "player.step": "前進一個週期",
-  "player.playPause": "播放或暫停",
+  "player.fullTip": "讓 GPU 繼續運作，畫出一幅又一幅畫面",
+  "player.playTip": "慢慢重看這幅畫面，一個週期接一個週期",
   "player.cycle": "週期",
   "player.speed": "速度",
   "player.speedOption": "{n} 週期/秒",
@@ -264,6 +265,8 @@ export default {
   "state.empty": "沒有執行緒",
 
   "status.running": "GPU 正在運作。定格畫面，看看裡面發生了什麼。",
+  "status.playing": "正在慢慢重畫這幅畫面。按「全速」讓 GPU 繼續畫新的畫面。",
+  "status.playingShort": "正在慢慢重畫這幅畫面",
   "status.froze": "畫面已定格在選取的執行緒正在工作的時刻。按「播放」慢慢往下看，按「全速」讓 GPU 繼續運作。",
   "status.frozeShort": "已定格，你選的執行緒正在工作",
   "status.moved": "時間回到了選取的執行緒正在工作的時刻。按「播放」從這裡繼續。",

@@ -237,7 +237,8 @@ export default {
   "player.pause": "Pause",
   "player.back": "Un cycle en arrière",
   "player.step": "Un cycle en avant",
-  "player.playPause": "Lecture ou pause",
+  "player.fullTip": "Laisser le GPU continuer, image après image",
+  "player.playTip": "Parcourir cette image lentement, cycle par cycle",
   "player.cycle": "cycle",
   "player.speed": "Vitesse",
   "player.speedOption": "{n} cycles/s",
@@ -268,6 +269,8 @@ export default {
   "state.empty": "pas de threads",
 
   "status.running": "Le GPU est en marche. Figez l’image pour regarder dedans.",
+  "status.playing": "Cette image est redessinée, lentement. Pressez « Plein gaz » pour que le GPU passe à de nouvelles images.",
+  "status.playingShort": "Cette image, redessinée lentement",
   "status.froze": "L’image est figée pendant que le thread sélectionné travaille. Pressez « Lecture » pour continuer lentement, ou « Plein gaz » pour laisser repartir le GPU.",
   "status.frozeShort": "Figée, votre thread au travail",
   "status.moved": "Le temps est revenu au moment où le thread sélectionné travaille. Pressez « Lecture » pour continuer d’ici.",

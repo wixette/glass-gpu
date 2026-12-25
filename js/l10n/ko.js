@@ -233,7 +233,8 @@ export default {
   "player.pause": "일시 정지",
   "player.back": "한 사이클 뒤로",
   "player.step": "한 사이클 앞으로",
-  "player.playPause": "재생 또는 일시 정지",
+  "player.fullTip": "GPU를 계속 돌려 그림을 잇달아 그리기",
+  "player.playTip": "이 그림을 한 사이클씩 천천히 따라가기",
   "player.cycle": "사이클",
   "player.speed": "속도",
   "player.speedOption": "{n}사이클/초",
@@ -264,6 +265,8 @@ export default {
   "state.empty": "스레드 없음",
 
   "status.running": "GPU가 돌아가고 있습니다. 그림을 멈추고 안을 들여다보세요.",
+  "status.playing": "이 그림을 천천히 다시 그리고 있습니다. ‘전속력’을 누르면 GPU가 새 그림을 계속 그립니다.",
+  "status.playingShort": "이 그림을 천천히 다시 그리는 중",
   "status.froze": "선택한 스레드가 일하는 순간에 그림이 멈춰 있습니다. ‘재생’을 누르면 천천히 이어지고, ‘전속력’을 누르면 GPU가 계속 돌아갑니다.",
   "status.frozeShort": "멈춤: 내 스레드가 일하는 중",
   "status.moved": "선택한 스레드가 일하는 때로 돌아왔습니다. ‘재생’을 누르면 여기서 이어집니다.",

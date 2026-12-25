@@ -237,7 +237,8 @@ export default {
   "player.pause": "Pausa",
   "player.back": "Indietro di un ciclo",
   "player.step": "Avanti di un ciclo",
-  "player.playPause": "Riproduci o metti in pausa",
+  "player.fullTip": "Far continuare la GPU, immagine dopo immagine",
+  "player.playTip": "Ripercorrere questa immagine piano, ciclo per ciclo",
   "player.cycle": "ciclo",
   "player.speed": "Velocità",
   "player.speedOption": "{n} cicli/s",
@@ -268,6 +269,8 @@ export default {
   "state.empty": "nessun thread",
 
   "status.running": "La GPU è in funzione. Congela l’immagine e guarda dentro.",
+  "status.playing": "Questa immagine viene disegnata di nuovo, piano. Premi «Al massimo» per far passare la GPU a immagini nuove.",
+  "status.playingShort": "Di nuovo questa immagine, piano",
   "status.froze": "L’immagine è congelata mentre il thread selezionato lavora. Premi «Riproduci» per andare avanti piano, o «Al massimo» per far ripartire la GPU.",
   "status.frozeShort": "Congelata, con il tuo thread al lavoro",
   "status.moved": "Il tempo è tornato a quando il thread selezionato lavora. Premi «Riproduci» per andare avanti da qui.",

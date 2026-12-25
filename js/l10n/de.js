@@ -235,7 +235,8 @@ export default {
   "player.pause": "Pause",
   "player.back": "Einen Takt zurück",
   "player.step": "Einen Takt weiter",
-  "player.playPause": "Abspielen oder Pause",
+  "player.fullTip": "Die GPU weiterlaufen lassen, Bild für Bild",
+  "player.playTip": "Dieses Bild langsam durchgehen, Takt für Takt",
   "player.cycle": "Takt",
   "player.speed": "Tempo",
   "player.speedOption": "{n} Takte/s",
@@ -266,6 +267,8 @@ export default {
   "state.empty": "keine Threads",
 
   "status.running": "Die GPU läuft. Frieren Sie das Bild ein, um hineinzusehen.",
+  "status.playing": "Dieses Bild wird noch einmal gezeichnet, langsam. „Vollgas“ lässt die GPU mit neuen Bildern weitermachen.",
+  "status.playingShort": "Dieses Bild noch einmal, langsam",
   "status.froze": "Das Bild ist eingefroren, während der ausgewählte Thread arbeitet. „Abspielen“ lässt es langsam weiterlaufen, „Vollgas“ lässt die GPU weiterarbeiten.",
   "status.frozeShort": "Eingefroren, Ihr Thread arbeitet",
   "status.moved": "Die Zeit ist zurückgesprungen, dorthin, wo der ausgewählte Thread arbeitet. Mit „Abspielen“ geht es von hier weiter.",

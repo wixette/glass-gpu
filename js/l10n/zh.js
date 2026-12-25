@@ -233,7 +233,8 @@ export default {
   "player.pause": "暂停",
   "player.back": "后退一个周期",
   "player.step": "前进一个周期",
-  "player.playPause": "播放或暂停",
+  "player.fullTip": "让 GPU 继续运行，画出一幅又一幅画面",
+  "player.playTip": "慢慢重看这幅画面，一个周期接一个周期",
   "player.cycle": "周期",
   "player.speed": "速度",
   "player.speedOption": "{n} 周期/秒",
@@ -264,6 +265,8 @@ export default {
   "state.empty": "没有线程",
 
   "status.running": "GPU 正在运行。定格画面，看看里面发生了什么。",
+  "status.playing": "正在慢慢重画这幅画面。按“全速”让 GPU 继续画新的画面。",
+  "status.playingShort": "正在慢慢重画这幅画面",
   "status.froze": "画面已定格在选中的线程正在工作的时刻。按“播放”慢慢往下看，按“全速”让 GPU 继续运行。",
   "status.frozeShort": "已定格，你选的线程正在工作",
   "status.moved": "时间回到了选中的线程正在工作的时刻。按“播放”从这里继续。",

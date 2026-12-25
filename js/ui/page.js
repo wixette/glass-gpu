@@ -754,7 +754,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   /** What the player's controls say when they can be used. @type {Record<string, string>} */
-  const TIPS = { play: "player.playPause", back: "player.back", step: "player.step", speed: "player.speed", more: "player.moreTip" };
+  const TIPS = { play: "player.playTip", back: "player.back", step: "player.step", speed: "player.speed", more: "player.moreTip" };
 
   /** The clock stands above the timeline, not beside the buttons: as in css/style.css. */
   const clockAbove = () => $("timeline").clientWidth <= 560;
@@ -826,12 +826,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
     $("freeze").toggleAttribute("disabled", S.freezing || !S.shown || !!S.other || player.locked);
-    $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : "";
+    $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : S.live ? "" : t("player.fullTip");
     $("more").setAttribute("aria-expanded", String(S.more && frozen && !S.other));
     for (const id of ["play", "back", "step", "speed", "more"]) {
       const not = id === "more" && !!S.other, key = $(id).getAttribute("aria-keyshortcuts");
       $(id).toggleAttribute("disabled", !frozen || player.locked || not);
-      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : `${t(TIPS[id])}${key ? ` (${key})` : ""}`;
+      $(id).title = !frozen ? t("player.freezeFirst") : player.locked ? t("lesson.guessFirst") : not ? t("compare.notHere") : `${t(id === "play" && S.playing ? "player.pause" : TIPS[id])}${key ? ` (${key})` : ""}`;
     }
     pace.set(String(S.speed));
     // how long the slower GPU takes is what the learner guesses
@@ -846,6 +846,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.freezing) says = t("status.freezing");
     else if (player.ready && player.locked) says = t("status.guess");
     else if (S.other) says = t(S.other.points ? "status.compareSame" : "status.compare");
+    // Play isn't full speed made slow: it goes through the frozen picture again (U60). In a lesson, the step says what is seen
+    else if (S.playing && S.view && !step) says = t(`status.playing${phone() ? "Short" : ""}`);
     else if (S.note && S.view) says = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
     else if (!S.view || !th) says = t("status.running");
     else {

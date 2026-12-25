@@ -237,7 +237,8 @@ export default {
   "player.pause": "Pausa",
   "player.back": "Un ciclo atrás",
   "player.step": "Un ciclo adelante",
-  "player.playPause": "Reproducir o pausar",
+  "player.fullTip": "Dejar que la GPU siga, imagen tras imagen",
+  "player.playTip": "Recorrer esta imagen despacio, ciclo a ciclo",
   "player.cycle": "ciclo",
   "player.speed": "Velocidad",
   "player.speedOption": "{n} ciclos/s",
@@ -268,6 +269,8 @@ export default {
   "state.empty": "sin hilos",
 
   "status.running": "La GPU está en marcha. Congela la imagen para mirar dentro.",
+  "status.playing": "Esta imagen se está dibujando otra vez, despacio. Pulsa «Al máximo» para que la GPU siga con otras nuevas.",
+  "status.playingShort": "Esta imagen otra vez, despacio",
   "status.froze": "La imagen está congelada mientras el hilo seleccionado trabaja. Pulsa «Reproducir» para seguir despacio, o «Al máximo» para que la GPU continúe.",
   "status.frozeShort": "Congelada, con tu hilo trabajando",
   "status.moved": "El tiempo ha vuelto a cuando trabaja el hilo seleccionado. Pulsa «Reproducir» para seguir desde aquí.",
