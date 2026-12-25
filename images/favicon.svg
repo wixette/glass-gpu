@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect x="2" y="2" width="28" height="28" rx="6" fill="#142124" stroke="#ffb224" stroke-width="2"/>
-  <g fill="#78f3cf">
-    <rect x="8" y="8" width="7" height="7" rx="1.5"/><rect x="17" y="8" width="7" height="7" rx="1.5"/>
-    <rect x="8" y="17" width="7" height="7" rx="1.5"/>
-  </g>
-  <rect x="17" y="17" width="7" height="7" rx="1.5" fill="#1c6ed0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Glass GPU</title>
+  <style>@media (prefers-color-scheme: light) { .edge { fill: #35556b; } }</style>
+  <path class="chip" fill="#1c6ed0" fill-rule="evenodd" d="M4 28A8 8 0 0 1 12 20L16 20L16 48L44 48L44 52A8 8 0 0 1 36 60L12 60A8 8 0 0 1 4 52Z"/>
+  <path class="pane" fill="#1d3442" fill-rule="evenodd" d="M22 12A6 6 0 0 1 28 6L52 6A6 6 0 0 1 58 12L58 36A6 6 0 0 1 52 42L28 42A6 6 0 0 1 22 36Z"/>
+  <path class="edge" fill="#e9f1f1" fill-rule="evenodd" d="M20 12A8 8 0 0 1 28 4L52 4A8 8 0 0 1 60 12L60 36A8 8 0 0 1 52 44L28 44A8 8 0 0 1 20 36ZM24 12A4 4 0 0 1 28 8L52 8A4 4 0 0 1 56 12L56 36A4 4 0 0 1 52 40L28 40A4 4 0 0 1 24 36Z"/>
+  <path class="core" fill="#78f3cf" fill-rule="evenodd" d="M28 12L36 12L36 20L28 20Z"/>
+  <path class="core" fill="#78f3cf" fill-rule="evenodd" d="M44 12L52 12L52 20L44 20Z"/>
+  <path class="core" fill="#78f3cf" fill-rule="evenodd" d="M28 28L36 28L36 36L28 36Z"/>
+  <path class="core" fill="#78f3cf" fill-rule="evenodd" d="M44 28L52 28L52 36L44 36Z"/>
 </svg>

@@ -5,8 +5,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-22 |
-| **Branch** | `dev-v0.0.6` |
+| **Last updated** | 2026-12-23 |
+| **Branch** | `dev-v0.1.0` |
 
 ## How to use this doc
 
@@ -63,6 +63,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C20 | Memory channels of the Big preset | Machine | P1 | Decided |
 | C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
 | C22 | Registers read before they are written | Machine | P2 | Decided |
+| C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -116,13 +117,37 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U40 | How a guess turns out | UI | P0 | Decided |
 | U41 | What "Show me" promises | UI | P1 | Decided |
 | U42 | What "Do it for me" is for while something runs | UI | P1 | Decided |
+| U43 | Links to a lesson or a cycle | UI | P0 | Decided |
+| U44 | Keys for the player, wherever the focus is | UI | P1 | Decided |
+| U45 | Working without a network | UI | P1 | Decided |
+| U46 | Lanes that flash while the GPU plays | UI | P0 | Decided |
+| U47 | A laptop that can be turned, and looks like one | UI | P1 | Decided |
+| U48 | The laptop without names around it, and the GPU inside it | UI | P1 | Decided |
+| U49 | One logo, and where it is used | UI | P1 | Decided |
+| U50 | The top bar, and what a link brings back | UI | P1 | Decided |
+| U51 | What the browser keeps | UI | P1 | Decided |
+| U52 | The browser's Back and Forward | UI | P1 | Decided |
+| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
+| U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
+| U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
+| U56 | What Get started says when there are more workloads | UI | P1 | Decided |
+| U57 | One kind of list to choose from | UI | P2 | Decided |
+| U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
+| U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Decided |
+| U60 | How the page tells full speed and Play apart | UI | P1 | Decided |
+| U61 | A picture of a real GPU | UI | P2 | Decided |
+| U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
+| U63 | What References holds, and how it looks | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
+| R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
+| R6 | When the README and the pictures for the public come | Releases | P1 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
+| F25 | Where the GPU is described, and how | Operations | P1 | Decided |
 | D1 | Engine language | Direction §13 | P0 | Decided |
 | D2 | Kernel language for learners | Direction §13 | P1 | Decided |
 | D3 | Instruction encoding | Direction §13 | P0 | Decided |
@@ -143,7 +168,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | ID | Decision |
 |---|---|
 | A3 | MVP v1.0.0 = Get started + four lessons: the cube (one thread per pixel; vertices → triangles → pixels), waiting for memory, and the MLP (decision boundary; one training step). Then Mandelbrot, N-body and Life in 1.x. |
-| B5 | Build everything from scratch; no dependencies, no outreach. Credit tiny-gpu as an inspiration under References. |
+| B5 | Build everything from scratch; no dependencies (but three.js, for the laptop: U47), no outreach. Credit tiny-gpu as an inspiration under References. |
 | B6 | No compatibility. Our own ISA (its principles: C16); a "Tiny" preset gives tiny-gpu's scale. |
 | C7 | 32-bit registers holding int32 or float32, with separate integer and float instructions. Constants via `LUI` + `ORI`, wrapped in an `LI` pseudo-instruction. |
 | C8 | Separate program memory (4K instructions) with absolute 16-bit branch targets; word-addressed 32-bit data memory (64K words global, 4K words shared per core); no calls in v1; a 64-word constant bank per launch (K3). |
@@ -159,7 +184,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | D16 | Hybrid: always-on counters and a last-writer shadow memory; snapshots for time travel; full event logs only for a frozen "focus window", made by replay. |
 | D17 | Hop by hop: each output knows its last writer, each thread knows what it read; the learner follows the chain one click at a time. |
 | D18 | Plain-JavaScript reference implementations of each workload, plus per-instruction unit tests. No second ISA interpreter. |
-| D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so no 3D library is needed. |
+| D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so it needs no 3D library; the laptop has three.js (U47). |
 | E19 | The series' format (as in `leibniz-stepped-reckoner`): lessons as JavaScript data with steps, highlights and checked tasks; texts in per-language message files; every lesson run headless in tests. |
 | E20 / D2 | v1.0: assembly, written by the agent, heavily commented, with a read-only pseudo-code view. v1.x: a small C-like kernel language compiled in the browser, with source-line ↔ instruction mapping. |
 | E21 | Dropped: no real-GPU panel. |
@@ -311,7 +336,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: one instruction for any value.
     - Cons: variable-length instructions complicate fetch and the program view.
 - **Recommendation:** data C (D later); constants A for literals in code, plus B's mechanism for kernel arguments only (C12).
-- **Decision:** Data: C for v1.0.0, with the encoding open to D (fp16 and bf16) afterwards, depending on user feedback and new lessons. Constants: A for literals, plus B's constant bank for kernel arguments only; the bank is also shown on screen, to explain how a kernel is launched. (owner, 2026-12-12) How D fits later: see the cross-check, K4.
+- **Decision:** Data: C for v1.0.0, with the encoding open to D (fp16 and bf16) afterward, depending on user feedback and new lessons. Constants: A for literals, plus B's constant bank for kernel arguments only; the bank is also shown on screen, to explain how a kernel is launched. (owner, 2026-12-12) How D fits later: see the cross-check, K4.
 
 ### C8. Memory sizes, addressing and branch range
 
@@ -355,7 +380,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: assembly becomes mask bookkeeping; too heavy for high-school readers.
   - **E. A PC per thread, and min-PC scheduling:** each warp's next instruction is the lowest PC among its live threads, and the threads at that PC are the active ones.
     - Pros: no new instructions and no stack. Reconvergence happens by itself for code laid out in order (if/else, loops), which our kernels must follow. It is the most visual option: each thread's PC is an arrow in the program listing, and the arrows visibly split and rejoin. Mandelbrot works naturally: threads that leave the loop wait further down until the others finish.
-    - Cons: not exactly what any single shipping GPU does (an honesty callout: NVIDIA GPUs since Volta also keep a PC per thread, but the compiler marks where threads rejoin; AMD uses masks and Apple a mask stack); badly laid-out code (jumping backwards into earlier code) can serialize, which the assembler can warn about. Related research: Diamos et al., "SIMD Re-Convergence at Thread Frontiers", MICRO 2011.
+    - Cons: not exactly what any single shipping GPU does (an honesty callout: NVIDIA GPUs since Volta also keep a PC per thread, but the compiler marks where threads rejoin; AMD uses masks and Apple a mask stack); badly laid-out code (jumping backward into earlier code) can serialize, which the assembler can warn about. Related research: Diamos et al., "SIMD Re-Convergence at Thread Frontiers", MICRO 2011.
 - **Recommendation:** E.
 - **Decision:** E, on condition that it doesn't block features planned after v1.0.0. (owner, 2026-12-12) Checked: it doesn't, given the three rules in the cross-check, K2.
 
@@ -550,7 +575,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### C21. Coalescing: do a warp's lanes share memory requests? (new)
 
 - **Priority:** P0 · **Status:** Decided
-- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighbouring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
+- **Context:** Raised by a design review (2026-12-17). In the draft, every lane makes its own request for one word. Real GPUs merge a warp's requests: neighboring words travel together, and a word all lanes read is fetched once. Making the best of this, called coalescing, is among the first things taught about GPU performance. In our kernels, 98% of the raster's loads and 78% of the MLP inference's have every lane reading the same word, so the draft makes 8 requests where a GPU makes one. Measured with the performance test's engine (on Standard unless noted):
 
   | | One request per lane (draft) | Same word merged | Lines of 8 words merged |
   |---|---|---|---|
@@ -558,7 +583,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   | Training step | 16,709 | 14,553 | 11,935 |
   | MLP picture | 55,715 | 36,659 | 30,779 |
   | Cube frame, Big | 8,229 | 2,154 | 2,382 |
-  | Test: neighbouring words | 4,939 | 4,939 | 2,251 |
+  | Test: neighboring words | 4,939 | 4,939 | 2,251 |
   | Test: scattered words | 4,939 | 4,939 | 4,939 |
   | Test: every 8th word | 17,371 | 17,371 | 4,907 |
 
@@ -566,12 +591,12 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Options:**
   - **A. One request per lane,** as drafted.
     - Pros: simplest.
-    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighbouring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
+    - Cons: memory traffic is 3 to 7 times what a real GPU's would be; neighboring and scattered words cost the same, so coalescing can't be taught; and every 8th word is 3.5 times slower, for a reason (all in one channel) that real GPUs avoid.
   - **B. Lanes reading the same word share a request.**
     - Pros: fixes our kernels' traffic; simple to explain.
-    - Cons: still can't show why neighbouring words are better.
+    - Cons: still can't show why neighboring words are better.
   - **C. Lanes touching the same line of 8 words share a request,** and lines are spread over the channels.
-    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighbouring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
+    - Pros: the real GPU's rule, at NVIDIA's sector size of 32 bytes; neighboring words are 2.2 times faster than scattered ones in the test, as a lesson would want; includes B.
     - Cons: one more idea to explain; a request now carries several lanes, which the memory view must draw.
   - **D. Caches.**
     - Pros: most realistic.
@@ -601,6 +626,36 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Decision:** B: registers start at 0, and the assembler warns about a register that may be read before it is written. (owner, 2026-12-17)
 
 ---
+
+### C25. A learner's own programs and workloads: their form, and their links
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Asked by the owner (2026-12-24). R2 puts an editor for kernels first in v1.1. U13 and U26 speak of learners' own *workloads* in v1.1, but no decision says what that is: a workload is also the data in memory and the launches of each frame, and today these are JavaScript functions (C12, A).
+- **What is ready:** the assembler runs in the page and reports every mistake with its line. The Worker takes any program that it is given. A wrong instruction or address stops the machine, and so does a launch of more than 10 million cycles, so an endless loop ends too. What memory holds is described as plain data (U13). A link ignores fields that it doesn't know, so new ones can be added.
+- **What is missing:**
+  - The page does nothing with a failure that the engine reports.
+  - The page and the Worker know two workloads by name. Unknown names in a link open the cube, without a word.
+  - A link names a picture by its number and begins with it, which needs a workload that can say how picture *n* begins (`from`). The Game of Life, the galaxy and a learner's own workload can't: the GPU has to run through the pictures before it.
+  - The part after `#` is written anew when one goes to another view (U52). A program in it would have to stay.
+  - The sentences in plain words are written by hand for each kernel. An edited one has none.
+- **Options for the form:**
+  - **A. Own kernels only,** in a ready-made workload: change the cube's pixel kernel, and see what happens.
+    - Pros: always something to see; small; what R2 decided.
+    - Cons: the data, the number of threads and the launches stay ours.
+  - **B. Own workloads, described as plain data** (C12, B): the kernels, the words to put in memory, and the launches of each frame with their threads and arguments, with a few numbers that change from frame to frame.
+    - Pros: a real workload of one's own; data can be checked, shared and run without risk.
+    - Cons: a small notation to design; a host program with decisions in it can't be said.
+  - **C. Own workloads with JavaScript for the CPU's side.**
+    - Pros: anything can be done.
+    - Cons: a link would run a stranger's code in the reader's browser.
+- **Options for the link:**
+  - **1. The program in the link, after `#`,** deflated and in URL-safe base64, as the 8800 simulator does with its memory (`zip`). Measured, with their comments: the pixel kernel 808 characters, all kernels of the cube or of the network 3,136 each. The part after `#` isn't sent to the server, so its limit doesn't count (GitHub Pages refuses 16,000 characters).
+    - Pros: no server and no accounts; the link holds everything, for good.
+    - Cons: long; a changed program is another link.
+  - **2. A short link to a program that is kept on a server.** Cons: a server, its costs, and other people's content to look after.
+  - **3. A file only,** to save and open. Cons: a class can't be given a link.
+- **Recommendation:** A first, then B, and never C. For links 1, with a file as well for large programs. What runs and the GPU stay where they are, and the program is a new field: `?run=cube&gpu=standard#zip=…&view=core&cycle=…`. Nothing in today's links has to change for it, so v1.0.0 needn't wait. One small thing is worth doing before v1.0.0: a link with an unknown workload says so.
+- **Decision:** As recommended: own kernels in v1.1, own workloads as plain data in v1.3 (R5), both shared inside the link. (owner, 2026-12-24) The link with an unknown workload says so since v0.1.0.
 
 ## D. Engine and tools
 
@@ -824,7 +879,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 ### U2. Does the zoom start outside, at a laptop?
 
 - **Priority:** P1 · **Status:** Decided
-- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labelled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
+- **Context:** The owner's idea (2026-12-17): start from a low-poly 3D laptop of no real brand, with two places highlighted: the screen, where the picture appears, and a square chip labeled "Glass GPU", where everything else happens. The learner zooms from this familiar object into the chip.
 - **What it would teach:** where a GPU is, and that the picture and the chip are two different places, joined by memory: the chip computes the pixels, memory holds them, the screen shows them. None of our views says this.
 - **Options:**
   - **A. No laptop.** The outermost level is the picture.
@@ -839,11 +894,12 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Rules that would come with B:**
   - Moving is the learner's choice. The zoom takes a second or two, can be skipped, and becomes a plain cut when motion is turned off. No lesson waits for it.
   - The picture on the laptop's screen is the real framebuffer, and large enough that the page still opens with the spinning cube (P2).
-  - It is labelled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
+  - It is labeled as an illustration: in many laptops the GPU shares one chip with the CPU, and a real GPU has far more lanes than ours (P1, P8).
   - No 3D library: a laptop made of a few dozen flat faces can be drawn with Canvas 2D.
   - Everything else works without it, so it can't hold up a release.
 - **Recommendation:** B, after a throwaway prototype shows that it looks good, stays smooth and reads well on a phone.
 - **Decision:** B. (owner, 2026-12-17) The prototype is put off: the model is simple, so the layout goes first, with a flat stand-in for the laptop. D19 gets one exception: this level is drawn in 3D before v1.0.0, without a library.
+- **As built** (v0.1.0, `js/ui/laptop.js`): one camera for everything, so that the way into the screen ends with every pixel exactly where the picture view has it, and a test checks that. The way takes 0.9 seconds. The chip has the place of the pad below the keys, with as many cores as this GPU has. Nothing else moves, and nothing can be turned by dragging: only the dock's edge and the timeline are dragged.
 
 ### U3. Home: what the page opens with
 
@@ -1103,14 +1159,14 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Cons: the picture still shows nothing.
   - **D. Leave it to the trail and lesson 2.**
     - Pros: no work.
-    - Cons: the trail explains one pixel afterwards, not a stage as it happens.
+    - Cons: the trail explains one pixel afterward, not a stage as it happens.
   - **Either way,** two things go with it. Selecting a stage's name on the timeline jumps to its start, since at 3,000 cycles a second the first two stages last a fifth of a second, and the page must not slow down by itself (P5). And References says that on a real GPU the step between the vertex and the pixel shaders is done by fixed hardware; our triangle and pixel kernels are a rasterizer in software (P8).
 - **Part 2: how general**
   - **A. The cube only, in the page's code.**
     - Pros: the least work now, about a day.
     - Cons: the trail is already cube-only; a second cube-only piece makes the move to the neural network (v0.0.5) and to learners' own workloads (v1.1) larger, and the refactoring comes when the code is no longer fresh.
   - **B. Each workload describes its memory, as plain data, with a small fixed set of kinds.** A workload already says what it writes and where its output is. It would also say what its regions of memory hold, and how they look: for example "8 points, x and y at words 0 and 1 of every 8, from address 256", "12 triangles of 16 words from 512, their corners in the index list at 64, word 0 is 0 when they face away", "an image of 32 × 32 from 1024". The picture draws whatever regions there are, as far as they are written in this cycle. The same description names any address ("triangle 5, word 2"), so the trail can follow any workload's data through `writerOf` and `sourceOf`, and isn't cube-only any more.
-    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterwards (architecture.md, section 4).
+    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterward (app-architecture.md, section 3).
     - Pros: everything drawn is memory read one way, never a drawing made up by code (P8); one kind always looks the same, in every workload (P10); being data, it can cross to the Worker, be checked by tests, and later be written by a learner beside their own kernel, so "a 3D workload turns on corners and triangles" is a learner's workload saying it has them; `js/workloads/` stays free of the page (architecture.md, rule 2). About a day and a half now.
     - Cons: a little more work now; the kinds for the neural network are guesses until v0.0.5 tries them.
   - **C. A framework of plug-in views:** categories that register their own drawing code, for all 3D or all learning workloads, and for learners.
@@ -1176,7 +1232,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **B. Tabs** above the panel.
     - Cons: tabs already mean "a different panel" in the dock, while this is the same program in two forms (P10).
 - **Part 3: what selecting a line does**
-  - **A. Selecting a line only marks it.** It gets a white outline, as every selection does (U6), and keeps it while time moves. Moving in time is a separate, labelled act: the marked line shows two buttons, "◂ Earlier" and "Later ▸", meaning the previous or next cycle in which the selected warp runs it. The status line says which warp and which cycle. The current line keeps its gray band and the warps their squares, so "where the warp is" and "what I chose" never look alike. The same works for a sentence of plain words. **Recommended.**
+  - **A. Selecting a line only marks it.** It gets a white outline, as every selection does (U6), and keeps it while time moves. Moving in time is a separate, labeled act: the marked line shows two buttons, "◂ Earlier" and "Later ▸", meaning the previous or next cycle in which the selected warp runs it. The status line says which warp and which cycle. The current line keeps its gray band and the warps their squares, so "where the warp is" and "what I chose" never look alike. The same works for a sentence of plain words. **Recommended.**
     - Pros: one act per click, and each is named. A lesson can ask "select the line that waits for memory" without time moving. Going back is possible too.
     - Cons: two clicks to go somewhere, where there was one.
   - **B. A click moves time, and says so** ("Go to the next time warp 2 runs this", shown on hover).
@@ -1684,6 +1740,343 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Decision:** A. (owner, 2026-12-22)
 - **As built:** also while a GPU of one's own draws the picture (U36). In steps where the learner has to find or do something while the GPU runs, such as freezing it or setting a neuron, the button stays, since it does something. "Watch it learn" no longer says "Your turn".
 
+### U43. Links to a lesson or a cycle
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** A teacher wants to give a class a lesson, or one moment inside the GPU. Once v1.0.0 is out, a link's fields can never change their meaning (P12). What runs and on which GPU is in the address already, since v0.0.3: `?run=network&gpu=tiny&lanes=4`. The 8800 and AGT-30 simulators name a view in the part after `#`: `#view=screen`. A picture is found again by its number, since every run is the same (C13).
+- **What a link can't promise:** if a kernel or the machine's timing changes in a later release, cycle 8,249 is another moment. The fields keep their meaning; what the GPU does then may not be the same.
+- **Options for the form:**
+  - **A. What runs after `?`, as now, and where one is after `#`, by name:** `?gpu=tiny#lesson=wait`, or `#view=core&picture=37&cycle=8249&thread=744`.
+    - Pros: like the other simulators; one can read it, and write it by hand; going to another place needs no new loading; the addresses of today go on working.
+    - Cons: long for a moment (about 60 characters).
+  - **B. All of it after `?`.**
+    - Pros: one place for everything.
+    - Cons: unlike the other simulators; every change of place would load the page again.
+  - **C. One short code,** such as `#m=3kf9a`.
+    - Pros: short.
+    - Cons: nobody can read or correct it, and its inside is a contract too.
+- **Options for a lesson:**
+  - **1. The lesson, by its name** (`wait`), not its number, so that lessons can be put in another order. It opens at its first step, or where the learner left off.
+  - **2. A step too** (`wait.four`). Cons: it goes past the steps that Next waits for, and a step's text counts on what the ones before it explained. It can be added later, since adding a field breaks nothing.
+- **Options for how one gets a link:**
+  - **i. "Copy link" in the menu.** In a lesson it copies the lesson; with a frozen picture, this moment; otherwise what runs. The address bar stays as it is.
+  - **ii. The address bar always follows.** Cons: it changes all the time while one drags along the timeline, and it is hard to tell what a copied address holds.
+- **Recommendation:** A, 1 and i. The format goes into one module without a page, with tests that hold it, as in the other simulators.
+- **Decision:** A, 1 and i. (owner, 2026-12-23)
+- **As built** (2026-12-23): `js/ui/link.js` reads and writes the part after `#`, and `tests/ui/link.test.js` holds it. The fields are `lesson`; or `view`, `picture`, `cycle`, `stage` and `thread`. `stage` is there only for a thread that doesn't write the picture. The GPU doesn't run through the pictures before the one that a link names: it begins with it, and a test makes sure that every cycle is the same. The menu's item says what the link is to, and stays open to say that it is copied; if the browser doesn't let the page copy, the link goes into the address bar. The address keeps a link's place until the learner goes on from it.
+
+### U44. Keys for the player, wherever the focus is
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** This is K5, left open in U17. To step a cycle while looking at a core, one must first tab to the timeline or its buttons. The accessibility guidelines (WCAG 2.2, 2.1.4, level A) allow a key without Ctrl or Alt only if it can be turned off or changed, or if it works only while its own part has the focus, since programs for speech control press such keys by accident.
+- **Options:**
+  - **A. None,** as now.
+    - Pros: no conflicts, nothing to learn.
+    - Cons: many presses of Tab for what is done most.
+  - **B. Three keys everywhere on the page:** K plays or pauses, comma goes a cycle back, period a cycle on, as in video players.
+    - Pros: always at hand, in a lesson's text too.
+    - Cons: needs a switch in the menu to turn them off, and care with every text field to come (the editor of v1.1).
+  - **C. The same three keys, while the focus is anywhere in the machine's frame:** the rail, the stage, the player. Not in the dock, the menu or a dialog.
+    - Pros: no switch needed; the editor and the lessons can use every key; the player belongs to the stage, so its keys do too.
+    - Cons: right after "Next" in a lesson the focus is in the dock, so one goes to the stage first, by a press on it or with Tab.
+  - **D. The same with Alt.** Cons: browsers and screen readers use many of these themselves.
+- **Recommendation:** C.
+- **Decision:** C. (owner, 2026-12-23)
+- **As built** (2026-12-23): `K`, `,` and `.` on the whole `.machine` frame. A key held with Ctrl, Alt or Cmd, or pressed in the list of speeds, is left alone. On a keyboard with other letters, the key in the place of K works. The buttons' tooltips name the keys, and References lists them.
+
+### U45. Working without a network
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** v0.1.0 is done when "the page works without a network after the first visit". The whole page is about 0.8 MB, uncompressed. It needs a service worker: a small script that the browser keeps, and which answers for the site. None of the series' simulators has one. The risk is a page that stays old because the script gives out its own copy.
+- **Options:**
+  - **A. The network first for the page, its own copy first for the rest.** `index.html` comes from the network whenever there is one, and names its files with their version, so whoever is online always gets the newest release. Without a network, or if it takes more than a few seconds, the copy of the last visit opens.
+    - Pros: never an old page while online; no message about updates; the Worker's files, which now need a trick after each release (app-architecture.md, section 5), are renewed the same way.
+    - Cons: opening waits for one small file from the network, as now.
+  - **B. Its own copy first for everything,** and "A new version is ready" when there is one.
+    - Pros: opens at once.
+    - Cons: the first visit after a release shows the old one; one more message, in ten languages.
+- **With either:** all files are fetched at the first visit, so lessons that weren't opened work too; a list of the files is written by the tool that writes the versions, and tested; and `manifest.webmanifest` with icons, as in the 8800 and Leibniz simulators, so that the page can be installed.
+- **Recommendation:** A, with the manifest.
+- **Decision:** A, with the manifest. (owner, 2026-12-23)
+- **As built** (2026-12-23): `sw.js`, with the version and the list of files that `pnpm stamp` writes into it; a test makes sure that every file is there. The page waits 3 seconds for the network before its copy opens. A file with another version in its name is never answered from the copy, and neither are the Worker's files, which have none, while the page is of another version. A new release's files are kept all together or not at all. `js/main.js` registers it on the real site only. `tools/try-offline.mjs` tries all this with a server that stops answering, is slow, or has a next release. The icons are drawn by `tools/icons.mjs`.
+
+### U46. Lanes that flash while the GPU plays
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** v0.1.0 is done when nothing flashes faster than the accessibility limit, since flashing can set off seizures. The limit (WCAG 2.2, 2.3.1, level A): no more than three flashes in a second, unless what flashes at the same time is smaller than about 21,800 pixels in any field of 341 × 256. Measured on the page on 2026-12-22, for the cube, playing:
+
+  | Window | View | 30 cycles/s | 300 | 3,000 |
+  |---|---|---|---|---|
+  | 1920 × 940 | Chip, Standard GPU | below | **9 a second** | **13.5 a second** |
+  | 1920 × 940 | Core, Big GPU | **3.5 a second** | **5 a second** | 2 a second |
+  | 1366 × 650 | Chip, Standard GPU | below | 1 a second | 0.5 a second |
+
+  Everything else is below the limit: the core of the Standard GPU, the chip of the Big one, the Tiny GPU, the laptop, the pictures. Stepping and stopping aren't affected.
+- **Options:**
+  - **A. While it plays, a lane fades from one state to the next,** over about 0.2 seconds, instead of jumping. Tried in a throwaway copy on the Standard and Big GPUs: no case is over the limit, and where a lane changes faster than one can see, its color becomes a mixture that says how much it works. As soon as it stops, every lane has the exact color of its state.
+    - Pros: calm at every speed; like the wires, which show how busy they are when it plays too fast.
+    - Cons: at 30 cycles a second one no longer sees each single cycle of a lane; mixed colors aren't in the legend.
+  - **B. Fade only at 300 cycles a second and faster.**
+    - Pros: at 30, every cycle stays sharp.
+    - Cons: the core of the Big GPU stays over the limit at 30.
+  - **C. Smaller lanes in large windows.**
+    - Pros: colors stay exact.
+    - Cons: large windows no longer show more; the flashing is only less, and still tiring.
+  - **D. A warning, and nothing else.**
+    - Cons: doesn't meet the guideline, and the page is made for classrooms.
+- **Recommendation:** A, only for the lanes, never for texts. The measurement becomes a tool, `tools/try-flashes.mjs`, so that later changes are checked too.
+- **Decision:** A, only for the lanes. (owner, 2026-12-23)
+- **As built** (2026-12-23): `js/ui/fade.js` mixes the numbers a lane is drawn with; the warps of the chip, the core and the comparison use it. `tools/try-flashes.mjs` measures it: with the cube at 1920 × 940, the worst was 13.5 large flashes a second and is now 1.5, which is the turning cube itself on the picture view, not the lanes.
+
+### U47. A laptop that can be turned, and looks like one
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner (2026-12-23): the laptop can't be turned or zoomed like the models of the 8800 and Leibniz simulators, and its drawing is too simple; low-poly is fine, but it should look like a laptop. Today's one (U2) has real 3D coordinates, but it is a few dozen flat faces on a 2D canvas, painted from the back to the front in an order that is right from one side only. The other two simulators use three.js with a model made in Blender (2.6 and 4.2 MB), lights and shadows.
+- **Prototype:** [experiments/laptop-3d](../experiments/laptop-3d/), to be turned by hand; `laptops.png` compares. The laptop is made in code: rounded, chamfered aluminum, a full keyboard, speakers, a pad, a hinge, sockets, feet, a cube on the lid's back. About 22,000 triangles, made in 20 ms.
+- **Options for the drawing:**
+  - **A. Our own small renderer in WebGL,** without a library, for this one model.
+    - Pros: 7 KB with the model, compressed; as smooth as three.js to look at; draws in 0.4 ms, and in 19 ms on a computer without a graphics chip; Chrome, Firefox and WebKit draw it the same; stays without dependencies (B5, D19); the way into the screen can still end on the picture view's own pixels.
+    - Cons: about 250 lines of our own to maintain; no cast shadows, only a soft one under the laptop.
+  - **B. three.js,** as in the other two simulators.
+    - Pros: known from there, with its controls; cast shadows and richer reflections; ready for more 3D later.
+    - Cons: 420 KB more, compressed, which doubles the page (now about 370 KB with its fonts), for one picture; 66 ms a drawing without a graphics chip; the first library, against B5.
+  - **C. The 2D canvas, with a better model.**
+    - Pros: works everywhere.
+    - Cons: no depth, so the order of thousands of faces has to be worked out for every angle; no smooth light.
+- **With A or B:**
+  - **The chip moves** from the middle to the right palm rest, under a window, where laptops have a sticker, since a laptop needs its pad. It is a little smaller (88 instead of 104 units).
+  - **By hand:** drag to turn, the wheel or a pinch to zoom, within limits. A press without dragging still goes into the screen or the chip. Three small buttons, −, + and "Reset view", for those who can't drag. Keys: arrows turn, + and − zoom, Home resets, Enter opens the picture as now. On a phone one finger turns it. This is an exception to "only the dock's edge and the timeline are dragged".
+  - (Changed by U48.) **The names** ("Shows the picture", "Makes the picture") stand upright beside a thin line to their part, so that they can be read at every angle.
+  - It never turns by itself, and leaving the laptop and coming back puts it as it was at first.
+  - **Without WebGL** (rare) the page shows today's drawing.
+- **Recommendation:** A, with all of the above.
+- **Decision:** B, with all that comes with it. (owner, 2026-12-23) The simulators of the series may be combined one day, as in a computer museum for education. With the same 3D library everywhere, their models and renderers can then stand in one scene. So the laptop is an object of its own, which knows nothing of the page. This makes three.js the one exception to B5 and D19.
+- **As built** (2026-12-23): three.js 0.186.1, as in the Leibniz simulator, with its OrbitControls. The page loads it after the rest. The model is one group without any knowledge of the page (`js/scene/laptop.js`); its sizes and the camera are plain numbers (`js/scene/pose.js`), so the ways into the screen and the chip still end on the flat views' own pixels. The shadow is drawn once, since neither the light nor the parts move. Without a graphics chip, or where a frame of a movement takes longer than 45 ms, the shadow and the fine pixels go. Two fingers, or the other mouse button, move the laptop, as in the series.
+
+### U48. The laptop without names around it, and the GPU inside it
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test of the 3D laptop (2026-12-23). The pad and the chip stood out of the case; a GPU is inside it. The names "Shows the picture" and "Makes the picture" didn't say what does it, were wrong for a network that trains, and moved around while the laptop was turned. And at every loading of the page a simpler laptop was there first, and then replaced.
+- **Decision** (owner, 2026-12-23):
+  - **The GPU lies inside the case,** under a transparent part of it. (An open hole was fine too, but not a chip above the case.)
+  - **No names outside the laptop.** The screen needs none. The GPU is named on the chip itself.
+  - **The pad lies lower than the case.**
+- **As built:** The window is level with the case, with the board and the chip 4 to 7 units below it, and a little larger than before (100 instead of 88 units), so that there is room for the name. The name is "GPU", not "Glass GPU" or the logo: three letters can be read at a third of the size, and the logo's four squares would look like four more cores. The keys were too high as well and are level now. While three.js loads, the stage stays empty; the simpler drawing is only for browsers without WebGL.
+
+### U49. One logo, and where it is used
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-23). The top bar has four squares in an amber frame, the GPU in the laptop four squares and "GPU", and the laptop's lid a cube in three colors: three signs for one product. Two of them also say something else on this page: amber is "act here", and a blue square among green ones is a core that waits for memory. The owner asks for a logo in two versions, the icon alone and the icon with "Glass GPU", with lettering of its own, and for simple rules of use.
+- **Candidates for the icon** (all in [experiments/logo](../experiments/logo/), `candidates.png`):
+  - **A. Glass cube.** A cube of glass whose lit edges make a G. *For:* it joins the name (glass, G) with what the GPU here draws (the cube); a solid thing, like the sister simulators' logos; works in one color. *Against:* a G in a hexagon is a known idea among logos; the glass faces hardly show at 16 pixels, where only the G is left.
+  - **B. Pane over a chip.** Where the glass lies, one sees the cores. *For:* says best what the simulator does. *Against:* many small parts, weak at 16 pixels; looks like the usual sign for "copy".
+  - **C. G of lanes.** Bars side by side, one of another color: the thread one follows. *For:* the most its own, and about parallel work; flat and simple. *Against:* no glass in it; the G isn't seen at once, and the bars look like the timeline.
+  - **D. Four cores, tidied.** Today's icon without the amber frame. *For:* the least change. *Against:* looks like other well-known signs of four squares, and like the chip's cores, which it isn't.
+- **Candidates for the lettering:** **1.** drawn for us, as paths: "Glass" thin and clear, "GPU" solid. **2.** the page's font, light and heavy: less work, and less our own.
+- **Recommendation:** A with lettering 1.
+- **Decision** (owner, 2026-12-23): **icon B**, made simpler so that it holds when small, with **lettering 1**; and the proposed rules of use, with one more: **"Glass GPU" is never translated,** like "Windows", so that one drawing serves every language; a short explanation in the language may stand beside it.
+- **As built:** Five simpler versions were compared at real sizes (`panes.png`). Chosen is the last: four cores in place of nine, all inside the glass; the chip only a corner behind it, with a gap between them. A second drawing for 24 pixels or less has every edge on a whole pixel at 16. With the four cores in the glass it looks less like the sign for "copy". A text search found no logo close to it; that is no search of trademarks. The rules are in [UI design, "The logo"](../docs/ui-design.md#the-logo).
+
+### U50. The top bar, and what a link brings back
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-24). The top bar had a "Preview" tag, the button for what runs on the right, and a menu at every width, with a made-up language in it. The sister simulators have what acts on the machine on the left, and Share, the language and About as buttons on the right. "Copy link" (U43) left out much of what one had set up.
+- **Decision** (owner, 2026-12-24):
+  - **No "Preview" tag:** v1.0.0 is close.
+  - **What runs, and on which GPU, is on the left,** beside the name.
+  - **The menu's items are buttons on a wide screen,** and fold into a menu on a narrow one.
+  - **The language is a list to choose from,** with English alone until the others come.
+  - **No made-up language** in the page.
+  - **"Copy link" is named as in the 8800 simulator:** Share.
+  - **A link brings back what one had set up,** such as the dock's size, and works for every GPU.
+  - **Every link names what runs and the GPU,** also the ones the page begins with, in case these change (asked by the owner on the same day). A test holds what the names mean.
+- **As built:** Share is a dialog with the choice of the 8800 simulator's: the moment, or only what runs. The review of U43's links found these missing: the view while the GPU runs, the dock's tab and size, the speed, the close-up, the program in plain words and its marked line, and what a narrow core view shows. They are new fields, only there when changed, so older links work as before. Length is no limit: a link names what to compute and holds no data. `tools/try-links.mjs` opens links from the smallest GPU to the largest: 27 to 118 characters, open in about 2 seconds or less. The language is not in a link, since it is the reader's. The longer words live on in the layout tools alone (`tools/long-words.mjs`), until the real languages do their work.
+
+### U51. What the browser keeps
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-24). After changing the dock's size, a refresh of the bare address gave it its first size again. The browser kept only the language and the lessons' progress.
+- **Decision** (owner, 2026-12-24): the browser keeps the dock's size, and what else is needed after a look at every state.
+- **As built:** The line is between how one likes the page and where one is.
+  - **Kept as well:** the speed, the open close-up, and the program in plain words.
+  - **Not kept:** the view, the frozen moment, the selected thread, the open tab, the lifted dock (it would cover the stage at the start), the pane of a narrow core view, and the way the laptop is turned.
+  - **What runs, and on which GPU,** stays in the address alone. The bare address always begins with the same, as the first texts and lessons expect.
+  - Links and lessons set the page up without changing what is kept. The form is a link's (`glass-gpu.page`: `#speed=300&dockwidth=620`), so one module reads and checks both. `tools/try-links.mjs` checks all of it.
+
+### U52. The browser's Back and Forward
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner switches often between the laptop, the picture, the chip and the core, and asks (2026-12-24) whether Back and Forward should go through these views, and only these. Today the page never adds to the browser's history, so Back leaves the app.
+- **What others do:** People expect Back to bring what they saw as the page before, whatever the address says ([Baymard](https://baymard.com/blog/back-button-expectations)). A page adds an entry for a new place, and replaces the entry for a change of the same place ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API)). Chrome's Back button skips entries of a page that the reader hasn't touched ([Chromium](https://chromium.googlesource.com/chromium/src/+/127.0.6533.99/docs/history_manipulation_intervention.md)).
+- **Options:**
+  - **A. As now.** Pros: nothing to build. Cons: Back leaves the app, and a frozen moment is lost.
+  - **B. The four views only.** Pros: each view fills the stage and looks like a page; easy to foresee. Cons: after many switches it takes many presses to leave the app.
+  - **C. Also freezing, cycles, threads, the dock's tabs and the lessons' steps.** Pros: Back undoes everything. Cons: the history fills up with small steps, and the page has its own controls for all of them.
+- **Decision** (owner, 2026-12-24): B, as recommended, with these rules:
+  - Back and Forward do exactly what the view's own button does. So a frozen picture stays frozen on the way back to the laptop, and going to the chip or a core while the GPU runs freezes it, as now (U4).
+  - Only a switch that the reader makes adds an entry. The same view again adds none, and a view that a lesson's step or the page itself opens replaces the entry.
+  - The address names the view (`#view=chip`), so a refresh stays in it. It doesn't name the moment: a refresh in the chip or a core freezes the first picture again, and Share gives the link to the exact moment. The bare address still begins with the laptop (U51).
+- **As built:** "Full speed" from inside the chip is the reader's switch too, since it leads to the laptop: otherwise Back would seem to do nothing after it. Back passes by an entry that would change nothing, or whose view a lesson hasn't come to yet; only at the first entry can a press be without effect. In a lesson the address doesn't name the view, since the steps choose it. `tools/try-links.mjs` checks all of it.
+
+### U53. The dialog for what runs, with more than two workloads
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** Asked by the owner (2026-12-24). The dialog has two workloads as cards, then three GPUs, then five settings. It already scrolls at 1366 × 700 and on a phone. Measured with six cards: "Which GPU" moves from 177 to 310 pixels below the dialog's top on a laptop, and from 226 to 478 of the 638 that a phone shows.
+- **Options:**
+  - **A. More cards of the same kind.**
+    - Pros: nothing to build.
+    - Cons: the GPU moves out of sight; six texts look alike.
+  - **B. A list to choose from,** as for the settings.
+    - Pros: always one line.
+    - Cons: hides what there is, and there is no room to say what each shows.
+  - **C. Cards with a small picture,** three beside each other, two on a phone; the three GPUs in one row; the settings folded under "Change one thing", open if one is changed. A learner's own programs come after ours, under a heading of their own, with "New".
+    - Pros: each workload is known by its picture; all choices in sight without scrolling; room for own programs.
+    - Cons: the most to build; a small picture for each workload.
+  - **D. Two dialogs,** one for what runs and one for the GPU.
+    - Pros: each stays short.
+    - Cons: a second button in the top bar, which has little room on a phone.
+- **Recommendation:** C, with the third workload. Two cards are fine until then.
+- **Decision:** C, with the third workload (v1.2). (owner, 2026-12-24)
+
+### U54. Finding the way back from a dock that covers the stage
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The owner's test (2026-12-24). Where the dock is below the machine (windows under 900 px, or upright), a press on its edge lifts it over the stage and the player (U7), and only another press brings them back. Who did it by mistake may not find that out. A press on a view does bring them back on a phone; from 600 px on it doesn't: the button is marked, and nothing else happens. And the edge reacts to a press over its whole width, not only at its small bar, so a mistake is easy.
+- **What others do:** A press on the bar of a sheet that comes from below, to open and to close it, is what people know ([Android](https://developer.android.com/reference/com/google/android/material/bottomsheet/BottomSheetDragHandleView), [Nielsen Norman Group](https://www.nngroup.com/articles/bottom-sheet/)). When such a sheet fills the screen, Material Design asks for a visible control that closes it ([sheets](https://material.io/components/sheets-bottom)).
+- **Options:**
+  - **A. A press on a view brings the stage back, at every size,** also on the view that is chosen already.
+    - Pros: whoever looks for the machine presses there first; it is so on a phone already.
+    - Cons: nothing says so.
+  - **B. A visible button in the row of tabs while the dock is lifted,** at its right end: an arrow down, "Show the GPU".
+    - Pros: the way back can be seen; the usual way for a panel that fills the screen.
+    - Cons: one more button, for as long as the dock is lifted.
+  - **C. A press lifts the dock only at the small bar,** and a little around it; dragging goes on working along the whole edge.
+    - Pros: far fewer mistakes.
+    - Cons: none known, if the bar stays large enough for a finger.
+  - **D. Only a double press lifts it.**
+    - Pros: as on a computer's split windows; hardly a mistake.
+    - Cons: nobody finds it on a phone, and it isn't what a sheet's bar does there.
+- **Recommendation:** A, B and C together: fewer mistakes, a way back that can be seen, and one that works by guessing.
+- **Decision:** A, B and C. (owner, 2026-12-24)
+- **As built:** On a phone the button says only "GPU", beside the arrow, and on a very small one it is the arrow alone. A press counts as on the bar up to 48 px from its middle, along the edge. At the right of the machine a dock never covers the stage, so it needs no such button. "Do it for me", and trying a GPU of one's own, bring the stage back too.
+
+### U55. English that can be translated: texts that say what they are about
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Raised by the owner (2026-12-24), before the translations. Some English texts are short and friendly, but don't say what they are about: "It teaches itself", "One worker", "Never wait". An English reader gets that from the page around them. A translator who works from the text alone can't, and a word-for-word translation can be meaningless. A reading of all 717 messages found that roughly 100 of them have this problem, in four kinds:
+  - **An image in place of the thing:** "worker", in 17 messages. It means our GPU with one core, one lane and one warp.
+  - **Titles without their subject:** "It teaches itself", "Never wait", "Somebody else can work", "A little better". A lesson's title is also read alone, in the list of lessons and in the Share dialog.
+  - **Half questions and half answers:** "And the right one?", "About half as many". Many languages need the noun here, for its gender or its counting word.
+  - **Labels with a loose word:** "What runs, and on which GPU", "Change one thing", "Or look around yourself".
+- **Options:**
+  - **A. Translate the texts as they are,** and let each translation find its own words.
+    - Pros: no work on the English.
+    - Cons: the same riddle is solved nine times, perhaps in nine ways; the English stays vague for the many who read it as a second language.
+  - **B. Leave the English, and write notes for the translators:** what each short text means, and a list of terms.
+    - Pros: the English keeps its tone; notes are needed anyway.
+    - Cons: the English stays vague for its own readers.
+  - **C. Make the English specific first, then write the notes and the list of terms, then translate.**
+    - Pros: one repair serves all ten languages; the notes stay few.
+    - Cons: some titles get longer or a little less playful; the layout and the lessons have to be tried again.
+- **Recommendation:** C, with these rules for the English:
+  1. A title, a label or a button can be understood alone. "It", "this one" and "the others" stand only where the same text names what they mean.
+  2. The thing is called by its name. "The one worker" becomes "the simple processor", which readers know before the first lesson.
+  3. A question and its answers are whole: "How many cycles does the GPU on the right need?", "About half as many cycles".
+  4. One thing has one name everywhere.
+  5. The tone stays friendly, and the texts stay short. A pronoun beside its noun is fine, and so are "Do it for me" and "Who made this pixel?".
+
+  | Now | Proposed |
+  |---|---|
+  | One worker against a GPU | A simple processor against a GPU |
+  | One worker | Inside a simple processor |
+  | Many at once | Many threads at once |
+  | Never wait | Keep the cores busy |
+  | From corners to pixels | How a GPU draws a cube |
+  | It teaches itself | A neural network learns |
+  | What runs, and on which GPU | Choose a program and a GPU |
+  | Change one thing | Change one setting |
+  | Or look around yourself | Or explore the GPU on your own |
+  | Four workers | Four cores instead of one |
+  | Somebody else can work | Another warp can work |
+  | The thread next door | The thread of the next pixel |
+  | Where the crowd is | The stage with the most threads |
+  | It begins with nothing | A network that knows nothing yet |
+  | A little better | Every weight gets a little better |
+
+  "A neuron draws a line" and "Build your own GPU" stay. So do the names of lessons and steps inside the code and in links.
+- **Then the translations:** a page for translators holds the terms (thread, warp, lane, core, stage, weight and so on) with one agreed word per language, and a note for each text that is still short or has little room. They translate the meaning, not the words. Chinese comes first, as a trial that the owner reads; what it shows about the English is mended before the other eight languages begin.
+- **Decision:** C: the English first, then the Chinese trial. (owner, 2026-12-24)
+- **As built:** 203 messages have new words, more than the first count, because the sentences of the programs in plain words and the References had the same problem. Two more changes are not in the table: "First, the corners", "Second, the triangles" and "Third, the pixels" now count the stages, and "Its triangle" beside the picture is "The triangle". The main view was called "Stage" for screen readers, the word that the lessons use for a part of the work; it is "Main view" now.
+- **The Chinese trial, as built:** `js/l10n/zh.js`, all messages, and [translating.md](../docs/translating.md) with the terms. A language's file is loaded only when it is used. The page's own punctuation between parts is a message too. The trial showed three more things in the English, now mended: "knobs" were sliders; "points" were both dots of the picture and the money of lesson 7, which is coins now; and on a phone a longer word for "warp" hid the warps' numbers, so it has a short form. The page doesn't pick the language of the browser yet; it will, as the other simulators do, once all ten are there.
+- **The other eight, as built** (2026-12-24): German, Spanish, French, Italian, Brazilian Portuguese, Japanese, Korean and Traditional Chinese, each checked in 30 windows and with every lesson played. The page starts in the browser's language, as the other simulators do. What the languages showed about the page: the label of the queue on the chip had a fixed width; "Next instruction" needs a short name on a phone; the trail beside the picture and the row of views were too tight; Korean must not break inside a word.
+
+### U56. What Get started says when there are more workloads
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Raised by the owner (2026-12-24). Three things in Get started depend on what runs: the first paragraph, step 2 of "Or explore the GPU on your own", and the button that goes to the other workload. Each is written twice, for the cube and for the network, and chosen by "is it the network?". This doesn't carry over to R5's workloads:
+  - Mandelbrot, Life and the galaxy would each need these texts, in ten languages.
+  - A learner's own workload (C25) has none. Today it would be told that it draws the cube.
+  - "Watch a neural network learn" and "Back to the turning cube" are a switch between two. With five there is no "other one".
+  - The welcome of the page changes under the reader's eyes when something else runs, though what a GPU is stays the same.
+
+  The name in the top bar has the same root: "Cube on the {gpu} GPU" and "Network on the {gpu} GPU" are whole messages for each workload.
+- **Options:**
+  - **A. Go on with a text for each workload,** and a general one for a learner's own.
+    - Pros: nothing changes now; the first sentence is about what one sees.
+    - Cons: every workload costs three texts more in ten languages, mostly saying the same; the switch still has to go.
+  - **B. One text for all.** Get started says what a GPU does and how to look inside, whatever runs.
+    - Pros: written once; always true.
+    - Cons: nobody says what the picture shows, and why pink and green.
+  - **C. One text for all, and beside it a part of its own for what runs.** The welcome, the way into the lessons and the four steps are general. Under them, "Running now" has the workload's name, one or two sentences about it, and the button "Choose another program", which opens the dialog of the top bar. The name and the sentences belong to the workload, like its kernels. A learner's own brings its own, in the learner's words; without any, the name stands alone.
+    - Pros: the general part is written once and never changes; each new workload needs a name and one text; own workloads fit in without a special case; one way to choose, also with ten.
+    - Cons: from the cube to the network it takes a press more than now.
+- **Recommendation:** C, before the other eight translations, since it changes texts. The texts would be:
+  - Welcome: "The chip in this laptop is a small GPU. It runs a program with many threads at once, and they make every pixel of the screen, again and again. You can stop it at any moment and look inside."
+  - Step 2: "Select a pixel. Beside the picture you see who made that pixel: its thread, and the threads whose results it used."
+  - Running now, for the cube: "Turning cube. The GPU turns the cube's 8 corners, finds its 12 triangles, and then colors each pixel." For the network: "Neural network. The GPU trains a small network to tell pink points from green ones. After every step it colors each pixel by the network's answer."
+  - The top bar: "{program} on the {gpu} GPU", with the program's name from the workload.
+- **Decision:** C. (owner, 2026-12-24)
+- **As built:** A program has four texts: its name, a short name for the top bar, its card in the dialog, and what "Running now" says. The top bar says "Cube on the Standard GPU", and "Cube, Standard GPU" where that has no room, in every language and for every program.
+
+### U57. One kind of list to choose from
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** The list of languages is drawn by the page (U50); the speeds and the settings in the GPU dialog were still the browser's own lists, which look and open differently on each system.
+- **Options:** **A.** Leave them. **B.** The page's own list everywhere.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-24)
+- **As built:** `js/ui/dropdown.js` draws all of them; how they behave is in [ui-design.md](../docs/ui-design.md). On a phone, a setting's name stands over its list: beside it, there was room for a word or two in a line, in every language.
+
+### U58. The registers of a thread that sits out an instruction
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Found while taking the pictures for the README (2026-12-25). When the threads of a warp part ways, some lanes sit out an instruction: they are gray, and the instruction's own numbers show a dot there, which is right. But the Registers box below shows 0 for every register of such a thread, and that is wrong: the machine still holds its numbers. For example, picture 33 of the cube on the Standard GPU, thread 598, cycle 6,114: `r1` holds 598 and `r3` 22.5, and the box shows 0 for both. The machine and its results are right; only this box is wrong (`paintRegisters` in `js/ui/core.js`).
+- **Options:**
+  - **A. Show the numbers the thread holds.**
+    - Pros: true, and one sees that sitting out changes nothing in a thread. The box is the same in every cycle.
+    - Cons: nothing in the box itself says that the thread sits out; its gray lane above does.
+  - **B. Show dots,** as in the instruction's numbers.
+    - Pros: no wrong number, the smallest change.
+    - Cons: it hides numbers that are there, and the box empties and fills again while one steps through a branch.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** `heldBy` in `js/ui/core.js`. A load or a result that is still on its way to such a thread has its color, as for any other thread; one that only the others of its warp wait for has none.
+
+### U59. A number that is still on its way, in a cycle in which its warp runs
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** Found while building U58 (2026-12-25). In the Registers box, a number on its way from memory is on blue, and one that is being computed is on teal. But in a cycle in which the warp runs another instruction, all of the box's colors go, and the number looks as if it were there. One cycle later it is on blue again. For example, picture 0 of the cube on the Standard GPU, thread 488, cycle 6,001: `r10` is still on its way. In 300 cycles looked at, this was so in 86 of the 554 cycles in which a warp ran. The numbers are right; only the color is missing.
+- **Options:**
+  - **A. Keep the color until the number is there,** as for a thread that sits out (U58).
+    - Pros: true in every cycle, and the box doesn't flicker while one steps.
+    - Cons: none known. The instruction's own numbers stay as they are.
+  - **B. Leave it.**
+    - Pros: nothing changes before v0.1.0.
+    - Cons: who steps through several loads in a row sees the color come and go.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** also in `heldBy` (`js/ui/core.js`): only the registers that the running instruction uses are read as it reads them.
+
 ## R. Releases
 
 ### R1. How to slice the way to v1.0.0
@@ -1744,6 +2137,49 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** B, and only if needed. Nothing suggests so far that it will be.
 - **Decision:** B, and only if needed. (owner, 2026-12-17)
 
+### R5. The order of the releases after v1.0.0
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Asked by the owner (2026-12-24). A3, R2 and E20 say what comes in v1.x, and the [plan](mvp-plan.md#after-v100) has an order without releases: the editor; Mandelbrot; N-body; the Game of Life; a C-like language. Own workloads have no place in it (C25).
+- **Options:**
+  - **A. The plan's order,** one release for each.
+  - **B. What needs no new hardware first:**
+
+    | Release | What is new |
+    |---|---|
+    | v1.1 | Edit the kernels of the cube and the network, and share them (C25, A) |
+    | v1.2 | Mandelbrot and the Game of Life, with their lessons; the new dialog (U53) |
+    | v1.3 | Own workloads (C25, B) |
+    | v1.4 | N-body, with shared memory and barriers in the machine |
+    | later | A small C-like language; the lesson on determinism |
+
+    - Pros: Mandelbrot and Life run on the machine as it is; four workloads show what a notation for own ones must be able to say.
+    - Cons: the physics example, the third big use of GPUs, comes later.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-24)
+
+### R6. When the README and the pictures for the public come
+
+- **Priority:** P1 · **Status:** Decided, and built on 2026-12-25.
+- **Context:** Asked by the owner (2026-12-24). The public release needs two things that the `8800-simulator` has: scripts that take screenshots and videos of its best moments, for the README and for posts; and a real README, with a similar structure and learning curve. The owner is fine with either release.
+- **Options:**
+  - **A. In v0.1.0.**
+    - Pros: v1.0.0 stays what the [plan](mvp-plan.md) says, only corrections from the owner's review, and the README and the pictures are a part of what is reviewed. Taking pictures means looking closely at every view, which finds mistakes. The scripts can take every picture again for v1.0.0.
+    - Cons: v0.1.0 comes later.
+  - **B. In v1.0.0.**
+    - Pros: the pictures are taken once, of the final page.
+    - Cons: the last release has new work in it, which nobody has reviewed.
+- **Recommendation:** A.
+- **Decision:** A, with these three parts (owner, 2026-12-25):
+  1. **Screenshots:** a script as in the `8800-simulator` (`tools/shots.mjs` there), for the README and a larger set for posts, in any of the ten languages, at the size of a desktop and of a phone.
+  2. **Videos:** short clips in 1080p, drawn frame by frame. First choice of scenes: the laptop turning, the way from the screen into a core, the race against the simple processor, and the network learning. The method of the `8800-simulator` puts the page on a clock that the tool moves on. Our GPU runs in a Worker, which has a clock of its own.
+  3. **The README,** in the order of the `8800-simulator`'s: the logo; one sentence; "Try it online"; a main picture; "What you can do", with six pictures; "Try it in a minute"; the guide; for developers; references. The "swarm of planets" goes, since N-body comes after v1.0.0 (R5). The preview warning stays until v1.0.0, but shorter.
+- **As built:**
+  - `tools/shots.mjs` takes 26 pictures in each language; seven of them, in [screenshots/](../screenshots/), are the README's. `tools/video.mjs` makes the four clips. Both say in [docs/development.md](../docs/development.md) how to use them, and both use the clock in `tools/film.mjs`.
+  - The Worker needed no change. The tool counts the questions that the page asks it, and moves the clock on only when all are answered.
+  - The place of a shot is a link as Share makes it, so the pictures try the links too. This found a fault: a link to the first lesson opened with a dark screen. It is corrected.
+- **For v1.0.0 there remain,** besides the corrections: taking the pictures again, removing the word "preview" and the README's warning, and letting search engines find the page (`noindex` goes).
+
 ## F. Project operations
 
 ### F22. Content license, DCO/CLA, code of conduct
@@ -1772,6 +2208,99 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Spec format:** the ISA is defined **once**, as a JavaScript table (mnemonic, format, opcode, unit, latency, semantics function, message key for its description). The assembler, disassembler, the Core view's decode panel, the reference docs (`docs/isa.md`, generated or checked by a tool) and the instruction tests all come from it.
 - **Recommendation:** C, with the ISA table as the single source of truth. Per-release notes as in the series (`design/v0.0.1-notes.md`, …); this tracker stays in `docs/` (moved to `design/` on 2026-12-13, with the other records of how decisions were made).
 - **Decision:** C, with the ISA table as the single source of truth. Pre-compiled WebAssembly modules may be committed, as an accepted exception to "nothing to build", if D15 calls for them. (owner, 2026-12-12)
+
+### F25. Where the GPU is described, and how
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Found by the owner in the review of the README (2026-12-25). A newcomer learns what the page does, but not what the GPU is, in technical terms: the README only linked `docs/architecture.md` and `docs/isa.md` in a table of folders. `architecture.md` mixed the GPU with the code around it, and had one flat diagram. The README of `tiny-gpu` does this better: each part of the hardware is named and explained; diagrams of the GPU, a core and a thread share their colors; the instruction set is one table with every instruction's bits; and there are whole kernels to read.
+- **Options** for what isn't about the GPU (modules, workloads, recording, the Worker, tests):
+  - **A. Into `development.md`.**
+    - Pros: one document fewer.
+    - Cons: that one says how to work on the project, and would be twice as long; comments in the code point to these sections.
+  - **B. A document of its own.**
+    - Pros: each document has one purpose.
+    - Cons: one more.
+- **Recommendation:** B.
+- **Decision:** a summary in the README, between "Try it in a minute" and "The guide", with links; a document for the GPU alone; the rest elsewhere; better diagrams that also show what can be set; and better descriptions of both, after `tiny-gpu`'s example (owner, 2026-12-25).
+- **As built:** B, with the names [gpu-architecture.md](../docs/gpu-architecture.md) and [app-architecture.md](../docs/app-architecture.md). `tools/diagrams.mjs` draws five diagrams from the simulator's own tables, and `tests/docs.test.js` compares them, the settings and the kernels' cycles with the simulator. What was history in `isa.md` is now in [isa-rationale.md](isa-rationale.md), sections 8 and 9.
+
+### U60. How the page tells full speed and Play apart
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** An early tester was really confused by full speed and Play (owner, 2026-12-25). The README explains them now, but who opens the page first hasn't read it. On the page, "Play" beside "Full speed" can look like the same thing at two speeds. In fact full speed makes new pictures, and Play goes through the frozen one again. The two buttons have no tooltip, and nothing says so once Play has been pressed.
+- **Options:**
+  - **A. Say it where it happens.** Both buttons get a tooltip, and while Play runs, the status line says that this picture is being drawn again, slowly.
+    - Pros: small; the names stay as they are in the lessons and the README.
+    - Cons: three new texts in ten more languages; there are no tooltips on a phone, only the status line.
+  - **B. Other names,** such as "Replay" for Play.
+    - Pros: the difference is in the button itself, on a phone too.
+    - Cons: wrong in the lessons, where Play often shows something for the first time, such as the race; many lesson texts say "Press Play", in every language.
+  - **C. The README only.**
+    - Pros: nothing changes before v0.1.0.
+    - Cons: doesn't reach those who only open the page.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** "Full speed" says "Let the GPU run on, picture after picture", and "Play" says "Go through this picture slowly, cycle by cycle". The status line speaks only outside of the lessons: there, a step says what is to be seen, and it is often seen for the first time.
+
+### U61. A picture of a real GPU
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** The owner asks whether Get started should show a real GPU (2026-12-25), and isn't sure: it may be a good first look, or say nothing new. What most people know is a graphics card, with its fans and its metal. That is the case, not the GPU. Few have seen the chip without its cover, where the same block repeats many times: its cores. Good photos of such chips are on Wikimedia Commons, by Fritzchens Fritz, under CC0, for example NVIDIA's TU104 from the GeForce RTX 2080.
+- **Options:**
+  - **A. A graphics card in Get started.**
+    - Pros: something known to begin with.
+    - Cons: shows nothing of what the page is about; pushes the first lesson's button down; competes with the laptop, which is the first look already.
+  - **B. The open chip, in References,** beside "Where this GPU is simpler than a real one".
+    - Pros: says something new, and the drawing of our own GPU is near it to compare; no room taken from the first screen.
+    - Cons: seen by fewer people; about 150 KB more to load, though only when References is opened.
+  - **C. None.**
+    - Pros: nothing to do.
+    - Cons: the page never shows what it is a model of.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-25)
+- **As built:** `images/tu104.jpg`, 720 × 666, 168 KB, scaled down from Wikimedia Commons, with its author and CC0 in `REUSE.toml`, under the photo, in About and in the README. The caption doesn't say that the block one sees repeating is a core, as we wrote above: at this size one sees six large blocks, each with eight of the chip's 48 cores (the RTX 2080 uses 46), so it says that. The page asks for the photo only when References is opened. On the released site the browser then fetches it with all other files, in the background, for use without a network.
+
+### U62. Why to learn this, in the Lessons tab
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The README now says why it is worth knowing how a GPU works. The Lessons tab only says "Why is a GPU so fast? You find out by trying and guessing", and then lists the lessons. Who has the page open is about to choose whether to spend an hour on it.
+- **Options:**
+  - **A. Two or three sentences above the list:** a CPU does one thing after the other as fast as it can, a GPU does very many at once, and much of today's AI is trained and run on GPUs.
+    - Pros: seen by everyone who opens the tab; the list is still in sight on a laptop and a phone.
+    - Cons: three more lines above the first lesson.
+  - **B. The README's three paragraphs.**
+    - Pros: says it all.
+    - Cons: a page of text before the first lesson, on a phone more than a screen.
+  - **C. A, and under each lesson one line on what it is for,** as in the README's table.
+    - Pros: helps to choose, above all for those who come back.
+    - Cons: the list is twice as long; eight more texts in every language. The titles say most of it.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** `lessons.why`, above the sentence that was there. On a laptop all eight lessons are still in sight.
+
+### U63. What References holds, and how it looks
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** References is one long column of words and explanations, all in the same form (owner, 2026-12-25). It should show the diagram of the GPU, link to what the README links to (as B5 decided), perhaps show a short program, and be more pleasant to look at. A mock-up in the dock's usual width was made for this question.
+- **What it holds,** in this order: the GPU as a drawing, with its parts; the words, as a table in groups (the work, the machine, the network); a program for the GPU; a real GPU, with "here" and "on a real GPU" side by side in a table, and the photo of U61; colors and shapes, as now; the explanations of the picture and the network, as questions that open; the keys, as a table with key caps; and links to read more.
+- **Options for the diagram:**
+  - **A. The picture from the documents.**
+    - Pros: exists already, and is kept right by a test.
+    - Cons: it is 1,000 points wide, and in a dock of 400 its words can't be read; it is in English only, and always shows Standard.
+  - **B. Drawn by the page for the dock.** The same parts and the same colors, but fewer words, in the page's language, with the numbers of the GPU that runs now. The full diagram is a link away.
+    - Pros: can be read; changes when one chooses another GPU.
+    - Cons: a second drawing to look after; for the Big GPU the lanes have to be drawn as bars.
+- **Options for finding one's way:**
+  - **C. A row of links at the top,** one for each part.
+    - Pros: shows what there is; everything stays on one page, for the browser's search too.
+    - Cons: two or three rows on a phone.
+  - **D. Tabs within the tab.**
+    - Pros: short pages.
+    - Cons: tabs in tabs; hides most of it.
+- **The program:** adding two lists, from isa.md, beside the one-line loop that a CPU would run, with the cycles that both take. It shows in twelve lines what `%index` is for, and that there is no loop.
+- **Recommendation:** all of the parts above, with B and C.
+- **Decision:** as recommended. (owner, 2026-12-25)
+- **As built:** `js/ui/refs.js` writes the tab. The drawing is HTML and CSS rather than SVG, so its words wrap and it is as wide as the dock, with at most four cores in a row. In it green is the warp that runs and blue is memory, as everywhere on the page, not the colors of the documents' diagrams, which stand for kinds of parts. The keys are read out of the messages there were, so no language had to write them anew. The long texts on where our GPU is simpler are behind "More about this" in the table. `tests/ui/refs.test.js` runs the program on all four GPUs and compares its cycles, and compares the links with the README's.
 
 ---
 

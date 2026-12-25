@@ -17,6 +17,12 @@ SPDX-License-Identifier = "Apache-2.0"
 
 # Vendored, copied unchanged from npm (pnpm vendor); each keeps its LICENSE.
 [[annotations]]
+path = "vendor/three/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2010-2026 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "vendor/roboto-flex/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2017 The Roboto Flex Project Authors"
@@ -27,3 +33,11 @@ path = "vendor/material-symbols/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
+
+# NVIDIA's TU104 chip, scaled down, from Wikimedia Commons: "Nvidia@12nm@Turing@TU104@GeForce
+# RTX 2080@S TAIWAN 1841A1 PKYN44.000 TU104-400-A1 DSCx7 poly@5xExt.jpg".
+[[annotations]]
+path = "images/tu104.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Fritzchens Fritz"
+SPDX-License-Identifier = "CC0-1.0"

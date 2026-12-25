@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1423" width="1000" height="1423" font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img">
+<title>The instruction set</title>
+<desc>All 37 instructions, what each does and its 32 bits. The tables in docs/isa.md say the same in words.</desc>
+<rect width="1000" height="1423" rx="14" fill="#0d1719"/>
+<text x="44" y="44" font-size="22" fill="#e9f1f1" font-weight="600">The instruction set: 37 instructions of 32 bits</text>
+<text x="60" y="86" font-size="14" fill="#8fa2a6">Name</text>
+<text x="154" y="86" font-size="14" fill="#8fa2a6">What it does, in each lane</text>
+<text x="500" y="86" font-size="14" fill="#8fa2a6">Its 32 bits</text>
+<rect x="44" y="100" width="912" height="309" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="123" font-size="14" fill="#b9c8ca" font-weight="600">Integers</text>
+<text x="60" y="147" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">ADD</text>
+<text x="154" y="147" font-size="15" fill="#b9c8ca">rd = a + b</text>
+<text x="500" y="147" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<text x="60" y="172" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SUB</text>
+<text x="154" y="172" font-size="15" fill="#b9c8ca">rd = a − b</text>
+<text x="500" y="172" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000001</tspan></text>
+<text x="60" y="197" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">MUL</text>
+<text x="154" y="197" font-size="15" fill="#b9c8ca">rd = a × b</text>
+<text x="500" y="197" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000010</tspan></text>
+<text x="60" y="222" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">DIV</text>
+<text x="154" y="222" font-size="15" fill="#b9c8ca">rd = a ÷ b</text>
+<text x="500" y="222" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000011</tspan></text>
+<text x="60" y="247" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">REM</text>
+<text x="154" y="247" font-size="15" fill="#b9c8ca">rd = remainder of a ÷ b</text>
+<text x="500" y="247" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000100</tspan></text>
+<text x="60" y="272" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">AND</text>
+<text x="154" y="272" font-size="15" fill="#b9c8ca">rd = a and b</text>
+<text x="500" y="272" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000101</tspan></text>
+<text x="60" y="297" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">OR</text>
+<text x="154" y="297" font-size="15" fill="#b9c8ca">rd = a or b</text>
+<text x="500" y="297" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000110</tspan></text>
+<text x="60" y="322" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SHL</text>
+<text x="154" y="322" font-size="15" fill="#b9c8ca">rd = a &lt;&lt; b</text>
+<text x="500" y="322" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">001000</tspan></text>
+<text x="60" y="347" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SHR</text>
+<text x="154" y="347" font-size="15" fill="#b9c8ca">rd = a &gt;&gt; b</text>
+<text x="500" y="347" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">001001</tspan></text>
+<text x="60" y="372" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SLT</text>
+<text x="154" y="372" font-size="15" fill="#b9c8ca">rd = 1 if a &lt; b, else 0</text>
+<text x="500" y="372" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">001011</tspan></text>
+<text x="60" y="397" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SEQ</text>
+<text x="154" y="397" font-size="15" fill="#b9c8ca">rd = 1 if a = b, else 0</text>
+<text x="500" y="397" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">001100</tspan></text>
+<rect x="44" y="419" width="912" height="234" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="442" font-size="14" fill="#b9c8ca" font-weight="600">Floats</text>
+<text x="60" y="466" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FADD</text>
+<text x="154" y="466" font-size="15" fill="#b9c8ca">rd = a + b</text>
+<text x="500" y="466" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<text x="60" y="491" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FSUB</text>
+<text x="154" y="491" font-size="15" fill="#b9c8ca">rd = a − b</text>
+<text x="500" y="491" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000001</tspan></text>
+<text x="60" y="516" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FMUL</text>
+<text x="154" y="516" font-size="15" fill="#b9c8ca">rd = a × b</text>
+<text x="500" y="516" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000010</tspan></text>
+<text x="60" y="541" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FMAD</text>
+<text x="154" y="541" font-size="15" fill="#b9c8ca">rd = a × b + c</text>
+<text x="500" y="541" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#9fd0ff" dx="9">ccccc</tspan><tspan fill="#b79cf2" dx="9">000011</tspan></text>
+<text x="60" y="566" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FMIN</text>
+<text x="154" y="566" font-size="15" fill="#b9c8ca">rd = the smaller</text>
+<text x="500" y="566" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000100</tspan></text>
+<text x="60" y="591" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FMAX</text>
+<text x="154" y="591" font-size="15" fill="#b9c8ca">rd = the larger</text>
+<text x="500" y="591" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000101</tspan></text>
+<text x="60" y="616" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FSLT</text>
+<text x="154" y="616" font-size="15" fill="#b9c8ca">rd = 1 if a &lt; b, else 0</text>
+<text x="500" y="616" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000110</tspan></text>
+<text x="60" y="641" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">FSLE</text>
+<text x="154" y="641" font-size="15" fill="#b9c8ca">rd = 1 if a ≤ b, else 0</text>
+<text x="500" y="641" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000111</tspan></text>
+<rect x="44" y="663" width="912" height="84" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="686" font-size="14" fill="#b9c8ca" font-weight="600">Conversions</text>
+<text x="60" y="710" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">I2F</text>
+<text x="154" y="710" font-size="15" fill="#b9c8ca">rd = a as a float</text>
+<text x="500" y="710" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000011</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<text x="60" y="735" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">F2I</text>
+<text x="154" y="735" font-size="15" fill="#b9c8ca">rd = a as an integer</text>
+<text x="500" y="735" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000011</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000001</tspan></text>
+<rect x="44" y="757" width="912" height="134" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="780" font-size="14" fill="#b9c8ca" font-weight="600">Special functions</text>
+<text x="60" y="804" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">RCP</text>
+<text x="154" y="804" font-size="15" fill="#b9c8ca">rd = 1 ÷ a</text>
+<text x="500" y="804" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000100</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<text x="60" y="829" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">RSQRT</text>
+<text x="154" y="829" font-size="15" fill="#b9c8ca">rd = 1 ÷ √a</text>
+<text x="500" y="829" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000100</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000010</tspan></text>
+<text x="60" y="854" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SIN</text>
+<text x="154" y="854" font-size="15" fill="#b9c8ca">rd = sine of a</text>
+<text x="500" y="854" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000100</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000011</tspan></text>
+<text x="60" y="879" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">COS</text>
+<text x="154" y="879" font-size="15" fill="#b9c8ca">rd = cosine of a</text>
+<text x="500" y="879" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000100</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000100</tspan></text>
+<rect x="44" y="901" width="912" height="109" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="924" font-size="14" fill="#b9c8ca" font-weight="600">Choosing, asking, ending</text>
+<text x="60" y="948" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">SEL</text>
+<text x="154" y="948" font-size="15" fill="#b9c8ca">rd = a ≠ 0 ? b : c</text>
+<text x="500" y="948" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000101</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#ff9ec4" dx="9">bbbbb</tspan><tspan fill="#9fd0ff" dx="9">ccccc</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<text x="60" y="973" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">GET</text>
+<text x="154" y="973" font-size="15" fill="#b9c8ca">rd = %index, %thread, …</text>
+<text x="500" y="973" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000101</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000001</tspan></text>
+<text x="60" y="998" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">EXIT</text>
+<text x="154" y="998" font-size="15" fill="#b9c8ca">the thread ends</text>
+<text x="500" y="998" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">000110</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#b79cf2" dx="9">000000</tspan></text>
+<rect x="44" y="1020" width="912" height="109" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="1043" font-size="14" fill="#b9c8ca" font-weight="600">With a number</text>
+<text x="60" y="1067" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">ADDI</text>
+<text x="154" y="1067" font-size="15" fill="#b9c8ca">rd = a + imm</text>
+<text x="500" y="1067" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">100000</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1092" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">LUI</text>
+<text x="154" y="1092" font-size="15" fill="#b9c8ca">rd = imm &lt;&lt; 16</text>
+<text x="500" y="1092" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">100001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1117" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">ORI</text>
+<text x="154" y="1117" font-size="15" fill="#b9c8ca">rd = a or imm</text>
+<text x="500" y="1117" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">100010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<rect x="44" y="1139" width="912" height="109" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="1162" font-size="14" fill="#b9c8ca" font-weight="600">Memory</text>
+<text x="60" y="1186" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">LD</text>
+<text x="154" y="1186" font-size="15" fill="#b9c8ca">rd = memory[a + imm]</text>
+<text x="500" y="1186" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">101000</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1211" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">ST</text>
+<text x="154" y="1211" font-size="15" fill="#b9c8ca">memory[a + imm] = rd</text>
+<text x="500" y="1211" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">101001</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1236" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">LDC</text>
+<text x="154" y="1236" font-size="15" fill="#b9c8ca">rd = constant[imm]</text>
+<text x="500" y="1236" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">101010</tspan><tspan fill="#f0a58a" dx="9">ddddd</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<rect x="44" y="1258" width="912" height="109" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="1281" font-size="14" fill="#b9c8ca" font-weight="600">Branches</text>
+<text x="60" y="1305" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">BRA</text>
+<text x="154" y="1305" font-size="15" fill="#b9c8ca">go to imm</text>
+<text x="500" y="1305" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">110000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1330" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">BZ</text>
+<text x="154" y="1330" font-size="15" fill="#b9c8ca">go to imm if a = 0</text>
+<text x="500" y="1330" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">110001</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<text x="60" y="1355" font-size="15" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">BNZ</text>
+<text x="154" y="1355" font-size="15" fill="#b9c8ca">go to imm if a ≠ 0</text>
+<text x="500" y="1355" font-size="15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace"><tspan fill="#b79cf2">110010</tspan><tspan fill="#5d777d" dx="9">00000</tspan><tspan fill="#ffd479" dx="9">aaaaa</tspan><tspan fill="#a9e39a" dx="9">iiiiiiiiiiiiiiii</tspan></text>
+<rect x="44" y="1386" width="12" height="12" rx="3" fill="#b79cf2"/>
+<text x="62" y="1397" font-size="13" fill="#b9c8ca">which instruction</text>
+<rect x="197.3" y="1386" width="12" height="12" rx="3" fill="#f0a58a"/>
+<text x="215.3" y="1397" font-size="13" fill="#b9c8ca">d: register rd</text>
+<rect x="329.90000000000003" y="1386" width="12" height="12" rx="3" fill="#ffd479"/>
+<text x="347.90000000000003" y="1397" font-size="13" fill="#b9c8ca">a: register ra</text>
+<rect x="462.50000000000006" y="1386" width="12" height="12" rx="3" fill="#ff9ec4"/>
+<text x="480.50000000000006" y="1397" font-size="13" fill="#b9c8ca">b: register rb</text>
+<rect x="595.1000000000001" y="1386" width="12" height="12" rx="3" fill="#9fd0ff"/>
+<text x="613.1000000000001" y="1397" font-size="13" fill="#b9c8ca">c: register rc</text>
+<rect x="727.7000000000002" y="1386" width="12" height="12" rx="3" fill="#a9e39a"/>
+<text x="745.7000000000002" y="1397" font-size="13" fill="#b9c8ca">i: the number imm16</text>
+<rect x="894.8000000000002" y="1386" width="12" height="12" rx="3" fill="#5d777d"/>
+<text x="912.8000000000002" y="1397" font-size="13" fill="#b9c8ca">0: unused</text>
+</svg>

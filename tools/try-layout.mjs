@@ -6,15 +6,19 @@
 //   or running (U5);
 // - the panel at the stage's right stands on its edge, from the bar to the player;
 // - no control is cut off by the part it is in;
-// - in English, no button has to shorten its words;
+// - in no language does a button have to shorten its words (with long words it may);
 // - the dock has two columns when it is wide enough, and one otherwise (U27), and a press on its
 //   edge makes it wide and puts it back, with everything else still in order;
 // - only what is there to read can be selected, and only links can be dragged.
 //
-//     node tools/try-layout.mjs [folder for a screenshot of each window that fails]
+//     node tools/try-layout.mjs [folder for a screenshot of each window that fails] [languages, such as en,zh]
+//
+// "long" is English with long words. Without a choice it tries that, and every language there is.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { LOCALES } from "../js/l10n/l10n.js";
 import { openBrowser, sleep } from "./headless.mjs";
+import { longWords } from "./long-words.mjs";
 
 const WINDOWS = [
   // phones, upright and on their side
@@ -62,6 +66,9 @@ const LOOK = `(() => {
   return { wrong, cut, same };
 })()`;
 
+/** The way back to the threads, with the longest number that each can have: which triangle is under the middle pixel depends on the picture. */
+const LONGEST = `for (const r of document.querySelectorAll("#trail .row")) { const s = r.querySelector("span:not(.at)"); s.textContent = s.textContent.replace(/\\d[\\d.,\\s]*/, (glassGpu.state.view.launches[r.dataset.launch].threads - 1).toLocaleString(document.documentElement.lang)); }`;
+
 /** Texts that can be selected but shouldn't, or the other way round; and what can be dragged. */
 const HOLD = `(() => {
   const wrong = [], READ = ".sheet, .code ol, .status, dialog p", PRESS = "button, select, .bar, canvas";
@@ -77,7 +84,7 @@ const HOLD = `(() => {
 let failed = 0;
 /** @param {string} lang @param {string} run  what runs: "" is the cube */
 async function sweep(lang, run) {
-  const browser = await openBrowser({ width: 1366, height: 650 });
+  const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => lang === "long") });
   try {
     await browser.load(`?lang=${lang}${run && `&run=${run}`}`);
     for (const frozen of [false, true]) {
@@ -92,10 +99,11 @@ async function sweep(lang, run) {
         for (const level of frozen ? ["laptop", "picture", "chip", "core"] : ["laptop", "picture"]) {
           await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
           await sleep(level === "core" ? 120 : 40);
+          if (frozen && level === "picture") await browser.evaluate(LONGEST);
           const { wrong, cut, same } = await browser.evaluate(LOOK), was = first ?? same;
           first = was;
           for (const q of Object.keys(same)) if (same[q] !== was[q]) wrong.push(`${q} moved: ${was[q]} is now ${same[q]}`);
-          if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+          if (lang !== "long" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
           if (!wrong.length) continue;
           failed++;
           console.log(`FAIL ${lang} ${run} ${w} × ${h}, ${level}${frozen ? "" : ", running"}: ${wrong.join("; ")}`);
@@ -103,7 +111,7 @@ async function sweep(lang, run) {
         }
       }
     }
-    for (const id of ["setup", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
+    for (const id of ["setup", "shareButton", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
     for (const tab of ["start", "lessons", "refs"]) {
       await browser.evaluate(`document.querySelector("#tabs [data-v=${tab}]").click()`);
       const wrong = await browser.evaluate(HOLD);
@@ -122,8 +130,10 @@ async function sweep(lang, run) {
       const n = await browser.evaluate(columns);
       if (n !== below) fail(`${w} × ${h}`, `the dock has ${n} columns`);
       if (h > w) continue; // the dock is below: see "lifted"
-      const was = await browser.evaluate(width), [x, y] = await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40]; })()`);
-      const press = async (/** @type {number} */ at) => { for (const type of ["mousePressed", "mouseReleased"]) await browser.send("Input.dispatchMouseEvent", { type, x: at, y, button: "left", clickCount: 1 }); await sleep(80); };
+      const was = await browser.evaluate(width), [x, y] = await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+      const press = async (/** @type {number} */ at, high = y) => { for (const type of ["mousePressed", "mouseReleased"]) await browser.send("Input.dispatchMouseEvent", { type, x: at, y: high, button: "left", clickCount: 1 }); await sleep(80); };
+      await press(x, y - 60);
+      if ((await browser.evaluate(width)) !== was) fail(`${w} × ${h}`, "a press on the edge beside its bar changes the dock");
       await press(x);
       const now = await browser.evaluate(width), cols = await browser.evaluate(columns);
       if (now <= was || cols !== wide) fail(`${w} × ${h}`, `a press on the edge makes the dock ${now} px wide after ${was}, with ${cols} columns`);
@@ -131,16 +141,35 @@ async function sweep(lang, run) {
         await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
         await sleep(60);
         const { wrong, cut } = await browser.evaluate(LOOK);
-        if (lang === "en" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
+        if (lang !== "long" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);
         if (wrong.length) { fail(`${w} × ${h}, wide dock, ${level}`, wrong.join("; ")); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-wide-${level}.png`), await browser.screenshot()); }
       }
       await press(await browser.evaluate(`(() => { const r = document.getElementById("edge").getBoundingClientRect(); return r.left + r.width / 2; })()`));
       const back = await browser.evaluate(width);
       if (back !== was) fail(`${w} × ${h}`, `the dock was ${was} px wide, and is ${back} after two presses`);
     }
+    // the list of languages opens right under its button, inside the window, also when it is long
+    for (const [w, h] of [[320, 568], [390, 664], [667, 340], [768, 950], [932, 430], [1366, 650]]) {
+      await browser.resize(w, h);
+      await sleep(80);
+      const wrong = await browser.evaluate(`(() => {
+        const $ = (id) => document.getElementById(id), folded = $("menuButton").offsetWidth > 0, list = $("languages");
+        if (folded) $("menuButton").click();
+        $("language").click();
+        for (let i = list.children.length; i < 10; i++) list.append(list.lastElementChild.cloneNode(true));
+        const b = $("language").getBoundingClientRect(), r = list.getBoundingClientRect(), inside = (folded ? $("menu") : list).getBoundingClientRect(), seen = document.activeElement === list.querySelector("[aria-selected=true]");
+        const says = !seen ? "the chosen language doesn't have the focus" : r.top < b.bottom - 1 || r.top > b.bottom + 8 || Math.abs(r.right - b.right) > 1 ? "the list isn't right under its button" : inside.bottom > innerHeight || inside.left < 0 || inside.right > innerWidth ? "the list leaves the window" : "";
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        const after = !list.hidden || document.activeElement !== $("language") ? "Escape doesn't lead back to the button" : folded && !$("menu").classList.contains("open") ? "Escape closes the menu too" : "";
+        while (list.children.length > ${LOCALES.length}) list.lastElementChild.remove();
+        if (folded) $("menuButton").click();
+        return says || after;
+      })()`);
+      if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, languages: ${wrong}`); }
+    }
     // the dock lifted over the stage: only the rail stays above it
     await browser.evaluate(`document.querySelector('.rail [data-v=laptop]').click()`);
-    for (const [w, h] of [[390, 664], [640, 800], [768, 950], [1024, 1300]]) {
+    for (const [w, h] of [[320, 568], [390, 664], [640, 800], [768, 950], [1024, 1300]]) {
       await browser.resize(w, h);
       await browser.evaluate(`glassGpu.state.tall || document.getElementById("edge").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
       await sleep(80);
@@ -149,13 +178,21 @@ async function sweep(lang, run) {
         const rail = document.querySelector(".rail").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect();
         if (dock.top < rail.bottom - 1 || dock.height < innerHeight / 2) return "the lifted dock has the wrong place";
         const cut = [...document.querySelectorAll(".rail button")].filter((e) => e.getClientRects().length && e.scrollHeight > e.clientHeight + 1);
+        // the way back is there to see, and hides nothing
+        const back = document.getElementById("lower").getBoundingClientRect(), row = document.querySelector(".tabrow").getBoundingClientRect(), last = document.querySelector("#tabs button:last-child").getBoundingClientRect();
+        if (back.width < 32 || back.right > row.right || back.top < row.top || back.bottom > row.bottom || back.left < last.right) return "the button that brings the stage back has the wrong place";
+        ${lang !== "long" ? `if ([...document.querySelectorAll("#tabs button > span")].some((e) => e.scrollWidth > e.clientWidth + 1)) return "a tab's name is cut off";` : ""}
         return cut.length ? "cut off: " + cut.map((e) => e.textContent.trim()).join(", ") : "";
       })()`);
       if (wrong) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}, dock lifted: ${wrong}`); if (out) writeFileSync(join(out, `${lang}${run}-${w}x${h}-lifted.png`), await browser.screenshot()); }
+      await browser.evaluate(w < 700 ? `document.getElementById("lower").click()` : `document.querySelector('.rail [data-v=laptop]').click()`);
+      if (await browser.evaluate(`glassGpu.state.tall || document.getElementById("stage").offsetHeight < 100 || document.getElementById("lower").offsetWidth > 0`)) { failed++; console.log(`FAIL ${lang} ${run} ${w} × ${h}: the stage doesn't come back`); }
     }
     if (browser.errors.length) { failed++; console.log(`FAIL ${lang} ${run}: ${browser.errors.join("; ")}`); }
   } finally { await browser.close(); }
 }
-await Promise.all(["en", "long"].flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in both languages, with the cube and the network: all right`);
+const langs = process.argv[3]?.split(",") ?? ["long", ...LOCALES];
+// two languages at a time, each with both programs: four browsers
+for (let i = 0; i < langs.length; i += 2) await Promise.all(langs.slice(i, i + 2).flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube and the network: all right`);
 process.exit(failed ? 1 : 0);

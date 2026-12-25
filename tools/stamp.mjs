@@ -10,16 +10,18 @@
 //
 // - each local file a page names by src or href gets ?v=<version> (its stylesheet and
 //   its main script);
-// - its import map gives every module the same: every .js file in js/ and vendor/, and
-//   package.json, which About reads. The map turns each into the versioned name, for that
+// - its import map gives every module the same: the bare names ("three", "three/addons/…"),
+//   every .js file in js/ and vendor/, and package.json, which About reads. The map turns each into the versioned name, for that
 //   page alone;
 // - each local file a stylesheet names by url() (the font files) gets the same, in
 //   css/ (STYLESHEETS);
+// - the service worker, sw.js, gets the version, and the list of all the files that it keeps
+//   for when there is no network (siteFiles);
 // - the kernels, which the page fetches itself, take the version from the URL of the
 //   module that loads them (import.meta.url);
 // - the Worker's modules can't be mapped: an import map doesn't reach into a Worker. The
-//   page renews them itself after a release (js/run/client.js, docs/architecture.md,
-//   section 6).
+//   page renews them itself after a release (js/run/client.js, docs/app-architecture.md,
+//   section 5).
 //
 // The pages themselves are never cached for long (see the README), so they are always
 // the newest, and so are the names in them.
@@ -97,12 +99,39 @@ export function stamp(html, page, version, modules) {
     return m ? `${attr}="${m[1]}${v}"` : whole;
   });
   /** @type {Record<string, string>} */
-  const imports = {};
+  const imports = { three: url("vendor/three/build/three.module.js") + v };
+  const addons = "vendor/three/examples/jsm/";
+  for (const file of modules) if (file.startsWith(addons)) imports[`three/addons/${file.slice(addons.length)}`] = url(file) + v;
   for (const file of modules) imports[url(file)] = url(file) + v;
   const json = JSON.stringify({ imports }, null, 2).replace(/\n/g, "\n    ");
   const block = /(<script type="importmap">\n    )[\s\S]*?(\n    <\/script>)/;
   if (!block.test(out)) throw new Error(`${page} has no import map to stamp`);
   return out.replace(block, (_whole, open, close) => open + json + close);
+}
+
+/**
+ * Every file the site needs to work without a network, relative to the repository root: the
+ * page ("./"), what its links and pictures name, the modules, what the stylesheets and the manifest name, the
+ * photos, and the kernels.
+ * @param {string} [root]
+ * @returns {string[]}
+ */
+export function siteFiles(root = ROOT) {
+  const read = (/** @type {string} */ f) => readFileSync(join(root, f), "utf8"), plain = (/** @type {string} */ f) => f.replace(/\?.*$/, "");
+  const named = [...read("index.html").matchAll(/<(?:link [^>]*href|img [^>]*src)="([^"]*)"/g)].map((m) => plain(m[1])).filter((f) => !f.includes(":"));
+  const fonts = stylesheets(root).flatMap((s) => [...read(s).matchAll(/url\((["']?)([^"')#:]+)\1\)/g)].map((m) => join(dirname(s), plain(m[2])).split("\\").join("/")));
+  const icons = JSON.parse(read("manifest.webmanifest")).icons.map((/** @type {{src: string}} */ i) => i.src);
+  return [...new Set(["./", ...named, ...fonts, ...icons, ...moduleFiles(root), ...walk(root, "images", [".jpg"]), ...walk(root, "kernels", [".asm"])])].sort();
+}
+
+/**
+ * The service worker, with the version and the list of files.
+ * @param {string} js @param {string} version @param {string[]} files @returns {string}
+ */
+export function stampWorker(js, version, files) {
+  const block = /const VERSION = "[^"]*";\nconst FILES = \[[\s\S]*?\];\n/;
+  if (!block.test(js)) throw new Error("sw.js has no version and list to stamp");
+  return js.replace(block, () => `const VERSION = "${version}";\nconst FILES = [\n${files.map((f) => `  "${f}",\n`).join("")}];\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -119,4 +148,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const after = stampCss(before, version);
     if (after !== before) writeFileSync(join(ROOT, sheet), after);
   }
+  const before = readFileSync(join(ROOT, "sw.js"), "utf8"), after = stampWorker(before, version, siteFiles());
+  if (after !== before) writeFileSync(join(ROOT, "sw.js"), after);
 }

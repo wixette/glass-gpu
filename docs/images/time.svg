@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" width="1000" height="400" font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img">
+<title>How long things take</title>
+<desc>Most results can be used 4 cycles after the instruction was issued, those of the special unit after 16. After a branch a warp goes on after 2 cycles. A load that finds an empty queue is there after 25.</desc>
+<rect width="1000" height="400" rx="14" fill="#0d1719"/>
+<text x="44" y="44" font-size="22" fill="#e9f1f1" font-weight="600">How long things take</text>
+<text x="44" y="68" font-size="14" fill="#b9c8ca">The instruction is issued in cycle 0. When can the warp use its result, or go on?</text>
+<path d="M250 116V342" stroke="#26383c"/>
+<text x="262.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">0</text>
+<path d="M275 116V342" stroke="#26383c"/>
+<path d="M300 116V342" stroke="#26383c"/>
+<path d="M325 116V342" stroke="#26383c"/>
+<path d="M350 116V342" stroke="#26383c"/>
+<text x="362.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">4</text>
+<path d="M375 116V342" stroke="#26383c"/>
+<path d="M400 116V342" stroke="#26383c"/>
+<path d="M425 116V342" stroke="#26383c"/>
+<path d="M450 116V342" stroke="#26383c"/>
+<text x="462.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">8</text>
+<path d="M475 116V342" stroke="#26383c"/>
+<path d="M500 116V342" stroke="#26383c"/>
+<path d="M525 116V342" stroke="#26383c"/>
+<path d="M550 116V342" stroke="#26383c"/>
+<text x="562.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">12</text>
+<path d="M575 116V342" stroke="#26383c"/>
+<path d="M600 116V342" stroke="#26383c"/>
+<path d="M625 116V342" stroke="#26383c"/>
+<path d="M650 116V342" stroke="#26383c"/>
+<text x="662.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">16</text>
+<path d="M675 116V342" stroke="#26383c"/>
+<path d="M700 116V342" stroke="#26383c"/>
+<path d="M725 116V342" stroke="#26383c"/>
+<path d="M750 116V342" stroke="#26383c"/>
+<text x="762.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">20</text>
+<path d="M775 116V342" stroke="#26383c"/>
+<path d="M800 116V342" stroke="#26383c"/>
+<path d="M825 116V342" stroke="#26383c"/>
+<path d="M850 116V342" stroke="#26383c"/>
+<text x="862.5" y="104" font-size="13" fill="#8fa2a6" text-anchor="middle">24</text>
+<path d="M875 116V342" stroke="#26383c"/>
+<path d="M900 116V342" stroke="#26383c"/>
+<path d="M925 116V342" stroke="#26383c"/>
+<text x="44" y="104" font-size="13" fill="#8fa2a6">Cycle</text>
+<text x="44" y="144" font-size="14" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">ADD, FMAD, …</text>
+<text x="44" y="162" font-size="13" fill="#b9c8ca">most instructions</text>
+<rect x="251.5" y="130" width="22" height="30" rx="5" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<rect x="276.5" y="130" width="72" height="30" rx="5" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<path d="M350 126V164" stroke="#e9f1f1" stroke-width="2.5"/>
+<text x="358" y="150" font-size="13" fill="#e9f1f1" font-weight="600">result from 4</text>
+<text x="44" y="198" font-size="14" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">RCP, SIN, DIV, …</text>
+<text x="44" y="216" font-size="13" fill="#b9c8ca">the special unit</text>
+<rect x="251.5" y="184" width="22" height="30" rx="5" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<rect x="276.5" y="184" width="372" height="30" rx="5" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="462.5" y="204" font-size="13" fill="#e9f1f1" text-anchor="middle">computes</text>
+<path d="M650 180V218" stroke="#e9f1f1" stroke-width="2.5"/>
+<text x="658" y="204" font-size="13" fill="#e9f1f1" font-weight="600">result from 16</text>
+<text x="44" y="252" font-size="14" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">BRA, BZ, BNZ</text>
+<text x="44" y="270" font-size="13" fill="#b9c8ca">branches</text>
+<rect x="251.5" y="238" width="22" height="30" rx="5" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<rect x="276.5" y="238" width="22" height="30" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<path d="M300 234V272" stroke="#e9f1f1" stroke-width="2.5"/>
+<text x="308" y="258" font-size="13" fill="#e9f1f1" font-weight="600">next instruction from 2</text>
+<text x="44" y="306" font-size="14" fill="#e9f1f1" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">LD</text>
+<text x="44" y="324" font-size="13" fill="#b9c8ca">if nobody waits before it</text>
+<rect x="251.5" y="292" width="22" height="30" rx="5" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<rect x="276.5" y="292" width="597" height="30" rx="5" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="575" y="312" font-size="13" fill="#e9f1f1" text-anchor="middle">to memory and back</text>
+<path d="M875 288V326" stroke="#e9f1f1" stroke-width="2.5"/>
+<text x="883" y="312" font-size="13" fill="#e9f1f1" font-weight="600">from 25</text>
+<rect x="44" y="368" width="16" height="16" rx="4" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="68" y="381" font-size="14" fill="#b9c8ca">Issued</text>
+<text x="144" y="381" font-size="14" fill="#b9c8ca">Meanwhile the core issues instructions of its other warps, or of this one if they don’t need the result.</text>
+</svg>

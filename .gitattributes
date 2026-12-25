@@ -1,3 +1,3 @@
-# Text normalisation
+# Text normalization
 * text=auto eol=lf
 *.wasm binary

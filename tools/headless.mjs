@@ -1,4 +1,4 @@
-// The page in headless Chrome, for tools/try-page.mjs: serves the repository on a free port,
+// The page in headless Chrome, for the tools: serves the repository on a free port,
 // starts Chrome at a window size and talks to it over the DevTools protocol. Chrome is found
 // at its usual place, or set CHROME. Taken over from the Leibniz simulator.
 
@@ -12,28 +12,57 @@ import { fileURLToPath } from "node:url";
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** @type {Record<string, string>} */
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".asm": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".asm": "text/plain", ".webmanifest": "application/manifest+json" };
 
 const CHROME = process.env.CHROME ?? { darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" }[/** @type {string} */ (process.platform)] ?? "google-chrome";
 
 /** @param {number} ms */
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Every Chrome that runs now. @type {Set<import("node:child_process").ChildProcess>} */
+const running = new Set();
+// a script that ends, fails or is stopped takes its Chromes with it
+process.on("exit", () => { for (const chrome of running) chrome.kill(); });
+for (const [signal, code] of /** @type {const} */ ([["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]])) process.on(signal, () => process.exit(code));
+
+/**
+ * What the watcher runs: a small process beside each Chrome, for a script that is killed and can't
+ * do anything any more. Its input ends when the script does, however that happens. Then it stops
+ * Chrome, unless it was told that Chrome is gone already, and removes the profile's folder.
+ */
+const WATCHER = `
+  const { rmSync } = require("node:fs"), [pid, profile] = process.argv.slice(1);
+  let gone = false;
+  const kill = (signal) => { try { process.kill(+pid, signal); return true; } catch { return false; } };
+  process.stdin.on("data", () => { gone = true; }).on("error", () => {}).on("close", async () => {
+    if (!gone) {
+      kill("SIGTERM");
+      for (let i = 0; i < 50 && kill(0); i++) await new Promise((r) => setTimeout(r, 100));
+      kill("SIGKILL");
+    }
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });`;
+
 /**
  * @typedef {object} Browser
  * @property {string} site  the page's address
  * @property {(method: string, params?: object) => Promise<any>} send  a DevTools command
  * @property {(expression: string) => Promise<any>} evaluate  JavaScript in the page, awaiting a promise
- * @property {(width: number, height: number) => Promise<void>} resize
+ * @property {(width: number, height: number, scale?: number) => Promise<void>} resize  `scale`: pixels of the screen for one of the page
  * @property {(query: string) => Promise<void>} load  loads the page afresh, and waits until it runs
  * @property {() => Promise<Buffer>} screenshot  a PNG
  * @property {string[]} errors  what the page threw or logged as errors since the last load
  * @property {() => Promise<void>} close
  */
 
-/** @param {{width: number, height: number}} size @returns {Promise<Browser>} */
-export async function openBrowser({ width, height }) {
-  const server = createServer((req, res) => {
+/**
+ * `answer` can change what the server says to a path, for a test: other bytes, or null for no answer at all.
+ * `keep` says for how many seconds the browser may keep the file of a path, as GitHub does; nothing if it has no say.
+ * @param {{width: number, height: number, answer?: (path: string, body: Buffer) => Buffer | string | null | Promise<Buffer | string | null>, keep?: (path: string) => number}} options
+ * @returns {Promise<Browser>}
+ */
+export async function openBrowser({ width, height, answer, keep }) {
+  const server = createServer(async (req, res) => {
     let file = normalize(join(ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     try {
       if (!file.startsWith(ROOT)) throw new Error();
@@ -41,6 +70,12 @@ export async function openBrowser({ width, height }) {
       statSync(file);
     } catch {
       res.writeHead(404).end();
+      return;
+    }
+    if (answer) {
+      const { pathname } = new URL(req.url ?? "/", "http://x"), body = await answer(pathname, readFileSync(file)), seconds = keep?.(pathname);
+      if (body === null) req.socket.destroy();
+      else res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...(seconds && { "cache-control": `max-age=${seconds}` }) }).end(body);
       return;
     }
     res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
@@ -51,7 +86,12 @@ export async function openBrowser({ width, height }) {
   const site = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}/`;
 
   const profile = mkdtempSync(join(tmpdir(), "glass-gpu-headless-"));
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "about:blank"], { stdio: "ignore" });
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", `--window-size=${width},${height}`, "--force-device-scale-factor=1", "--mute-audio", "--accept-lang=en-US", "about:blank"], { stdio: "ignore" });
+  running.add(chrome);
+  // a process group of its own, so that what stops the script's group doesn't stop the watcher
+  const watcher = spawn(process.execPath, ["-e", WATCHER, String(chrome.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true });
+  watcher.unref();
+  const gone = new Promise((r) => chrome.once("exit", () => { running.delete(chrome); watcher.stdin.write("gone"); r(undefined); }));
   /** @type {{type: string, webSocketDebuggerUrl: string}[] | undefined} */
   let targets;
   // Chrome picks a free port and writes it down, so that several can run at once, each with its own
@@ -89,8 +129,8 @@ export async function openBrowser({ width, height }) {
   };
   await send("Runtime.enable");
   await send("Log.enable");
-  /** @param {number} w @param {number} h */
-  const resize = async (w, h) => { await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); };
+  /** @type {Browser["resize"]} */
+  const resize = async (w, h, scale = 1) => { await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: scale, mobile: w < 600 }); };
   await resize(width, height);
 
   return {
@@ -107,9 +147,11 @@ export async function openBrowser({ width, height }) {
     async screenshot() { return Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"); },
     async close() {
       ws.close();
-      await new Promise((r) => (chrome.once("exit", r), chrome.kill()));
+      chrome.kill();
+      await gone;
       server.close();
       rmSync(profile, { recursive: true, force: true });
+      watcher.stdin.end();
     },
   };
 }

@@ -1,8 +1,8 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22; v0.1.0, which makes it ready for everyone, is next.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22, and v0.1.0 on 2026-12-25; v1.0.0 is next.
 
-v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
+v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [gpu-architecture.md](../docs/gpu-architecture.md), [isa.md](../docs/isa.md), [app-architecture.md](../docs/app-architecture.md) and [ui-design.md](../docs/ui-design.md).
 
 ## The releases
 
@@ -10,14 +10,14 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 
 | Release | In one sentence | What is new |
 |---|---|---|
-| **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licences |
+| **v0.0.1** | The machine runs, without a page | `js/gpu/`, the session, the six kernels and their two workloads; the project's tools, tests and licenses |
 | **v0.0.2** | The cube turns in the browser, and can be frozen | The Worker; the page with rail, player, dock and status line; laptop (flat) and picture with its trail; the timeline |
 | **v0.0.3** | You can go inside | Chip and core; single cycles; the kernels in plain words; choosing and changing the GPU; the corners and triangles on the picture, from each workload's description of its memory (U13) |
 | **v0.0.4** | It teaches | Lessons with tasks, guesses and comparisons; Get started and lessons 1 to 3; References |
 | **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
 | **v0.0.6** | It begins where you are | The lessons reviewed and improved for students who know a CPU but no GPU (U32 to U36), and their buttons and steps made clearer (U37 to U42) |
-| **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers |
-| **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0 |
+| **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers; a real README, and scripts for screenshots and videos (R6) |
+| **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0; the pictures taken again, and nothing says "preview" any more (R6) |
 
 ### Why in this order
 
@@ -39,13 +39,13 @@ And for each one:
 
 | Release | It is done when |
 |---|---|
-| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [architecture.md](../docs/architecture.md) says. The 24,613 instructions are the same) |
+| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [gpu-architecture.md](../docs/gpu-architecture.md#the-same-every-time) says. The 24,613 instructions are the same) |
 | **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
 | **v0.0.5** | 200 training steps take less than 10 seconds. (The machine takes 1.1 seconds for them, and 9.7 with a picture of each step. The page shows at most 20 pictures a second on purpose, so there they take about 10.) The same lesson tests pass for lessons 4 and 5 |
 | **v0.0.6** | A test checks how the lessons teach: one new word in a step at most, none used before it is explained, no more than 45 words before a task. All goals of the last lesson can be reached. Early testers who know no GPU play the lessons again, once it is released |
-| **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone |
+| **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone. The README shows and says what a visitor can do, and one command each takes its pictures and the videos again |
 
 ## What the design documents still lack
 
@@ -60,7 +60,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 | **The stages before the pixels** show nothing on the picture. Decided (U13): each workload describes its memory as plain data (points, triangles, image now; map and numbers with the neural network), the picture draws what is written so far, and the trail follows any workload's data through the same description. Done: `js/workloads/regions.js`, and `js/ui/frozen.js` no longer knows the cube | v0.0.3 |
 | **Number or fraction?** Loads don't say which. The assembler may be able to tell from how the number is used next (U10). Done for v0.0.3 in the page: a register is read as a fraction when every instruction that writes it makes one, as a whole number when none does, and otherwise by its size (`registersOf` and `looksFloat` in `js/ui/core.js`). The assembler's way stays open | v0.0.3 |
 | **The neural network's views:** its regions need kinds of their own (U13), and the training loss has no place to be drawn. Decided (U26): the screen shows only colors that a kernel wrote, so the network's map gets a small coloring kernel of its own; weights and the loss are drawn beside the screen; and a workload without a picture leaves it dark and says why. Done (U28 to U31): the error is a curve in the player, and the network is drawn in the picture's panel, by `js/ui/network.js` | v0.0.5 |
-| **The menu:** language, about, and what else. Done for now: the language (English, and the made-up one with long words) and About. Turning motion off follows the system's setting | v0.0.2 |
+| **The menu:** language, about, and what else. Done: Share, the language and About, side by side, and a menu only where the window is narrow (U50). All ten languages are there since v0.1.0. Turning motion off follows the system's setting | v0.0.2 |
 | **The form of links** to a lesson or a cycle, which can never change once public (P12) | v0.1.0 |
 
 ## Time
@@ -78,6 +78,14 @@ The biggest risks, and what we do about them:
 
 ## After v1.0.0
 
-In the order the decisions suggest: writing kernels in the page; Mandelbrot and why threads don't finish together; N-body with shared memory and barriers; the Game of Life; a small C-like language.
+Decided on 2026-12-24 ([R5](open_questions.md#r5-the-order-of-the-releases-after-v100)):
+
+| Release | What is new |
+|---|---|
+| **v1.1** | Edit the kernels of the cube and the network, and share them in a link ([C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links)) |
+| **v1.2** | Mandelbrot, and why threads don't finish together; the Game of Life; the dialog with a picture for each workload ([U53](open_questions.md#u53-the-dialog-for-what-runs-with-more-than-two-workloads)) |
+| **v1.3** | Learners' own workloads, described as plain data (C25) |
+| **v1.4** | N-body, with shared memory and barriers in the machine |
+| later | A small C-like language; a lesson on determinism |
 
 **A lesson on determinism** (asked for by the owner, 2026-12-18). Our GPU is deterministic: the same frame always runs the same way, which rewinding and lessons with exact numbers need. Real GPUs are not: threads finish in a different order from run to run, and that is a key idea for anyone who programs them. The lesson would show why the order changes on real hardware, why a program must not count on it, and where it shows anyway: floating-point sums made by many threads at once (atomic additions, reductions) can differ in their last digits, which matters for training neural networks. It needs a way to run with the order shaken up, as a choice in the setup, so that two runs can be compared side by side. Until then, References says it in "Where this GPU is simpler than a real one" (v0.0.2).

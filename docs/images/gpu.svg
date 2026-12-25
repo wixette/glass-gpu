@@ -1,0 +1,386 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1066" width="1000" height="1066" font-family="Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img">
+<title>The GPU</title>
+<desc>The dispatcher gives blocks of threads to 4 cores. Each core has a scheduler, 4 warps of 8 threads, and queues of requests. Every core reaches each of the 4 memory channels, which lead to the global memory.</desc>
+<rect width="1000" height="1066" rx="14" fill="#0d1719"/>
+<text x="44" y="44" font-size="22" fill="#e9f1f1" font-weight="600">The GPU, with the Standard settings</text>
+<rect x="44" y="66" width="912" height="62" rx="8" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="500" y="93.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">The CPU’s side</text>
+<text x="500" y="113.5" font-size="14" fill="#b9c8ca" text-anchor="middle">writes the data into global memory, then launches one kernel after another</text>
+<path d="M210 128L210 159" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M210 166L205.5 157L214.5 157Z" fill="#5d777d"/>
+<text x="222" y="152" font-size="13" fill="#8fa2a6">how many threads, in blocks of which size</text>
+<path d="M620 128L620 159" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M620 166L615.5 157L624.5 157Z" fill="#5d777d"/>
+<path d="M848 128L848 159" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M848 166L843.5 157L852.5 157Z" fill="#5d777d"/>
+<text x="632" y="152" font-size="13" fill="#8fa2a6">the kernel</text>
+<text x="860" y="152" font-size="13" fill="#8fa2a6">its arguments</text>
+<rect x="44" y="166" width="390" height="66" rx="8" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="239" y="195.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Dispatcher</text>
+<text x="239" y="215.5" font-size="14" fill="#b9c8ca" text-anchor="middle">gives one block of threads a cycle to a core with room</text>
+<rect x="508" y="166" width="224" height="66" rx="8" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="620" y="195.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Program memory</text>
+<text x="620" y="215.5" font-size="14" fill="#b9c8ca" text-anchor="middle">up to 4,096 instructions</text>
+<rect x="748" y="166" width="208" height="66" rx="8" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="852" y="195.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Constant bank</text>
+<text x="852" y="215.5" font-size="14" fill="#b9c8ca" text-anchor="middle">64 words</text>
+<path d="M239 232L239 266L152 266L152 293" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M152 300L147.5 291L156.5 291Z" fill="#5d777d"/>
+<path d="M239 266L848 266L848 293" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M848 300L843.5 291L852.5 291Z" fill="#5d777d"/>
+<path d="M384 266L384 293" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M384 300L379.5 291L388.5 291Z" fill="#5d777d"/>
+<path d="M616 266L616 293" fill="none" stroke="#5d777d" stroke-width="1.75"/>
+<path d="M616 300L611.5 291L620.5 291Z" fill="#5d777d"/>
+<text x="956" y="255" font-size="14" fill="#ffb224" font-weight="600" text-anchor="end">Lanes in each warp: 8</text>
+<text x="784" y="255" font-size="14" fill="#ffb224" font-weight="600" text-anchor="end">Warps in each core: 4</text>
+<text x="612" y="255" font-size="14" fill="#ffb224" font-weight="600" text-anchor="end">Cores: 4</text>
+<rect x="44" y="300" width="216" height="226" rx="12" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="58" y="326" font-size="16" fill="#e9f1f1" font-weight="600">Core 1</text>
+<rect x="58" y="338" width="188" height="26" rx="6" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="152" y="356" font-size="14" fill="#e9f1f1" text-anchor="middle">Scheduler</text>
+<text x="58" y="389" font-size="12" fill="#8fa2a6">Warp 1</text>
+<rect x="108" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="125.2" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="142.4" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="159.6" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="176.8" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="194" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="211.2" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="228.39999999999998" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="58" y="410" font-size="12" fill="#8fa2a6">Warp 2</text>
+<rect x="108" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="125.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="142.4" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="159.6" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="176.8" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="194" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="211.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="228.39999999999998" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="58" y="431" font-size="12" fill="#8fa2a6">Warp 3</text>
+<rect x="108" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="125.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="142.4" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="159.6" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="176.8" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="194" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="211.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="228.39999999999998" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="58" y="452" font-size="12" fill="#8fa2a6">Warp 4</text>
+<rect x="108" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="125.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="142.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="159.6" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="176.8" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="194" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="211.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="228.39999999999998" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="58" y="468" width="188" height="44" rx="6" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="152" y="485" font-size="13" fill="#e9f1f1" text-anchor="middle">Requests that wait</text>
+<rect x="72" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="80" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="88" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="96" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="114" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="122" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="130" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="138" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="156" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="164" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="172" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="180" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="198" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="206" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="214" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="222" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="276" y="300" width="216" height="226" rx="12" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="290" y="326" font-size="16" fill="#e9f1f1" font-weight="600">Core 2</text>
+<rect x="290" y="338" width="188" height="26" rx="6" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="384" y="356" font-size="14" fill="#e9f1f1" text-anchor="middle">Scheduler</text>
+<text x="290" y="389" font-size="12" fill="#8fa2a6">Warp 1</text>
+<rect x="340" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="357.2" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="374.4" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="391.6" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="408.8" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="426" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="443.2" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="460.4" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="290" y="410" font-size="12" fill="#8fa2a6">Warp 2</text>
+<rect x="340" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="357.2" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="374.4" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="391.6" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="408.8" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="426" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="443.2" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="460.4" y="397" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="290" y="431" font-size="12" fill="#8fa2a6">Warp 3</text>
+<rect x="340" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="357.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="374.4" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="391.6" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="408.8" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="426" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="443.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="460.4" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="290" y="452" font-size="12" fill="#8fa2a6">Warp 4</text>
+<rect x="340" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="357.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="374.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="391.6" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="408.8" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="426" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="443.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="460.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="290" y="468" width="188" height="44" rx="6" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="384" y="485" font-size="13" fill="#e9f1f1" text-anchor="middle">Requests that wait</text>
+<rect x="304" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="312" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="320" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="328" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="346" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="354" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="362" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="370" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="388" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="396" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="404" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="412" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="430" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="438" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="446" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="454" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="508" y="300" width="216" height="226" rx="12" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="522" y="326" font-size="16" fill="#e9f1f1" font-weight="600">Core 3</text>
+<rect x="522" y="338" width="188" height="26" rx="6" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="616" y="356" font-size="14" fill="#e9f1f1" text-anchor="middle">Scheduler</text>
+<text x="522" y="389" font-size="12" fill="#8fa2a6">Warp 1</text>
+<rect x="572" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="589.2" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="606.4" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="623.6" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="640.8" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="658" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="675.2" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="692.4" y="376" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="522" y="410" font-size="12" fill="#8fa2a6">Warp 2</text>
+<rect x="572" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="589.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="606.4" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="623.6" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="640.8" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="658" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="675.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="692.4" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="522" y="431" font-size="12" fill="#8fa2a6">Warp 3</text>
+<rect x="572" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="589.2" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="606.4" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="623.6" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="640.8" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="658" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="675.2" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="692.4" y="418" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="522" y="452" font-size="12" fill="#8fa2a6">Warp 4</text>
+<rect x="572" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="589.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="606.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="623.6" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="640.8" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="658" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="675.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="692.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="522" y="468" width="188" height="44" rx="6" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="616" y="485" font-size="13" fill="#e9f1f1" text-anchor="middle">Requests that wait</text>
+<rect x="536" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="544" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="552" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="560" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="578" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="586" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="594" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="602" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="620" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="628" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="636" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="644" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="662" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="670" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="678" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="686" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="740" y="300" width="216" height="226" rx="12" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="754" y="326" font-size="16" fill="#e9f1f1" font-weight="600">Core 4</text>
+<rect x="754" y="338" width="188" height="26" rx="6" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="848" y="356" font-size="14" fill="#e9f1f1" text-anchor="middle">Scheduler</text>
+<text x="754" y="389" font-size="12" fill="#8fa2a6">Warp 1</text>
+<rect x="804" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="821.2" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="838.4" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="855.6" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="872.8" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="890" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="907.2" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<rect x="924.4" y="376" width="14" height="15" rx="3" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="754" y="410" font-size="12" fill="#8fa2a6">Warp 2</text>
+<rect x="804" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="821.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="838.4" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="855.6" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="872.8" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="890" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="907.2" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="924.4" y="397" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="754" y="431" font-size="12" fill="#8fa2a6">Warp 3</text>
+<rect x="804" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="821.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="838.4" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="855.6" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="872.8" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="890" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="907.2" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="924.4" y="418" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="754" y="452" font-size="12" fill="#8fa2a6">Warp 4</text>
+<rect x="804" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="821.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="838.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="855.6" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="872.8" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="890" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="907.2" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="924.4" y="439" width="14" height="15" rx="3" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<rect x="754" y="468" width="188" height="44" rx="6" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="848" y="485" font-size="13" fill="#e9f1f1" text-anchor="middle">Requests that wait</text>
+<rect x="768" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="776" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="784" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="792" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="810" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="818" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="826" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="834" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="852" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="860" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="868" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="876" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="894" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="902" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="1"/>
+<rect x="910" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<rect x="918" y="494" width="6" height="9" rx="1.5" fill="#6fb1ff" opacity="0.25"/>
+<path d="M84 526L84 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M126 526L316 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M168 526L548 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M210 526L780 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M316 526L126 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M358 526L358 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M400 526L590 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M442 526L822 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M548 526L168 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M590 526L400 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M632 526L632 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M674 526L864 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M780 526L210 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M822 526L442 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M864 526L674 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<path d="M906 526L906 612" fill="none" stroke="#6fb1ff" stroke-width="1.25" opacity="0.4"/>
+<rect x="44" y="612" width="216" height="66" rx="8" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="152" y="641.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Memory channel 1</text>
+<text x="152" y="661.5" font-size="14" fill="#b9c8ca" text-anchor="middle">takes 1 request a cycle</text>
+<path d="M152 678L152 697" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M152 704L147.5 695L156.5 695Z" fill="#6fb1ff"/>
+<path d="M152 704L152 685" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M152 678L156.5 687L147.5 687Z" fill="#6fb1ff"/>
+<rect x="276" y="612" width="216" height="66" rx="8" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="384" y="641.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Memory channel 2</text>
+<text x="384" y="661.5" font-size="14" fill="#b9c8ca" text-anchor="middle">takes 1 request a cycle</text>
+<path d="M384 678L384 697" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M384 704L379.5 695L388.5 695Z" fill="#6fb1ff"/>
+<path d="M384 704L384 685" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M384 678L388.5 687L379.5 687Z" fill="#6fb1ff"/>
+<rect x="508" y="612" width="216" height="66" rx="8" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="616" y="641.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Memory channel 3</text>
+<text x="616" y="661.5" font-size="14" fill="#b9c8ca" text-anchor="middle">takes 1 request a cycle</text>
+<path d="M616 678L616 697" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M616 704L611.5 695L620.5 695Z" fill="#6fb1ff"/>
+<path d="M616 704L616 685" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M616 678L620.5 687L611.5 687Z" fill="#6fb1ff"/>
+<rect x="740" y="612" width="216" height="66" rx="8" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="848" y="641.5" font-size="16" fill="#e9f1f1" font-weight="600" text-anchor="middle">Memory channel 4</text>
+<text x="848" y="661.5" font-size="14" fill="#b9c8ca" text-anchor="middle">takes 1 request a cycle</text>
+<path d="M848 678L848 697" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M848 704L843.5 695L852.5 695Z" fill="#6fb1ff"/>
+<path d="M848 704L848 685" fill="none" stroke="#6fb1ff" stroke-width="1.75"/>
+<path d="M848 678L852.5 687L843.5 687Z" fill="#6fb1ff"/>
+<text x="824" y="696" font-size="14" fill="#ffb224" font-weight="600" text-anchor="end">Memory delay, in cycles: 24</text>
+<text x="592" y="696" font-size="14" fill="#ffb224" font-weight="600" text-anchor="end">Channels: 4</text>
+<rect x="44" y="704" width="912" height="98" rx="10" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="60" y="730" font-size="16" fill="#e9f1f1" font-weight="600">Global memory</text>
+<text x="190" y="730" font-size="14" fill="#b9c8ca">65,536 words of 32 bits. Lines of 8 words go to the channels in turn:</text>
+<rect x="60" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="112" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 0</text>
+<text x="112" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 1</text>
+<rect x="170" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="222" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 1</text>
+<text x="222" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 2</text>
+<rect x="280" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="332" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 2</text>
+<text x="332" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 3</text>
+<rect x="390" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="442" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 3</text>
+<text x="442" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 4</text>
+<rect x="500" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="552" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 4</text>
+<text x="552" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 1</text>
+<rect x="610" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="662" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 5</text>
+<text x="662" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 2</text>
+<rect x="720" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="772" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">Line 6</text>
+<text x="772" y="779" font-size="12" fill="#6fb1ff" text-anchor="middle">channel 3</text>
+<rect x="830" y="746" width="104" height="40" rx="5" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="882" y="763" font-size="13" fill="#e9f1f1" text-anchor="middle">…</text>
+<rect x="44" y="826" width="912" height="192" rx="10" fill="#142124" stroke="#40585e" stroke-width="1.5"/>
+<text x="60" y="854" font-size="16" fill="#ffb224" font-weight="600">Settings</text>
+<text x="374" y="854" font-size="14" fill="#b9c8ca" font-weight="600">Tiny</text>
+<text x="494" y="854" font-size="14" fill="#e9f1f1" font-weight="600">Standard</text>
+<text x="634" y="854" font-size="14" fill="#b9c8ca" font-weight="600">Big</text>
+<text x="754" y="854" font-size="14" fill="#b9c8ca" font-weight="600">Can be</text>
+<text x="60" y="882" font-size="14" fill="#e9f1f1">Cores</text>
+<text x="374" y="882" font-size="14" fill="#b9c8ca">2</text>
+<text x="494" y="882" font-size="14" fill="#ffb224" font-weight="600">4</text>
+<text x="634" y="882" font-size="14" fill="#b9c8ca">8</text>
+<text x="754" y="882" font-size="14" fill="#b9c8ca">1 to 8</text>
+<text x="60" y="906" font-size="14" fill="#e9f1f1">Lanes: threads in a warp</text>
+<text x="374" y="906" font-size="14" fill="#b9c8ca">4</text>
+<text x="494" y="906" font-size="14" fill="#ffb224" font-weight="600">8</text>
+<text x="634" y="906" font-size="14" fill="#b9c8ca">32</text>
+<text x="754" y="906" font-size="14" fill="#b9c8ca">1 to 32</text>
+<text x="60" y="930" font-size="14" fill="#e9f1f1">Warps in a core</text>
+<text x="374" y="930" font-size="14" fill="#b9c8ca">1</text>
+<text x="494" y="930" font-size="14" fill="#ffb224" font-weight="600">4</text>
+<text x="634" y="930" font-size="14" fill="#b9c8ca">4</text>
+<text x="754" y="930" font-size="14" fill="#b9c8ca">1 to 8</text>
+<text x="60" y="954" font-size="14" fill="#e9f1f1">Memory channels</text>
+<text x="374" y="954" font-size="14" fill="#b9c8ca">4</text>
+<text x="494" y="954" font-size="14" fill="#ffb224" font-weight="600">4</text>
+<text x="634" y="954" font-size="14" fill="#b9c8ca">32</text>
+<text x="754" y="954" font-size="14" fill="#b9c8ca">1 to 32</text>
+<text x="60" y="978" font-size="14" fill="#e9f1f1">Memory delay, in cycles</text>
+<text x="374" y="978" font-size="14" fill="#b9c8ca">24</text>
+<text x="494" y="978" font-size="14" fill="#ffb224" font-weight="600">24</text>
+<text x="634" y="978" font-size="14" fill="#b9c8ca">24</text>
+<text x="754" y="978" font-size="14" fill="#b9c8ca">1 to 400</text>
+<text x="60" y="1004" font-size="14" fill="#b9c8ca">Threads that it holds at once</text>
+<text x="374" y="1004" font-size="14" fill="#b9c8ca">8</text>
+<text x="494" y="1004" font-size="14" fill="#b9c8ca">128</text>
+<text x="634" y="1004" font-size="14" fill="#b9c8ca">1,024</text>
+<text x="754" y="1004" font-size="14" fill="#b9c8ca">up to 2,048</text>
+<rect x="44" y="1034" width="16" height="16" rx="4" fill="#2a2440" stroke="#b79cf2" stroke-width="1.5"/>
+<text x="68" y="1047" font-size="14" fill="#b9c8ca">Decides</text>
+<rect x="147.8" y="1034" width="16" height="16" rx="4" fill="#17392f" stroke="#78f3cf" stroke-width="1.5"/>
+<text x="171.8" y="1047" font-size="14" fill="#b9c8ca">Computes</text>
+<rect x="259" y="1034" width="16" height="16" rx="4" fill="#3b2820" stroke="#f0a58a" stroke-width="1.5"/>
+<text x="283" y="1047" font-size="14" fill="#b9c8ca">Keeps numbers, inside the GPU</text>
+<rect x="525.6" y="1034" width="16" height="16" rx="4" fill="#17304d" stroke="#6fb1ff" stroke-width="1.5"/>
+<text x="549.6" y="1047" font-size="14" fill="#b9c8ca">Memory, and the way to it</text>
+</svg>

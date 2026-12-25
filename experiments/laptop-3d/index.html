@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../images/favicon.svg"><title>A laptop in WebGL, without a library (experiment for U47)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a1214; color: #b7c6c8; font: 14px/1.4 system-ui; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #names { pointer-events: none; }
+  p { position: absolute; left: 12px; bottom: 4px; margin: 8px; pointer-events: none; }
+</style>
+<canvas id="stage"></canvas><canvas id="names"></canvas><p>Drag to turn, scroll or pinch to zoom, double-click to go back. <span id="info"></span></p>
+<script type="module">
+import { referenceCube } from "./picture.js";
+import { CHIP, SCREEN, buildCores, buildMesh, cameraOf, onLid, restPose } from "./model.js";
+import { createRenderer } from "./gl.js";
+
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d), $ = (i) => document.getElementById(i);
+const stage = $("stage"), names = $("names").getContext("2d"), r = createRenderer(stage), clean = q.has("clean");
+if (clean) document.querySelector("p").remove();
+const t0 = performance.now(); r.setBody(buildMesh()); const built = performance.now() - t0;
+const rest = { yaw: num("yaw", -0.42), pitch: num("pitch", 0.5), zoom: num("zoom", 1) }, at = { ...rest };
+let frame = 0;
+const pose = () => {
+  const W = innerWidth, H = innerHeight, p = restPose(W, H, rest.yaw, rest.pitch);
+  return { ...p, yaw: at.yaw, pitch: at.pitch, scale: p.scale * at.zoom, cx: W / 2 + (p.cx - W / 2) * at.zoom, cy: H / 2 + (p.cy - H / 2) * at.zoom };
+};
+function draw() {
+  const W = innerWidth, H = innerHeight, p = pose(), pic = referenceCube(frame);
+  r.setPicture(pic.rgba, pic.width, pic.height);
+  r.setCores(buildCores([0, 1, 2, 3].map((k) => ((k + (frame >> 2)) % 4 ? { color: "#78f3cf", on: true } : { color: "#1c6ed0", on: true }))));
+  r.draw(p, W, H, 0.7, CHIP);
+  // the names stand upright on the page, wherever the laptop is turned
+  const dpr = devicePixelRatio || 1, c = names.canvas, cam = cameraOf(p);
+  c.width = W * dpr; c.height = H * dpr; names.scale(dpr, dpr);
+  const outline = (pts) => { names.beginPath(); pts.map(cam.at).forEach((a, i) => (i ? names.lineTo(...a) : names.moveTo(...a))); names.closePath(); names.strokeStyle = "#ffb224"; names.lineWidth = 1.5; names.stroke(); };
+  const front = cam.to[2] * Math.cos(0.3) + cam.to[1] * Math.sin(0.3) > 0.05, w = SCREEN.wide / 2, y0 = SCREEN.bottom, y1 = y0 + SCREEN.tall, h = CHIP.side / 2;
+  if (front) outline([onLid(-w, y0, 1), onLid(w, y0, 1), onLid(w, y1, 1), onLid(-w, y1, 1)]);
+  if (front) outline([[CHIP.x - h, 1.4, CHIP.z - h], [CHIP.x + h, 1.4, CHIP.z - h], [CHIP.x + h, 1.4, CHIP.z + h], [CHIP.x - h, 1.4, CHIP.z + h]]);
+}
+addEventListener("resize", draw);
+let down = new Map();
+addEventListener("pointerdown", (e) => down.set(e.pointerId, [e.clientX, e.clientY]));
+addEventListener("pointerup", (e) => down.delete(e.pointerId)); addEventListener("pointercancel", (e) => down.delete(e.pointerId));
+addEventListener("pointermove", (e) => {
+  const was = down.get(e.pointerId); if (!was) return;
+  const other = [...down].find(([id]) => id !== e.pointerId)?.[1];
+  if (other) at.zoom = Math.max(0.6, Math.min(6, at.zoom * Math.hypot(e.clientX - other[0], e.clientY - other[1]) / Math.hypot(was[0] - other[0], was[1] - other[1])));
+  else { at.yaw -= (e.clientX - was[0]) * 0.008; at.pitch = Math.max(-0.2, Math.min(1.55, at.pitch + (e.clientY - was[1]) * 0.008)); }
+  down.set(e.pointerId, [e.clientX, e.clientY]); draw();
+});
+addEventListener("wheel", (e) => { e.preventDefault(); at.zoom = Math.max(0.6, Math.min(6, at.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+addEventListener("dblclick", () => { Object.assign(at, rest); draw(); });
+frame = num("frame", 8); draw();
+$("info")?.append(`${r.triangles.toLocaleString("en")} triangles, built in ${built.toFixed(0)} ms`);
+if (!q.has("still") && !matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { frame++; draw(); }, 50);
+globalThis.lap = { r, draw, at, set(x) { Object.assign(at, x); draw(); }, time(n) { const g = r.gl, px = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { at.yaw += 0.02; draw(); } g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return (performance.now() - t) / n; } };
+</script>

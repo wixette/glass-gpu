@@ -72,7 +72,7 @@ A thread, a core, a memory request looks the same at every zoom level and in eve
 
 Laptops and Chromebooks come first. A phone, upright or on its side, has every lesson and every feature, and needs no hovering and no precise dragging. What hovering or a second tap does, a visible button does too. Everything works by keyboard and has a name for screen readers. Motion can be turned off. The page needs no network but its own site.
 
-Every text is in a language file from day one. v0.0.x is in English; all ten languages of the series are ready by the last pre-release before v1.0.0. Until then, a made-up test language with long words keeps the layout honest.
+Every text is in a language file from day one. The English is in US spelling. It says what it is about: a title, a label or a button can be understood alone, and a question and its answers are whole ([U55](../design/open_questions.md#u55-english-that-can-be-translated-texts-that-say-what-they-are-about)). It is there in the ten languages of the series: English, Spanish, French, German, Italian, Brazilian Portuguese, Chinese (Simplified and Traditional), Japanese and Korean. The first visit is in the first of the browser's languages that is among them, or in English; a link with `?lang=` and the reader's own choice come before that. [translating.md](translating.md) says how the texts are written.
 
 *It fails if* a lesson can't be finished on a phone, a longer language breaks a layout, or something can only be done by an action nothing on the page mentions.
 
@@ -105,7 +105,7 @@ Checked against each other and against earlier decisions, four points needed set
 - **Drawings of things we don't simulate (P8, C15).** The core doesn't simulate fetching and decoding as separate stages. The page may still draw them to explain, but labels them as an illustration and gives them no cycles.
 - **Where we simplify (P8),** References lists it under "Where this GPU is simpler than a real one", and a lesson says it again on the spot. The first entry: our GPU is deterministic, so its threads finish in the same order every time, and a real GPU's don't. A lesson of its own may come after v1.0.0 ([plan](../design/mvp-plan.md#after-v100)).
 - **The picture has colors of its own (P10).** The cube is red, green and blue, and those mean nothing to the interface. So inside the picture, a selection or a state is marked by outlines and by dimming the rest, never by tinting.
-- **What isn't translated (P1, P11).** Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else.
+- **What isn't translated (P1, P11).** The name "Glass GPU" ([The logo](#the-logo)). Instruction names, registers and kernel code stay as they are. Terms such as "warp" are translated with the English word beside them at first use, since learners will meet it everywhere else. How to translate, and the terms: [translating.md](translating.md).
 
 ## Part 3: Layout and look
 
@@ -121,7 +121,7 @@ Laptop ─┬─ its screen: Picture
 **One frame, three places** ([U20](../design/open_questions.md#u20-one-frame-and-the-same-three-places-at-every-level), 2026-12-22):
 
 ```
-┌ top bar: name ─────────────── what runs, on which GPU ─ menu ┐
+┌ top bar: name, what runs ─────────── share, language, about ┐
 │ ┌ the machine ───────────────────────────┐ ┌ the dock ─────┐ │
 │ │ rail │ bar: name, what it shows, acts  │ │ tabs          │ │
 │ │      ├──────────────────────┬──────────┤ │               │ │
@@ -137,10 +137,13 @@ Laptop ─┬─ its screen: Picture
 - **The rail** has one button for each level, all four of one kind.
 - **The small picture** stands at the foot of the rail, like the map in a strategy game, so the picture is on screen everywhere (P2, [U24](../design/open_questions.md#u24-the-small-live-picture-a-button-of-the-rail-or-a-part-of-its-own)). It only shows, and is no button. The selected pixel is marked on it at every level. A line under it says what it shows: "Live", how many pixels are done, or inside the chip, "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons. A low or narrow rail gives up the line first, then the picture's size, then the names of the levels.
 - **The player** belongs to the stage, like the controls under a video, and can't be closed. It has the same controls and the same height at every level: Freeze or Full speed; a group of -1 cycle, Play and +1 cycle; the speed; the clock; and "Close-up", which opens the single cycles of one core. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did.
-- **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press or Enter on the edge gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
-- **The top bar** has one button for what runs and on which GPU, which opens a dialog, and the menu. The **status line** is at the bottom.
-- **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is behind the top bar's two buttons.
-- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and five settings each from a short list: cores (1 to 8) and lanes per core (1, 2, 4, 8, 16, 32), both since v0.0.6, warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). The address keeps what differs from the cube on the Standard GPU (`?run=network&gpu=big&warps=1&delay=96`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
+- **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press on the small bar in the middle of the edge, or Enter, gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
+- **Get started says the same whatever runs** ([U56](../design/open_questions.md#u56-what-get-started-says-when-there-are-more-workloads)): what this is, the way into the lessons, and four steps to try. Under them, "Running now" has the program's name, what it does, and "Choose another program", which opens the GPU dialog. Name and text belong to the program (`program.<name>.*` in the language files), so a new one needs no other text here, and a learner's own can bring its own.
+- **A dock that covers the stage always shows the way back** ([U54](../design/open_questions.md#u54-finding-the-way-back-from-a-dock-that-covers-the-stage)): "Show the GPU" at the right end of its tabs, with an arrow down. A press on any view brings the stage back too, also on the one that is chosen, and so does what a lesson does on the stage ("Do it for me"). A press on the edge beside its bar does nothing, so that the dock isn't lifted by mistake; dragging works along the whole edge.
+- **The top bar** ([U50](../design/open_questions.md#u50-the-top-bar-and-what-a-link-brings-back)) has on its left what acts on the machine: one button for what runs and on which GPU, which opens a dialog. On its right is what acts on the app: Share, the language and About, side by side. Below 760 px of width, these three fold into a menu. The **status line** is at the bottom.
+- **Every list to choose from** is drawn by the page (`js/ui/dropdown.js`), as in the 8800 simulator: a browser's own list opens in another place on each system. These are the languages, the speeds of the player and the settings in the GPU dialog. A list opens right under its button, or right over it where there is more room; that of the languages opens in place, under its row, in the folded menu. A button that shows what is chosen is as wide as the longest choice needs, so nothing beside it moves. The arrows, Home and End move in the list, Enter or Space chooses, Escape or a press elsewhere closes the list and nothing else.
+- **Where an action goes:** what is pressed again and again is in the player. What belongs to one level is in that level's bar, or at the foot of its panel. What is done once a session is in the top bar.
+- **The GPU dialog** ([U14](../design/open_questions.md#u14-choosing-and-changing-the-gpu-presets-and-which-knobs), built in v0.0.3, `js/ui/gpu.js`): what runs (the cube or the neural network), the three presets, and five settings each from a short list: cores (1 to 8) and lanes per core (1, 2, 4, 8, 16, 32), both since v0.0.6, warps per core (1, 2, 4, 8), memory channels (1, 2, 4, 8, 32) and the memory delay (6, 24, 96 cycles). A choice is written into the address, always with what runs and the preset by name, and with the settings that differ from the preset (`?run=network&gpu=tiny&lanes=4`). Get started has a button that goes from one to the other as well. Changing the GPU goes on with the same picture: frozen, it freezes again at the same cycle.
 - **Comparing** splits the stage into two halves at the same level and the same cycle, with two timelines on one scale below. It works at Picture and Chip; the other levels are grayed.
 - **Narrow windows:** see the table below. In a narrow player, words go before controls do: every control is there at every size. When there is no room beside the buttons, the clock stands above the timeline's right end.
 - Only the dock, the panel's list and a dialog scroll, never the page.
@@ -248,9 +251,30 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 | Row | A thread in the trail, a lesson in the list | The whole row is pressed; the chosen one has a white outline |
 | Dialog | Choosing the GPU, About | A title, a cross, the main act at the right of its foot |
 
-**What can be selected and dragged** follows what every app does. What is there to read can be selected and copied: the dock's texts, the program, the status line, a dialog's paragraphs. Controls, names and readings can't, so no press or drag on them marks text by accident. Only links can be dragged out of the page, and only the dock's edge and the timeline are there to be dragged. `tools/try-layout.mjs` checks it.
+**What can be selected and dragged** follows what every app does. What is there to read can be selected and copied: the dock's texts, the program, the status line, a dialog's paragraphs. Controls, names and readings can't, so no press or drag on them marks text by accident. Only links can be dragged out of the page, and only the dock's edge, the timeline and the laptop are there to be dragged. `tools/try-layout.mjs` checks it.
 
 **What can be pressed shows it:** the pointer becomes a hand, and the pixel, core or lane under it gets a thin light outline. A press beside a dialog closes it, like its cross and Escape, and changes nothing.
+
+### The logo
+
+A pane of glass over a chip, and under the glass its cores ([U49](../design/open_questions.md#u49-one-logo-and-where-it-is-used), 2026-12-23). It comes as the icon alone, and as the icon with "Glass GPU" in our own lettering: "Glass" thin and clear, "GPU" solid. `js/scene/logo.js` is its only drawing; `pnpm icons` makes the files in `images/` from it, and the laptop draws it itself.
+
+| Place | Version |
+|---|---|
+| Top bar | Icon and text, in color; on a phone the icon alone |
+| Browser tab | Icon alone, in its small drawing |
+| Home screen, installed app | Icon alone, in color, on a dark ground of its own |
+| Laptop's lid | Icon alone, in one bright metal |
+| GPU in the laptop | Icon and "GPU", in one light gray, below the cores. The cores stay plain squares: they show what the chip does, and aren't the logo |
+| About, README | Icon and text, large; in the README in one color on a light page |
+| Get started, Lessons, References | None: the top bar has it already |
+
+- **The name is never translated.** "Glass GPU" is a product's name, as "Windows" is: it is written this way in every language and every script, in the logo and in every text, so one drawing serves all of them. Where a language needs it, a short explanation in that language stands beside the name or after it, as text, and never inside the logo. A test checks that no text loses the name.
+- **The small drawing** is for 24 px or less: the cores stand further apart, and at 16 px every edge is on a whole pixel.
+- **In color only on a dark ground.** Elsewhere it has one color, and the glass is clear.
+- **No amber:** that means "act here" (P10).
+- **Free room** around it is at least a quarter of the icon's height. It is never stretched, outlined or drawn at an angle; only the laptop in the scene turns, and the logo with it.
+- **It doesn't act:** no button and no link looks like the logo.
 
 ### Keys and focus
 
@@ -258,18 +282,27 @@ Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-w
 
 - **K1. Keys go to the part that has focus.** No key works everywhere, so two parts never compete for one, and a text field (the code editor of v1.1, a lesson's answer) gets every key it understands.
 - **K2. In reading order, and one focus stop for each drawing, the code and the tabs:** the top bar, the rail, the bar and the parts of the stage, the player (its buttons, the timeline, the close-up), the dock. In a core, the warps (the stage) and the code are separate stops; the registers only show.
-- **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text.
+- **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text, but for the player's K.
 - **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
-- **K5. Keys for the player wherever focus is:** decided in v0.1.0, with the full list of keys. Until then the player works through its buttons, the timeline and the close-up.
+- **K5. The player has three keys** (v0.1.0, [U44](../design/open_questions.md#u44-keys-for-the-player-wherever-the-focus-is)): K plays or pauses, comma goes a cycle back, period a cycle on. They work while the focus is anywhere in the machine's frame (the rail, the stage, the player), and not in the dock, the menu, a list or a dialog. So they need no switch to turn them off, which WCAG 2.2 (2.1.4) asks of keys that work everywhere.
 - **K6. Focus never moves by itself.** It moves into a dialog, to what is chosen there, or the menu, and comes back when it closes. Nothing takes it when the page opens. Redrawing a part leaves it where it was. When the part that has it goes away (the trail, when the core opens), the stage takes it. Pressing a button that opens a lesson's step moves it to the step's title.
 - **K7. Focus can always be seen** (the amber ring), and every stop has a name for screen readers that says what its keys do. References lists them all under "Keys".
 
-The keys of v0.0.4:
+**For screen readers** (v0.1.0):
+
+- **The chip and the core say what they show** (`js/ui/spoken.js`): "Cycle 8,366. Warp 3: Running in this cycle. GET r1, %index. Lane 2: %index, = r1: 817." The sentence is made from the views' own data and words. It comes after each step, and when another core, warp or lane is selected, but never while the GPU plays, since it would be over before it is said.
+- **The stage takes the arrow keys itself,** so its role is `application`; the timeline and the close-up are sliders whose value is the stage and the cycle.
+- **What is said is written only when it changes.** The cycle counter isn't said at all.
+- **A button's name begins with the words that can be seen on it,** so that it can be called by voice. Its tooltip is its description.
+- **In high contrast,** where the system chooses the colors, what is chosen has the system's color for it. At 400% zoom, which is 320 pixels, everything still fits.
+
+The keys:
 
 | Part | Keys |
 |---|---|
+| Anywhere in the machine | K: play or pause; comma: a cycle back; period: a cycle on |
 | Rail | Arrows: the levels; Home, End: the first and the last; Enter: open it |
-| Stage, laptop | Enter: the picture |
+| Stage, laptop | Enter: the picture; arrows: turn it; Shift and arrows: move it; + and −: zoom; Home: as it was at first |
 | Stage, picture | Arrows: the selected pixel |
 | Trail | Up, Down: its threads; Home, End: the first and the last; Enter: select it |
 | Stage, chip | Arrows: the selected core; Home, End: the first and the last; Enter: open it |
@@ -280,6 +313,70 @@ The keys of v0.0.4:
 | Edge of the dock | Arrows: its size; Enter: much more room, or put it back |
 | Tabs | Left, Right: the next one; Home, End: the first and the last |
 | Menu | Up, Down: the items; Home, End: the first and the last; Escape: close it |
+
+### Links
+
+Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) and [U50](../design/open_questions.md#u50-the-top-bar-and-what-a-link-brings-back) (`js/ui/link.js`). What runs, and on which GPU, is in the address after `?`. **A link always names both,** also the cube on the Standard GPU (`?run=cube&gpu=standard`): what the page shows by itself may change one day, and a link may not. For the same reason the three presets are never changed once v1.0.0 is out; another GPU gets another name. A lesson brings its own GPU, so its link needs neither. **Share** in the top bar opens a dialog, as in the 8800 simulator: what the link should open (this moment, or only what runs; in a lesson, the lesson), the link itself, and "Copy link". Where one is comes after `#`:
+
+| Link | Opens |
+|---|---|
+| `#lesson=wait` | A lesson, by its name, at the step where the learner left off |
+| `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
+| `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
+| `#view=picture` | A view, while the GPU runs |
+
+After the place comes how the page is set up, and only what the sender changed:
+
+| Field | Values |
+|---|---|
+| `tab` | `lessons`, `refs`: the dock's tab |
+| `speed` | Cycles a second: 30 or 300 |
+| `closeup` | `open` |
+| `pane` | `code`, `registers`: what a narrow core view shows |
+| `code`, `line` | `plain`: the program in plain words; its marked line, from 1 |
+| `dockwidth`, `dockheight` | The dock's size in pixels, beside the machine and below it; `full`: lifted over the stage. A smaller window gives it what it has room for |
+
+- **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
+- **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
+- **A picture that a lesson made** has no number. Once the lesson is left, a link brings back the view and the page, with the GPU's own first picture, and Share says so.
+
+A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
+
+### Back and Forward
+
+Decided in [U52](../design/open_questions.md#u52-the-browsers-back-and-forward) (2026-12-24). The browser's Back and Forward go through the four views, and nothing else: each view fills the stage, so it is a page to its reader.
+
+- **They do what the view's own button does.** A frozen picture stays frozen, in the same cycle, and going to the chip or a core while the GPU runs freezes it (U4). A dialog over the stage closes.
+- **Only a view that the reader goes to is an entry:** by its button, on the stage, by "Watch this thread", and by "Full speed", which leads from inside the chip to the laptop. A view that a lesson's step or the page itself opens takes the place of the entry before it. Back doesn't leave a lesson or go back to an earlier step, and it passes by a view that the lesson hasn't come to.
+- **The address names the view** (`#view=chip`), but for the laptop, where the page begins, and for lessons, whose steps choose the view. So a refresh stays in the view. It doesn't keep the moment: in the chip and in a core it freezes the first picture again. Share has the link to the moment. An opened link stays in the address as long as it is true.
+- What runs, and on which GPU, isn't undone by Back.
+
+### What the browser keeps
+
+Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-12-24). The page keeps a reader's own choices in the browser's local storage, for the next time at the bare address:
+
+| Name | Holds |
+|---|---|
+| `glass-gpu.language` | The language, once chosen. Until then, the browser's own |
+| `glass-gpu.lessons` | Which steps of the lessons are done, and the guesses |
+| `glass-gpu.page` | How the page is set up, in the words of a link: `dockwidth`, `dockheight`, `speed`, `closeup`, `code` |
+
+- **How one likes the page is kept, and where one is isn't.** The view, the frozen moment, the open tab and the lifted dock are not (the view is in the address): the bare address begins at the beginning, and for a place there are links. What runs, and on which GPU, is in the address, so it is still there after a refresh.
+- **Only one's own choices.** What a link sets up is for that visit, and in a lesson the steps set the controls, so neither changes what is kept. The dock's size is kept from anywhere.
+- **A link goes before what is kept,** field by field.
+- **What is as at first isn't kept,** so a later release can change it. A dock dragged to within 10 px of its own size has its own size again, which depends on the window.
+- Nothing is sent anywhere, and without local storage the page works the same, but forgets.
+
+### The laptop
+
+Decided on 2026-12-17 ([U2](../design/open_questions.md#u2-does-the-zoom-start-outside-at-a-laptop)), built in v0.1.0, and since [U47](../design/open_questions.md#u47-a-laptop-that-can-be-turned-and-looks-like-one) a model that can be turned (`js/scene/`, `js/ui/laptop.js`). It answers **"Where is the GPU, and where is its picture?"**
+
+- It is the only thing in 3D, drawn with three.js as in the 8800 and Leibniz simulators, so that the models of the series could stand in one scene one day. It is made in code from few faces, lit so that round corners look round, and isn't any real laptop.
+- **By hand** it is turned with a drag, moved with the other button or two fingers, and zoomed with the wheel or a pinch, within limits: never from underneath, and never out of sight. A press without a drag selects. Three buttons in the bar, "Reset view", − and +, and the keys do the same. It never turns by itself, and whoever leaves it and comes back finds it as it was at first.
+- **The screen** shows the GPU's own picture, pixel by pixel, and **the chip** has as many cores as this GPU, each in the color of what it does now. It lies inside the case, under a window that closes level with the right palm rest, and lights the board around it while cores run. The logo's icon and "GPU" are printed on it, the same in every language, and the icon is on the back of the lid ([The logo](#the-logo)). Both places have an amber edge, which turns white under the pointer, and nothing is written around the laptop ([U48](../design/open_questions.md#u48-the-laptop-without-names-around-it-and-the-gpu-inside-it)). What can't be seen can't be selected.
+- Nothing stands out of the case that wouldn't on a real one: the keys are level with it, and the pad lies a little lower.
+- **While three.js loads,** the stage stays empty, for about 0.3 seconds on a fast connection. **Without WebGL,** a simpler drawing with the same proportions has its place. It can't be turned, and the buttons for it aren't shown. A slow computer gets the model without cast shadows and in fewer pixels.
+- **Going in and out** moves the eye. Into the screen, it ends straight in front of it, with every pixel exactly where the picture view has it; into the chip, straight above it. The level changes at once, and only the drawing takes its 0.9 seconds, so nothing waits for it. Any press or key ends it, and with less motion asked for, there is none.
 
 ### The picture view
 
@@ -292,7 +389,7 @@ Decided on 2026-12-17 ([U8](../design/open_questions.md#u8-the-picture-view)). I
 - **The stages before the pixels** ([U13](../design/open_questions.md#u13-the-stages-before-the-pixels-showing-them-and-how-general-to-make-it)): while frozen, each corner appears on the picture as a dot in the cycle its thread stores it, and each triangle as a thin gray outline when its thread writes it; one that faces away is dashed and fainter. The pixels then fill in under them. The laptop's screen shows them too, since it is the same picture at the same moment (P10); the selection is only on the picture view. Selecting a stage's name on the timeline, or pressing its number, goes to where it begins.
 - **The picture is as large as the laptop's screen,** 48 × 30 pixels, for every workload that draws ([U25](../design/open_questions.md#u25-the-shape-of-the-picture-square-or-as-wide-as-a-laptops-screen)). The size belongs to the screen, not to the GPU, and the texts say it so: a kernel is told the width as an argument, and the machine knows of no picture. References explains it under "The GPU and the screen": where the picture is, why it has this size, and that a GPU doesn't always make one. On the laptop the picture fills the screen to its edges.
 - **Rows and columns** are numbered along the picture's left and top edges, from zero as in the kernels, and those of the selected pixel are white. The trail and the status line name them in the same words: "row 15, column 24".
-- **The lines between pixels** are the same on every screen the picture is on: #0c0c0c, one pixel of the screen wide, on whole pixels of the screen, so none is blurred into its neighbours. They are drawn, not left as gaps that show whatever is behind.
+- **The lines between pixels** are the same on every screen the picture is on: #0c0c0c, one pixel of the screen wide, on whole pixels of the screen, so none is blurred into its neighbors. They are drawn, not left as gaps that show whatever is behind.
 - **All of it comes from the workload's description of its memory** (`js/workloads/regions.js`): regions of records, each of a fixed kind, and the kernel that writes them. A kind always looks the same, in every workload (P10), and everything drawn is a word in memory read as the region says (P8). Kinds come with the workload that first needs them: points, triangles and images with the cube; maps (numbers that become an image), plain numbers and points of two sorts with the neural network.
 
 ### The neural network
@@ -320,7 +417,7 @@ Decided on 2026-12-17 ([U9](../design/open_questions.md#u9-the-chip-view)). It a
 
 When it plays too fast to follow a request (more than 6 cycles per screen frame), wires and tubes show how busy they are instead. For the Big GPU the channels stand upright and the wires are left out.
 
-To be checked before v1.0.0: the lanes' quick color changes while playing fast, against the limit for flashing lights.
+**Nothing flashes.** While it plays, a lane fades to the color of its next state, in about 0.2 seconds, instead of jumping ([U46](../design/open_questions.md#u46-lanes-that-flash-while-the-gpu-plays), `js/ui/fade.js`). Where it changes faster than one can see, its color is a mixture that says how much it works. As soon as it stops, and at each single step, every lane has exactly its state's color. `tools/try-flashes.mjs` measures the page against the limit of WCAG 2.2 (2.3.1), three large flashes a second.
 
 Built in v0.0.3 (`js/ui/chip.js`, with `chipAt` in `js/ui/frozen.js`). Going into the chip while the GPU runs freezes the picture, and the status line says why until the learner selects something or moves the time. Selecting a core selects the thread it works on now, or the one nearest to now; selecting a lane selects its thread. On the stage, the arrow keys move between cores. Channels stand upright when there are more than 8 of them.
 
@@ -332,7 +429,7 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 - **The instruction as a sum:** `r11`, `× r4`, `+ r12`, `= r12`, with each lane's own numbers. Lanes that sit out show a dot. A branch shows "yes" or "no" for each lane.
 - **Why the warp waits,** in one line, with the register or the warp it waits for.
 - **A number that isn't there yet** sits on the color of what it waits for: teal while it is computed, blue while it comes from memory.
-- **All registers of the selected thread,** and only of that one. When there is too little room for all of them, the view says so.
+- **All registers of the selected thread,** and only of that one. A thread that sits out keeps its numbers, and the box shows them ([U58](../design/open_questions.md#u58-the-registers-of-a-thread-that-sits-out-an-instruction)). When there is too little room for all of them, the view says so.
 - **The code,** with a narrow column for each warp that marks where it is. It scrolls only when the line would leave the panel.
 - **The bar above the numbers and the code** ([U18](../design/open_questions.md#u18-where-the-controls-for-a-warps-instructions-are)) names the selected warp and has "Previous instruction" and "Next instruction", which go to the last and the next time it runs one. It stays in that warp's place when other threads take it over, and is there whichever half a narrow stage shows.
 - For the Big GPU there are numbers for the eight lanes around the selected one.
@@ -371,6 +468,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
+- **The list of lessons begins with why to learn this,** in three sentences ([U62](../design/open_questions.md#u62-why-to-learn-this-in-the-lessons-tab)).
 
 As built in v0.0.4, where the design left something open:
 
@@ -388,12 +486,26 @@ As built in v0.0.4, where the design left something open:
 
 As built in v0.0.6 ([U32 to U36](../design/open_questions.md#u32-the-lessons-as-a-whole)), for students who know a simple processor but no GPU:
 
-- **Eight lessons around one question,** why a GPU is so fast: 0, "One worker against a GPU"; 1, "One worker"; 2, "Many at once"; 3, "Never wait"; 4, "From corners to pixels"; 5, "A neuron draws a line"; 6, "It teaches itself"; 7, "Build your own GPU". They have 38 steps in all.
-- **"One worker" is our GPU with one core, one warp and one lane,** and never called a CPU. With one lane, the core view calls its rows "Thread 744", not "Warp 1", and the code view speaks of the program, not of a warp.
+- **Eight lessons around one question,** why a GPU is so fast: 0, "A simple processor against a GPU"; 1, "Inside a simple processor"; 2, "Many threads at once"; 3, "Keep the cores busy"; 4, "How a GPU draws a cube"; 5, "A neuron draws a line"; 6, "A neural network learns"; 7, "Build your own GPU". They have 38 steps in all.
+- **The "simple processor" is our GPU with one core, one warp and one lane,** and never called a CPU. (In the code it is the `worker`.) With one lane, the core view calls its rows "Thread 744", not "Warp 1", and the code view speaks of the program, not of a warp.
 - **Each step has one new word at most,** in bold where it is explained. The first time a word from before comes up in a step, it has a thin dotted line and can be pressed: its meaning opens in the card, and a second press closes it.
 - **No step has more than 45 words before its task,** and a guess, or something to turn, comes in each lesson's first half. Lesson 0 is the exception: three short steps show the controls before the race. Tests check all of this.
 - **Programs open in plain words** in lessons 1 and 2, and as instructions from lesson 3 on.
 - **A step can bring its own controls,** under its task: three sliders for a neuron, or four rows with − and + for the parts of a GPU. They stay in place while the card above them changes, and keep the focus.
 - **A neuron set by hand** runs on the GPU at full speed. While a slider moves, the page always runs the newest setting, and leaves out those in between that it has no time for.
-- **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Run it" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
+- **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Draw the cube" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
 - **Progress from v0.0.5** can't be carried over, since the steps are others: the lessons start anew.
+
+### References
+
+What one looks up, on one page ([U63](../design/open_questions.md#u63-what-references-holds-and-how-it-looks), `js/ui/refs.js`), in this order:
+
+- **A row of links at the top** goes to each part. It is one stop for the Tab key; the arrows move through it, and Enter goes to the part, whose title then has the focus.
+- **This GPU:** the GPU that runs, drawn with its own cores, warps, lanes and channels, and a table of its settings with what each part does. Green is a warp that runs and blue is memory, as in the views. It is drawn anew when one chooses another GPU.
+- **Words** in three groups: the work, the machine, the neural network.
+- **A program:** adding two lists, as a loop for a processor and as a kernel, and the cycles that it takes.
+- **A real GPU:** a photo of one ([U61](../design/open_questions.md#u61-a-picture-of-a-real-gpu)), and a table with what is simpler here. A long text is behind "More about this".
+- **Colors and shapes,** painted by the code that paints the views.
+- **Questions** about the screen and the network open one by one.
+- **Keys** as key caps, for each part of the page.
+- **Read more:** other pages about GPUs, each with what it is good for. They open in a tab of their own.

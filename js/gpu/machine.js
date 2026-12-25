@@ -1,4 +1,4 @@
-// The GPU: its state, and what happens in each cycle (docs/architecture.md, section 3).
+// The GPU: its state, and what happens in each cycle (docs/gpu-architecture.md).
 //
 // All state is in typed arrays over one block of memory, so a copy of the whole machine
 // is one copy of that block. Nothing is allocated while the machine runs.

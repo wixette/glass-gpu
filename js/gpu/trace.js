@@ -1,5 +1,5 @@
-// The recording of a frame, and the questions one can ask it (docs/architecture.md,
-// section 5). `createRecorder` listens to the machine; `createTrace` answers.
+// The recording of a frame, and the questions one can ask it (docs/app-architecture.md,
+// section 4). `createRecorder` listens to the machine; `createTrace` answers.
 // What lies between them is plain data, so it can be handed from the Worker to the page.
 //
 // Cycles in a recording count from the start of the frame, through all its launches.

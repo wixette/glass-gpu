@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.0 (2026-12-25)
+
+It is ready for everyone.
+
+- The laptop is a real model in 3D, with the GPU's own picture on its screen and its cores on the chip, which can be seen inside the case through a window in the right palm rest. Drag to turn it, use the wheel or two fingers to zoom, or the buttons and keys. It is drawn with three.js, like the models of the other simulators of the series.
+- Selecting its screen or its chip goes there: into the screen until the picture is the picture view's, or down onto the chip. It takes less than a second, any press or key ends it, and it is left out if the system asks for less motion.
+- While the GPU plays, a lane fades from one state to the next instead of jumping, so nothing flashes, at any speed. When it stands still, the colors are exact.
+- One logo everywhere: a pane of glass over a chip, with the name in its own lettering. It is on the top bar, the browser tab, the laptop's lid and its GPU.
+- Keys for the player, from anywhere in the machine: K plays or pauses, comma and period go a cycle back and on.
+- Screen readers hear what the chip and the core show, after every step: each warp, the instruction, and the selected thread's numbers. The timeline is a slider for them. Buttons can be called by the words on them, and high contrast shows what is chosen.
+- Share, in the top bar: a link to the open lesson, or to the very moment that is frozen, with its picture, cycle, view and thread, and with the page as you set it up: the dock, the speed, the close-up and the marked line.
+- The browser keeps the dock's size, the speed, the close-up and "Plain words" for your next visit.
+- A dock that covers the GPU says how to get back: "Show the GPU" beside its tabs. Any view's button brings the GPU back too, and only a press on the small bar of the dock's edge lifts it.
+- Clearer English: titles, buttons, questions and answers say what they are about. "One worker" is now "the simple processor", and five lessons have a new title.
+- Get started says the same whatever runs, and under "Running now" what the program does, with a button to choose another one.
+- Ten languages, for the whole page and all lessons: English, Spanish, French, German, Italian, Brazilian Portuguese, Chinese (Simplified and Traditional), Japanese and Korean. The page starts in your browser's language if it is one of them; the list at the top, or `?lang=` in the address, chooses another.
+- Every list to choose from (the languages, the speeds, the settings of a GPU) is drawn by the page and looks and works the same in every browser, right beside its button.
+- On a phone, the warps of a GPU with many cores or warps stay inside their cores on the chip, and are as wide as the core.
+- The browser's Back and Forward go through the four views: laptop, picture, chip and core. A refresh stays in the view.
+- The registers of a thread that sits out an instruction show the numbers it holds, not 0. A number still on its way keeps its color until it is there.
+- A link to the first lesson opens it with the GPU running, not with a dark screen.
+- A link that asks for a workload this version doesn't have says so, instead of opening the cube without a word.
+- The top bar shows what runs beside the name, and Share, the language and About as buttons. A narrow window folds them into a menu.
+- A README that shows and says what one can do here. Its pictures, and more pictures and short clips for posts, in any of the ten languages, are taken from the page itself by one command each.
+- Full speed and Play say what they do, in their tooltips. While Play runs, the line at the bottom says that this picture is being drawn again.
+- The GPU has a description of its own, with diagrams: its parts, the inside of a core, the way to memory, and how long things take. The instruction set fits on one page, with kernels to read. The README has a short summary of both.
+- References shows more and is easier to read: the GPU that runs as a drawing, the words in tables, a small program with the cycles it takes, a photo of a real GPU, questions that open, key caps, and links to other pages about GPUs. A row of links at its top goes to each part.
+- The Lessons tab says first why it is worth knowing how a GPU works.
+- After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
+
 ## 0.0.6 (2026-12-22)
 
 It begins where you are.

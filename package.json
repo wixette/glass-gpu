@@ -1,6 +1,6 @@
 {
   "name": "glass-gpu",
-  "version": "0.0.6",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "See inside a GPU: from a spinning cube or a learning neural network down to every thread and every clock cycle, in the browser.",
@@ -19,6 +19,8 @@
     "test": "node --test \"tests/**/*.test.js\" \"tools/*.test.mjs\"",
     "typecheck": "tsc -p tsconfig.json",
     "vendor": "node tools/vendor.mjs",
+    "icons": "node tools/icons.mjs",
+    "diagrams": "node tools/diagrams.mjs",
     "stamp": "node tools/stamp.mjs",
     "version": "node tools/stamp.mjs",
     "serve": "python3 -m http.server 8000"
@@ -27,6 +29,8 @@
     "@fontsource-variable/roboto-flex": "5.3.0",
     "@material-symbols/svg-400": "0.51.0",
     "@types/node": "24.19.2",
+    "@types/three": "0.186.0",
+    "three": "0.186.1",
     "typescript": "7.0.2"
   }
 }

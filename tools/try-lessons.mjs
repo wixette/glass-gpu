@@ -1,17 +1,19 @@
 // Plays every lesson on the page in headless Chrome, with "Do it for me", at the four sizes of
-// the UI design and in both languages (design/mvp-plan.md, v0.0.4). It checks that each step
+// the UI design, in English and with long words (design/mvp-plan.md, v0.0.4). It checks that each step
 // opens, waits and can be done, that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
-//     node tools/try-lessons.mjs [folder for the screenshots] [which sizes, such as en-phone,long-phone]
+//     node tools/try-lessons.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
+import { longWords } from "./long-words.mjs";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
 const out = process.argv[2], only = process.argv[3]?.split(",");
 if (out) mkdirSync(out, { recursive: true });
-const browser = await openBrowser({ width: 1366, height: 650 });
+let long = false;
+const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => long) });
 let failed = false;
 const fail = (/** @type {string} */ s) => { failed = true; console.log(`FAIL ${s}`); };
 // As a person does it with the keys: the focus first, and the press a little later. In the same moment,
@@ -31,8 +33,9 @@ const look = () => browser.evaluate(`(() => {
 const until = async (so, ms) => { for (let i = 0; i < ms / 50; i++) { const r = await look(); if (so(r)) return r; await sleep(50); } return look(); };
 
 try {
-  for (const lang of ["en", "long"]) for (const [size, [w, h]] of Object.entries(SIZES)) {
+  for (const lang of new Set(["en", "long", ...(only ?? []).map((x) => x.replace(/-\w+$/, ""))])) for (const [size, [w, h]] of Object.entries(SIZES)) {
     if (only && !only.includes(`${lang}-${size}`)) continue;
+    long = lang === "long";
     await browser.resize(w, h);
     await browser.load(`?lang=${lang}`);
     await browser.evaluate("localStorage.removeItem('glass-gpu.lessons')");

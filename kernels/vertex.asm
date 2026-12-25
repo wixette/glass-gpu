@@ -40,7 +40,7 @@
         FMUL  r18, r15, r16
         FMAD  r19, r10, r18, r17  ; screen x
         FMUL  r20, r12, r18
-        FSUB  r20, r21, r20       ; screen y, downwards
+        FSUB  r20, r21, r20       ; screen y, downward
 ;@ 6
         LI    r2, 3
         SHL   r2, r1, r2          ; output records are 8 words

@@ -327,7 +327,7 @@ Both modes must produce bit-identical outputs, and this is checked in CI. The us
 - **Click a thread or core** to highlight every output it produced.
 - **Click a memory request** to see its queue wait and the channel it used.
 - **Compare two runs** side by side, for example with the divergence extension off and on.
-- **Time travel:** step backwards and forwards; machine state is small enough to snapshot frequently.
+- **Time travel:** step backward and forward; machine state is small enough to snapshot frequently.
 
 ### 7.3 Lesson pattern
 

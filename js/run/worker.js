@@ -1,4 +1,4 @@
-// The Worker's end of the line to the page (docs/architecture.md, section 6). The engine
+// The Worker's end of the line to the page (docs/app-architecture.md, section 5). The engine
 // runs only here. The page asks, and every answer names its question.
 //
 // It does one job at a time, in the order asked. Long jobs run in slices, and after about

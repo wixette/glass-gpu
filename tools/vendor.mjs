@@ -1,5 +1,5 @@
-// Copies the browser files of the page's libraries from node_modules into vendor/: the font,
-// which css/fonts.css names, and the icons the page uses, written into one module of SVG
+// Copies the browser files of the page's libraries from node_modules into vendor/: three.js,
+// which the page finds through its import map, the font, which css/fonts.css names, and the icons the page uses, written into one module of SVG
 // paths, vendor/material-symbols/icons.js. Run `pnpm vendor` after changing a version in
 // package.json or the list of icons below; tests/vendor.test.js fails while vendor/ is out
 // of date. Taken over from the Leibniz simulator.
@@ -12,6 +12,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** Files the pages need, by package. Addons import each other by relative path. */
 export const VENDORED = {
+  // the same version as the Leibniz simulator's, so that the series' models can share a scene (U47)
+  three: ["LICENSE", "build/three.module.js", "build/three.core.js", "examples/jsm/controls/OrbitControls.js"],
   // Roboto Flex, weight and width axes (titles are a little wider), every subset but CJK.
   "@fontsource-variable/roboto-flex": [
     "LICENSE",
@@ -38,6 +40,7 @@ export const ICONS = [
   "close",
   "developer_board",
   "explore",
+  "home",
   "fast_forward",
   "image",
   "info",
@@ -51,10 +54,12 @@ export const ICONS = [
   "pause-fill",
   "play_arrow-fill",
   "school",
+  "share",
   "translate",
   "tune",
   "visibility",
   "zoom_in",
+  "zoom_out",
 ];
 
 /**

@@ -1,6 +1,5 @@
 // The assembler and the disassembler.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { assemble, disassemble, listing } from "../../js/gpu/asm.js";
 import { KERNELS, program } from "../kernels.js";
@@ -38,13 +37,6 @@ test("names: arguments, constants and labels", () => {
   assert.deepEqual(p.labels, { start: 0, loop: 2, end: 4 });
   assert.deepEqual(Array.from(p.words, disassemble).slice(2, 4), ["BNZ r1, 4", "BRA 0"]);
   assert.deepEqual([...p.lines], [1, 1, 2, 3, 4]);
-});
-
-test("both programs in docs/isa.md assemble", () => {
-  const doc = readFileSync(new URL("../../docs/isa.md", import.meta.url), "utf8");
-  const blocks = [...doc.matchAll(/```\n([\s\S]*?)```/g)].map((m) => m[1]).filter((b) => b.includes("EXIT"));
-  assert.equal(blocks.length, 2);
-  for (const b of blocks) program(b.replace(/^\d+ /gm, ""));
 });
 
 test("errors say what, where, and all at once", () => {

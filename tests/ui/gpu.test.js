@@ -3,24 +3,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/ui/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 
 test("an address names a preset and settings; anything else is left as the preset has it", () => {
   assert.deepEqual(choiceOf(""), { preset: "standard", changes: {} });
-  assert.deepEqual(choiceOf("?gpu=big&warps=1&delay=96&lang=long"), { preset: "big", changes: { warps: 1, latency: 96 } });
+  assert.deepEqual(choiceOf("?gpu=big&warps=1&delay=96&lang=en"), { preset: "big", changes: { warps: 1, latency: 96 } });
   assert.deepEqual(choiceOf("?gpu=huge&warps=3&channels=4&delay=-1"), { preset: "standard", changes: {} }, "unknown, not in the list, or the preset's own");
-  assert.equal(searchOf("?lang=long&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=long&channels=1");
-  assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "");
+  assert.equal(searchOf("?lang=en&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=en&run=cube&gpu=standard&channels=1");
+  assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "?run=cube&gpu=standard");
   for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }, WORKER, { preset: "standard", changes: { cores: 3, lanes: 16 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);
 });
 
 test("an address can name the neural network", () => {
   assert.deepEqual(choiceOf("?run=network&gpu=big"), { runs: "mlp", preset: "big", changes: {} });
   assert.deepEqual(choiceOf("?run=planets"), { preset: "standard", changes: {} });
-  assert.equal(searchOf("?lang=long", { runs: "mlp", preset: "standard", changes: { warps: 1 } }), "?lang=long&run=network&warps=1");
-  assert.equal(searchOf("?run=network&gpu=big", { preset: "standard", changes: {} }), "");
+  // the page says so, if it doesn't have what the address asks for
+  assert.deepEqual(["", "?gpu=big", "?run=cube", "?run=network&gpu=tiny", "?run=planets", "?run="].map(knownRun), [true, true, true, true, false, false]);
+  assert.equal(searchOf("?lang=en", { runs: "mlp", preset: "standard", changes: { warps: 1 } }), "?lang=en&run=network&gpu=standard&warps=1");
+  assert.equal(searchOf("?run=network&gpu=big", { preset: "standard", changes: {} }), "?run=cube&gpu=standard");
 });
 
 test("every preset with every value of every setting runs the cube, and draws the same picture", () => {

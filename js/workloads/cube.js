@@ -39,7 +39,7 @@ const LIGHT = [-0.4, 0.6, -0.693];
  * @property {number} height
  * @property {number} start     the angle of frame 0, in radians
  * @property {number} perTurn   frames in one turn. The angle starts over after each, so it stays exact
- * @property {number} tilt      how far it leans towards the viewer
+ * @property {number} tilt      how far it leans toward the viewer
  * @property {number} distance  from the eye to the cube's center. From 4.75 on, every corner
  *   stays inside the picture however the cube is turned
  * @property {boolean} cull     leave out the triangles that face away

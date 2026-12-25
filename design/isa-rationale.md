@@ -128,6 +128,41 @@ Taken by the owner on 2026-12-12:
 2. The eight principles are accepted as written.
 3. The deliberate differences in section 4 stand. Compares write to ordinary registers (C11), not predicate registers: the difference is worth keeping for its clear benefit to learners.
 
+## 8. What the first kernels showed
+
+Written on 2026-12-13, with the specification, and moved here from it on 2026-12-25. The numbers are those of the prototype; today's are in [isa.md](../docs/isa.md#7-the-kernels-of-the-simulator).
+
+All kernels of the MVP were written in this assembly and run as real 32-bit words by a throwaway prototype, [experiments/isa-check](../experiments/isa-check/). Every result was compared with plain JavaScript doing the same arithmetic: 36 frames of the cube, the 1,024 points of the MLP's map, and the weights after each of 200 training steps. All were identical, bit for bit.
+
+| Kernel | Threads | Instructions in the kernel | Run per thread, on average | Thread-instructions |
+|---|---|---|---|---|
+| Vertex transform | 8 | 44 | 44 | 352 |
+| Triangle setup | 12 | 152 | 101 | 1,212 |
+| Raster, 32×32 | 1,024 | 52 | 177 | 181,241 |
+| MLP inference, 32×32 | 1,024 | 97 | 356 | 364,544 |
+| MLP gradient, 64 samples | 64 | 91 | 1,719 | 110,016 |
+| MLP update | 114 | 26 | 467 | 53,238 |
+
+The prototype drew 32 × 32 pixels. The page's pictures are 48 × 30 ([U25](open_questions.md#u25-the-shape-of-the-picture-square-or-as-wide-as-a-laptops-screen)): 1,440 threads for the pixels. Since then, the vertex and the MLP inference kernels are told where the picture's middle or first point is in each direction, which takes one more instruction each. The network's map is made visible by a kernel of its own, `mlp_color`: 38 instructions, one thread per pixel ([U26](open_questions.md#u26-what-does-the-screen-show-when-a-workload-makes-no-picture)).
+
+What this showed:
+
+- **32 registers are right.** The largest kernel uses 25, so 16 would not have been enough.
+- **Less work than D15 assumed.** A cube frame takes about 180,000 thread-instructions, and 200 training steps about 33 million, not 100 million.
+- **Training needs neither shared memory nor atomics** in v1.0, as A3 hoped: one launch computes each sample's errors, and a second has one thread per parameter add up its gradient.
+- **Nine of the draft's 41 instructions were used by no kernel.** Five stayed, because anyone changing a kernel would expect them: `SUB`, `SHR`, `SLT`, `FMIN`, `BRA`. Four became reserved codes (C19).
+- **No integer multiply-add, and no shift or multiply by a constant.** They would save a few instructions at the start of a kernel and none in the inner loops, so they haven't earned a place.
+
+## 9. Details filled in by the specification
+
+Earlier decisions left these open.
+
+- **Two formats instead of three.** D3 sketched a separate branch format. Putting the tested register in the `ra` field makes branches ordinary I instructions.
+- **Names.** Operands are `ra`, `rb`, `rc` (D3 had `rs`, `rt`, `ru`). `GET` replaces `S2R`, which is NVIDIA's name.
+- **`NOP` is a pseudo-instruction,** since `ADDI r0, r0, 0` does the same.
+- **Registers start at 0,** so that a forgotten initialization gives the same result every time (see C22).
+- **`SIN` and `COS` take radians,** as in textbooks, and give NaN beyond 8192 rather than a wrong number.
+
 ## Sources
 
 Read on 2026-12-12.

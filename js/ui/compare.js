@@ -1,7 +1,7 @@
 // Two GPUs side by side (docs/ui-design.md, "Comparing two GPUs"): the same picture, at the
 // same cycle, on the stage; and two timelines on one scale below. While a lesson's guess is
 // open, the right GPU is drawn only as far as the learner has seen it.
-import { num, percent, t, tn } from "../l10n/l10n.js";
+import { listed, num, percent, t, tn } from "../l10n/l10n.js";
 import { paintChip } from "./chip.js";
 import { SETTINGS, isWorker } from "./gpu.js";
 import { SELECTED, box, font, text } from "./paint.js";
@@ -28,9 +28,9 @@ export function namesOf(sides) {
 /**
  * The stage, in two halves.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Side[]} sides
- * @param {{level: "picture" | "chip", cycle: number, span: number, stageName: (kernel: string) => string, instruction: (kernel: string, pc: number) => string}} look
+ * @param {{level: "picture" | "chip", cycle: number, span: number, stageName: (kernel: string) => string, instruction: (kernel: string, pc: number) => string, fade?: import("./fade.js").Fade}} look
  */
-export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, instruction }) {
+export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, instruction, fade }) {
   const small = w < 480, sp = small ? 8 : 20, hw = (w - 3 * sp) / 2, names = namesOf(sides);
   sides.forEach(({ view, config }, i) => {
     const x = sp + i * (hw + sp), over = cycle >= view.end - 1, now = Math.min(cycle, view.end - 1), all = view.width * view.height;
@@ -53,7 +53,7 @@ export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, in
     g.save();
     g.translate(x, top);
     paintChip(g, hw, h - top - 10, view.chipAt(now, span), {
-      config, stage: stageName(kernel), selected: null, core: -1, done: over, fill: true,
+      config, stage: stageName(kernel), selected: null, core: -1, done: over, fill: true, fade, side: i,
       instruction: (pc) => instruction(kernel, pc), pickCore: () => {}, pickLane: () => {},
     });
     g.restore();
@@ -81,7 +81,7 @@ export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess,
   sides.forEach(({ view, config }, i) => {
     const y = i * rowH, hidden = secret && i > 0, two = h >= 50, lw = x0 - 10;
     text(g, names[i], 0, y + (two ? rowH / 2 - 6 : rowH / 2), { size: small ? 11 : 13, weight: 600, max: lw });
-    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : `${t("compare.cycles", { n: view.end })}, ${t("timeline.busyShort", { share: percent(view.busy) })}`, 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
+    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : listed([t("compare.cycles", { n: view.end }), t("timeline.busyShort", { share: percent(view.busy) })]), 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
     g.save();
     if (hidden) { g.beginPath(); g.rect(x0, y, Math.max(0, X(Math.min(cycle + 1, view.end)) - x0), rowH); g.clip(); }
     const bar = Math.max(1, Math.floor(X(view.end) - x0));
