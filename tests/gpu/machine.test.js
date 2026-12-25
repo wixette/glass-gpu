@@ -1,4 +1,4 @@
-// The machine: cycle counts worked out by hand from docs/architecture.md, section 3,
+// The machine: cycle counts worked out by hand from docs/gpu-architecture.md, section 6,
 // coalescing, divergence, failures, and copies.
 import assert from "node:assert/strict";
 import { test } from "node:test";

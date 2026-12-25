@@ -1,5 +1,5 @@
 // A session runs a workload on a machine, frame by frame, remembers its history, and can
-// return to any cycle (docs/architecture.md, sections 4 and 5).
+// return to any cycle (docs/app-architecture.md, sections 3 and 4).
 //
 // Everything that takes time is a generator that stops every few thousand cycles, so
 // that the Worker can look for messages in between. It may be dropped at any of these

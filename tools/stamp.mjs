@@ -20,8 +20,8 @@
 // - the kernels, which the page fetches itself, take the version from the URL of the
 //   module that loads them (import.meta.url);
 // - the Worker's modules can't be mapped: an import map doesn't reach into a Worker. The
-//   page renews them itself after a release (js/run/client.js, docs/architecture.md,
-//   section 6).
+//   page renews them itself after a release (js/run/client.js, docs/app-architecture.md,
+//   section 5).
 //
 // The pages themselves are never cached for long (see the README), so they are always
 // the newest, and so are the names in them.

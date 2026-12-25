@@ -1,4 +1,4 @@
-// The page's end of the line to the Worker (docs/architecture.md, section 6): every
+// The page's end of the line to the Worker (docs/app-architecture.md, section 5): every
 // question gets a promise for its answer. A job that was stopped answers null.
 import { WORKER_FILES } from "./files.js";
 
@@ -91,7 +91,7 @@ export function createClient(port) {
  * Starts the Worker. An import map doesn't reach into a Worker, so after a release the
  * browser could go on giving it its old files from the cache. When the version is not the
  * one of the last visit, the page first asks the server for each of them again, which
- * renews the cache (docs/architecture.md, section 6). On other visits it costs nothing.
+ * renews the cache (docs/app-architecture.md, section 5). On other visits it costs nothing.
  * @param {string} version
  * @returns {Promise<Worker>}
  */

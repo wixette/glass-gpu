@@ -1,5 +1,5 @@
 // The page starts here: it assembles the kernels, starts the Worker, opens the cube on the
-// Standard GPU, or what the address names, and hands over to the page (docs/architecture.md, section 6).
+// Standard GPU, or what the address names, and hands over to the page (docs/app-architecture.md, section 5).
 import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
 import { loadLocale, pickLocale, setLocale } from "./l10n/l10n.js";

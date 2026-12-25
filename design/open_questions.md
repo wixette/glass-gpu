@@ -143,6 +143,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
+| F25 | Where the GPU is described, and how | Operations | P1 | Decided |
 | D1 | Engine language | Direction §13 | P0 | Decided |
 | D2 | Kernel language for learners | Direction §13 | P1 | Decided |
 | D3 | Instruction encoding | Direction §13 | P0 | Decided |
@@ -1161,7 +1162,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: the least work now, about a day.
     - Cons: the trail is already cube-only; a second cube-only piece makes the move to the neural network (v0.0.5) and to learners' own workloads (v1.1) larger, and the refactoring comes when the code is no longer fresh.
   - **B. Each workload describes its memory, as plain data, with a small fixed set of kinds.** A workload already says what it writes and where its output is. It would also say what its regions of memory hold, and how they look: for example "8 points, x and y at words 0 and 1 of every 8, from address 256", "12 triangles of 16 words from 512, their corners in the index list at 64, word 0 is 0 when they face away", "an image of 32 × 32 from 1024". The picture draws whatever regions there are, as far as they are written in this cycle. The same description names any address ("triangle 5, word 2"), so the trail can follow any workload's data through `writerOf` and `sourceOf`, and isn't cube-only any more.
-    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterward (architecture.md, section 4).
+    - Kinds now: points, triangles, image. Kinds later, when their workload comes: a matrix (weights, as a grid of colors) and a vector (biases) with the neural network in v0.0.5; a series over frames (the training loss), which counts frames, not cycles, and is computed from results afterward (app-architecture.md, section 3).
     - Pros: everything drawn is memory read one way, never a drawing made up by code (P8); one kind always looks the same, in every workload (P10); being data, it can cross to the Worker, be checked by tests, and later be written by a learner beside their own kernel, so "a 3D workload turns on corners and triangles" is a learner's workload saying it has them; `js/workloads/` stays free of the page (architecture.md, rule 2). About a day and a half now.
     - Cons: a little more work now; the kinds for the neural network are guesses until v0.0.5 tries them.
   - **C. A framework of plug-in views:** categories that register their own drawing code, for all 3D or all learning workloads, and for learners.
@@ -1785,7 +1786,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Context:** v0.1.0 is done when "the page works without a network after the first visit". The whole page is about 0.8 MB, uncompressed. It needs a service worker: a small script that the browser keeps, and which answers for the site. None of the series' simulators has one. The risk is a page that stays old because the script gives out its own copy.
 - **Options:**
   - **A. The network first for the page, its own copy first for the rest.** `index.html` comes from the network whenever there is one, and names its files with their version, so whoever is online always gets the newest release. Without a network, or if it takes more than a few seconds, the copy of the last visit opens.
-    - Pros: never an old page while online; no message about updates; the Worker's files, which now need a trick after each release (architecture.md, section 6), are renewed the same way.
+    - Pros: never an old page while online; no message about updates; the Worker's files, which now need a trick after each release (app-architecture.md, section 5), are renewed the same way.
     - Cons: opening waits for one small file from the network, as now.
   - **B. Its own copy first for everything,** and "A new version is ready" when there is one.
     - Pros: opens at once.
@@ -2203,6 +2204,21 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Spec format:** the ISA is defined **once**, as a JavaScript table (mnemonic, format, opcode, unit, latency, semantics function, message key for its description). The assembler, disassembler, the Core view's decode panel, the reference docs (`docs/isa.md`, generated or checked by a tool) and the instruction tests all come from it.
 - **Recommendation:** C, with the ISA table as the single source of truth. Per-release notes as in the series (`design/v0.0.1-notes.md`, …); this tracker stays in `docs/` (moved to `design/` on 2026-12-13, with the other records of how decisions were made).
 - **Decision:** C, with the ISA table as the single source of truth. Pre-compiled WebAssembly modules may be committed, as an accepted exception to "nothing to build", if D15 calls for them. (owner, 2026-12-12)
+
+### F25. Where the GPU is described, and how
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Found by the owner in the review of the README (2026-12-25). A newcomer learns what the page does, but not what the GPU is, in technical terms: the README only linked `docs/architecture.md` and `docs/isa.md` in a table of folders. `architecture.md` mixed the GPU with the code around it, and had one flat diagram. The README of `tiny-gpu` does this better: each part of the hardware is named and explained; diagrams of the GPU, a core and a thread share their colors; the instruction set is one table with every instruction's bits; and there are whole kernels to read.
+- **Options** for what isn't about the GPU (modules, workloads, recording, the Worker, tests):
+  - **A. Into `development.md`.**
+    - Pros: one document fewer.
+    - Cons: that one says how to work on the project, and would be twice as long; comments in the code point to these sections.
+  - **B. A document of its own.**
+    - Pros: each document has one purpose.
+    - Cons: one more.
+- **Recommendation:** B.
+- **Decision:** a summary in the README, between "Try it in a minute" and "The guide", with links; a document for the GPU alone; the rest elsewhere; better diagrams that also show what can be set; and better descriptions of both, after `tiny-gpu`'s example (owner, 2026-12-25).
+- **As built:** B, with the names [gpu-architecture.md](../docs/gpu-architecture.md) and [app-architecture.md](../docs/app-architecture.md). `tools/diagrams.mjs` draws five diagrams from the simulator's own tables, and `tests/docs.test.js` compares them, the settings and the kernels' cycles with the simulator. What was history in `isa.md` is now in [isa-rationale.md](isa-rationale.md), sections 8 and 9.
 
 ---
 

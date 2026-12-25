@@ -81,16 +81,19 @@ After a change to the page that can be seen in them, take the README's pictures 
 
 ## The page's files
 
-Three more commands keep the page's files right:
+Four more commands write files that are made from others:
 
 ```
 pnpm icons        # writes the logo's files and the icons in images/ from js/scene/logo.js, with Chrome
+pnpm diagrams     # writes the diagrams in docs/images/ from the simulator's own tables
 pnpm vendor       # copies three.js, the font and the icons from node_modules into vendor/
 pnpm stamp        # writes the version into every file name the page uses
 pnpm version X.Y.Z  # sets the version, then stamps
 ```
 
-Every file the page names carries the version (`?v=` and the version), and its import map gives every module the same, so a cache can't serve an old file after a release. The tests fail while the page and `package.json` disagree, or `vendor/` and `node_modules`. The Worker's modules can't be mapped, so the page renews them itself after a release ([architecture.md](architecture.md), section 6).
+The diagrams take their numbers from `js/gpu/config.js` and `js/gpu/isa.js`, and a test fails while one of them is older than its numbers. What they draw is in [tools/diagrams.mjs](../tools/diagrams.mjs).
+
+Every file the page names carries the version (`?v=` and the version), and its import map gives every module the same, so a cache can't serve an old file after a release. The tests fail while the page and `package.json` disagree, or `vendor/` and `node_modules`. The Worker's modules can't be mapped, so the page renews them itself after a release ([app-architecture.md](app-architecture.md), section 5).
 
 ## Trying the machine
 

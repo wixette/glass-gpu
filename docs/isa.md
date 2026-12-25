@@ -1,8 +1,23 @@
 # The Glass GPU instruction set
 
-**Version 1, 2026-12-13.** It turns the decisions in [open_questions.md](../design/open_questions.md) and the principles in [isa-rationale.md](../design/isa-rationale.md) into a specification. The instruction table is also in the code ([js/gpu/isa.js](../js/gpu/isa.js)), and a test checks that the tables here say the same.
+**What a program for Glass GPU can say, down to the bits.** It has 37 instructions of 32 bits, 32 registers for each thread, integers and single-precision floats, and memory in words. This document says **what** each instruction does, never how long it takes: that belongs to [the GPU](gpu-architecture.md#6-time) and its settings, so a kernel gives the same results on every size of it.
 
-This document says **what** each instruction does, never how long it takes. Timing belongs to the machine's configuration, so a kernel gives the same results on every preset.
+The table of instructions is also in the code ([js/gpu/isa.js](../js/gpu/isa.js)), and a test checks that the tables here say the same. Why the set is as it is: [isa-rationale.md](../design/isa-rationale.md).
+
+1. [What a thread sees](#1-what-a-thread-sees)
+2. [Instruction formats](#2-instruction-formats)
+3. [The instructions](#3-the-instructions)
+4. [How a warp runs, and when its threads part](#4-how-a-warp-runs-and-when-its-threads-part)
+5. [SIN and COS](#5-sin-and-cos)
+6. [Assembly language, with kernels to read](#6-assembly-language)
+7. [The kernels of the simulator](#7-the-kernels-of-the-simulator)
+8. [When something goes wrong](#8-when-something-goes-wrong)
+9. [Reserved for later](#9-reserved-for-later)
+10. [What real GPUs do differently](#10-what-real-gpus-do-differently)
+
+**The whole set on one page:**
+
+![All 37 instructions in eight groups, each with what it does and its 32 bits in colors: which instruction, the registers d, a, b and c, the 16-bit number, and unused bits. The tables in section 3 say the same.](images/isa.svg)
 
 ## 1. What a thread sees
 
@@ -216,7 +231,9 @@ P₁ + P₂ + P₃ is π/2 in three pieces, so that little is lost for large ang
 
 ## 6. Assembly language
 
-```
+A small but complete kernel. Each thread colors one pixel, by its place in the row:
+
+```asm
 ; Fill the image with a gradient: one thread per pixel.
 .args width, image
         GET   r1, %index
@@ -245,28 +262,103 @@ P₁ + P₂ + P₃ is π/2 in three pieces, so that little is lost for large ang
 
 The assembler warns about a write to `r0`. It also warns about a register that may be read before anything is written to it (C22).
 
-## 7. Does the set fit our kernels?
+### Adding two lists
 
-All kernels of the MVP were written in this assembly and run as real 32-bit words by a throwaway prototype, [experiments/isa-check](../experiments/isa-check/). Every result was compared with plain JavaScript doing the same arithmetic: 36 frames of the cube, the 1,024 points of the MLP's map, and the weights after each of 200 training steps. All were identical, bit for bit.
+Every thread runs the same program, and `%index` is all that makes them differ. This one adds the numbers of two lists, with one thread for each pair:
 
-| Kernel | Threads | Instructions in the kernel | Run per thread, on average | Thread-instructions |
+```asm
+; C = A + B, for two lists of numbers: one thread per number.
+.args a, b, sum
+        GET   r1, %index          ; which number is mine?
+        LDC   r2, c[a]
+        ADD   r2, r2, r1
+        LD    r2, [r2+0]          ; A's number
+        LDC   r3, c[b]
+        ADD   r3, r3, r1
+        LD    r3, [r3+0]          ; B's number
+        FADD  r2, r2, r3
+        LDC   r4, c[sum]
+        ADD   r4, r4, r1
+        ST    r2, [r4+0]
+        EXIT
+```
+
+- The arguments say where the lists begin in global memory. A thread adds its own number to find its place in each.
+- The second `LD` doesn't wait for the first. `FADD` waits for both.
+- Eight threads side by side ask for eight words side by side, so a warp of eight makes one request for each list, not eight.
+
+### Multiplying two matrices
+
+Here each thread works out one number of the result, in a loop: a row of A times a column of B.
+
+```asm
+; C = A × B, for two matrices of n × n numbers: one thread per number of C.
+.args a, b, product, n
+        GET   r1, %index
+        LDC   r2, c[n]
+        DIV   r3, r1, r2          ; my row
+        REM   r4, r1, r2          ; my column
+        MUL   r3, r3, r2
+        LDC   r5, c[a]
+        ADD   r5, r5, r3          ; where A's row begins
+        LDC   r6, c[b]
+        ADD   r6, r6, r4          ; where B's column begins
+        MOV   r7, r0              ; the sum so far
+        MOV   r8, r2              ; how many are left
+next:   LD    r9, [r5+0]
+        LD    r10, [r6+0]
+        FMAD  r7, r9, r10, r7
+        ADDI  r5, r5, 1           ; one to the right in A
+        ADD   r6, r6, r2          ; one down in B
+        ADDI  r8, r8, -1
+        BNZ   r8, next
+        LDC   r9, c[product]
+        ADD   r9, r9, r1
+        ST    r7, [r9+0]
+        EXIT
+```
+
+- `FMAD` multiplies and adds in one instruction. Most of the work in graphics and in neural networks is this one line.
+- All threads go through the loop equally often, so they never part, and no lane is ever idle.
+
+Both kernels with 256 threads, for two lists of 256 numbers and two matrices of 16 × 16, take this many cycles:
+
+| | Simple processor | Tiny | Standard | Big |
 |---|---|---|---|---|
-| Vertex transform | 8 | 44 | 44 | 352 |
-| Triangle setup | 12 | 152 | 101 | 1,212 |
-| Raster, 32×32 | 1,024 | 52 | 177 | 181,241 |
-| MLP inference, 32×32 | 1,024 | 97 | 356 | 364,544 |
-| MLP gradient, 64 samples | 64 | 91 | 1,719 | 110,016 |
-| MLP update | 114 | 26 | 467 | 53,238 |
+| Adding two lists | 19,968 | 2,497 | 183 | 91 |
+| Multiplying two matrices | 160,768 | 20,225 | 1,486 | 754 |
 
-The prototype drew 32 × 32 pixels. The page's pictures are 48 × 30 ([U25](../design/open_questions.md#u25-the-shape-of-the-picture-square-or-as-wide-as-a-laptops-screen)): 1,440 threads for the pixels. Since then, the vertex and the MLP inference kernels are told where the picture's middle or first point is in each direction, which takes one more instruction each. The network's map is made visible by a kernel of its own, `mlp_color`: 38 instructions, one thread per pixel ([U26](../design/open_questions.md#u26-what-does-the-screen-show-when-a-workload-makes-no-picture)).
+The results are the same on all four, and a test runs them all. The simple processor is this GPU with [one core, one lane and one warp](gpu-architecture.md#7-settings).
 
-What this showed:
+### Where threads part
 
-- **32 registers are right.** The largest kernel uses 25, so 16 would not have been enough.
-- **Less work than D15 assumed.** A cube frame takes about 180,000 thread-instructions, and 200 training steps about 33 million, not 100 million.
-- **Training needs neither shared memory nor atomics** in v1.0, as A3 hoped: one launch computes each sample's errors, and a second has one thread per parameter add up its gradient.
-- **Nine of the draft's 41 instructions were used by no kernel.** Five stayed, because anyone changing a kernel would expect them: `SUB`, `SHR`, `SLT`, `FMIN`, `BRA`. Four became reserved codes (C19).
-- **No integer multiply-add, and no shift or multiply by a constant.** They would save a few instructions at the start of a kernel and none in the inner loops, so they haven't earned a place.
+In the kernel that draws the cube's pixels, each thread asks of each triangle: does it cover my pixel? This is the test for one of the triangle's three edges:
+
+```asm
+        LD    r10, [r5+2]         ; weight of corner 0 = a*x + b*y + c
+        LD    r11, [r5+3]
+        LD    r12, [r5+4]
+        FMAD  r12, r10, r3, r12
+        FMAD  r12, r11, r4, r12
+        FSLT  r13, r12, r0
+        BNZ   r13, skip           ; outside this edge
+```
+
+Of eight neighboring pixels, some may lie outside and jump, while the others go on. The warp then runs both ways, one after the other, as in section 4. In the simulator this can be seen: [thread 598 sits out](https://wixette.github.io/glass-gpu/?run=cube&gpu=standard#view=core&picture=33&cycle=6114&thread=598) while another thread of its warp goes on.
+
+## 7. The kernels of the simulator
+
+| Kernel | What one thread makes | Threads | Instructions in the kernel | Run per thread, on average |
+|---|---|---|---|---|
+| [vertex](../kernels/vertex.asm) | A corner of the cube, turned and put on the screen | 8 | 45 | 45 |
+| [triangle](../kernels/triangle.asm) | A triangle, made ready for the pixels | 12 | 152 | 96 |
+| [raster](../kernels/raster.asm) | A pixel: the color of the nearest triangle that covers it | 1,440 | 52 | 155 |
+| [mlp_gradient](../kernels/mlp_gradient.asm) | The network's errors for one point | 64 | 91 | 1,719 |
+| [mlp_update](../kernels/mlp_update.asm) | One weight, moved a little | 114 | 26 | 467 |
+| [mlp_infer](../kernels/mlp_infer.asm) | The network's answer for one pixel | 1,440 | 98 | 357 |
+| [mlp_color](../kernels/mlp_color.asm) | The color of one answer | 1,440 | 38 | 38 |
+
+The first three draw the cube, and the others train the neural network and show what it knows. The largest uses 25 of the 32 registers. A test compares every result with plain JavaScript that does the same arithmetic, bit for bit.
 
 ## 8. When something goes wrong
 
@@ -315,13 +407,3 @@ Each of these gets a callout where a learner meets it. The larger differences ar
 - Multiply-add rounds once, not twice.
 - AMD's sine takes turns instead of radians.
 - A bad address may go unnoticed, or stop the program without saying where.
-
-## 11. Details filled in by this document
-
-Earlier decisions left these open.
-
-- **Two formats instead of three.** D3 sketched a separate branch format. Putting the tested register in the `ra` field makes branches ordinary I instructions.
-- **Names.** Operands are `ra`, `rb`, `rc` (D3 had `rs`, `rt`, `ru`). `GET` replaces `S2R`, which is NVIDIA's name.
-- **`NOP` is a pseudo-instruction,** since `ADDI r0, r0, 0` does the same.
-- **Registers start at 0,** so that a forgotten initialization gives the same result every time (see C22).
-- **`SIN` and `COS` take radians,** as in textbooks, and give NaN beyond 8192 rather than a wrong number.

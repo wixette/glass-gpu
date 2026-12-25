@@ -1,4 +1,4 @@
-// The page without a network (U45, docs/architecture.md, section 6). The browser keeps this
+// The page without a network (U45, docs/app-architecture.md, section 5). The browser keeps this
 // script after the first visit, and asks it for every file of the site.
 //
 // - The page itself comes from the network whenever there is one, so whoever is online always

@@ -20,6 +20,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "vendor": "node tools/vendor.mjs",
     "icons": "node tools/icons.mjs",
+    "diagrams": "node tools/diagrams.mjs",
     "stamp": "node tools/stamp.mjs",
     "version": "node tools/stamp.mjs",
     "serve": "python3 -m http.server 8000"

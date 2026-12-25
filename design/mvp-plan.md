@@ -2,7 +2,7 @@
 
 **Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22; v0.1.0, which makes it ready for everyone, is built, and waits for the owner's last test by hand.
 
-v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [isa.md](../docs/isa.md), [architecture.md](../docs/architecture.md) and [ui-design.md](../docs/ui-design.md).
+v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [gpu-architecture.md](../docs/gpu-architecture.md), [isa.md](../docs/isa.md), [app-architecture.md](../docs/app-architecture.md) and [ui-design.md](../docs/ui-design.md).
 
 ## The releases
 
@@ -39,7 +39,7 @@ And for each one:
 
 | Release | It is done when |
 |---|---|
-| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [architecture.md](../docs/architecture.md) says. The 24,613 instructions are the same) |
+| **v0.0.1** | Every instruction gives the results written by hand. Every kernel gives the same bits as its plain-JavaScript reference on Tiny, Standard and Big. Small kernels take the number of cycles worked out by hand. A frame replayed from any point is identical to the first run. The cube frame of the mockups takes the same 11,903 cycles, or we can say why not. (It takes 11,916: each launch now starts with every turn at the first core and warp, as [gpu-architecture.md](../docs/gpu-architecture.md#the-same-every-time) says. The 24,613 instructions are the same) |
 | **v0.0.2** | The cube turns at 10 pictures per second or more on Standard. Freezing takes less than a tenth of a second. Every pixel's trail is right |
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
