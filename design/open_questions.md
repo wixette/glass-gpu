@@ -6,7 +6,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 |---|---|
 | **Started** | 2026-12-09 |
 | **Last updated** | 2026-12-23 |
-| **Branch** | `dev-v0.1.0` |
+| **Branch** | `dev-v1.0.0` |
 
 ## How to use this doc
 
@@ -144,6 +144,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
 | R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
 | R6 | When the README and the pictures for the public come | Releases | P1 | Decided |
+| R7 | What v1.0.0 consists of | Releases | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -157,7 +158,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). v0.0.6, released the same day too, has eight new lessons for those who know a CPU but no GPU (U32 to U36), with clearer buttons and steps (U37 to U42); "Show me" is now "Do it for me". Next is v0.1.0, which makes it ready for everyone.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). v0.0.6, released the same day too, has eight new lessons for those who know a CPU but no GPU (U32 to U36), with clearer buttons and steps (U37 to U42); "Show me" is now "Do it for me". v0.1.0, which makes it ready for everyone, was released on 2026-12-25: the laptop in 3D, ten languages, links, and use without a network. Next is v1.0.0, the public release ([R7](#r7-what-v100-consists-of)).
 
 ---
 
@@ -2179,6 +2180,16 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - The Worker needed no change. The tool counts the questions that the page asks it, and moves the clock on only when all are answered.
   - The place of a shot is a link as Share makes it, so the pictures try the links too. This found a fault: a link to the first lesson opened with a dark screen. It is corrected.
 - **For v1.0.0 there remain,** besides the corrections: taking the pictures again, removing the word "preview" and the README's warning, and letting search engines find the page (`noindex` goes).
+
+### R7. What v1.0.0 consists of
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** v0.1.0 has everything that was planned for the public release. R1 and R6 leave corrections, new pictures and the end of the "preview" for v1.0.0.
+- **Decision:** (owner, 2026-12-25) No new features. Four things, in the [plan's steps](mvp-plan.md#v100-step-by-step):
+  1. what early testers find in v0.1.0; the owner passes it on;
+  2. a thorough review of the code and of the documents;
+  3. what the public sees first: no "preview", a page that search engines find, with a title and a description for them, and a picture for links to the repository;
+  4. tests by hand.
 
 ## F. Project operations
 

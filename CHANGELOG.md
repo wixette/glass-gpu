@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (not released yet)
+
+The first public release.
+
 ## 0.1.0 (2026-12-25)
 
 It is ready for everyone.

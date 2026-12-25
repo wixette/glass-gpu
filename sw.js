@@ -12,7 +12,7 @@
 // only be in the way. tools/try-offline.mjs tries it.
 
 // pnpm stamp writes these two (tools/stamp.mjs).
-const VERSION = "0.1.0";
+const VERSION = "1.0.0";
 const FILES = [
   "./",
   "css/fonts.css",
