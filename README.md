@@ -313,8 +313,9 @@ Real GPUs, and other ways to look inside one:
 
 Code is under [Apache-2.0](LICENSES/Apache-2.0.txt), and everything else
 (documents, lessons, images) under
-[CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). [REUSE.toml](REUSE.toml) has the
-details.
+[CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). The photo of a real GPU in the
+References tab is by Fritzchens Fritz ([CC0](LICENSES/CC0-1.0.txt)).
+[REUSE.toml](REUSE.toml) has the details.
 
 The laptop is drawn with [three.js](https://threejs.org) (MIT). The font is
 [Roboto Flex](https://github.com/googlefonts/roboto-flex) (OFL 1.1), and the

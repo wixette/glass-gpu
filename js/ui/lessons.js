@@ -18,7 +18,7 @@ export function listOf(lessons, player, tick) {
     const how = done === all ? `<em>${tick}${t("lessons.allDone")}</em>` : done ? `<em>${t("lessons.progress", { done, all })}</em>` : "";
     return `<li>${button("lesson", `<b>${l.number}. ${title(l)}</b><span class="small">${t("lessons.minutes", { n: l.minutes })}</span>${how}`, `data-n="${i}"`)}</li>`;
   });
-  return `<p class="small">${t("lessons.intro")}</p><ul class="list">${items.join("")}</ul>`;
+  return `<p>${t("lessons.why")}</p><p>${t("lessons.intro")}</p><ul class="list">${items.join("")}</ul>`;
 }
 
 /** The main button of Get started: the first lesson, the step where the learner was, or the next lesson. @param {Lesson[]} lessons @param {Player} player */

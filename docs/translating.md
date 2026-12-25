@@ -25,6 +25,7 @@ Every text of the page is a message in `js/l10n/en.js`, and each other language 
 | cycle | one tick of the clock | a loop in a program |
 | stage | a part of the work that must be done before the next begins | a theater's; a step of a lesson |
 | register | a place for one number, in a core | |
+| dispatcher | the part of the GPU that gives new threads to the cores | a person who sends out trains or taxis |
 | simple processor | our GPU with one core, one lane and one warp | a real CPU, which is much faster |
 | corner | of the cube: what graphics calls a vertex | the corner of the screen |
 | picture | what the GPU draws, once from beginning to end; also the view of it | a photo; the screen |
@@ -53,6 +54,7 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 | cycle | ciclo | cycle | Takt | ciclo | ciclo | 周期 | 週期 | サイクル | 사이클 |
 | stage | etapa | phase | Stufe | fase | etapa | 阶段 | 階段 | ステージ | 스테이지 |
 | register | registro | registre | Register | registro | registrador | 寄存器 | 暫存器 | レジスタ | 레지스터 |
+| dispatcher | repartidor | répartiteur | Verteiler | distributore | distribuidor | 调度器 | 調度器 | ディスパッチャ | 디스패처 |
 | simple processor | procesador simple | processeur simple | einfacher Prozessor | processore semplice | processador simples | 简单处理器 | 簡單處理器 | 単純なプロセッサ | 단순한 프로세서 |
 | corner | vértice | sommet | Ecke | vertice | vértice | 顶点 | 頂點 | 頂点 | 꼭짓점 |
 | picture | imagen | image | Bild | immagine | imagem | 画面 | 畫面 | 画像 | 그림 |

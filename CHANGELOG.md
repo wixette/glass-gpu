@@ -26,6 +26,8 @@ It is ready for everyone.
 - A README that shows and says what one can do here. Its pictures, and more pictures and short clips for posts, in any of the ten languages, are taken from the page itself by one command each.
 - Full speed and Play say what they do, in their tooltips. While Play runs, the line at the bottom says that this picture is being drawn again.
 - The GPU has a description of its own, with diagrams: its parts, the inside of a core, the way to memory, and how long things take. The instruction set fits on one page, with kernels to read. The README has a short summary of both.
+- References shows more and is easier to read: the GPU that runs as a drawing, the words in tables, a small program with the cycles it takes, a photo of a real GPU, questions that open, key caps, and links to other pages about GPUs. A row of links at its top goes to each part.
+- The Lessons tab says first why it is worth knowing how a GPU works.
 - After the first visit the page works without a network, all lessons too. With one, the newest release opens as before. It can be installed like an app.
 
 ## 0.0.6 (2026-12-22)

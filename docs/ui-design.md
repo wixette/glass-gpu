@@ -468,6 +468,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
+- **The list of lessons begins with why to learn this,** in three sentences ([U62](../design/open_questions.md#u62-why-to-learn-this-in-the-lessons-tab)).
 
 As built in v0.0.4, where the design left something open:
 
@@ -494,3 +495,17 @@ As built in v0.0.6 ([U32 to U36](../design/open_questions.md#u32-the-lessons-as-
 - **A neuron set by hand** runs on the GPU at full speed. While a slider moves, the page always runs the newest setting, and leaves out those in between that it has no time for.
 - **A GPU of one's own** has a budget and prices, which the lesson says are ours. "Draw the cube" can't be pressed while the design costs too much. Each run stands beside the Standard GPU, with the goals marked on its timeline. The design and the best result are kept when the step is opened again; "Repeat step" puts back the design it began with.
 - **Progress from v0.0.5** can't be carried over, since the steps are others: the lessons start anew.
+
+### References
+
+What one looks up, on one page ([U63](../design/open_questions.md#u63-what-references-holds-and-how-it-looks), `js/ui/refs.js`), in this order:
+
+- **A row of links at the top** goes to each part. It is one stop for the Tab key; the arrows move through it, and Enter goes to the part, whose title then has the focus.
+- **This GPU:** the GPU that runs, drawn with its own cores, warps, lanes and channels, and a table of its settings with what each part does. Green is a warp that runs and blue is memory, as in the views. It is drawn anew when one chooses another GPU.
+- **Words** in three groups: the work, the machine, the neural network.
+- **A program:** adding two lists, as a loop for a processor and as a kernel, and the cycles that it takes.
+- **A real GPU:** a photo of one ([U61](../design/open_questions.md#u61-a-picture-of-a-real-gpu)), and a table with what is simpler here. A long text is behind "More about this".
+- **Colors and shapes,** painted by the code that paints the views.
+- **Questions** about the screen and the network open one by one.
+- **Keys** as key caps, for each part of the page.
+- **Read more:** other pages about GPUs, each with what it is good for. They open in a tab of their own.

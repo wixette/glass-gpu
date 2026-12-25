@@ -135,9 +135,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U58 | The registers of a thread that sits out an instruction | UI | P1 | Decided |
 | U59 | A number that is still on its way, in a cycle in which its warp runs | UI | P2 | Decided |
 | U60 | How the page tells full speed and Play apart | UI | P1 | Decided |
-| U61 | A picture of a real GPU | UI | P2 | Proposed |
-| U62 | Why to learn this, in the Lessons tab | UI | P1 | Proposed |
-| U63 | What References holds, and how it looks | UI | P1 | Proposed |
+| U61 | A picture of a real GPU | UI | P2 | Decided |
+| U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
+| U63 | What References holds, and how it looks | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2244,7 +2244,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U61. A picture of a real GPU
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** The owner asks whether Get started should show a real GPU (2026-12-25), and isn't sure: it may be a good first look, or say nothing new. What most people know is a graphics card, with its fans and its metal. That is the case, not the GPU. Few have seen the chip without its cover, where the same block repeats many times: its cores. Good photos of such chips are on Wikimedia Commons, by Fritzchens Fritz, under CC0, for example NVIDIA's TU104 from the GeForce RTX 2080.
 - **Options:**
   - **A. A graphics card in Get started.**
@@ -2257,10 +2257,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing to do.
     - Cons: the page never shows what it is a model of.
 - **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-25)
+- **As built:** `images/tu104.jpg`, 720 × 666, 168 KB, scaled down from Wikimedia Commons, with its author and CC0 in `REUSE.toml`, under the photo, in About and in the README. The caption doesn't say that the block one sees repeating is a core, as we wrote above: at this size one sees six large blocks, each with eight of the chip's 48 cores (the RTX 2080 uses 46), so it says that. The page asks for the photo only when References is opened. On the released site the browser then fetches it with all other files, in the background, for use without a network.
 
 ### U62. Why to learn this, in the Lessons tab
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The README now says why it is worth knowing how a GPU works. The Lessons tab only says "Why is a GPU so fast? You find out by trying and guessing", and then lists the lessons. Who has the page open is about to choose whether to spend an hour on it.
 - **Options:**
   - **A. Two or three sentences above the list:** a CPU does one thing after the other as fast as it can, a GPU does very many at once, and much of today's AI is trained and run on GPUs.
@@ -2273,10 +2275,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: helps to choose, above all for those who come back.
     - Cons: the list is twice as long; eight more texts in every language. The titles say most of it.
 - **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-25)
+- **As built:** `lessons.why`, above the sentence that was there. On a laptop all eight lessons are still in sight.
 
 ### U63. What References holds, and how it looks
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** References is one long column of words and explanations, all in the same form (owner, 2026-12-25). It should show the diagram of the GPU, link to what the README links to (as B5 decided), perhaps show a short program, and be more pleasant to look at. A mock-up in the dock's usual width was made for this question.
 - **What it holds,** in this order: the GPU as a drawing, with its parts; the words, as a table in groups (the work, the machine, the network); a program for the GPU; a real GPU, with "here" and "on a real GPU" side by side in a table, and the photo of U61; colors and shapes, as now; the explanations of the picture and the network, as questions that open; the keys, as a table with key caps; and links to read more.
 - **Options for the diagram:**
@@ -2295,6 +2299,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: tabs in tabs; hides most of it.
 - **The program:** adding two lists, from isa.md, beside the one-line loop that a CPU would run, with the cycles that both take. It shows in twelve lines what `%index` is for, and that there is no loop.
 - **Recommendation:** all of the parts above, with B and C.
+- **Decision:** as recommended. (owner, 2026-12-25)
+- **As built:** `js/ui/refs.js` writes the tab. The drawing is HTML and CSS rather than SVG, so its words wrap and it is as wide as the dock, with at most four cores in a row. In it green is the warp that runs and blue is memory, as everywhere on the page, not the colors of the documents' diagrams, which stand for kinds of parts. The keys are read out of the messages there were, so no language had to write them anew. The long texts on where our GPU is simpler are behind "More about this" in the table. `tests/ui/refs.test.js` runs the program on all four GPUs and compares its cycles, and compares the links with the README's.
 
 ---
 

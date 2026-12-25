@@ -313,6 +313,35 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; color: var(--text2); }
 .samples { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; align-items: center; }
 .samples canvas { width: 96px; height: 44px; border-radius: var(--r2); background: var(--well); } .samples p { margin: 0; color: var(--text2); }
+/* References (U63): the way to its parts, the GPU as a drawing, and rows in place of long text */
+.jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; } .jump button { height: 28px; padding: 0 11px; border-radius: 14px; background: none; border: 1px solid var(--edge); color: var(--text2); font-size: var(--t2); } .jump button:hover:enabled { background: var(--control); color: var(--text); }
+@media (pointer: coarse) { .jump button { height: 34px; border-radius: 17px; } }
+.sheet section + section { margin-top: 32px; } .sheet section h2 { outline: none; } .sheet section h3 { margin: 16px 0 4px; color: var(--text2); } .sheet section h3 + .rows { margin-top: 0; }
+.rows div { display: grid; grid-template-columns: minmax(76px, 27%) minmax(0, 1fr); gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--line); } .rows dt { margin: 0; overflow-wrap: break-word; hyphens: auto; }
+.sheet table { width: 100%; border-collapse: collapse; margin: 0 0 12px; } .sheet :is(th, td) { padding: 7px 12px 7px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; color: var(--text2); } .sheet :is(th, td):last-child { padding-right: 0; }
+.sheet table th { color: var(--text); font-weight: 600; } .parts th { width: 32%; } .parts .n { white-space: nowrap; color: var(--text); font-weight: 600; } .parts caption { text-align: left; font-weight: 600; font-size: var(--t4); padding-bottom: 6px; } .took th { width: auto; } .took .n { text-align: right; }
+.both { table-layout: fixed; } .sheet .both thead th { border: 0; padding-bottom: 2px; color: var(--text2); font-weight: 400; font-size: var(--t2); } .sheet .both tbody tr + tr > td { border: 0; padding-top: 0; } .sheet .both tbody tr + tr + tr > td { padding-bottom: 4px; }
+.out { display: flex; flex-wrap: wrap; gap: 4px 20px; } .out .icon, .cards .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+.gpu { margin: 4px 0 16px; max-width: 520px; text-align: center; font-size: var(--t2); line-height: 1.35; } .gpu b, .gpu span { display: block; } .gpu b { font-weight: 600; } .gpu span { color: var(--text2); font-size: var(--t1); }
+.gpu .part { padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--r2); background: var(--raised); } .gpu .memory { border-color: #3d7fd0; background: #14304c; } .gpu .cores { display: grid; grid-template-columns: repeat(var(--row), minmax(0, 1fr)); gap: 8px; } .gpu .cores .part { padding: 5px 6px 7px; }
+.gpu .cores i { display: block; height: 9px; margin-top: 5px; --lane: calc(100% / var(--lanes)); background: repeating-linear-gradient(90deg, #56737a 0 calc(var(--lane) - var(--between, 2px)), transparent 0 var(--lane)); } .gpu .cores i.on { background: repeating-linear-gradient(90deg, rgb(var(--light)) 0 calc(var(--lane) - var(--between, 2px)), transparent 0 var(--lane)); }
+.gpu .lines { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 12px; background: repeating-linear-gradient(90deg, transparent 0 calc(50% / var(--n) - .75px), var(--edge) 0 calc(50% / var(--n) + .75px), transparent 0 calc(100% / var(--n))); }
+.gpu .channels { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; } .gpu .channels i { height: 14px; border: 1px solid #3d7fd0; border-radius: 3px; background: #14304c; } .gpu .under { margin: 3px 0 5px; }
+.source code, pre.source { font: var(--t2)/1.5 var(--code); } pre.source { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r2); background: var(--well); white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.sheet table.source { background: var(--well); border-radius: var(--r2); border-collapse: separate; border-spacing: 0; padding: 8px 12px; } .sheet .source td { border: 0; padding: 1px 0 1px 12px; color: var(--text3); font-size: var(--t2); vertical-align: baseline; } .sheet .source td:first-child { padding-left: 0; white-space: pre; width: 1%; color: var(--text); } .source b { font-weight: 600; color: rgb(var(--light)); }
+.sheet figure { margin: 4px 0 16px; } figure img { display: block; width: 100%; height: auto; max-width: 520px; border-radius: var(--r2); background: var(--well); } figcaption { margin-top: 6px; color: var(--text2); font-size: var(--t2); } figcaption span { color: var(--text3); }
+details { border-top: 1px solid var(--line); } summary { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px; align-items: start; padding: 8px 0; font-weight: 600; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary:hover { color: #fff; }
+summary .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--text3); } [open] > summary .icon { transform: rotate(90deg); } .sheet details p { color: var(--text2); margin-left: 22px; } .both details { border: 0; } .both summary { padding: 2px 0; font-weight: 400; font-size: var(--t2); color: var(--text3); }
+kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin: 1px 0; text-align: center; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: var(--r1); background: var(--raised); color: var(--text); font: 500 var(--t1)/1.5 var(--font); } kbd::first-letter { text-transform: uppercase; }
+#sheet .pairs > div > .rows { margin-bottom: 4px; } .pairs .rows div { grid-template-columns: minmax(76px, 45%) minmax(0, 1fr); padding: 4px 0; }
+.cards { display: grid; gap: 8px; } .cards a { display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--raised); color: var(--text2); text-decoration: none; } .cards a:hover { border-color: var(--edge); background: var(--control); } .cards b { color: var(--text); font-weight: 600; } .cards .icon { color: var(--text3); }
+/* the dock of a phone on its side */
+@container sheet (max-width: 290px) {
+  .samples p { overflow-wrap: anywhere; hyphens: auto; } .pairs .rows div { grid-template-columns: minmax(0, 1fr); }
+  .gpu .cores { gap: 4px; } .gpu .cores .part { padding: 4px 2px 5px; } .gpu .cores b { font-size: var(--t1); letter-spacing: -.02em; }
+  .parts:not(.took) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .parts:not(.took) th { width: auto; } .sheet .parts:not(.took) .n { padding-right: 0; } .parts:not(.took) td:last-child { grid-column: 1 / -1; border: 0; padding-top: 0; }
+  .sheet table.source { padding: 8px; } .source code, .sheet .source td { font-size: var(--t1); } .sheet .source td { padding-left: 8px; overflow-wrap: anywhere; } .sheet .source td:first-child { padding-left: 0; }
+}
 /* a wide dock is often a low one: two columns (U27), read row by row, so that nobody scrolls back up */
 @container sheet (min-width: 540px) {
   .sheet > :not(.head) { max-width: 1120px; }
@@ -320,6 +349,7 @@ dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; col
   .list { gap: 2px 16px; }
   .sheet .halves h3:first-child { margin-top: 4px; } .sheet .pairs h3 { margin-top: 8px; }
   .samples { grid-template-columns: repeat(2, 96px minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* what a lesson's step asks for, when it isn't a button */
 canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }

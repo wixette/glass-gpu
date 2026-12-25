@@ -23,6 +23,7 @@ import { floatOf } from "../gpu/bits.js";
 import { POINTS, WEIGHTS, learned, stepsBefore } from "../workloads/mlp.js";
 import { KIND, paintCurve, paintNetwork } from "./network.js";
 import { PARTS, cardOf, listOf, wayIn } from "./lessons.js";
+import { refsOf } from "./refs.js";
 import { surface, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { between, chipPose, restPose, screenPose } from "../scene/pose.js";
@@ -820,7 +821,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     $("setup").toggleAttribute("disabled", !!step);
     $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
     $("sheet").setAttribute("aria-labelledby", `tab-${S.tab}`);
-    // References has nothing to press, so the keys that scroll need the sheet itself
+    // most of References is to be read, so the keys that scroll need the sheet itself
     if (S.tab === "refs") $("sheet").tabIndex = 0; else $("sheet").removeAttribute("tabindex");
     for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); /** @type {HTMLElement} */ (b).tabIndex = on ? 0 : -1; }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
@@ -903,12 +904,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   // ---- the dock
   const TICK = icon("check"), CARD = { replay: icon("replay"), close: icon("close"), back: icon("chevron_left"), on: icon("chevron_right") };
-  const WORDS = ["pixel", "thread", "warp", "lane", "core", "cycle", "kernel", "stage", "register", "channel", "neuron", "weight", "network", "error", "step", "batch"];
   /** What a word means, with the numbers of the GPU that runs. @param {string} w */
   const meaning = (w) => t(`word.${w}.text`, { lanes: config.lanes, width: W, height: H });
-  const NETWORK = ["what", "learns", "read", "colors", "page", "real"];
-  const KEYS = ["player", "rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs"];
-  const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
   function drawDock() {
     const sheet = $("sheet");
     if (S.tab === "start") {
@@ -920,7 +917,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (player.step) { drawCard(); return; }
       sheet.innerHTML = listOf(LESSONS, player, TICK);
     } else {
-      sheet.innerHTML = `<h2>${t("refs.words")}</h2><dl class="pairs">${WORDS.map((w) => `<div><dt>${t(`word.${w}`)}</dt><dd>${meaning(w)}</dd></div>`).join("")}</dl><h2 class="gap">${t("refs.screen")}</h2><div class="pairs"><div><h3>${t("screen.where")}</h3><p>${t("screen.where.text")}</p></div><div><h3>${t("screen.size", { width: W, height: H })}</h3><p>${t("screen.size.here")}</p><p>${t("screen.size.real")}</p></div><div><h3>${t("screen.none")}</h3><p>${t("screen.none.text")}</p></div></div><h2 class="gap">${t("refs.network")}</h2><div class="pairs">${NETWORK.map((k) => `<div><h3>${t(`network.${k}`)}</h3><p>${t(`network.${k}.text`, { points: POINTS, weights: WEIGHTS, steps: RUNS.mlp.workload.defaults.steps })}</p></div>`).join("")}</div><h2 class="gap">${t("refs.simpler")}</h2><div class="pairs"><div><h3>${t("simpler.order")}</h3><p>${t("simpler.order.here")}</p><p>${t("simpler.order.real")}</p></div><div><h3>${t("simpler.raster")}</h3><p>${t("simpler.raster.here")}</p><p>${t("simpler.raster.real")}</p></div><div><h3>${t("simpler.memory")}</h3><p>${t("simpler.memory.here", { latency: config.latency })}</p><p>${t("simpler.memory.real")}</p></div></div><h2 class="gap">${t("refs.colors")}</h2><div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div><h2 class="gap">${t("refs.keys")}</h2><p class="small">${t("refs.keysText")}</p><dl class="pairs">${KEYS.map((k) => `<div><dt>${t(`keys.${k}`)}</dt><dd>${t(`keys.${k}.text`)}</dd></div>`).join("")}</dl>`;
+      sheet.innerHTML = refsOf({ config, meaning, width: W, height: H, network: { points: POINTS, weights: WEIGHTS, steps: RUNS.mlp.workload.defaults.steps }, out: icon("open_in_new"), open: icon("chevron_right") });
+      arrows(/** @type {HTMLElement} */ (sheet.querySelector(".jump")), "button");
       for (const c of sheet.querySelectorAll("canvas")) paintSample(/** @type {HTMLCanvasElement} */ (c), /** @type {HTMLElement} */ (c).dataset.s ?? "");
     }
     sheet.scrollTop = 0;
@@ -1163,6 +1161,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       }
       case "build": S.tall = false; build(); break;
       case "choose": setup(); break;
+      case "jump": { const h = /** @type {HTMLElement} */ ($("sheet").querySelectorAll("section > h2")[n]); h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); break; }
     }
   });
 
