@@ -9,7 +9,8 @@
 //     node tools/shots.mjs --out folder
 //
 // A shot says where the page is, as a link does (js/ui/link.js), and what is pressed there.
-// It shows nothing that a reader couldn't have on the screen. The README's pictures need ffmpeg,
+// It shows nothing that a reader couldn't have on the screen, except for the numbers that some
+// carry, for the text beside the picture. The README's pictures need ffmpeg,
 // which makes them smaller.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,14 +18,15 @@ import { parseArgs } from "node:util";
 import { atOnce, ffmpeg, langsOf, mediaDir, openFilm } from "./film.mjs";
 import { ROOT } from "./headless.mjs";
 
-/** A large window; a smaller one, whose words can still be read in a small picture; and a phone. All give 1600 or 390 points at two or three pixels each. */
-const SIZES = { wide: { width: 1600, height: 900, scale: 2 }, near: { width: 1200, height: 675, scale: 8 / 3 }, phone: { width: 390, height: 844, scale: 3 } };
+/** A large window; a smaller one, whose words can still be read in a small picture; a high one, for a whole dialog; and a phone. */
+const SIZES = { wide: { width: 1600, height: 900, scale: 2 }, near: { width: 1200, height: 675, scale: 8 / 3 }, high: { width: 1200, height: 1100, scale: 2 }, phone: { width: 390, height: 844, scale: 3 } };
 
 /**
  * `at` is the address after the site; `setup` runs in the page, with the HELPERS of film.mjs;
  * `frame` is the picture that the running GPU is let come to; `part` is what is taken of the
- * page, a selector, or all of it; `readme` is the README's name for it.
- * @typedef {{name: string, at?: string, size?: keyof typeof SIZES, part?: string, setup?: string, frame?: number, readme?: string}} Shot
+ * page, a selector, or all of it; `marks` are the parts that get a number, from 1, several of
+ * them the same if a selector finds several; `readme` is the README's name for it.
+ * @typedef {{name: string, at?: string, size?: keyof typeof SIZES, part?: string, setup?: string, frame?: number, marks?: string[], readme?: string}} Shot
  */
 /** The machine without the dock beside it, which is as narrow as it can be. */
 const MACHINE = ".machine", DOCK = "dockwidth=280";
@@ -56,6 +58,10 @@ const SHOTS = [
   { name: "core", at: `#view=core&${CUBE}&${WORK}&${DOCK}`, size: "near", part: MACHINE, readme: "core" },
   { name: "core-plain", at: `#view=core&${CUBE}&${WORK}&code=plain&${DOCK}`, size: "near", part: MACHINE },
   { name: "core-simple", at: `cores=1&lanes=1&warps=1#view=picture&${CUBE}&${DOCK}`, size: "near", part: MACHINE, setup: WATCH },
+  // the player, while the GPU runs and once it is frozen, and the choice of what runs
+  { name: "player-running", at: `#${DOCK}`, size: "near", part: ".player", readme: "player-running", frame: 33 },
+  { name: "player-frozen", at: `#view=picture&${CUBE}&${WORK}&closeup=open&${DOCK}`, size: "near", part: ".player", marks: ["#freeze", "#play", "#back, #step", "#speed", "#timeline", "#more, #closeup"], readme: "player-frozen" },
+  { name: "setup", size: "high", part: "#gpuDialog", setup: `await press("#setup");`, frame: 93, readme: "setup" },
   // the network
   { name: "network", at: `run=network#view=picture&${DOCK}`, size: "near", part: MACHINE, readme: "network", frame: 320 },
   { name: "network-frozen", at: `run=network#view=picture&picture=300&thread=700&${DOCK}`, size: "near", part: MACHINE },
@@ -71,6 +77,14 @@ const SHOTS = [
   { name: "phone-network", at: "run=network#view=picture", size: "phone", frame: 320 },
   { name: "phone-lesson", at: "#lesson=look", size: "phone", setup: "await step(4); await solve(3);" },
 ];
+
+/** Puts the numbers on the page, each on the upper left corner of its part, or beside the rows of the timeline, whose names are above them. @param {string[]} marks */
+const mark = (marks) => `${JSON.stringify(marks)}.forEach((q, i) => document.querySelectorAll(q).forEach((e) => {
+  const { x, y, height } = e.getBoundingClientRect(), m = document.createElement("b");
+  m.textContent = i + 1;
+  m.style.cssText = "position:fixed;z-index:9;left:" + (x - 7) + "px;top:" + (q === "#timeline" ? y + height / 2 : y - 9) + "px;width:20px;height:20px;border-radius:50%;background:#fff;color:#0d1719;box-shadow:0 0 0 2px #142124;font:700 13px/20px sans-serif;text-align:center";
+  document.body.append(m);
+}));`;
 
 const { values: o } = parseArgs({ options: { lang: { type: "string", default: "en" }, only: { type: "string", default: "" }, out: { type: "string", default: mediaDir("shots") }, readme: { type: "boolean", default: false } } });
 const langs = langsOf(o.readme ? "en" : o.lang);
@@ -89,7 +103,7 @@ await atOnce(jobs, 4, async (take) => {
         await film.browser.resize(size.width, size.height, size.scale);
         await film.open(lang, shot.at ?? "");
         // the focus ring of what was pressed last says nothing in a picture
-        await film.run(`${shot.setup ?? ""} document.activeElement?.blur(); await pass(500); while (S.live && S.shown.frame < ${shot.frame ?? 0}) await pass(10);`);
+        await film.run(`${shot.setup ?? ""} document.activeElement?.blur(); await pass(500); while (S.live && S.shown.frame < ${shot.frame ?? 0}) await pass(10); ${shot.marks ? mark(shot.marks) : ""}`);
         const box = shot.part && (await film.browser.evaluate(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(shot.part)}).getBoundingClientRect(); return { x, y, width, height }; })()`));
         const image = await film.take("jpeg", box || undefined);
         if (film.browser.errors.length) throw new Error(film.browser.errors.join("; "));

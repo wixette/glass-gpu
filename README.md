@@ -134,21 +134,54 @@ A thread's color says what it does in this cycle:
 
 ### Going through time
 
-At **full speed**, the GPU draws one picture after the other. **Freeze**
-stops at the one on the screen, with everything that happened in it: every
-instruction of every thread. Then you can go through it as you like.
+There are two ways to see the GPU at work, and they are easily mixed up:
 
-- **Play** goes on slowly, at 30, 300 or 3,000 cycles a second.
-- **−1** and **+1** go a single cycle back and forward.
-- Drag along the **timeline** to go anywhere. It has a row for each core.
-- **Close-up** shows the single cycles of one core.
+| | Full speed | Play |
+|---|---|---|
+| **What you see** | The GPU as it runs. It draws one picture after the other, so the cube turns | One picture, being drawn again, cycle by cycle |
+| **How fast** | Many pictures a second | 30, 300 or 3,000 cycles a second. At 3,000, one picture of the cube takes about five seconds |
+| **It is like** | A live broadcast | A replay in slow motion |
+
+**Freeze** leads from the first to the second. The page begins at full
+speed, and there Freeze is all you need from the strip below the main view:
+
+![The strip while the GPU runs: the Freeze button is lit, all other controls are gray, and the timeline says "Freeze the picture to see what each core does in every cycle".](./screenshots/player-running.jpg)
+
+Press it, and the GPU stops at the picture on the screen. Everything that
+happened in this picture is there now, every instruction of every thread,
+and you can go through it as you like:
+
+![The same strip, frozen, with numbers on its parts: 1 Full speed, 2 Play, 3 one cycle back and forward, 4 the speed, 5 the timeline with a row for each core, 6 Close-up and the rows it opens, one for the core and one for each of its four warps.](./screenshots/player-frozen.jpg)
+
+1. **Full speed** lets the GPU run on, and leaves the frozen picture.
+2. **Play** draws the frozen picture again, slowly, from where you are to
+   its end.
+3. **−1** and **+1** go a single cycle back and forward.
+4. **The speed** is that of Play. At 30 cycles a second you can follow
+   single instructions. It doesn't change full speed.
+5. **The timeline** is the whole picture from its first cycle to its last,
+   with a row for each core. Its colors say what the core did. The amber
+   line is where you are: drag it to go anywhere. **Corners**, **Triangles**
+   and **Pixels** are the programs that made the picture, one after the
+   other. Select a name to go to where that program begins.
+6. **Close-up** opens the rows below the timeline. They show a small piece
+   of it, the one in the white frame, so large that each square is one
+   cycle. On top is the core, and below it are its warps, the groups of
+   threads that it switches between.
+
+In this close-up, the amber frame marks cycle 6,583. Warp 3 runs an
+instruction, warp 1 waits for memory, warp 2 waits for a result, and warp 4
+could go on but it isn't its turn. So the core is busy, though two of its
+warps are waiting. That is one of the main ideas of a GPU.
 
 All of it works with the keyboard as well; the keys are listed under
 **References**.
 
 ### What runs, and on which GPU
 
-The button beside the name opens the choice.
+The button beside the name, at the top, opens this choice:
+
+<img src="./screenshots/setup.jpg" width="480" alt="The dialog 'Choose a program and a GPU': the turning cube or the neural network; the Tiny, Standard or Big GPU, each with its cores, lanes, warps and memory channels; and five settings to change one by one: cores, lanes per core, warps per core, memory channels and memory delay.">
 
 **The turning cube** is drawn by three small programs, called kernels: one
 finds where the cube's 8 corners are, one makes its 12 triangles ready,
@@ -160,30 +193,46 @@ one asks the network about every pixel, and one turns the answers into
 colors. The machine is the same, and so are its instructions. Only the
 programs differ.
 
-| GPU | Cores | Threads side by side in a core | Memory channels |
-|---|---|---|---|
-| **Tiny** | 2 | 4 | 4 |
-| **Standard** | 4 | 8 | 4 |
-| **Big** | 8 | 32 | 32 |
+**The settings** change one part of the GPU at a time, so you can see what
+that part is good for. Above the timeline, the page says how many cycles a
+picture takes. A few things to try with the cube on the Standard GPU:
 
-You can also change the parts one by one, and see what each is good for.
+- 8 cores instead of 4: about half the cycles.
+- 1 warp per core instead of 4: about three times the cycles, since the
+  core has nothing else to do while it waits.
+- 32 memory channels instead of 4: hardly any difference. Why?
+  [Lesson 7](#the-lessons) has the answer.
+
+What each part is, and how it works, is in [the GPU](docs/gpu-architecture.md).
 
 ### The lessons
 
-They begin with what you may know already, a processor that does one thing
-after the other, and need no knowledge of GPUs. In most steps you guess
-first, then the GPU shows how it is.
+**Why learn how a GPU works?** Most of us learn how a computer works from
+the CPU: a few fast cores, each going through its program one step after the
+other. A GPU is built the other way round. None of its threads is fast, but
+thousands of them are at work at once, and while some wait, others go on. So
+it asks for another way of thinking: what is fast on a CPU can be slow on a
+GPU, and the other way round.
 
-| Lesson | Minutes |
-|---|---|
-| 0. A simple processor against a GPU | 5 |
-| 1. Inside a simple processor | 6 |
-| 2. Many threads at once | 7 |
-| 3. Keep the cores busy | 8 |
-| 4. How a GPU draws a cube | 7 |
-| 5. A neuron draws a line | 8 |
-| 6. A neural network learns | 8 |
-| 7. Build your own GPU | 10 |
+This matters far beyond graphics. Much of today's AI is trained and run on
+GPUs, because a neural network is what a GPU is good at: the same small sum,
+done a great many times. Who knows what happens inside can tell why a
+program is fast or slow, and what makes it better.
+
+The lessons begin with what you may know already, a processor that does one
+thing after the other, and need no knowledge of GPUs. In most steps you
+guess first, then the GPU shows how it is.
+
+| Lesson | What it is for | Minutes |
+|---|---|---|
+| 0. A simple processor against a GPU | See how large the difference is, in a race with the same program and the same clock. You also learn to stop the GPU and go through time | 5 |
+| 1. Inside a simple processor | Start from what you know: registers, a program, one instruction after the other. And find out what a thread is | 6 |
+| 2. Many threads at once | Two ways to do more at the same time, cores and lanes, and how they differ | 7 |
+| 3. Keep the cores busy | Why memory is slow, and how a core uses the time while it waits. Now you can explain the race | 8 |
+| 4. How a GPU draws a cube | How a picture is made in stages, from corners to triangles to pixels, each with threads of its own | 7 |
+| 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 8 |
+| 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 8 |
+| 7. Build your own GPU | Put it all together: every part has its price, and you decide what is worth it | 10 |
 
 The page keeps your place in your own browser, and sends nothing about you
 anywhere.
@@ -227,6 +276,13 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000/>. There is nothing to build: the page is
 plain JavaScript modules, which the browser loads as they are.
+
+### Change something
+
+[How to develop](docs/development.md) has the rest: the checks to run and
+when, the tools that try the page in a real browser, how the pictures and
+diagrams are made, and how versions and branches work. For a new language,
+see [translating](docs/translating.md).
 
 ### What is where
 
