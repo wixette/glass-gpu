@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, and v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22; v0.1.0, which makes it ready for everyone, is built, and waits for the owner's last test by hand.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22, and v0.1.0 on 2026-12-25; v1.0.0 is next.
 
 v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [gpu-architecture.md](../docs/gpu-architecture.md), [isa.md](../docs/isa.md), [app-architecture.md](../docs/app-architecture.md) and [ui-design.md](../docs/ui-design.md).
 
