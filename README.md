@@ -54,6 +54,52 @@ nothing to install, on a desktop or a phone, in ten languages.
 Then open **Lessons**. The first one takes five minutes and is a race: a
 GPU against a simple processor with the same clock.
 
+## The GPU inside
+
+Glass GPU simulates a small GPU of its own design, cycle by cycle: many
+threads run one program, and groups of them share each instruction, as on
+real GPUs. You can change its size, and the same programs still give the
+same results.
+
+![The GPU: the CPU's side launches kernels; the dispatcher gives blocks of threads to four cores, each with a scheduler, four warps of eight threads and queues of requests; every core reaches each of four memory channels, which lead to global memory. A table lists the settings of the three presets.](./docs/images/gpu.svg)
+
+| | |
+|---|---|
+| **Cores** | 1 to 8. Each issues one instruction per cycle, for a whole warp |
+| **Warps** | 1 to 8 in each core, of 1 to 32 threads: up to 2,048 threads at once |
+| **Instructions** | 37, of 32 bits, for integers, floats, memory and branches |
+| **Registers** | 32 of 32 bits for each thread |
+| **Memory** | 65,536 words of 32 bits, behind 1 to 32 channels, with requests that wait and are shared by the threads of a warp |
+| **Branches** | Threads of a warp may go different ways, and meet again |
+| **Time** | Most results after 4 cycles, hard ones after 16, and memory after 24 or more |
+
+Its programs are written in assembly. This one adds two lists of numbers.
+Every thread runs it, and `%index` tells each one which number is its own:
+
+```asm
+.args a, b, sum
+        GET   r1, %index          ; which number is mine?
+        LDC   r2, c[a]
+        ADD   r2, r2, r1
+        LD    r2, [r2+0]          ; A's number
+        LDC   r3, c[b]
+        ADD   r3, r3, r1
+        LD    r3, [r3+0]          ; B's number
+        FADD  r2, r2, r3
+        LDC   r4, c[sum]
+        ADD   r4, r4, r1
+        ST    r2, [r4+0]
+        EXIT
+```
+
+For 256 numbers, that takes 183 cycles on the Standard GPU, and 19,968
+with a single thread at a time.
+
+- **[The GPU](docs/gpu-architecture.md):** its parts, the inside of a core,
+  the way to memory, and what happens in every cycle, with diagrams.
+- **[The instruction set](docs/isa.md):** every instruction down to its
+  bits, how threads part and meet again, and kernels to read.
+
 ## The guide
 
 Everything in more detail, for when you want it:
@@ -165,7 +211,8 @@ that go on with other threads while some wait for memory, and memory
 channels that everyone shares. It is simpler where the details would hide
 these ideas. It has no caches, for example, no circuits built only for
 drawing triangles, and its memory answers sooner. **References**, beside
-the lessons, says where it differs and what a real GPU does.
+the lessons, says where it differs and what a real GPU does, and so does
+[the description of the GPU](docs/gpu-architecture.md#8-where-it-is-simpler-than-a-real-gpu).
 
 ## For developers
 
@@ -188,7 +235,7 @@ plain JavaScript modules, which the browser loads as they are.
 | [js/](js/), [kernels/](kernels/), [css/](css/) | The simulator: the GPU in `js/gpu/`, what runs it in `js/run/`, the cube and the network in `js/workloads/` with their programs in `kernels/`, the laptop in `js/scene/`, the lessons in `js/teach/`, the page in `js/ui/`, and its texts in `js/l10n/` |
 | [vendor/](vendor/) | three.js, the font and the icons, copied from npm |
 | [tests/](tests/), [tools/](tools/) | The checks, and the tools, which also take the [pictures](screenshots/) on this page |
-| [docs/](docs/) | What is true now: the [instruction set](docs/isa.md), the [architecture](docs/architecture.md), the [UI design](docs/ui-design.md), [translating](docs/translating.md) and [how to develop](docs/development.md) |
+| [docs/](docs/) | What is true now: the [GPU](docs/gpu-architecture.md), its [instruction set](docs/isa.md), [how the app is built](docs/app-architecture.md), the [UI design](docs/ui-design.md), [translating](docs/translating.md) and [how to develop](docs/development.md) |
 | [design/](design/) | How we got there: the [questions and decisions](design/open_questions.md), the [thinking behind the instruction set](design/isa-rationale.md), and the [plan to v1.0.0](design/mvp-plan.md) |
 | [experiments/](experiments/) | Throwaway code that tested a design decision. Not the simulator |
 
