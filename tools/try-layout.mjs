@@ -66,6 +66,9 @@ const LOOK = `(() => {
   return { wrong, cut, same };
 })()`;
 
+/** The way back to the threads, with the longest number that each can have: which triangle is under the middle pixel depends on the picture. */
+const LONGEST = `for (const r of document.querySelectorAll("#trail .row")) { const s = r.querySelector("span:not(.at)"); s.textContent = s.textContent.replace(/\\d[\\d.,\\s]*/, (glassGpu.state.view.launches[r.dataset.launch].threads - 1).toLocaleString(document.documentElement.lang)); }`;
+
 /** Texts that can be selected but shouldn't, or the other way round; and what can be dragged. */
 const HOLD = `(() => {
   const wrong = [], READ = ".sheet, .code ol, .status, dialog p", PRESS = "button, select, .bar, canvas";
@@ -96,6 +99,7 @@ async function sweep(lang, run) {
         for (const level of frozen ? ["laptop", "picture", "chip", "core"] : ["laptop", "picture"]) {
           await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
           await sleep(level === "core" ? 120 : 40);
+          if (frozen && level === "picture") await browser.evaluate(LONGEST);
           const { wrong, cut, same } = await browser.evaluate(LOOK), was = first ?? same;
           first = was;
           for (const q of Object.keys(same)) if (same[q] !== was[q]) wrong.push(`${q} moved: ${was[q]} is now ${same[q]}`);
