@@ -139,7 +139,9 @@ self.addEventListener("activate", (/** @type {any} */ e) => {
 
 /** @param {Request} request */
 async function page(request) {
-  const network = fetch(request).then(async (r) => {
+  // GitHub lets a browser keep the page for ten minutes. Always asking whether it is still the
+  // newest costs little, and an old page never meets the files of a release that came since.
+  const network = fetch(request.url, { cache: "no-cache" }).then(async (r) => {
     if (!r.ok) throw new Error(`${r.status}`);
     return { r, ours: isOurs(await r.clone().text()) };
   });

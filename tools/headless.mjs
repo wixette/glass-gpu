@@ -57,10 +57,11 @@ const WATCHER = `
 
 /**
  * `answer` can change what the server says to a path, for a test: other bytes, or null for no answer at all.
- * @param {{width: number, height: number, answer?: (path: string, body: Buffer) => Buffer | string | null | Promise<Buffer | string | null>}} options
+ * `keep` says for how many seconds the browser may keep the file of a path, as GitHub does; nothing if it has no say.
+ * @param {{width: number, height: number, answer?: (path: string, body: Buffer) => Buffer | string | null | Promise<Buffer | string | null>, keep?: (path: string) => number}} options
  * @returns {Promise<Browser>}
  */
-export async function openBrowser({ width, height, answer }) {
+export async function openBrowser({ width, height, answer, keep }) {
   const server = createServer(async (req, res) => {
     let file = normalize(join(ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     try {
@@ -72,9 +73,9 @@ export async function openBrowser({ width, height, answer }) {
       return;
     }
     if (answer) {
-      const body = await answer(new URL(req.url ?? "/", "http://x").pathname, readFileSync(file));
+      const { pathname } = new URL(req.url ?? "/", "http://x"), body = await answer(pathname, readFileSync(file)), seconds = keep?.(pathname);
       if (body === null) req.socket.destroy();
-      else res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
+      else res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...(seconds && { "cache-control": `max-age=${seconds}` }) }).end(body);
       return;
     }
     res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });

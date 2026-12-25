@@ -17,6 +17,8 @@ const server = { up: true, version: NOW, slow: 0, broken: "" };
 
 const browser = await openBrowser({
   width: 1366, height: 650,
+  // GitHub says so for every file. Here only for the page, so that no other file is there without its copy
+  keep: (path) => (path === "/" ? 600 : 0),
   async answer(path, body) {
     if (!server.up) return null;
     asked.push(path);
@@ -72,8 +74,11 @@ try {
 
   Object.assign(server, { up: true, broken: "" });
   asked = [];
+  // opened as from a bookmark: the same address twice in a row would be a refresh, which always asks
+  await browser.send("Page.navigate", { url: "about:blank" });
+  await sleep(200);
   await browser.load("?lang=en");
-  check("a new release opens at once", [await works(), await version(), browser.errors], [true, NEXT, []]);
+  check("a new release opens at once, though the browser may keep the page", [await works(), await version(), browser.errors], [true, NEXT, []]);
   check("with the Worker's files from the network", WORKER_FILES.every((f) => asked.includes(new URL(f, "http://x/js/run/").pathname)), true);
   check("then only its copy is kept", await copies(NEXT), [`glass-gpu ${NEXT}`]);
   server.up = false;

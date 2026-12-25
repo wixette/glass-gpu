@@ -141,9 +141,9 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 
 **Without a network** ([U45](../design/open_questions.md#u45-working-without-a-network)). The service worker `sw.js` keeps a copy of every file of the site (about 3 MB, of which three.js is half; 0.85 MB sent, compressed) after the first visit:
 
-- **The page comes from the network** if it answers within 3 seconds, and from the copy otherwise. So whoever is online always has the newest release, and no message about updates is needed.
+- **The page comes from the network** if it answers within 3 seconds, and from the copy otherwise. So whoever is online always has the newest release, and no message about updates is needed. `sw.js` asks the server each time whether the page is still current: GitHub lets a browser keep it for ten minutes, and just after a release an old page would ask for files that are no longer there.
 - **The other files come from the copy** if the version in their name is the copy's. The Worker's files have none in theirs: they come from the copy unless the page that was opened last is of another version, which is so once after a release.
-- **A release changes `sw.js`,** since `pnpm stamp` writes the version and the list of files into it. The browser then fetches all the files in the background and lets go of the old ones; if one is missing it keeps the old copy, whole.
+- **A release changes `sw.js`,** since `pnpm stamp` writes the version and the list of files into it. The browser then fetches all the files in the background and lets go of the old ones; if one is missing it keeps the old copy, whole. The browser never takes `sw.js` itself from its cache or from the copy. What is published without a new version, however, doesn't reach those who have a copy: every change of a file needs a new version.
 - **It is registered on the real site only,** so that nobody who works on the page looks at an old copy. `tools/try-offline.mjs` tries it, in half a minute.
 
 ## 6. Tests
