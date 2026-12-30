@@ -22,7 +22,7 @@
   --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --t1: 12px; --t2: 13px; --t3: 14px; --t4: 16px; --t5: 21px;
   --wide: 112%;
-  /* a program's comments: the green of code editors, light enough to be read on a control */
+  /* the comments over a program's parts: the green of code editors, light enough to be read on a control */
   --comment: #86ad73;
   /* corners: a mark, a control, a card, a frame */
   --r1: 4px; --r2: 8px; --r3: 10px; --r4: 14px;
@@ -262,10 +262,15 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code li code:not(:last-child) { margin-right: 1ch; }
 .code ol:not(.tight) li code { white-space: pre; }
 .code li em { flex: 0 1 auto; max-width: 100%; font-style: normal; }
-/* a comment and a remark have their sign at the head of each of their lines, however many there are */
-.code li.note, .code li em { color: var(--comment); white-space: normal; }
-.code li.note .s, .code li em { position: relative; padding-left: 2ch; }
-.code li.note .s::before, .code li em::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
+/* two kinds of comments (U66): a part's has ";;" and is green, a line's remark has ";" and is gray.
+   The sign is at the head of each of their lines, however many there are */
+.code li.note { color: var(--comment); white-space: normal; }
+.code li em { position: relative; padding-left: 2ch; white-space: normal; color: var(--text3); }
+.code li.now em { color: var(--text2); }
+.code li.note .s { position: relative; padding-left: 3ch; }
+.code li.note .s::before, .code li em::before { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
+.code li.note .s::before { content: ";;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;"; content: ";;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;" / ""; }
+.code li em::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; }
 .code li.note .last { white-space: nowrap; }
 .code li.note:hover .f { color: var(--text); }
 .code li.note b { display: none; margin-left: 1ch; padding: 0 5px; border-radius: 3px; background: var(--control); color: var(--text2); font-weight: 400; line-height: 14px; }

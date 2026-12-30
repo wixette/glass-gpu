@@ -140,7 +140,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
 | U64 | A program that is recognized as one | UI | P1 | Decided |
 | U65 | Comments at the ends of lines that are cut off | UI | P1 | Decided |
-| U66 | Two kinds of comments in a program | UI | P1 | Proposed |
+| U66 | Two kinds of comments in a program | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2342,9 +2342,9 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A, with one addition: each heading looks like a real comment (`; …`), in the font and color that code editors give comments, and folding looks as it does in VS Code. (owner, 2026-12-31) This replaces the switch of U15 and U16, and the last point of U34.
 - **As built:**
-  - **The margin is an editor's:** the warps' marks where breakpoints would be, then the number, then the arrow, then the code. A comment has `;` at the head of each of its lines, and the instructions are indented under it along a thin line. A folded part is its comment with "⋯" after it, on a slightly lighter ground. Which lines it hides is in the tip of "⋯", as an editor has no such numbers in the text.
+  - **The margin is an editor's:** the warps' marks where breakpoints would be, then the number, then the arrow, then the code. A comment has `;` (`;;` since U66) at the head of each of its lines, and the instructions are indented under it along a thin line. A folded part is its comment with "⋯" after it, on a slightly lighter ground. Which lines it hides is in the tip of "⋯", as an editor has no such numbers in the text.
   - **The arrows are always there,** where VS Code by default shows them only under the pointer: a phone has none, and a beginner wouldn't look for them.
-  - **The green** is that of VS Code's comments, `#6a9955`, made lighter (`#86ad73`) so that it reaches a contrast of 4.5 on the line that runs. It is far enough from the teal of a running warp. The comments at the ends of lines have it too, and the instructions' columns line up as in the source.
+  - **The green** is that of VS Code's comments, `#6a9955`, made lighter (`#86ad73`) so that it reaches a contrast of 4.5 on the line that runs. It is far enough from the teal of a running warp. (The comments at the ends of lines had it too, until U66.) The instructions' columns line up as in the source.
   - **A step unfolds the part that it leads to** (owner, 2026-12-31). "Next instruction" goes from instruction to instruction, so with all parts folded the list could stay the same for 20 presses, the testers' confusion again. So "Next" and "Previous instruction" and a cycle on or back unfold the part in which the selected warp is then, as a debugger does. It stays open afterward, so that the lines above don't jump. Playing unfolds nothing, since the list would jump with every round of a loop, and a part folded by hand stays folded until the next step.
   - **Selecting a comment folds or unfolds it.** Only instructions can be marked; folding a part takes a mark in it away. The keys are those of a tree: Left folds, Right unfolds.
   - **Links:** which parts are folded is in a link only if all are. An old link's sentence counts from before the first comment of the pixels' program was split, and the page allows for that.
@@ -2373,7 +2373,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U66. Two kinds of comments in a program
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** The program shows two kinds of comments (owner, 2026-12-31). A *section's* comment says what the lines under it are for, folds them away, and is in the reader's language. A *line's* comment belongs to one instruction, doesn't fold, and is in English. Both look the same, and since U65 both can stand on lines of their own. Lesson 1 says "each green comment says what the lines below it do", which is wrong for a green `; pixel x`.
 - **Options:**
   - **A. The sign only:** `;;` for a section and `;` for a line, both green. Assembly and Lisp programmers use the number of semicolons in this way.
@@ -2386,7 +2386,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: all comments keep one color.
     - Cons: whole sentences in bold are heavy, and outweigh the instructions; italics of 12 px are harder to read.
 - **Recommendation:** B.
-- **Decision:** not yet.
+- **Decision:** B. (owner, 2026-12-31)
+- **As built:** the gray is that of remarks everywhere on the page, `#8fa2a6`, and one step lighter on the line that runs, for its contrast there.
 
 ---
 

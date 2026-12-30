@@ -78,7 +78,7 @@ Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The tes
 |---|---|---|
 | Early testers | "Plain words" in the code panel isn't recognized as a program, and lesson 1 begins with it | [U64](open_questions.md#u64-a-program-that-is-recognized-as-one): one list, with comments that fold as in a code editor |
 | The owner | Comments at the ends of the program's lines are cut off | [U65](open_questions.md#u65-comments-at-the-ends-of-lines-that-are-cut-off): one that doesn't fit stands above its instruction |
-| The owner | The comments of sections and of lines look the same | [U66](open_questions.md#u66-two-kinds-of-comments-in-a-program), proposed |
+| The owner | The comments of sections and of lines look the same | [U66](open_questions.md#u66-two-kinds-of-comments-in-a-program): `;;` in green, and `;` in gray |
 
 ## What the design documents still lack
 
