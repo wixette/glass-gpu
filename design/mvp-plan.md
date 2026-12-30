@@ -77,6 +77,7 @@ Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The tes
 | Found by | What | What became of it |
 |---|---|---|
 | Early testers | "Plain words" in the code panel isn't recognized as a program, and lesson 1 begins with it | [U64](open_questions.md#u64-a-program-that-is-recognized-as-one): one list, with comments that fold as in a code editor |
+| The owner | Comments at the ends of the program's lines are cut off | [U65](open_questions.md#u65-comments-at-the-ends-of-lines-that-are-cut-off), proposed |
 
 ## What the design documents still lack
 

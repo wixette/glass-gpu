@@ -139,6 +139,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
 | U64 | A program that is recognized as one | UI | P1 | Decided |
+| U65 | Comments at the ends of lines that are cut off | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2347,6 +2348,26 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **Selecting a comment folds or unfolds it.** Only instructions can be marked; folding a part takes a mark in it away. The keys are those of a tree: Left folds, Right unfolds.
   - **Links:** which parts are folded is in a link only if all are. An old link's sentence counts from before the first comment of the pixels' program was split, and the page allows for that.
   - **On a phone,** lesson 1 now begins with the program, not with the numbers, since its card speaks of the program's lines.
+
+### U65. Comments at the ends of lines that are cut off
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Found by the owner (2026-12-31). The code panel is as wide as the window lets it be, 303 px on a laptop, and comments at the ends of its lines are cut off with "…". On a laptop 1,366 px wide that is 28 of the cube's 35 comments; on a phone, 6 of the 9 in the pixels' program. No instruction is cut. U64 made it worse: the comments are in the wider code font now, and the instructions are indented and stand in columns. The whole comment is in a tip under the pointer, which a phone doesn't have and nothing hints at. The numbers beside the program show it for the instruction that runs, and only for that one.
+- **Options:**
+  - **A. A comment that doesn't fit goes on lines of its own, above its instruction,** as programmers write a long one. One that fits stays at the end of its line.
+    - Pros: everything can be read at once, at every size, with nothing to press; still looks like code.
+    - Cons: a longer list: 13 lines more for the pixels' program on a laptop (16%), 12 for the triangles' (7%).
+  - **B. An edge to drag, to make the panel wider.**
+    - Pros: the reader decides; the dock has one already.
+    - Cons: isn't enough. The longest comments need about 200 to 260 px more, nearly twice the panel, which on a laptop leaves too little for the numbers; on a phone there is nothing to widen. One more edge, and one more thing to keep and to put in links.
+  - **C. The list scrolls sideways,** as a code editor does at first.
+    - Pros: little to build.
+    - Cons: the comments stay hidden until one scrolls, and then the start of the line is gone; awkward on a phone.
+  - **D. Shorter comments in the kernels.**
+    - Pros: nothing to build.
+    - Cons: on a laptop about ten characters are left after an instruction, too few to explain anything.
+- **Recommendation:** A. B can still come later, as a convenience.
+- **Decision:** not yet.
 
 ---
 
