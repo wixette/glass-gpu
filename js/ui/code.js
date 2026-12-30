@@ -132,7 +132,7 @@ export function codePanel(root, acts, arrows) {
       // "⋯" stays on the line of the last word, or of the last signs where words have no space between them
       const start = p ? p.text.replace(/(?:[^\s\u2e80-\u9fff\uff00-\uffef]+|\S{2})$/, "") : "";
       const comment = p ? `<li role="treeitem" aria-level="1" id="code-part-${n}" class="note" data-part="${n}">${margin}<span class="n"></span><span class="f">${arrows.open}${arrows.folded}</span><span class="s">${esc(start)}<span class="last">${esc(p.text.slice(start.length))}<b title="${esc(p.from === p.to ? t("code.line", { n: p.from }) : t("code.lines", { from: p.from, to: p.to }))}">⋯</b></span></span></li>` : "";
-      return `${comment}<li role="treeitem" aria-level="${m.parts.length ? 2 : 1}" id="code-${r}" data-row="${r}">${margin}<span class="n">${r}</span><span class="f"></span><span class="s">${esc(ins)}${note ? `<em title="${esc(note)}">; ${esc(note)}</em>` : ""}</span></li>`;
+      return `${comment}<li role="treeitem" aria-level="${m.parts.length ? 2 : 1}" id="code-${r}" data-row="${r}">${margin}<span class="n">${r}</span><span class="f"></span><span class="s"><code>${esc(ins)}</code>${note ? `<em>${esc(note)}</em>` : ""}</span></li>`;
     });
     list.innerHTML = html.join("");
     lines = /** @type {HTMLElement[]} */ ([...list.children]);

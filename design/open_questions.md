@@ -139,7 +139,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
 | U64 | A program that is recognized as one | UI | P1 | Decided |
-| U65 | Comments at the ends of lines that are cut off | UI | P1 | Proposed |
+| U65 | Comments at the ends of lines that are cut off | UI | P1 | Decided |
+| U66 | Two kinds of comments in a program | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2351,7 +2352,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U65. Comments at the ends of lines that are cut off
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Found by the owner (2026-12-31). The code panel is as wide as the window lets it be, 303 px on a laptop, and comments at the ends of its lines are cut off with "…". On a laptop 1,366 px wide that is 28 of the cube's 35 comments; on a phone, 6 of the 9 in the pixels' program. No instruction is cut. U64 made it worse: the comments are in the wider code font now, and the instructions are indented and stand in columns. The whole comment is in a tip under the pointer, which a phone doesn't have and nothing hints at. The numbers beside the program show it for the instruction that runs, and only for that one.
 - **Options:**
   - **A. A comment that doesn't fit goes on lines of its own, above its instruction,** as programmers write a long one. One that fits stays at the end of its line.
@@ -2367,6 +2368,24 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing to build.
     - Cons: on a laptop about ten characters are left after an instruction, too few to explain anything.
 - **Recommendation:** A. B can still come later, as a convenience.
+- **Decision:** A. The comments in the kernels stay in English in every language, as is usual where programming is taught. (owner, 2026-12-31)
+- **As built:** in the style sheet alone: a comment that doesn't fit wraps to above its instruction, so it follows the panel's width by itself. The band of the line that runs is on the instruction only; the outline of a marked line holds its comment too.
+
+### U66. Two kinds of comments in a program
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The program shows two kinds of comments (owner, 2026-12-31). A *section's* comment says what the lines under it are for, folds them away, and is in the reader's language. A *line's* comment belongs to one instruction, doesn't fold, and is in English. Both look the same, and since U65 both can stand on lines of their own. Lesson 1 says "each green comment says what the lines below it do", which is wrong for a green `; pixel x`.
+- **Options:**
+  - **A. The sign only:** `;;` for a section and `;` for a line, both green. Assembly and Lisp programmers use the number of semicolons in this way.
+    - Pros: a convention of real code; no new color.
+    - Cons: easy to overlook.
+  - **B. The sign, and gray for a line's comment.** Sections stay green. Gray comments are as usual in editors as green ones.
+    - Pros: told apart at a glance; what one reads first stands out, and the details step back; the lesson's "green comment" is right again; both colors are there already.
+    - Cons: a line's comment is no longer in VS Code's green.
+  - **C. The sign, sections in bold, a line's comment in italics,** all green.
+    - Pros: all comments keep one color.
+    - Cons: whole sentences in bold are heavy, and outweigh the instructions; italics of 12 px are harder to read.
+- **Recommendation:** B.
 - **Decision:** not yet.
 
 ---

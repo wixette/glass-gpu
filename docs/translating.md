@@ -78,7 +78,7 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 
 | Message | What it means |
 |---|---|
-| `plain.*` | The comments in a program, each over the instructions that it explains. The thread speaks: "Which pixel is mine?" is what it asks itself. The page puts the `;` before each line |
+| `plain.*` | The comments in a program, each over the instructions that it explains. The thread speaks: "Which pixel is mine?" is what it asks itself. The page puts the `;` before each line. The comments of single instructions are in the kernels, and stay in English |
 | `core.to`, `core.at` | Before an address, where a number is written to or read from: "to r2", "at r5 + 16" |
 | `core.if`, `core.then`, `core.else` | Before the three numbers of an instruction that chooses: "if r9, then r7, else r8" |
 | `core.jumps` | Does the program jump to another line? The answer is `core.yes` or `core.no` |

@@ -249,22 +249,31 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code li .n { flex: none; width: 3.2ch; text-align: right; color: var(--text3); }
 .code li .f { flex: none; width: 18px; height: 20px; display: grid; place-items: center; color: var(--text3); }
 .code li .f .icon { width: 16px; height: 16px; }
-.code li .s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.code li .s { flex: 1; min-width: 0; overflow: hidden; }
 /* a part's lines are indented under its comment, along a thin line */
 .code li[aria-level="2"] .s { padding-left: 2ch; background: linear-gradient(var(--line), var(--line)) 2px 0 / 1px 100% no-repeat; }
-.code li em { margin-left: 1ch; color: var(--comment); font-style: normal; }
-.code ol:not(.tight) li[data-row] .s { white-space: pre; }
-/* a comment has its sign at the head of each of its lines, however many there are */
-.code li.note { color: var(--comment); white-space: normal; }
-.code li.note .s { position: relative; padding-left: 2ch; }
-.code li.note .s::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
+/* a remark stands after its instruction, or, where there is no room, on lines of its own above it
+   (U65): what doesn't fit wraps upward, and the margin and the band stay with the instruction */
+.code li[data-row] { align-items: flex-end; }
+.code li[data-row] .w { margin-bottom: 4px; }
+.code .tight li .w { margin-block: 6px 5px; }
+.code li[data-row] .s { display: flex; flex-wrap: wrap-reverse; }
+.code li code { flex: none; font: inherit; }
+.code li code:not(:last-child) { margin-right: 1ch; }
+.code ol:not(.tight) li code { white-space: pre; }
+.code li em { flex: 0 1 auto; max-width: 100%; font-style: normal; }
+/* a comment and a remark have their sign at the head of each of their lines, however many there are */
+.code li.note, .code li em { color: var(--comment); white-space: normal; }
+.code li.note .s, .code li em { position: relative; padding-left: 2ch; }
+.code li.note .s::before, .code li em::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
 .code li.note .last { white-space: nowrap; }
 .code li.note:hover .f { color: var(--text); }
 .code li.note b { display: none; margin-left: 1ch; padding: 0 5px; border-radius: 3px; background: var(--control); color: var(--text2); font-weight: 400; line-height: 14px; }
 .code li.note[aria-expanded=true] .f .icon + .icon, .code li.note[aria-expanded=false] .f .icon:first-child { display: none; }
 .code li.note[aria-expanded=false] { background: var(--panel); }
 .code li.note[aria-expanded=false] b { display: inline-block; }
-.code li.now, .code li.note.now { background: var(--control); }
+.code li.now { background: linear-gradient(var(--control), var(--control)) bottom / 100% 20px no-repeat; }
+.code li.note.now { background: var(--control); }
 .code li.now:not(.note) { color: #fff; }
 .code li.now b { background: var(--hover); color: var(--text); }
 .code li[aria-selected=true], .code ol:focus-visible li.cursor { box-shadow: inset 0 0 0 2px #fff; }
