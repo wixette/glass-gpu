@@ -10,7 +10,7 @@ import { openBrowser, sleep } from "./headless.mjs";
 /** What a link has to bring back. */
 const STATE = `(() => {
   const S = glassGpu.state, r = document.documentElement.style, live = S.live;
-  return { what: document.querySelector("#setup .txt").textContent, level: S.level, live, tab: S.tab, tall: S.tall, more: S.more, plain: S.plain, pane: S.pane, speed: S.speed, mark: S.mark, dockw: r.getPropertyValue("--dock-w"), dockh: r.getPropertyValue("--dock-h"),
+  return { what: document.querySelector("#setup .txt").textContent, level: S.level, live, tab: S.tab, tall: S.tall, more: S.more, folded: S.folds.all, pane: S.pane, speed: S.speed, mark: S.mark, dockw: r.getPropertyValue("--dock-w"), dockh: r.getPropertyValue("--dock-h"),
     cycle: live ? 0 : S.cycle, end: live ? 0 : S.view.end, clock: live ? "" : document.getElementById("clock").textContent, lesson: document.querySelector("#sheet .lesson .which")?.textContent ?? "" };
 })()`;
 const click = (/** @type {string} */ q) => `document.querySelector(${JSON.stringify(q)}).click()`;
@@ -23,7 +23,8 @@ const BIG = "gpu=big&cores=8&lanes=32&warps=8&channels=1&delay=96", SLOW = "core
 const CASES = [
   ["the laptop, running, dock wide, References", [1366, 700], "", [key("edge", "Enter"), tab("refs")]],
   ["the picture, running, slow speed", [1366, 700], "?gpu=tiny", [level("picture"), speed]],
-  ["a core, plain words, a marked line, the close-up", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#more"), click("#code [data-plain], #code .switch button:last-child"), key("code", "x"), `document.querySelector("#code ol li:nth-child(3)").click()`]],
+  ["a core, a marked line, the close-up", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#more"), click("#code [data-row='3']")]],
+  ["a core, its program folded", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#code .all")]],
   ["the largest GPU, the cube", [1366, 700], `?${BIG}`, [freeze, level("chip"), seek(0.5), key("edge", "ArrowLeft")]],
   ["the largest GPU, the network", [1366, 700], `?run=network&${BIG}`, [freeze, level("core"), seek(0.7)]],
   ["the slowest GPU, the network", [1366, 700], `?run=network&${SLOW}`, [freeze, level("core"), seek(0.9), click("#more")]],
@@ -70,13 +71,17 @@ async function own() {
   const b = await openBrowser({ width: 1366, height: 700 });
   const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await sleep(300); };
   const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
-  const how = `(() => { const S = glassGpu.state, r = document.documentElement.style; return [r.getPropertyValue("--dock-w"), r.getPropertyValue("--dock-h"), S.speed, S.more, S.plain]; })()`, kept = `localStorage.getItem("glass-gpu.page")`;
-  const plain = click("#code [data-v=plain]"), mine = ["620px", "", 300, true, true];
+  const how = `(() => { const S = glassGpu.state, r = document.documentElement.style; return [r.getPropertyValue("--dock-w"), r.getPropertyValue("--dock-h"), S.speed, S.more, S.folds.all]; })()`, kept = `localStorage.getItem("glass-gpu.page")`;
+  const fold = click("#code .all"), mine = ["620px", "", 300, true, true];
   try {
     await open("");
     say("at first nothing is kept", await b.evaluate(kept), null);
     for (const act of [key("edge", "Enter"), speed, freeze]) { await b.evaluate(act); await sleep(700); }
-    for (const act of [level("core"), click("#more"), plain]) { await b.evaluate(act); await sleep(200); }
+    // the dock is wide now, so the program takes turns with the numbers
+    await b.evaluate(level("core"));
+    await b.evaluate(click("#panes [data-v=code]"));
+    for (let i = 0; i < 100 && !(await b.evaluate("!!document.querySelector('#code .all:not([hidden])')")); i++) await sleep(50);
+    for (const act of [click("#more"), fold]) { await b.evaluate(act); await sleep(200); }
     await open("");
     say("one's own choices are there at the bare address", await b.evaluate(how), mine);
     say("and where one was is not", await b.evaluate("[glassGpu.state.level, glassGpu.state.live, glassGpu.state.tab]"), ["laptop", true, "start"]);
@@ -86,7 +91,13 @@ async function own() {
     await b.send("Page.navigate", { url: "about:blank" });
     await b.send("Page.navigate", { url: `${b.site}?run=cube&gpu=standard#view=core&picture=1&cycle=9000&thread=744&line=3` });
     for (let i = 0; i < 100 && !(await b.evaluate("!!globalThis.glassGpu?.state.mark").catch(() => false)); i++) await sleep(50);
-    say("a link's line is one of the instructions", await b.evaluate("[glassGpu.state.plain, glassGpu.state.mark?.row]"), [false, 2]);
+    say("a link's line is one of the instructions", await b.evaluate("[glassGpu.state.folds.all, glassGpu.state.mark?.row]"), [false, 2]);
+    // in v0.1.0 the line was one of the comments, when the program was shown "in plain words"
+    await b.send("Page.navigate", { url: "about:blank" });
+    await b.send("Page.navigate", { url: `${b.site}?run=cube&gpu=standard#view=core&picture=1&cycle=9000&thread=744&pane=code&code=plain&line=3` });
+    for (let i = 0; i < 100 && !(await b.evaluate("!!globalThis.glassGpu?.state.mark").catch(() => false)); i++) await sleep(50);
+    await sleep(300);
+    say("an old link's sentence is the first line of its part, and only that part is open", await b.evaluate("[glassGpu.state.folds.all, glassGpu.state.mark?.row, document.querySelectorAll('#code .note[aria-expanded=true]').length]"), [true, 13, 1]);
     await open("#lesson=wait");
     await sleep(700);
     await b.evaluate(click("#more"));

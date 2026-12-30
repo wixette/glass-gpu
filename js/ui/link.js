@@ -20,8 +20,8 @@ const NUMBERS = /** @type {const} */ (["picture", "cycle", "stage", "thread"]);
 
 /**
  * How the page is set up, where it isn't as at first: the dock's tab; the speed, in cycles a
- * second; the close-up; what a narrow core view shows; the program in plain words, and its
- * marked line, from 1; and the dock's size in pixels, beside the machine and below it.
+ * second; the close-up; what a narrow core view shows; the program folded (it was "in plain
+ * words" in v0.1.0, U64), and its marked line, from 1; and the dock's size in pixels, beside the machine and below it.
  * @typedef {{tab?: "lessons" | "refs", speed?: number, closeup?: "open", pane?: "code" | "registers", code?: "plain", line?: number, dockwidth?: number, dockheight?: number | "full"}} Setup
  */
 /** For each field the words it can have, and whether it can be a number. @type {Record<keyof Setup, {words?: readonly string[], number?: boolean}>} */

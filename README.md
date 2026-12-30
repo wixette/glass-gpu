@@ -121,7 +121,7 @@ outside to the inside. The browser's Back and Forward go through them too.
 | **Laptop** | The GPU's own picture on the screen, and its cores under a window in the palm rest. Drag to turn it, use the wheel or two fingers to zoom. Select the screen or the chip to go there |
 | **Picture** | All 48 × 30 pixels. Select one to see its thread, and the threads whose results it used |
 | **Chip** | All cores, with a small square for each thread, and the requests on their way to memory and back. Select a core to see which pixels it makes |
-| **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, as instructions or in plain words |
+| **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, with comments that fold as in a code editor |
 
 A thread's color says what it does in this cycle:
 

@@ -71,7 +71,7 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {import("../gpu/config.js").Config} o.config
  * @param {{width: number, height: number}} o.params  the picture's size among them
  * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
- *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
+ *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
  * @param {import("./gpu.js").Choice} o.choice  what runs, and on which GPU
  * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
  * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
@@ -121,9 +121,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     note: false,
     /** The time is where freezing left it, at the end: the learner hasn't chosen it. */
     fresh: false,
-    /** The code panel shows the kernel in plain words (U15). */
-    plain: false,
-    /** The line, or sentence, marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
+    /** The program's parts are folded away under their comments (U64): all or none, but for `other`, named "kernel.part". */
+    folds: { all: false, other: /** @type {Set<string>} */ (new Set()) },
+    /** The line marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
     mark: null,
     /** The close-up under the timeline is open (U11). */
     more: false,
@@ -391,15 +391,21 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const code = codePanel($("code"), {
     mark: (row) => { S.mark = row < 0 || !markKernel ? null : { kernel: markKernel, row }; drawView(); },
     go: (dir) => goMarked(dir),
-    show: (plain) => {
-      const p = programs[markKernel]?.plain;
-      // the mark goes with the switch: from a line to its sentence, from a sentence to its first line
-      if (S.mark && p && plain !== S.plain) S.mark = { kernel: S.mark.kernel, row: plain ? p.of[S.mark.row] - 1 : p.of.indexOf(S.mark.row + 1) };
-      S.plain = plain;
-      keepOutside({ code: plain ? "plain" : undefined });
+    fold: (part, folded) => {
+      const name = `${markKernel}.${part + 1}`;
+      if (folded === S.folds.all) S.folds.other.delete(name); else S.folds.other.add(name);
+      hideMark();
       drawView();
     },
-  });
+    foldAll: (folded) => { foldAll(folded); keepOutside({ code: folded ? "plain" : undefined }); drawView(); },
+  }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right") });
+  /** The comments of a kernel's parts, if it has them. @param {string} kernel */
+  const partsOf = (kernel) => { const p = programs[kernel]?.plain; return p && !p.errors.length ? p : null; };
+  const folded = (/** @type {string} */ kernel, /** @type {number} */ part) => S.folds.all !== S.folds.other.has(`${kernel}.${part}`);
+  /** @param {boolean} all */
+  function foldAll(all) { S.folds.all = all; S.folds.other.clear(); hideMark(); }
+  /** A line that is folded away can't stay marked. */
+  function hideMark() { const p = S.mark && partsOf(S.mark.kernel); if (S.mark && p && folded(S.mark.kernel, p.of[S.mark.row])) S.mark = null; }
   /** What the code panel shows now. */
   let markKernel = "", markWhen = { earlier: -1, later: -1, now: false }, markPlace = -1, markLane = 0;
 
@@ -417,15 +423,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** @param {Frozen} v @param {number} launch @param {string} kernel @param {import("./core.js").WarpNow[]} warps @param {number} sel @param {number} lane */
   function updateCode(v, launch, kernel, warps, sel, lane) {
-    const p = programs[kernel], sentences = p.plain && !p.plain.errors.length ? p.plain : null, plain = S.plain && !!sentences;
-    const rowOf = (/** @type {number} */ pc) => (pc < 0 ? -1 : plain && sentences ? sentences.of[pc] - 1 : pc);
+    const p = programs[kernel], parts = partsOf(kernel);
     const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
     markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
-    markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => rowOf(pc) === mark), now: !!x.issued && rowOf(x.pc) === mark };
+    markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
-      key: `${kernel} ${plain} ${locale()} ${config.warps}`, alone: alone(), title: t("core.program", { name: kernel }), plain, canPlain: !!sentences,
-      rows: plain && sentences ? Array.from({ length: sentences.count }, (_, n) => t(`plain.${kernel}.${n + 1}`)) : p.code,
-      warps: warps.map((w) => ({ row: w.who ? rowOf(w.pc) : -1, state: w.state })), selected: sel, mark, when: markWhen,
+      key: `${kernel} ${locale()} ${config.warps}`, alone: alone(), title: t("core.program", { name: kernel }), rows: p.code,
+      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
+      warps: warps.map((w) => ({ row: w.who ? w.pc : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });
   }
 
@@ -1069,7 +1074,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       player.open(lesson, n);
       S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null; S.trying = false; S.word = "";
       if (step.tools === "neuron") S.hand = /** @type {any} */ (p).hand;
-      if (step.plain !== undefined && step.plain !== S.plain) { S.plain = step.plain; S.mark = null; }
+      if (step.folded !== undefined) { if (step.folded !== S.folds.all) S.mark = null; foldAll(step.folded); }
       if (step.live) {
         if (!runsOn(gpu) || opened.key !== key || (step.anew && S.shown?.frame)) await open();
         S.level = step.level;
@@ -1564,7 +1569,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (player.lesson) return dock;
     return {
       ...(S.tab !== "start" && { tab: S.tab }), ...(S.speed !== SPEEDS[SPEEDS.length - 1] && !S.fast && { speed: S.speed }), ...(S.more && { closeup: /** @type {const} */ ("open") }),
-      ...(S.pane !== "numbers" && { pane: S.pane }), ...(S.plain && { code: /** @type {const} */ ("plain") }), ...(S.level === "core" && S.view && S.mark?.kernel === markKernel && { line: S.mark.row + 1 }), ...dock,
+      ...(S.pane !== "numbers" && { pane: S.pane }), ...(S.folds.all && !S.folds.other.size && { code: /** @type {const} */ ("plain") }), ...(S.level === "core" && S.view && S.mark?.kernel === markKernel && { line: S.mark.row + 1 }), ...dock,
     };
   }
   /** Sets the page up as a link says; the rest stays as it is. The marked line waits for its program. @param {import("./link.js").Setup} to @param {boolean} lesson  its steps choose all but the dock */
@@ -1577,8 +1582,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (to.speed && SPEEDS.includes(to.speed)) S.speed = to.speed;
     if (to.closeup) S.more = true;
     if (to.pane) S.pane = to.pane;
-    // a marked line is one of the instructions, if it isn't said to be of the plain words
-    if (to.code || to.line) S.plain = !!to.code;
+    // a marked line can be seen, so what it is in isn't folded
+    if (to.code || to.line) foldAll(!!to.code);
     speeds();
   }
 
@@ -1596,6 +1601,21 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
   /** In a lesson the controls belong to its steps. @param {import("./link.js").Setup} now */
   function keepOutside(now) { if (!player.lesson) keep(now); }
+
+  /**
+   * The instruction that a link's line is, or -1. In links of v0.1.0 a line of `code=plain` is one of
+   * the kernel's comments: it becomes the first line of that part, which is unfolded.
+   * @param {string} kernel @param {number} line  from 1 @param {boolean} old
+   */
+  function lineIn(kernel, line, old) {
+    const parts = partsOf(kernel);
+    if (!old || !parts) return line <= (programs[kernel]?.code.length ?? 0) ? line - 1 : -1;
+    // the first comment of the pixels' program has become two since then
+    const part = kernel === "raster" && line > 1 ? line + 1 : line;
+    if (part > parts.count) return -1;
+    S.folds.other.add(`${kernel}.${part}`);
+    return parts.of.indexOf(part);
+  }
 
   /** Goes where a link says. False if it names no place that there is. @param {string} hash */
   function follow(hash) {
@@ -1621,8 +1641,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
             if (v && to.thread !== undefined && launch !== undefined && to.thread < (v.launches[launch]?.threads ?? 0)) choose(launch, to.thread, false);
             if (to.cycle !== undefined) seek(to.cycle);
             // the line is one of the program that the view opens on
-            const th = selected(), kernel = v && th ? v.launches[th.launch].kernel : "", p = programs[kernel], rows = !p ? 0 : S.plain && p.plain && !p.plain.errors.length ? p.plain.count : p.code.length;
-            if (page.line && page.line <= rows) S.mark = { kernel, row: page.line - 1 };
+            const th = selected(), kernel = v && th ? v.launches[th.launch].kernel : "", row = page.line ? lineIn(kernel, page.line, !!page.code) : -1;
+            if (row >= 0) S.mark = { kernel, row };
           }, 0);
           else fullSpeed();
         } finally { opening = false; }

@@ -22,6 +22,8 @@
   --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --t1: 12px; --t2: 13px; --t3: 14px; --t4: 16px; --t5: 21px;
   --wide: 112%;
+  /* a program's comments: the green of code editors, light enough to be read on a control */
+  --comment: #86ad73;
   /* corners: a mark, a control, a card, a frame */
   --r1: 4px; --r2: 8px; --r3: 10px; --r4: 14px;
   /* a control's height; the same everywhere but on a finger's screen */
@@ -234,23 +236,38 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code.inside { position: absolute; border: 1px solid var(--line); border-radius: var(--r3); overflow: hidden; }
 .code .head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 8px 6px; min-height: 0; }
 .code .nums { display: flex; flex: none; margin-left: 4px; font-size: var(--t1); color: var(--text3); }
-.code .nums span { width: 12px; text-align: center; }
+.code .nums span { flex: 1; text-align: center; }
 .code .nums .on { color: #fff; font-weight: 600; }
 .code h3 { flex: 1 1 6em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font-size: var(--t2); background: var(--well); border-block: 1px solid var(--line); }
+.code .all { height: 28px; padding: 0 10px; font-size: var(--t2); }
+/* the list, as in a code editor: a margin with the warps, the numbers and the arrows, then the code */
+.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font: var(--t1)/20px var(--code); background: var(--well); border-block: 1px solid var(--line); }
 .code ol:focus-visible { outline-offset: -2px; }
-.code li { display: flex; align-items: center; gap: 6px; min-height: 20px; padding: 0 4px; border-radius: var(--r1); color: var(--text2); white-space: nowrap; cursor: pointer; }
+.code li { display: flex; align-items: flex-start; min-height: 20px; padding: 0 4px; border-radius: var(--r1); color: var(--text2); white-space: nowrap; cursor: pointer; }
 .code li:hover { background: var(--panel); }
-.code li .w { flex: none; display: flex; }
-.code li .n { flex: none; width: 2.1em; text-align: right; color: var(--text3); font-size: var(--t1); }
-.code li .s { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.code ol:not(.plain) .s { font-family: var(--code); font-size: var(--t1); }
-.code li em { margin-left: 8px; color: var(--text3); font: var(--t1) var(--font); }
-.code ol.plain li { align-items: flex-start; padding: 4px; margin-bottom: 2px; line-height: 1.35; white-space: normal; }
-.code ol.plain li .w { margin-top: 2px; }
-.code li.now { background: var(--control); color: #fff; }
-.code li.now em { color: var(--text2); }
-.code li[aria-selected=true] { box-shadow: inset 0 0 0 2px #fff; }
+.code li .w { flex: none; display: flex; margin-top: 4px; }
+.code li .n { flex: none; width: 3.2ch; text-align: right; color: var(--text3); }
+.code li .f { flex: none; width: 18px; height: 20px; display: grid; place-items: center; color: var(--text3); }
+.code li .f .icon { width: 16px; height: 16px; }
+.code li .s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a part's lines are indented under its comment, along a thin line */
+.code li[aria-level="2"] .s { padding-left: 2ch; background: linear-gradient(var(--line), var(--line)) 2px 0 / 1px 100% no-repeat; }
+.code li em { margin-left: 1ch; color: var(--comment); font-style: normal; }
+.code ol:not(.tight) li[data-row] .s { white-space: pre; }
+/* a comment has its sign at the head of each of its lines, however many there are */
+.code li.note { color: var(--comment); white-space: normal; }
+.code li.note .s { position: relative; padding-left: 2ch; }
+.code li.note .s::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
+.code li.note .last { white-space: nowrap; }
+.code li.note:hover .f { color: var(--text); }
+.code li.note b { display: none; margin-left: 1ch; padding: 0 5px; border-radius: 3px; background: var(--control); color: var(--text2); font-weight: 400; line-height: 14px; }
+.code li.note[aria-expanded=true] .f .icon + .icon, .code li.note[aria-expanded=false] .f .icon:first-child { display: none; }
+.code li.note[aria-expanded=false] { background: var(--panel); }
+.code li.note[aria-expanded=false] b { display: inline-block; }
+.code li.now, .code li.note.now { background: var(--control); }
+.code li.now:not(.note) { color: #fff; }
+.code li.now b { background: var(--hover); color: var(--text); }
+.code li[aria-selected=true], .code ol:focus-visible li.cursor { box-shadow: inset 0 0 0 2px #fff; }
 .code .when { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px 6px 12px; color: var(--text2); font-size: var(--t2); line-height: 1.3; }
 .code .when > span { flex: 1 1 8em; min-width: 0; }
 .code .when button { height: 28px; padding: 0 10px; font-size: var(--t2); }

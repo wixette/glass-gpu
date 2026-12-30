@@ -78,12 +78,12 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 
 | Message | What it means |
 |---|---|
-| `plain.*` | The program in plain words. The thread speaks: "Which pixel is mine?" is what it asks itself. Each message is one sentence of a list |
+| `plain.*` | The comments in a program, each over the instructions that it explains. The thread speaks: "Which pixel is mine?" is what it asks itself. The page puts the `;` before each line |
 | `core.to`, `core.at` | Before an address, where a number is written to or read from: "to r2", "at r5 + 16" |
 | `core.if`, `core.then`, `core.else` | Before the three numbers of an instruction that chooses: "if r9, then r7, else r8" |
 | `core.jumps` | Does the program jump to another line? The answer is `core.yes` or `core.no` |
 | `chip.waiting` | `{stage}` is what the threads are for: "Pixels: 576 threads wait" |
-| `code.*`, `{what}` | "Line 5" or "Sentence 3" |
+| `code.*`, `{what}` | "Line 5" |
 | `setup.what*` | The button in the top bar. `{program}` is a `program.*.short`, `{gpu}` is Tiny, Standard or Big. Both are put in as they are, so write the sentence so that no ending has to change. `setup.whatShort` is for a phone |
 | `launch.other` | The name of a stage that has none |
 | `region.triangles.trail` | The triangle that covers the selected pixel. Lesson 4 tells the reader to select these words |

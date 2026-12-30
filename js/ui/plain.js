@@ -1,5 +1,5 @@
-// The kernels in plain words (U15): each kernel has a few numbered sentences, in the
-// language files as `plain.<kernel>.<n>`. The source marks where each begins, with a
+// The kernels in plain words (U15): each kernel has a few sentences, in the language files as
+// `plain.<kernel>.<n>`, which the page shows as comments over its parts (U64). The source marks where each begins, with a
 // comment line `;@ n`; every instruction belongs to the last sentence marked before it.
 
 /**

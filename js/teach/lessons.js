@@ -56,7 +56,7 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {"task" | "guess" | "end"} kind
  * @property {Level} level
  * @property {string} [word]      the new word it explains: word.<word> has its meaning
- * @property {boolean} [plain]    the program is shown in plain words, or else as instructions
+ * @property {boolean} [folded]   the program's parts are folded away under their comments (U64), or none is
  * @property {"numbers" | "code"} [pane]  what a narrow core view shows first
  * @property {"neuron" | "gpu"} [tools]  what the card has to turn: a neuron's weights, or the parts of a GPU
  * @property {boolean} [mine]     the network is the neuron that the learner has set, if there is one
@@ -278,7 +278,7 @@ export const LESSONS = [
     id: "worker", number: 1, minutes: 6,
     steps: [
       {
-        id: "begin", kind: "task", level: "core", gpu: WORKER, use: "next", plain: true, secret: "always", word: "core", knows: ["laptop", "picture", "core"],
+        id: "begin", kind: "task", level: "core", gpu: WORKER, use: "next", folded: false, pane: "code", secret: "always", word: "core", knows: ["laptop", "picture", "core"],
         at: (s) => /** @type {Thread} */ (s.thread()).begun,
         facts: () => ({ thread: PIXEL }),
         check: (s, from) => s.cycle >= nextIssue(view(s), placeOf(s), from.cycle, 3),
@@ -286,7 +286,7 @@ export const LESSONS = [
         values: (s) => ({ x: PIXEL % view(s).width, y: Math.floor(PIXEL / view(s).width) }),
       },
       {
-        id: "finish", kind: "task", level: "core", gpu: WORKER, use: "play", speed: 300, plain: true, pane: "code", secret: "always", knows: ["laptop", "picture", "core"],
+        id: "finish", kind: "task", level: "core", gpu: WORKER, use: "play", speed: 300, folded: true, pane: "code", secret: "always", knows: ["laptop", "picture", "core"],
         at: (s) => nextIssue(view(s), placeOf(s), /** @type {Thread} */ (s.thread()).begun, 3),
         facts: (s) => ({ thread: PIXEL, triangles: view(s).launches[TRIANGLES].threads }),
         check: (s) => s.cycle >= view(s).thread(PIXELS, PIXEL).made,
@@ -334,14 +334,14 @@ export const LESSONS = [
         values: (s) => ({ right: second(s).view.end, times: round(1 / ratio(s)) }),
       },
       {
-        id: "warp", kind: "task", level: "core", gpu: LANES, use: "next", plain: true, word: "warp",
+        id: "warp", kind: "task", level: "core", gpu: LANES, use: "next", folded: false, word: "warp",
         at: (s) => /** @type {Thread} */ (s.thread()).begun,
         check: (s, from) => s.cycle >= nextIssue(view(s), placeOf(s), from.cycle, 3),
         solve: (s, from) => s.seek(nextIssue(view(s), placeOf(s), from.cycle, 3)),
         values: (s) => { const th = /** @type {Thread} */ (s.thread()), first = th.thread - th.lane; return { first, last: first + s.config.lanes - 1 }; },
       },
       {
-        id: "door", kind: "task", level: "core", gpu: LANES, plain: true,
+        id: "door", kind: "task", level: "core", gpu: LANES, folded: false,
         at: (s) => nextIssue(view(s), placeOf(s), /** @type {Thread} */ (s.thread()).begun, 3),
         facts: (s) => ({ x: PIXEL % view(s).width, y: Math.floor(PIXEL / view(s).width) }),
         check: (s, from) => !s.pick && s.pixel === from.pixel + 1,
@@ -355,7 +355,7 @@ export const LESSONS = [
     id: "wait", number: 3, minutes: 8,
     steps: [
       {
-        id: "ask", kind: "guess", level: "core", gpu: LANES, use: "next", options: 3, plain: false,
+        id: "ask", kind: "guess", level: "core", gpu: LANES, use: "next", options: 3, folded: false,
         at: (s) => ourLoad(s).queued,
         facts: () => ({ some: 6, many: 100 }),
         right: (s) => { const { queued } = ourLoad(s); return nearest([1, 6, 100], (nextIssue(view(s), placeOf(s), queued) - queued) / s.config.alu); },
@@ -371,7 +371,7 @@ export const LESSONS = [
         values: (s) => { const q = ourLoad(s), queue = q.accepted - q.queued; return { queue, total: queue + s.config.latency }; },
       },
       {
-        id: "turns", kind: "task", level: "core", plain: false,
+        id: "turns", kind: "task", level: "core", folded: false,
         at: (s) => { const place = placeOf(s), core = s.core(); return find(s, ourLoad(s).queued + 1, (c) => view(s).trace.statesAt(c)[place] === STATE.memory && runner(s, core, c) >= 0); },
         check: (s, from) => othersTurn(s, from.pixel),
         solve: (s, from) => { const v = view(s), who = v.trace.warpIn(runner(s, from.core, s.cycle), s.cycle); if (who) s.choose(PIXELS, who.thread, false); },
@@ -456,7 +456,7 @@ export const LESSONS = [
         values: (s) => ({ right: rightIn(second(s).view) }),
       },
       {
-        id: "sum", kind: "task", level: "core", params: TRAINED, use: "next", plain: false,
+        id: "sum", kind: "task", level: "core", params: TRAINED, use: "next", folded: false,
         pick: (s) => ({ launch: ANSWERS, thread: s.pixel }),
         at: (s) => sumsOf(s).first,
         check: (s) => s.thread()?.launch === ANSWERS && sumsOf(s, /** @type {Thread} */ (s.thread()).thread).cycles.includes(s.cycle),

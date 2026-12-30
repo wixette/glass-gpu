@@ -138,7 +138,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U61 | A picture of a real GPU | UI | P2 | Decided |
 | U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
-| U64 | A program that is recognized as one | UI | P1 | Proposed |
+| U64 | A program that is recognized as one | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2316,7 +2316,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U64. A program that is recognized as one
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Early testers of v0.1.0 were confused by "Plain words" in the code panel (owner, 2026-12-31): why is an assembly program shown as a few bullet points? Lessons 1 and 2 open it that way (U34), so a learner meets the sentences before ever seeing an instruction. Looking at lesson 1, step 1, shows three causes:
   1. **Nothing connects the two forms.** The switch replaces one by the other, so the page never shows that a sentence stands for a run of instructions.
   2. **The list doesn't answer the button.** The step asks for "Next instruction". Its three presses go from `GET` to `DIV`, which all belong to sentence 1, so the bright sentence never moves. The step ends without any change in the list. Lesson 2, step 3, asks for the same three presses in the same program.
@@ -2338,7 +2338,14 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - Lesson 3, step 1, no longer says "From now on you see the program … as instructions".
 - **Links** (P12): `code=plain` comes to mean "all folded", so links made with v0.1.0 still work. A marked sentence becomes the first line of its part.
 - **Recommendation:** A.
-- **Decision:** not yet.
+- **Decision:** A, with one addition: each heading looks like a real comment (`; …`), in the font and color that code editors give comments, and folding looks as it does in VS Code. (owner, 2026-12-31) This replaces the switch of U15 and U16, and the last point of U34.
+- **As built:**
+  - **The margin is an editor's:** the warps' marks where breakpoints would be, then the number, then the arrow, then the code. A comment has `;` at the head of each of its lines, and the instructions are indented under it along a thin line. A folded part is its comment with "⋯" after it, on a slightly lighter ground. Which lines it hides is in the tip of "⋯", as an editor has no such numbers in the text.
+  - **The arrows are always there,** where VS Code by default shows them only under the pointer: a phone has none, and a beginner wouldn't look for them.
+  - **The green** is that of VS Code's comments, `#6a9955`, made lighter (`#86ad73`) so that it reaches a contrast of 4.5 on the line that runs. It is far enough from the teal of a running warp. The comments at the ends of lines have it too, and the instructions' columns line up as in the source.
+  - **Selecting a comment folds or unfolds it.** Only instructions can be marked; folding a part takes a mark in it away. The keys are those of a tree: Left folds, Right unfolds.
+  - **Links:** which parts are folded is in a link only if all are. An old link's sentence counts from before the first comment of the pixels' program was split, and the page allows for that.
+  - **On a phone,** lesson 1 now begins with the program, not with the numbers, since its card speaks of the program's lines.
 
 ---
 
