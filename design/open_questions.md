@@ -5,7 +5,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-23 |
+| **Last updated** | 2026-12-31 |
 | **Branch** | `dev-v1.0.0` |
 
 ## How to use this doc
@@ -138,6 +138,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U61 | A picture of a real GPU | UI | P2 | Decided |
 | U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
+| U64 | A program that is recognized as one | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2312,6 +2313,32 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** all of the parts above, with B and C.
 - **Decision:** as recommended. (owner, 2026-12-25)
 - **As built:** `js/ui/refs.js` writes the tab. The drawing is HTML and CSS rather than SVG, so its words wrap and it is as wide as the dock, with at most four cores in a row. In it green is the warp that runs and blue is memory, as everywhere on the page, not the colors of the documents' diagrams, which stand for kinds of parts. The keys are read out of the messages there were, so no language had to write them anew. The long texts on where our GPU is simpler are behind "More about this" in the table. `tests/ui/refs.test.js` runs the program on all four GPUs and compares its cycles, and compares the links with the README's.
+
+### U64. A program that is recognized as one
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Early testers of v0.1.0 were confused by "Plain words" in the code panel (owner, 2026-12-31): why is an assembly program shown as a few bullet points? Lessons 1 and 2 open it that way (U34), so a learner meets the sentences before ever seeing an instruction. Looking at lesson 1, step 1, shows three causes:
+  1. **Nothing connects the two forms.** The switch replaces one by the other, so the page never shows that a sentence stands for a run of instructions.
+  2. **The list doesn't answer the button.** The step asks for "Next instruction". Its three presses go from `GET` to `DIV`, which all belong to sentence 1, so the bright sentence never moves. The step ends without any change in the list. Lesson 2, step 3, asks for the same three presses in the same program.
+  3. **The card and the sentence don't match.** The card says that the program divided 744 by 48; the sentence only says "Find its x and y, at the middle of the pixel".
+- **Options:**
+  - **A. One list: the sentences are headings over their instructions, and can be folded.** The switch goes. Each sentence is a heading, with its instructions indented below it. A heading folds and unfolds its part, as in a code editor, and one button folds or unfolds all. A folded heading says which lines it hides ("15–35"), and is bright while the warp is in it.
+    - Pros: a program at first sight, explained where the question comes up; "Next instruction" moves a line each time; the overview of U15 stays, as the folded list, and now it is clear what it is an overview of; all sentences are used as they are.
+    - Cons: the open list is longer (52 lines and 7 headings for the pixels), so less of it is in sight; the keys and the words for screen readers need a new design, since a heading isn't a line that can be marked.
+  - **B. Keep the switch, but begin with "Instructions",** in all lessons, and give "Plain words" a clearer name, such as "Summary".
+    - Pros: least work; answers cause 2.
+    - Cons: cause 1 stays, one press further away; a beginner first meets 52 lines of assembly with a few short comments, the cliff that the review of v0.0.5 found.
+  - **C. Instructions only, and one line of explanation under them,** the sentence for the line that runs or is marked.
+    - Pros: the simplest list; always in sight; little to build.
+    - Cons: no overview of the program; the sentence is far from its instructions, and doesn't show where its part begins and ends.
+- **With A, the lessons change too:**
+  - Lesson 1, step 1, and lesson 2 open the list unfolded. The first card says how to read it: "In its program, each line is one instruction, and each heading says what the lines below it are for."
+  - Lesson 1, step 2, plays 12 rounds of a loop that is longer than the panel, and the open list would jump up and down. It begins folded, now that the learner has seen what is under a heading, and its card says so.
+  - The first sentence of the pixels' program is split where step 1 ends: "Which pixel is mine? Divide my number by the picture's width: x is what is left over, y is the result.", and "Move to the middle of the pixel."
+  - Lesson 3, step 1, no longer says "From now on you see the program … as instructions".
+- **Links** (P12): `code=plain` comes to mean "all folded", so links made with v0.1.0 still work. A marked sentence becomes the first line of its part.
+- **Recommendation:** A.
+- **Decision:** not yet.
 
 ---
 
