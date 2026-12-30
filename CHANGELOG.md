@@ -4,7 +4,7 @@
 
 The first public release.
 
-- The program in the core view is one list, and looks like one in a code editor: its instructions stand in parts, each under a green comment that says what it is for, and the parts can be folded away. It replaces the switch between "Instructions" and "Plain words", which early testers didn't recognize as a program. Lesson 1 now begins with the instructions, and "Next instruction" moves a line with every press.
+- The program in the core view is one list, and looks like one in a code editor: its instructions stand in parts, each under a green comment that says what it is for, and the parts can be folded away. It replaces the switch between "Instructions" and "Plain words", which early testers didn't recognize as a program. Lesson 1 now begins with the instructions, and "Next instruction" moves a line with every press, unfolding the part that it comes to.
 
 ## 0.1.0 (2026-12-25)
 

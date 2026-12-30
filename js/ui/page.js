@@ -391,21 +391,24 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const code = codePanel($("code"), {
     mark: (row) => { S.mark = row < 0 || !markKernel ? null : { kernel: markKernel, row }; drawView(); },
     go: (dir) => goMarked(dir),
-    fold: (part, folded) => {
-      const name = `${markKernel}.${part + 1}`;
-      if (folded === S.folds.all) S.folds.other.delete(name); else S.folds.other.add(name);
-      hideMark();
-      drawView();
-    },
+    fold: (part, folded) => { foldPart(markKernel, part + 1, folded); hideMark(); drawView(); },
     foldAll: (folded) => { foldAll(folded); keepOutside({ code: folded ? "plain" : undefined }); drawView(); },
   }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right") });
   /** The comments of a kernel's parts, if it has them. @param {string} kernel */
   const partsOf = (kernel) => { const p = programs[kernel]?.plain; return p && !p.errors.length ? p : null; };
   const folded = (/** @type {string} */ kernel, /** @type {number} */ part) => S.folds.all !== S.folds.other.has(`${kernel}.${part}`);
+  /** @param {string} kernel @param {number} part  from 1 @param {boolean} folded */
+  function foldPart(kernel, part, folded) { S.folds.other[folded === S.folds.all ? "delete" : "add"](`${kernel}.${part}`); }
   /** @param {boolean} all */
   function foldAll(all) { S.folds.all = all; S.folds.other.clear(); hideMark(); }
   /** A line that is folded away can't stay marked. */
   function hideMark() { const p = S.mark && partsOf(S.mark.kernel); if (S.mark && p && folded(S.mark.kernel, p.of[S.mark.row])) S.mark = null; }
+  /**
+   * The cycle that the learner has stepped to, until the program is drawn in it: a step unfolds the
+   * part that the selected warp is in, as a debugger does. Playing unfolds nothing, since the list
+   * would jump, and a part that is folded by hand stays so until the next step (U64).
+   */
+  let steppedTo = -1;
   /** What the code panel shows now. */
   let markKernel = "", markWhen = { earlier: -1, later: -1, now: false }, markPlace = -1, markLane = 0;
 
@@ -424,6 +427,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** @param {Frozen} v @param {number} launch @param {string} kernel @param {import("./core.js").WarpNow[]} warps @param {number} sel @param {number} lane */
   function updateCode(v, launch, kernel, warps, sel, lane) {
     const p = programs[kernel], parts = partsOf(kernel);
+    // the machine's answer for a cycle comes a little after the step
+    if ((S.machine?.cycle ?? S.cycle) === steppedTo) {
+      const { who, pc } = warps[sel];
+      if (parts && who && pc >= 0) foldPart(kernel, parts.of[pc], false);
+      steppedTo = -1;
+    }
     const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
     markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
@@ -444,7 +453,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const v = S.view;
     if (!v || stepPlace < 0) return;
     const { earlier, later } = runs(v, v.trace.launchAt(S.cycle), stepPlace, S.cycle, () => true);
-    goWith(stepPlace, dir > 0 ? later : earlier);
+    steppedTo = dir > 0 ? later : earlier;
+    goWith(stepPlace, steppedTo);
   }
 
   /** Goes to a cycle and keeps a warp place selected, whichever threads are in it then. @param {number} place @param {number} to */
@@ -1293,8 +1303,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       e.preventDefault(); S.playing = false; seek(S.cycle + d);
     });
   }
-  $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
-  $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
+  const stepCycle = (/** @type {-1 | 1} */ dir) => { S.playing = false; seek(S.cycle + dir); if (S.level === "core") { steppedTo = S.cycle; drawView(); } };
+  $("back").onclick = () => stepCycle(-1);
+  $("step").onclick = () => stepCycle(1);
   const pace = createSelect($("speed"), $("speeds"), { tick: TICK, arrow: icon("keyboard_arrow_down") }, (v) => { S.speed = Number(v); if (SPEEDS.includes(S.speed)) keepOutside({ speed: S.speed === SPEEDS[SPEEDS.length - 1] ? undefined : S.speed }); });
   $("trail").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest(".watch")) { watch(); return; }
@@ -1324,10 +1335,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** @type {HTMLElement} */ (document.querySelector(".machine")).addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !S.view || /** @type {HTMLElement} */ (e.target).closest("[role=listbox], input, textarea")) return;
     // on a keyboard with other letters, the key in the same place
-    const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, number>} */ ({ ",": -1, ".": 1 })[key];
+    const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, -1 | 1>} */ ({ ",": -1, ".": 1 })[key];
     if (!k && !d) return;
     e.preventDefault();
-    if (k) { if (!e.repeat) play(); } else { S.playing = false; seek(S.cycle + d); }
+    if (k) { if (!e.repeat) play(); } else stepCycle(d);
   });
   function play() {
     if (!S.view || player.locked) return;

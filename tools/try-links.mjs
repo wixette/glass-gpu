@@ -2,7 +2,7 @@
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
 // each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
 // choices (U51), and that neither a link nor a lesson changes them; and that Back and Forward go
-// through the views, and only them (U52).
+// through the views, and only them (U52). And that a step unfolds the program, and playing doesn't (U64).
 //
 //     node tools/try-links.mjs
 import { openBrowser, sleep } from "./headless.mjs";
@@ -109,6 +109,22 @@ async function own() {
     say("the dock's height is kept beside its width", /dockwidth=620&dockheight=\d+$/.test(tall), true);
     for (let i = 0; i < 3; i++) await b.evaluate(key("edge", "ArrowDown"));
     say("back at its own height nothing is kept of it", await b.evaluate(kept), was);
+    // what is folded, and what a step does to it (U64)
+    await b.resize(1366, 700);
+    await b.evaluate("localStorage.clear()");
+    await open("?run=cube&gpu=standard#view=core&picture=33&thread=598&cycle=6583&code=plain");
+    for (let i = 0; i < 100 && !(await b.evaluate("!!document.querySelector('#code li.now')")); i++) await sleep(50);
+    const seen = async () => { await sleep(400); return b.evaluate("[document.querySelectorAll('#code .note[aria-expanded=true]').length, document.querySelector('#code li.now')?.dataset.row ?? 'folded']"); };
+    say("a program opens folded, as the link says", await seen(), [0, "folded"]);
+    await b.evaluate(click("#next"));
+    say("the next instruction unfolds its part", await seen(), [1, "19"]);
+    await b.evaluate(fold);
+    say("folded by hand it stays so", await seen(), [0, "folded"]);
+    await b.evaluate(key("view", "."));
+    say("until a cycle's step, by its key too", (await seen())[0], 1);
+    await b.evaluate(fold);
+    await b.evaluate(click("#play")); await sleep(500); await b.evaluate(click("#play"));
+    say("playing unfolds nothing", (await seen())[0], 0);
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
