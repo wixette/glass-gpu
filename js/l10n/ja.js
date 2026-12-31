@@ -48,6 +48,8 @@ export default {
   "share.question": "リンクで何を開きますか？",
   "share.lesson": "このレッスン：{title}",
   "share.lesson.text": "レッスンの最初のステップか、開いた人が前に中断したところから始まります。GPU もレッスンのものになります。",
+  "share.step": "このステップ：{title}",
+  "share.step.text": "前のステップを終えていない人でも、このステップから始められます。GPU もこのステップのものになります。",
   "share.moment": "この瞬間",
   "share.moment.text": "この画像のサイクル {cycle}。選んだスレッドと、今のページの状態も含みます。",
   "share.page": "今のページ",

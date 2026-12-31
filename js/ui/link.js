@@ -2,7 +2,8 @@
 // runs, and on which GPU, is before it (gpu.js). A link is for good: from v1.0.0 on, a field can
 // be added, but none can go away or change its meaning, and tests/ui/link.test.js holds them.
 //
-//     #lesson=wait                                     a lesson, by its name
+//     #lesson=wait                                     a lesson, by its name, where the learner left off
+//     #lesson=wait/4                                   one step of it, counted from 1 (U73)
 //     #view=core&picture=37&cycle=8249&thread=744      a moment inside the GPU
 //     #view=picture                                    a view, while the GPU runs
 //     …&code=plain&line=3&dockwidth=620                and how the page is set up
@@ -16,7 +17,7 @@ const VIEWS = /** @type {const} */ (["laptop", "picture", "chip", "core"]);
 const NUMBERS = /** @type {const} */ (["picture", "cycle", "stage", "thread"]);
 
 /** @typedef {{view: typeof VIEWS[number], picture?: number, cycle?: number, stage?: number, thread?: number}} Moment */
-/** @typedef {{lesson: string} | Moment} Place */
+/** @typedef {{lesson: string, step?: number} | Moment} Place */
 
 /**
  * How the page is set up, where it isn't as at first: the dock's tab; the speed, in cycles a
@@ -31,12 +32,15 @@ const SETUP = {
 };
 
 const read = (/** @type {string} */ hash) => new URLSearchParams(hash.replace(/^#/, ""));
-const isNumber = (/** @type {string | null} */ v) => !!v && /^\d{1,9}$/.test(v);
+const isNumber = (/** @type {string | null | undefined} */ v) => !!v && /^\d{1,9}$/.test(v);
 
 /** @param {string} hash  with its # or without @returns {Place | null}  null if it names no place */
 export function placeOf(hash) {
   const q = read(hash), lesson = q.get("lesson");
-  if (lesson) return { lesson };
+  if (lesson) {
+    const [name, step] = lesson.split("/");
+    return name ? { lesson: name, ...(isNumber(step) && Number(step) && { step: Number(step) }) } : null;
+  }
   /** @type {Omit<Moment, "view">} */ const at = {};
   for (const k of NUMBERS) { const v = q.get(k); if (isNumber(v)) at[k] = Number(v); }
   const view = VIEWS.find((v) => v === q.get("view")) ?? (Object.keys(at).length ? "picture" : null);
@@ -57,9 +61,9 @@ export function setupOf(hash) {
 /** @param {Place | null} place @param {Setup} [setup] @returns {string}  with its #; empty for neither */
 export function hashOf(place, setup = {}) {
   const q = new URLSearchParams();
-  if (place && "lesson" in place) q.set("lesson", place.lesson);
+  if (place && "lesson" in place) q.set("lesson", place.lesson + (place.step ? `/${place.step}` : ""));
   else if (place) { q.set("view", place.view); for (const k of NUMBERS) if (place[k] !== undefined) q.set(k, String(place[k])); }
   for (const k of /** @type {(keyof Setup)[]} */ (Object.keys(SETUP))) if (setup[k] !== undefined) q.set(k, String(setup[k]));
-  const out = q.toString();
+  const out = q.toString().replace("%2F", "/"); // a slash may stand there as it is, and can be read
   return out && `#${out}`;
 }

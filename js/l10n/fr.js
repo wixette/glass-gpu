@@ -50,6 +50,8 @@ export default {
   "share.question": "Que doit ouvrir le lien ?",
   "share.lesson": "Cette leçon : {title}",
   "share.lesson.text": "La leçon s’ouvre à sa première étape, ou là où la personne s’était arrêtée. Elle apporte son propre GPU.",
+  "share.step": "Cette étape : {title}",
+  "share.step.text": "Le lien ouvre cette étape, même si la personne n’a pas fait les précédentes. Elle apporte son propre GPU.",
   "share.moment": "Ce moment",
   "share.moment.text": "Le cycle {cycle} de cette image, avec le thread que vous avez sélectionné et la page telle que vous l’avez réglée.",
   "share.page": "La page telle qu’elle est maintenant",

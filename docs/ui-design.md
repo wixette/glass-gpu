@@ -322,6 +322,7 @@ Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) a
 | Link | Opens |
 |---|---|
 | `#lesson=wait` | A lesson, by its name, at the step where the learner left off |
+| `#lesson=wait/4` | One step of it, by its number from 1, also for somebody who hasn't done those before it ([U73](../design/open_questions.md#u73-opening-any-step-of-a-lesson)). None of them is marked as done, and their circles open one after the other, as always. A number that the lesson doesn't have opens the lesson |
 | `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
 | `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
 | `#view=picture` | A view, while the GPU runs |
@@ -339,7 +340,7 @@ After the place comes how the page is set up, and only what the sender changed:
 
 - **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
 - **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
-- **In a lesson** the address goes on naming the reader's own program and GPU, not the step's ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Share gives the link to the lesson.
+- **In a lesson** the address goes on naming the reader's own program and GPU, not the step's ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Share gives the link to the lesson, or to the step.
 
 A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 

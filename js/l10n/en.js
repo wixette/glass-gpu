@@ -53,6 +53,8 @@ export default {
   "share.question": "What should the link open?",
   "share.lesson": "This lesson: {title}",
   "share.lesson.text": "The lesson opens at its first step, or where the reader left off. It brings its own GPU.",
+  "share.step": "This step: {title}",
+  "share.step.text": "The link opens this step, also for a reader who hasn’t done the ones before it. It brings its own GPU.",
   "share.moment": "This moment",
   "share.moment.text": "Cycle {cycle} of this picture, with the thread you selected and the page as you set it up.",
   "share.page": "The page as it is now",

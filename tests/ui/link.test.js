@@ -18,6 +18,14 @@ test("a link names a lesson, or a moment", () => {
   for (const hash of ["#lesson=wait", "#view=core&picture=37&cycle=8249&thread=744", "#view=picture&picture=0&cycle=80&stage=1&thread=3", "#view=laptop"]) assert.equal(hashOf(placeOf(hash)), hash);
 });
 
+test("a link names a step of a lesson, from 1", () => {
+  assert.deepEqual(placeOf("#lesson=wait/4"), { lesson: "wait", step: 4 });
+  assert.equal(placeOf("#lesson=wait%2F4&dockwidth=620") && hashOf(placeOf("#lesson=wait%2F4")), "#lesson=wait/4");
+  assert.equal(hashOf({ lesson: "wait", step: 4 }, { dockwidth: 620 }), "#lesson=wait/4&dockwidth=620");
+  for (const hash of ["#lesson=wait/", "#lesson=wait/0", "#lesson=wait/x", "#lesson=wait/-1"]) assert.deepEqual(placeOf(hash), { lesson: "wait" });
+  assert.equal(placeOf("#lesson=/4"), null);
+});
+
 test("what a link says wrongly is left out", () => {
   for (const hash of ["", "#", "#view=attic", "#hello", "#lesson="]) assert.equal(placeOf(hash), null);
   assert.deepEqual(placeOf("#view=chip&picture=-1&cycle=1e9&thread=x&planet=mars"), { view: "chip" });
@@ -40,6 +48,28 @@ test("a link always names what runs and the GPU, and the names keep their meanin
 });
 
 test("the lessons' names stay", () => assert.deepEqual(LESSONS.map((l) => l.id), ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build"]));
+
+// a link names a step by its number: a new one goes to the end, or the links to those after it open another
+test("the lessons' steps keep their places", () => assert.deepEqual(Object.fromEntries(LESSONS.map((l) => [l.id, l.steps.map((s) => s.id).join(" ")])), {
+  look: "freeze pixel time race end",
+  worker: "begin finish whole number end",
+  many: "cores lanes warp door check end",
+  wait: "ask way turns four check end",
+  stages: "corners triangles trail crowd end",
+  neuron: "hand undecided more sum check end",
+  learning: "run errors weights batch check end",
+  build: "channels yours end",
+}));
+
+test("a link to a step opens it, and marks nothing as done", () => {
+  const log = readLog(null), player = createPlayer(LESSONS, /** @type {any} */ ({}), log), wait = LESSONS.findIndex((l) => l.id === "wait");
+  assert.equal(player.whereIn(wait, 4), 3);
+  assert.equal(player.whereIn(wait, 99), 0, "there is no such step: as the lesson alone");
+  player.open(wait, player.whereIn(wait, 4));
+  assert.equal(player.doneIn(wait), 0);
+  assert.ok(!player.isOpen(wait, 1) && !player.isOpen(wait, 4), "the circles stay as they are");
+  assert.equal(player.whereIn(wait), 3, "the learner left off there");
+});
 
 test("a link to a lesson opens it where the learner left off", () => {
   const log = readLog(null), player = createPlayer(LESSONS, /** @type {any} */ ({}), log), n = LESSONS[0].steps.length;

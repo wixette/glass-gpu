@@ -1,6 +1,6 @@
 // The dialogs: what runs and on which GPU (U14), Share, About, and a link that asks for something unknown.
 import { PRESETS } from "../../gpu/config.js";
-import { num, t, tn } from "../../l10n/l10n.js";
+import { marked, num, t, tn, written } from "../../l10n/l10n.js";
 import { SETTINGS, searchOf } from "../../run/gpu.js";
 import { POINTS, WEIGHTS } from "../../workloads/mlp.js";
 import { createSelect } from "../dropdown.js";
@@ -74,17 +74,20 @@ export function dialogsPart(page) {
 
   /** Share, as in the 8800 simulator: what the link should open, the link, and a button that copies it. */
   function share() {
-    const d = /** @type {HTMLDialogElement} */ ($("shareDialog")), site = location.origin + location.pathname, to = page.place(), runs = searchOf("", page.choice), hash = hashOf(to, page.pageSetup());
+    const d = /** @type {HTMLDialogElement} */ ($("shareDialog")), site = location.origin + location.pathname, to = page.place(), runs = searchOf("", page.choice), setup = page.pageSetup(), hash = hashOf(to, setup), { lesson, step } = page.player;
     /** @type {{title: string, text: string, link: string}[]} */ const all = [];
     // a lesson brings its own GPU
-    if (page.player.lesson) all.push({ title: t("share.lesson", { title: t(`lesson.${page.player.lesson.number}`) }), text: t("share.lesson.text"), link: site + hash });
+    if (lesson && step) {
+      all.push({ title: t("share.lesson", { title: t(`lesson.${lesson.number}`) }), text: t("share.lesson.text"), link: site + hashOf({ lesson: lesson.id }, setup) });
+      all.push({ title: t("share.step", { title: `${lesson.steps.indexOf(step) + 1}. ${marked(t(`step.${lesson.id}.${step.id}.title`, written(page.player.facts)))}` }), text: t("share.step.text"), link: site + hash });
+    }
     else {
       if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t("share.page.text"), link: site + runs + hash });
       all.push({ title: t("share.runs"), text: t("share.runs.text", { what: $("setup").textContent?.trim() ?? "" }), link: site + runs });
     }
     const choices = all.map((o, i) => `<label class="choice"><input type="radio" name="share" value="${i}" ${i ? "" : "checked"}><span>${o.title}</span><span class="small">${o.text}</span></label>`).join("");
     // with one link to give there is nothing to choose
-    const what = all.length > 1 ? `<fieldset><legend>${t("share.question")}</legend>${choices}</fieldset>` : `<p>${page.player.lesson ? `<b>${all[0].title}</b><br>` : ""}${all[0].text}</p>`;
+    const what = all.length > 1 ? `<fieldset><legend>${t("share.question")}</legend>${choices}</fieldset>` : `<p>${all[0].text}</p>`;
     d.innerHTML = `<form method="dialog">${dialogHead("shareTitle", t("share.title"))}${what}<input id="shareLink" readonly aria-label="${t("share.link")}" /><div class="buttons"><span class="unseen" role="status"></span><button class="go" type="button" autofocus>${t("share.copy")}</button></div></form>`;
     const field = /** @type {HTMLInputElement} */ ($("shareLink")), copy = /** @type {HTMLButtonElement} */ (d.querySelector(".go")), said = /** @type {HTMLElement} */ (d.querySelector("[role=status]"));
     const chosen = () => { field.value = all[Number(/** @type {HTMLInputElement | null} */ (d.querySelector("[name=share]:checked"))?.value ?? 0)].link; copy.textContent = t("share.copy"); said.textContent = ""; };

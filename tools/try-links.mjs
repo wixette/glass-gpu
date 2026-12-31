@@ -2,9 +2,10 @@
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
 // each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
 // choices (U51), and that neither a link nor a lesson changes them; and that Back and Forward go
-// through the views, and only them (U52); and that a lesson leaves nothing behind (U67). That a GPU can be reset (U68), and that a step unfolds the program, and playing doesn't (U64).
+// through the views, and only them (U52); and that a lesson leaves nothing behind (U67). That a GPU can be reset (U68), and that a step unfolds the program, and playing doesn't (U64). And that a link opens each step of each lesson for somebody who has done none (U73).
 //
-//     node tools/try-links.mjs [which parts, such as kept,views: links, kept, views, lessons, reset]
+//     node tools/try-links.mjs [which parts, such as kept,views: links, kept, views, lessons, reset, steps]
+import { LESSONS } from "../js/teach/lessons.js";
 import { openBrowser, sleep } from "./headless.mjs";
 
 /** What a link has to bring back. */
@@ -264,6 +265,48 @@ async function reset() {
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
+/** Every step of the lessons, opened by its link for somebody who has done none of them (U73). @param {number} turn  which of the browsers this is: each takes every `of`th step @param {number} of */
+async function steps(turn, of) {
+  const b = await openBrowser({ width: 1366, height: 700 }), S = "glassGpu.state";
+  const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
+  const until = async (/** @type {string} */ so, ms = 20000) => { for (let i = 0; i < ms / 50; i++) { if (await b.evaluate(so).catch(() => false)) return true; await sleep(50); } return false; };
+  const ready = `!!globalThis.glassGpu && !${S}.freezing && !!document.querySelector("#sheet .bar") && (${S}.live || !!${S}.view)`;
+  const press = (/** @type {string} */ act) => b.evaluate(`(() => { const b = document.querySelector('#sheet [data-do="${act}"]'); if (!b || b.disabled) return false; b.click(); return true; })()`);
+  const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await until(ready); await sleep(300); };
+  // the circle that is on, those that are done, and those that can be pressed
+  const circles = `(() => { const c = [...document.querySelectorAll("#sheet .stops button")], n = (f) => c.map((e, i) => f(e) ? i + 1 : 0).filter(Boolean); return [n((e) => e.classList.contains("now")), n((e) => !!e.querySelector("i")), n((e) => !e.disabled)]; })()`;
+  try {
+    await b.load("");
+    for (const { step, n, name } of LESSONS.flatMap((l) => l.steps.map((step, i) => ({ step, n: i + 1, name: `${l.id}/${i + 1}` }))).filter((_, i) => i % of === turn)) {
+      const done = step.kind === "end" ? [n] : [];
+      await b.evaluate("localStorage.removeItem('glass-gpu.lessons')");
+      await open(`#lesson=${name}`);
+      say(`${name} opens, and nothing before it is done`, [...(await b.evaluate(circles)), await b.evaluate("location.hash")], [[n], done, n === 1 ? [1] : [1, n], `#lesson=${name}`]);
+      if (step.kind === "end") continue;
+      // it can be done from here, and leads on
+      if (step.answers) for (let q = 0; q < step.answers.length; q++) { await press("guess"); await sleep(100); if (q + 1 < step.answers.length) { await press("next"); await sleep(100); } }
+      else { await press("guess"); await until(ready); await press("show"); }
+      if (!(await until(`!!document.querySelector("#sheet .turn.done") && !document.querySelector("#sheet [data-do=next]").disabled`))) { say(`${name} can be done`, await b.evaluate(`document.querySelector("#sheet .turn")?.innerText`), "done"); continue; }
+      await press("next");
+      await until(`${ready} && document.querySelector("#sheet .stops .now")?.textContent.startsWith("${n + 1}")`);
+      const [now, was] = await b.evaluate(circles);
+      say(`${name} leads on to the next, and the address lets go of it`, [now, was.includes(n), await b.evaluate("location.hash")], [[n + 1], true, ""]);
+    }
+    if (!turn) {
+      await b.evaluate("localStorage.removeItem('glass-gpu.lessons')");
+      await open("#lesson=wait/99");
+      say("a step that there isn't: the lesson opens", (await b.evaluate(circles))[0], [1]);
+      await open("#lesson=wait/4");
+      const shared = async (/** @type {number} */ i) => { await b.evaluate(`document.querySelectorAll("#shareDialog [name=share]")[${i}].click()`); return b.evaluate(`document.getElementById("shareLink").value.replace(/^[^#]*/, "")`); };
+      await b.evaluate(click("#shareButton"));
+      say("Share offers the lesson and the step", [await shared(0), await shared(1)], ["#lesson=wait", "#lesson=wait/4"]);
+      await b.evaluate(`document.getElementById("shareDialog").close(); location.hash = "#lesson=stages/2"`);
+      await until(`document.querySelector("#sheet .stops .now")?.textContent === "2"`); await until(ready); await sleep(300);
+      say("a link to a step can be followed from another lesson", [(await b.evaluate(circles))[0], await b.evaluate("location.hash")], [[2], "#lesson=stages/2"]);
+    }
+    if (b.errors.length) say("no errors", b.errors, []);
+  } finally { await b.close(); }
+}
 const PARTS = {
   // three at a time
   links: async () => { for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(round)); },
@@ -271,6 +314,7 @@ const PARTS = {
   views,
   lessons: () => Promise.all([lessons("?run=cube&gpu=standard"), lessons("?run=cube&gpu=tiny"), lessons("?run=network&gpu=big&warps=2", true)]),
   reset,
+  steps: () => Promise.all([0, 1, 2, 3, 4, 5].map((turn) => steps(turn, 6))),
 };
 const only = process.argv[2]?.split(",") ?? Object.keys(PARTS);
 for (const [name, part] of Object.entries(PARTS)) if (only.includes(name)) await part();

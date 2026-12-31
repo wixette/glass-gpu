@@ -2592,6 +2592,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: a minute in front of a class is long.
 - **Recommendation:** A.
 - **Decision:** not needed for v1.0.0, so C there; then A, among the first things of v1.1 ([R8](#r8-the-order-of-the-releases-after-v100-set-again)). (owner, 2026-12-31)
+- **As built** (2026-12-31, v1.1.0): `#lesson=wait/4` counts from 1, as the circles do. Share offers both: "This lesson", first and chosen as before, and "This step". The address keeps a step's link only while the learner is at that step. Since a link names a step by its number, `tests/ui/link.test.js` holds the steps' order: a new step goes to a lesson's end, or it is a decision to let old links open another one. `node tools/try-links.mjs steps` opens every step by its link in a fresh browser, does it, and goes on.
 
 ### U74. The textbook's names for what the lessons show
 

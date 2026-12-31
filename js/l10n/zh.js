@@ -48,6 +48,8 @@ export default {
   "share.question": "链接打开后显示什么？",
   "share.lesson": "这一课：{title}",
   "share.lesson.text": "从第一步打开；如果对方学过，就从上次停下的地方继续。课程会自带所用的 GPU。",
+  "share.step": "这一步：{title}",
+  "share.step.text": "直接打开这一步，即使对方还没做过前面的步骤。这一步会自带所用的 GPU。",
   "share.moment": "当前这一刻",
   "share.moment.text": "这幅画面的第 {cycle} 周期，连同你选中的线程和你调整过的页面布局。",
   "share.page": "当前的页面",

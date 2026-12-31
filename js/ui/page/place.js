@@ -17,9 +17,10 @@ export function placePart(page) {
   const { S, programs, client } = page;
 
   // ---- links (U43, U50)
-  /** Where the page is, as a link says it: a lesson, a moment, a view, or no more than what runs. @returns {import("../link.js").Place | null} */
+  /** Where the page is, as a link says it: a step of a lesson, a moment, a view, or no more than what runs. @returns {import("../link.js").Place | null} */
   function place() {
-    if (page.player.lesson) return { lesson: page.player.lesson.id };
+    const { lesson, at: step } = page.player;
+    if (lesson && step) return { lesson: lesson.id, step: step.step + 1 };
     // a picture that a lesson made has no number: the view alone
     if (!S.view || !page.opened.free) return S.level === "laptop" ? null : { view: S.level };
     const th = page.selected(), writes = S.view.image?.thread(0)?.launch;
@@ -86,10 +87,10 @@ export function placePart(page) {
     const to = placeOf(hash), lesson = to && "lesson" in to ? LESSONS.findIndex((l) => l.id === to.lesson) : -1;
     const wish = setupOf(hash), known = !!to && !("lesson" in to && lesson < 0);
     if (known || Object.keys(wish).length) setUp(wish, lesson >= 0);
-    if (!to || !known) { if (hashOf(null, wish)) { named = hash; followed = hashOf(place()); page.drawDock(); page.draw(); } return false; }
+    if (!to || !known) { if (hashOf(null, wish)) { named = hash; followed = here(); page.drawDock(); page.draw(); } return false; }
     (async () => {
       while (page.opening || S.freezing) await sleep(PACE);
-      if ("lesson" in to) await page.openStep(lesson, page.player.whereIn(lesson));
+      if ("lesson" in to) await page.openStep(lesson, page.player.whereIn(lesson, to.step));
       else {
         page.opening = true;
         try {
@@ -113,7 +114,7 @@ export function placePart(page) {
         } finally { page.opening = false; }
       }
       // the address keeps the place until the learner goes on from it
-      named = hash; followed = hashOf(place());
+      named = hash; followed = here();
       waiting = false;
       entry();
     })();
@@ -123,6 +124,11 @@ export function placePart(page) {
   // ---- Back and Forward (U52): each view that the reader goes to is an entry in the browser's history
   /** The place that a link named, in its own words, and in those of `place`; the second is null once the learner has gone on. */
   let named = "", followed = /** @type {string | null} */ (null);
+  /** The same, of the page as it is now. A link to a whole lesson goes on being true from step to step. */
+  function here() {
+    const to = place(), link = placeOf(named);
+    return hashOf(to && "lesson" in to && !(link && "lesson" in link && link.step) ? { lesson: to.lesson } : to);
+  }
   /** Does the address ask for something to run that there isn't? It keeps that until the reader goes on: a newer version may know it. */
   let unknown = !knownRun(page.query);
   /** The entry that the browser is at, counted from the first, and the last one there is. */
@@ -133,7 +139,7 @@ export function placePart(page) {
 
   /** The address of where the page is: a link's own as long as it is true, or else the view. In a lesson the steps choose the view. */
   function address() {
-    if (followed !== null && hashOf(place()) !== followed) followed = null;
+    if (followed !== null && here() !== followed) followed = null;
     if (unknown && followed === null) { unknown = false; page.query = searchOf(page.query, page.chosen); }
     return (page.query || location.pathname) + (followed !== null ? named : page.player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }));
   }
@@ -174,7 +180,7 @@ export function placePart(page) {
     page.texts();
     // a lesson brings what it runs; a moment of something else would be a wrong one here
     const asked = placeOf(location.hash);
-    if (unknown && !(asked && "lesson" in asked)) { named = location.hash; followed = hashOf(place()); waiting = false; page.strange(); }
+    if (unknown && !(asked && "lesson" in asked)) { named = location.hash; followed = here(); waiting = false; page.strange(); }
     else waiting = follow(location.hash);
     if (waiting) { /* a link says where to begin */ }
     else if (STILL.matches) {

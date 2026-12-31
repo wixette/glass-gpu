@@ -48,6 +48,8 @@ export default {
   "share.question": "링크로 무엇을 열까요?",
   "share.lesson": "이 레슨: {title}",
   "share.lesson.text": "레슨의 첫 단계나, 여는 사람이 멈춘 곳에서 시작합니다. GPU도 레슨에 맞게 바뀝니다.",
+  "share.step": "이 단계: {title}",
+  "share.step.text": "앞 단계를 하지 않은 사람에게도 이 단계가 바로 열립니다. GPU도 이 단계에 맞게 바뀝니다.",
   "share.moment": "이 순간",
   "share.moment.text": "이 그림의 사이클 {cycle}. 선택한 스레드와 지금 페이지 상태도 함께 담습니다.",
   "share.page": "지금 이 페이지",

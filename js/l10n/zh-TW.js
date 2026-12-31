@@ -48,6 +48,8 @@ export default {
   "share.question": "連結開啟後顯示什麼？",
   "share.lesson": "這一課：{title}",
   "share.lesson.text": "從第一步開啟；如果對方學過，就從上次停下的地方繼續。課程會自帶所用的 GPU。",
+  "share.step": "這一步：{title}",
+  "share.step.text": "直接開啟這一步，即使對方還沒做過前面的步驟。這一步會自帶所用的 GPU。",
   "share.moment": "目前這一刻",
   "share.moment.text": "這幅畫面的第 {cycle} 週期，連同你選取的執行緒和你調整過的版面。",
   "share.page": "目前的頁面",
