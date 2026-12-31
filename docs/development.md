@@ -37,7 +37,7 @@ All of these start the installed Chrome without a window, through `tools/headles
 
 `node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.
 
-`node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, and a picture too long to be recorded whole. The page must say what is so, and never stand still without a word. It takes a few seconds.
+`node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, a picture too long to be recorded whole, and programs that stop with an error. The page must say what is so, and never stand still without a word. It takes about 20 seconds.
 
 ### Which checks, and when
 

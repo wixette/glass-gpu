@@ -448,6 +448,7 @@ Decided on 2026-12-17 ([U11](../design/open_questions.md#u11-the-timeline)). It 
 - The selected thread has a white outline, from its start to its result.
 - "Close-up" opens single cycles: the selected core on top, its warps below.
 - **A picture that takes too many cycles to be recorded whole** ([U70](../design/open_questions.md#u70-pictures-too-long-to-be-recorded-whole)): the timeline begins with the recording. It says "Recorded from cycle 488,320" where it otherwise says how much the cores work, and Home goes there. Pixels from before are done, and the way back names their threads, but "Watch this thread" is off for them. In a comparison both timelines begin at 0, and the chip says so until its recording begins.
+- **A program that stops with an error** ([U71](../design/open_questions.md#u71-when-a-program-stops-with-an-error)) leaves the picture frozen in the cycle in which it happened. The status line says what happened, in bold; the timeline says "Stopped by an error"; the core shows the thread, its instruction and its registers.
 - Built in v0.0.3: the close-up is a row of the player under the timeline, around the moment, at every size. On a phone it takes its room from the stage rather than lying over it, which keeps the stage's controls where they are (U5). Selecting a cycle in it, or the arrow keys, moves there.
 
 ### Lessons

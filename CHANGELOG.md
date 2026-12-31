@@ -9,6 +9,7 @@ The first public release.
 - A GPU whose settings you changed can be reset at once, in the dialog that chooses it.
 - Lessons are easier to find one's way in: the lesson's name is at the top, the steps keep their numbers when they are done, and Next is always in the bottom right corner, also from one lesson to the next. "Repeat step" no longer comes where "Do it for me" was.
 - On a GPU so slow that a picture takes too many cycles to record them all, the frozen picture is right, and says from which cycle on it can be looked at.
+- When a program stops with an error, the page says what happened, in which line and thread, and shows that cycle. The slowest GPUs that the dialog can make now draw the network's picture to the end.
 - An address that names a GPU there isn't always opens the page with the Standard GPU.
 
 ## 0.1.0 (2026-12-25)

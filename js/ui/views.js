@@ -268,7 +268,7 @@ export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread, names, 
   g.drawImage(overview(view, cores, Math.floor(w), Math.floor(h - top)), 0, top, Math.floor(w), Math.floor(h - top));
   // a launch that was over before has no place
   const there = view.launches.map((l, i) => ({ start: X(l.start), name: names[i], launch: i, over: l.end <= first })).filter((l) => !l.over), starts = there.map((l) => l.start);
-  const says = first ? t("timeline.early", { cycle: first }) : t(w < 420 ? "timeline.busyShort" : "timeline.busy", { share: percent(view.busy) });
+  const says = view.failure ? t("timeline.failed") : first ? t("timeline.early", { cycle: first }) : t(w < 420 ? "timeline.busyShort" : "timeline.busy", { share: percent(view.busy) });
   const named = labels(g, starts, there.map((l) => l.name), w - taken, says, true).map((l) => ({ ...l, launch: there[l.launch].launch }));
   g.fillStyle = "#fff";
   for (const x of starts.slice(1)) g.fillRect(Math.round(x), top, 1, h - top);

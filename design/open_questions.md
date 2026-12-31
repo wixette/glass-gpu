@@ -145,6 +145,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U68 | Resetting the settings of a GPU | UI | P1 | Decided |
 | U69 | Where one is in a lesson, and where Next is | UI | P0 | Decided |
 | U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
+| U71 | When a program stops with an error | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2470,6 +2471,21 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-31)
 - **As built:** the last store to each address stays when its cycles are dropped. So every pixel, and the thread that made it, is right in every cycle. `tools/try-faults.mjs` tries it.
+
+### U71. When a program stops with an error
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found in the code review for v1.0.0. The engine reports an error with its launch, thread, line and cycle, but the page never showed it: it ran the same failing picture again and again, and Freeze threw an exception. No program of ours fails, except on 3 of 288 small GPUs that the dialog can make: there the network took more than the 10 million cycles after which a launch is stopped.
+- **Options:**
+  - **A. Show every error on the page, and raise the limit,** so that every GPU in the dialog gets to the end.
+    - Pros: nothing fails without a word; ready for learners' own programs in v1.1.
+    - Cons: six new texts in ten languages; an endless loop takes twice as long to stop.
+  - **B. Only raise the limit.**
+    - Pros: a one-line change.
+    - Cons: any other error still leaves the page repeating itself.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** the page freezes the picture that failed, in its last cycle, with the thread selected. The limit is 20 million cycles; the slowest GPU needs 14.2 million. `tools/try-faults.mjs` tries a bad address, a jump past the end and an endless loop.
 
 ---
 

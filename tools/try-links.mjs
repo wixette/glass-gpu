@@ -42,6 +42,7 @@ async function round([name, [w, h], query, acts]) {
     await b.load(query);
     for (const act of acts) { await b.evaluate(act).catch((e) => fail(`${act.slice(0, 80)}: ${String(e).slice(0, 100)}`)); await sleep(120); await ready(); }
     await sleep(500);
+    if (await b.evaluate("!!(glassGpu.state.view?.failure ?? glassGpu.state.shown?.failure)")) fail("the GPU stopped with an error");
     const was = await b.evaluate(STATE);
     await b.evaluate(click("#shareButton"));
     const shared = `document.getElementById("shareLink").value`, link = await b.evaluate(shared);

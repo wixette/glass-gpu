@@ -202,7 +202,9 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
 
   // why it waits, in one line
   /** @type {[string, Record<string, string | number>]} */ let why = ["why.empty", {}];
-  if (state === STATE.issued) why = ["why.issued", {}];
+  const failed = cycle === view.end - 1 ? view.failure?.thread ?? -1 : -1;
+  if (who && failed >= who.thread && failed < who.thread + who.threads) why = ["why.failed", {}];
+  else if (state === STATE.issued) why = ["why.issued", {}];
   else if (state === STATE.branch) why = ["why.branch", {}];
   else if (state === STATE.ready) {
     const core = Math.floor(place / warps), states = trace.statesAt(cycle);

@@ -3,9 +3,11 @@
 // the corners and triangles appear on the picture when their threads write them (U13).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { assemble } from "../../js/gpu/asm.js";
 import { PRESETS, configure } from "../../js/gpu/config.js";
 import { STATE, machineState } from "../../js/gpu/machine.js";
 import { finish, openSession } from "../../js/run/session.js";
+import { warpAt } from "../../js/ui/core.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { BACKGROUND, CUBE, INDICES, TRIANGLES, cube, trianglesOf } from "../../js/workloads/cube.js";
 import { mlp } from "../../js/workloads/mlp.js";
@@ -194,4 +196,25 @@ test("a frame too long to be recorded whole: its picture and its trails are thos
     assert.deepEqual(part.watchedAt(first), whole.watchedAt(first));
     assert.equal(whole.isEarly(whole.thread(0, 0)), false);
   }
+});
+
+test("a frame in which a kernel fails can be looked at up to there", () => {
+  const program = assemble("GET r1, %index\nLDC r2, c[image]\nADD r2, r2, r1\nLI r3, 7\nST r3, [r2]\nLI r4, 700\nSLT r5, r1, r4\nBNZ r5, fine\nLD r6, [r0-1]\nfine: EXIT\n.args triangles, count, width, image, background", "raster");
+  assert.deepEqual(program.errors, []);
+  const s = openSession({ config: PRESETS.standard, workload: cube, programs: { ...KERNELS, raster: program } }), result = finish(s.freeze(0)), view = frozenFrame(s.config, result, cube, s.params);
+  assert.equal(view.failure?.code, "address-out-of-range");
+  assert.equal(view.failure?.kernel, "raster");
+  const done = view.done(view.end - 1), all = result.output.length;
+  assert.ok(done > 100 && done < all, `${done} of ${all}`);
+  for (let p = 0; p < all; p++) {
+    const written = view.pixel(p, view.end - 1) !== null, { steps } = view.trail("pixels", p);
+    assert.equal(steps[0].threads.length, written ? 1 : 0, "a pixel that wasn't written has nobody who made it");
+  }
+  // the thread that failed is in its core, at the end
+  const th = view.thread(LAUNCH.pixels, /** @type {any} */ (view.failure).thread);
+  assert.ok(view.isIn(th, view.end - 1));
+  const before = machineState(s.config, finish(s.seek(view.end - 1)).copy), after = machineState(s.config, finish(s.seek(view.end)).copy);
+  const why = Array.from({ length: 16 }, (_, place) => warpAt({ view, config: s.config, words: program.words, before, after, place, cycle: view.end - 1 }).why[0]);
+  assert.deepEqual(why.flatMap((w, place) => (w === "why.failed" ? [place] : [])), [th.core * 4 + th.warp], "its warp, and no other, says that it stopped the GPU");
+  assert.equal(frozenFrame(s.config, finish(openSession({ config: PRESETS.standard, workload: cube, programs: KERNELS }).freeze(0)), cube, s.params).failure, null);
 });

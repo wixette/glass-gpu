@@ -177,7 +177,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   async function turn() {
     if (turning) return;
     turning = true;
-    let first = true;
+    let first = true, failed = false;
     try {
       while (S.live && !setting) {
         // a guess about what the GPU will do comes before it goes on
@@ -190,10 +190,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         timings.pictures.push(performance.now());
         if (timings.pictures.length > 40) timings.pictures.shift();
         draw();
+        // there is no next picture: the page shows this one, in the cycle in which it went wrong (U71)
+        if (r.failure) { failed = true; break; }
         const rest = PACE - (performance.now() - began);
         if (rest > 0) await sleep(rest);
       }
     } finally { turning = false; }
+    if (failed && S.live) freeze();
   }
 
   /** The learner turns the neuron's knobs (U35): the GPU goes on with the newest setting. @type {Promise<void> | null} */
@@ -237,6 +240,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     S.view = frozenFrame(config, result, workload, params);
     timings.freeze.push(performance.now() - began);
     S.cycle = S.view.end - 1; S.fresh = true;
+    const { failure } = S.view;
+    if (failure && failure.thread >= 0) S.pick = { launch: S.view.launches.length - 1, thread: failure.thread };
     if (S.level === "chip" || S.level === "core") toWork();
     then?.();
     draw();
@@ -248,7 +253,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    */
   function toWork() {
     const v = S.view, th = selected();
-    if (!v || !th || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
+    if (!v || !th || v.failure || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
     S.cycle = v.workOf(th);
     // one that was over before the recording begins isn't there: another one of its core is
     const now = v.isEarly(th) ? v.threadIn(th.core, S.cycle) : null;
@@ -642,6 +647,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Places drawn on a part of the canvas, as places on all of it. @param {Hit[]} all @param {number} dx @param {number} dy @returns {Hit[]} */
   const moved = (all, dx, dy) => all.map(({ spot, ...hit }) => ({ ...hit, x: hit.x + dx, y: hit.y + dy, ...(spot && { spot: (/** @type {number} */ x, /** @type {number} */ y) => { const r = spot(x, y); return { ...r, x: r.x + dx, y: r.y + dy }; } }) }));
 
+  /** What stopped the GPU, or one of two that are compared, once the time has come to it (U71). */
+  function failedNow() {
+    const v = [S.view, S.other?.view].find((x) => x?.failure && S.cycle >= x.end - 1), f = v?.failure;
+    if (!f) return "";
+    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "";
+    return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, line: f.pc, thread: f.thread, address: f.address, cycles: f.cycle });
+  }
+
   /** What an empty stage says while a picture is recorded. @param {CanvasRenderingContext2D} g @param {number} w @param {number} h */
   const wait = (g, w, h) => { text(g, t("status.freezing"), w / 2, h / 2, { color: THEME.text2, align: "center", max: w - 24 }); };
 
@@ -732,7 +745,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       drawNetwork();
     };
     if (!S.view?.image) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li>${net}</ol>${foot(false)}`); return; }
-    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone() || box.clientWidth <= 200;
+    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel);
+    // the GPU stopped before
+    if (!steps[0].threads.length) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t("trail.unwritten")}</p></li>${net}</ol>${foot(false)}`); return; }
+    const sel = selected(), small = phone() || box.clientWidth <= 200;
     // a narrow and low panel has one line for each thread (css/style.css): the pixel's place is in the status line
     const tight = box.clientWidth < 272 && box.clientHeight < (net ? 480 : 292);
     /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
@@ -871,9 +887,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: wide(S.cycle, end() - 1), end: end() - 1 }))
       : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: wide(S.shown.cycles, 10000) })) : "";
     const th = selected();
+    const failed = S.freezing ? "" : failedNow();
     let says = "";
     if (S.freezing) says = t("status.freezing");
     else if (player.ready && player.locked) says = t("status.guess");
+    else if (failed) says = failed;
     else if (S.other) says = t(S.other.points ? "status.compareSame" : "status.compare");
     // Play isn't full speed made slow: it goes through the frozen picture again (U60). In a lesson, the step says what is seen
     else if (S.playing && S.view && !step) says = t(`status.playing${phone() ? "Short" : ""}`);
@@ -890,6 +908,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // written only when it changes, or a screen reader would say it again and again
     if ($("status").textContent !== says) $("status").textContent = says;
     $("status").setAttribute("aria-live", S.live ? "off" : "polite");
+    $("status").classList.toggle("failed", !!failed && says === failed);
     // the time, as a slider says it
     for (const id of ["timeline", "closeup"]) {
       const v = S.view, now = v ? S.cycle : 0, e = $(id);

@@ -42,6 +42,12 @@ const says = (b, id) => b.evaluate(`document.getElementById("${id}").textContent
 /** @param {Browser} b @param {string} name */
 const shot = async (b, name) => { if (out) writeFileSync(join(out, `${name}.png`), await b.screenshot()); };
 
+/** Faults in the pixels' program: what it begins with, and what the page then says. @type {Record<string, [string, string]>} */
+const FAULTS = {
+  memory: ["LI r20, 70000\nLD r21, [r20+1] ; too far", "The GPU stopped: in line 2 of the program raster (LD r21, [r20+1]), thread 0 asked for address 70,001, which is outside the memory."],
+  end: ["BRA after_all", "The GPU stopped: thread 0 ran past the last line of the program raster."],
+  loop: ["again: BRA again", "The GPU stopped: after 20,000,000 cycles, the program raster still hadn’t ended."],
+};
 /** Each part: its browser, and what the server there says that isn't so. @type {Record<string, {answer?: Parameters<typeof openBrowser>[0]["answer"], run: (b: Browser) => Promise<void>}>} */
 const PARTS = {
   // an address that names what there isn't
@@ -84,6 +90,38 @@ const PARTS = {
       await until(b, `${STATE}.playing`);
       check("Play begins there too", await b.evaluate(`${STATE}.cycle >= ${first} && ${STATE}.cycle < ${end - 1}`), true);
       check("nothing was thrown", b.errors, []);
+    },
+  },
+
+  // kernels that go wrong (U71): one part for each, since an endless loop takes a while
+  ...Object.fromEntries(Object.entries(FAULTS).map(([name, [code, message]]) => [name, {
+    answer: (/** @type {string} */ path, /** @type {Buffer} */ body) => (path.endsWith("/raster.asm") ? `${body.toString().replace(/^(?=\s+[A-Z])/m, `${code}\n`)}\nafter_all:\n` : body),
+    async run(/** @type {Browser} */ b) {
+      const ended = `${STATE}?.view?.failure && !${STATE}.freezing`;
+      for (const level of name === "loop" ? ["laptop"] : ["laptop", "picture", "core"]) {
+        await open(b, `?lang=en#view=${level === "core" ? "laptop" : level}`);
+        check(`${name}, ${level}: the page stops`, await until(b, ended, 60), true);
+        if (level === "core") { await press(b, ".rail [data-v=core]"); await until(b, `${STATE}.machine`); await sleep(1500); }
+        check(`${name}, ${level}: and says what happened`, [await says(b, "status"), b.errors], [message, []]);
+        if (level === "picture") check(`${name}: the panel says why there is nothing`, await b.evaluate(`document.querySelector("#trail li p").textContent`), "The GPU stopped before a thread had written this pixel.");
+        await shot(b, `${name}-${level}`);
+      }
+      await b.evaluate(`(() => { for (const v of ["chip", "picture", "laptop"]) document.querySelector(".rail [data-v=" + v + "]").click(); for (const id of ["play", "back", "step", "prev", "next", "more"]) document.getElementById(id).click(); })()`);
+      await key(b, "Home");
+      await sleep(200);
+      check(`${name}: everything can be pressed`, b.errors, []);
+      if (name === "loop") return;
+      await press(b, "#freeze");
+      check(`${name}: at full speed it stops there again`, [await until(b, ended), await says(b, "status")], [true, message]);
+    },
+  }])),
+
+  // the slowest GPU that the dialog can make still gets to the end
+  slowest: {
+    async run(b) {
+      await open(b, "?lang=en&run=network&gpu=standard&cores=1&lanes=1&warps=1&delay=96");
+      await until(b, `${STATE}?.shown`);
+      check("the slowest GPU draws the network's picture", await b.evaluate(`[${STATE}.shown.failure, ${STATE}.shown.launches.length]`), [null, 4]);
     },
   },
 };

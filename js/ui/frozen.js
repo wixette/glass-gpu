@@ -49,11 +49,11 @@ export const NEAREST = [STATE.issued, STATE.full, STATE.ready, STATE.result, STA
 
 /**
  * @param {Config} config
- * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null}} result  from the session's `freeze`
+ * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null, failure?: import("../run/session.js").FrameResult["failure"]}} result  from the session's `freeze`
  * @param {Described} workload
  * @param {object} params  the workload's
  */
-export function frozenFrame(config, { recording, watched }, workload, params) {
+export function frozenFrame(config, { recording, watched, failure = null }, workload, params) {
   const trace = createTrace(config, recording), { first, end } = trace, { cores, warps } = config;
   const threads = trace.launches.map((_, l) => trace.threadsOf(l));
   const stores = trace.launches.map((_, l) => trace.storesOf(l));
@@ -225,6 +225,8 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
       const at = this.lastStore(th);
       return Math.max(first, at >= 0 ? at : th.begun);
     },
+    /** What stopped the GPU in the last cycle, if anything did. */
+    failure,
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** Which core made each pixel, -1 if none did. */
     coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),
