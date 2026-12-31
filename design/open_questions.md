@@ -154,6 +154,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
+| U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2741,6 +2742,52 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **For v1.3, with C:** a kernel is written in one language, and the editor shows that one. The core view always shows instructions, and over each group the line of C from which it was made, where the comments are now. "Edit" leads to that line. The assembler already keeps the line of each instruction; the compiler will give the same table. Nothing of this has to be built now, but 2A leaves room for it.
 - **Not proposed:** a "go to line" command. Programs have 40 to 170 lines, and pressing a mistake goes to it.
 - **Recommendation:** A in all three.
+
+### U78. "Your own picture"
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The third part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)): a ready-made workload with one kernel, one thread per pixel, and a number that changes with time. The learner writes only the kernel, beginning with a short one that works.
+- **What is clear already:** the picture has the laptop's 48 × 30 pixels. The kernel is called `picture`, and is given `width`, `height`, `image` and `time`. It writes one number per pixel, `0xRRGGBB`, as our kernels do. It is changed in the Program view, stays in the browser, and is stopped if it never ends, all as with the others (U76). Every other view works with it. In an address it is `?run=own`.
+- **Mockups:** [experiments/own-picture](../experiments/own-picture/): `examples.png`, `program.png`, `dialog.png`, `dialog-phone.png`. The three kernels are real, and ran on the engine:
+
+| Example | Instructions | Cycles: Tiny, Standard, Big | What one can learn from it |
+|---|---|---|---|
+| Colors that slide | 21 | 15,121 · 1,260 · 212 | Whole numbers only. Each color has its own lines, so changing one number changes one thing |
+| Ripples | 41 | 29,161 · 2,460 · 412 | A distance, a sine, numbers with a point |
+| A ball | 43 | 22,332 · 1,995 · 316 | A branch: threads of one warp go different ways |
+
+- **1. What it begins with:**
+  - **A. One example, "Colors that slide".**
+    - Pros: shortest; nothing to choose.
+    - Cons: from there to a shape or a wave is a long way in assembly.
+  - **B. It begins with "Colors that slide", and the other two are in the list at the top,** where the other workloads have their kernels. This one has a single kernel, so the list would be of no use otherwise. Choosing an example puts its text in place of what is there, as Paste does: it can be undone, and doesn't run by itself.
+    - Pros: a ladder from easy to harder; no new control; "Original" brings back the example one began with.
+    - Cons: three kernels whose comments have to be in ten languages.
+  - **C. An empty program,** with only what every kernel needs.
+    - Pros: all one's own.
+    - Cons: a black picture and a blank page.
+- **2. The number for the time:**
+  - **A. `time` is the picture's number:** 0, 1, 2 and so on.
+    - Pros: exact; the easiest to use with whole numbers; picture 33 in a link is always the same picture.
+    - Cons: for a sine it must be converted and made smaller first (two instructions more).
+  - **B. `time` in seconds,** a number with a point, as in Shadertoy.
+    - Pros: known to who has written shaders.
+    - Cons: not true seconds, since the GPU draws as fast as the computer lets it; whole-number kernels have to convert it.
+  - **C. Both.**
+    - Pros: whatever fits.
+    - Cons: two names for one thing.
+- **3. Where it is found:**
+  - **A. As the third card in "Choose a program and a GPU".** Run then opens the Program view, since writing is what one came for.
+    - Pros: where the other two are; it fits, on a phone too, and v1.2 makes that dialog new anyway ([U53](#u53-the-dialog-for-what-runs-with-more-than-two-workloads)).
+    - Cons: one has to open the dialog to find it.
+  - **B. A, and a line in "Get started":** "Or write a program of your own", which leads there directly.
+    - Pros: found by who doesn't open the dialog.
+    - Cons: one more thing on a page that is to lead to the first lesson.
+  - **C. In the Program view only,** as one more entry in its list.
+    - Pros: beside the editor.
+    - Cons: that list has the programs of what runs now; this would change what runs.
+- **Not proposed now:** reading the picture before (the Game of Life does that in v1.2), more than one kernel, or data of one's own (v1.4).
+- **Recommendation:** 1B, 2A, 3A.
 
 ---
 
