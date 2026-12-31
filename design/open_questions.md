@@ -152,7 +152,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U73 | Opening any step of a lesson | UI | P1 | Decided |
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
-| U76 | The kernel editor | UI | P1 | Proposed |
+| U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2631,7 +2631,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U76. The kernel editor
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided 2026-12-31
 - **Context:** The first large part of v1.1 ([R2](#r2-can-learners-edit-kernels-in-v100), [C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)): the learner changes a program of the cube or the network, runs it, and sees what comes of it. "Your own picture" and sharing in a link build on it.
 - **Decided before:** one enters the editor with Enter or a click; it keeps every key, Tab too; Escape leaves ([U17](#u17-keyboard-and-focus-across-the-whole-page), K4). A program that fails while it runs already says where and why ([U71](#u71-when-a-program-stops-with-an-error)).
 - **Measured:** the assembler needs 0.1 to 0.2 ms for our programs, so it can run at each key. The code panel is 304 pixels wide on a laptop: about 35 characters beside the line numbers. A tenth of our lines are longer than 55.
@@ -2677,6 +2677,16 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **With all of them:** it edits the program that the code panel shows; another one is reached by its stage, as now. Run draws the same picture again and keeps the editor open; Close leads to the core view, with the same thread selected. A mistake is marked in its line and told in words, in all ten languages; the assembler has 15 kinds of them, and 2 warnings.
 - **Not in v1.1:** completion, breakpoints, more than one version of a program, and saving to a file.
 - **Recommendation:** A in all five.
+- **Decision:** (owner, 2026-12-31)
+  - **1: none of the three, but a fifth view, "Program",** beside Laptop, Picture, Chip and Core. In A the editor lies over the core view, and one wonders where that has gone. A core runs the instructions of a program, so Program lies below Core as Core lies below Chip, and a view of its own has room for what the editor will get later.
+  - **2 to 5: A.**
+  - **Also for editors outside the page,** by the simplest means: a button that copies the program out, and one that pastes a program in.
+- **What follows from it:**
+  - The core view stays as it is, with its code panel, which follows the warps. "Edit" there opens the Program view with the same program, at the same line.
+  - Going to Program doesn't freeze the GPU, as going to the chip or a core does (U4): a program isn't a moment. The bar chooses among the programs of what runs.
+  - "Close" goes: the rail leads to the other views, and Back leads back.
+  - In a lesson the view is gray, since lessons run the original programs.
+  - A line has the number of its instruction, the same as in the core view and in the message when a program stops with an error. Comments have none.
 
 ---
 
