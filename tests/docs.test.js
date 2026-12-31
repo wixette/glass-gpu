@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bitsOf, floatOf } from "../js/gpu/bits.js";
 import { LIMITS, PRESETS, configure } from "../js/gpu/config.js";
-import { STATUS, createMachine, prepare } from "../js/gpu/machine.js";
+import { STATUS, TOTAL, TOTALS, createMachine, prepare } from "../js/gpu/machine.js";
 import { finish, openSession } from "../js/run/session.js";
+import { RUNS } from "../js/ui/gpu.js";
 import { cube } from "../js/workloads/cube.js";
 import { FILES } from "../tools/diagrams.mjs";
 import { KERNELS, program } from "./kernels.js";
@@ -66,4 +67,41 @@ test("every program in docs/isa.md assembles, and the two kernels work and take 
 
 test("the kernels' sizes in docs/isa.md", () => {
   for (const [name, { words }] of Object.entries(KERNELS)) assert.match(isa, new RegExp(`\\[${name}\\]\\([^)]*\\) \\|[^|]*\\| [\\d,]+ \\| ${words.length} \\|`), name);
+});
+
+test("how many instructions a thread runs, and how much longer other GPUs take, is as the documents say", () => {
+  const said = (/** @type {string} */ name) => isa.match(new RegExp(`\\[${name}\\]\\([^)]*\\) \\|[^|]*\\| ([\\d,]+) \\| \\d+ \\| ([\\d,]+) \\|`))?.slice(1).map((x) => Number(x.replace(",", ""))) ?? [];
+  /** Runs some pictures. @param {import("../js/gpu/config.js").Config} config @param {"cube" | "mlp"} runs @param {number} [pictures]  a whole turn, if it isn't said */
+  const measure = (config, runs, pictures) => {
+    const { workload, params } = RUNS[runs], s = openSession({ config, workload: /** @type {any} */ (workload), params, programs: KERNELS }), count = pictures ?? /** @type {any} */ (s.params).perTurn;
+    /** @type {Map<string, {ran: number, threads: number}>} */ const kernels = new Map();
+    let cycles = 0;
+    for (let i = 0; i < count; i++) {
+      const f = finish(s.run());
+      cycles += f.cycles;
+      for (const l of f.launches) {
+        const k = kernels.get(l.kernel) ?? { ran: 0, threads: 0 };
+        for (let c = 0; c < config.cores; c++) k.ran += l.totals[c * TOTALS + TOTAL.lanes];
+        k.threads += l.threads;
+        kernels.set(l.kernel, k);
+      }
+    }
+    return { cycles: cycles / count, kernels, count };
+  };
+  const cubes = measure(PRESETS.standard, "cube"), net = measure(PRESETS.standard, "mlp", 1);
+  for (const { kernels, count } of [cubes, net]) for (const [name, { ran, threads }] of kernels) {
+    const [many, each] = said(name);
+    assert.equal(threads / count, many, `${name}: threads`);
+    assert.ok(Math.abs(ran / threads - each) <= Math.max(0.6, each * 0.005), `${name}: ${ran / threads}, not ${each}`);
+  }
+  // the README's words: "about"
+  assert.ok(readme.includes("in about 15,000 cycles") && Math.abs(cubes.cycles - 15000) < 500, `${cubes.cycles}`);
+  const against = (/** @type {Partial<import("../js/gpu/config.js").Config>} */ c) => measure(configure("standard", c), "cube", 12).cycles / measure(PRESETS.standard, "cube", 12).cycles;
+  const [cores, warps, channels] = [{ cores: 8 }, { warps: 1 }, { channels: 32 }].map(against);
+  assert.ok(cores > 0.45 && cores < 0.6, `8 cores: ${cores}`);
+  assert.ok(warps > 2.7 && warps < 3.3, `1 warp: ${warps}`);
+  assert.ok(Math.abs(channels - 1) < 0.05, `32 channels: ${channels}`);
+  // the first picture, on the simple processor and on Standard
+  const [simple, standard] = [SIMPLE, PRESETS.standard].map((c) => n(measure(c, "cube", 1).cycles));
+  assert.ok(gpu.includes(`it takes ${simple} cycles for a picture that Standard draws in ${standard}.`), `${simple}, ${standard}`);
 });
