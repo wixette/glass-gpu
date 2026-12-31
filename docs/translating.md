@@ -35,6 +35,7 @@ Every text of the page is a message in `js/l10n/en.js`, and each other language 
 | coin | what the parts of one's own GPU cost, in lesson 7 | |
 | neuron, weight, bias, neural network | as in every text about machine learning | a prejudice |
 | error | how far an answer is from the right one | a fault in a program |
+| SIMT, latency, gradient descent, mini-batch | the textbooks' names, once each, in the meanings of warp, memory channel, training step and batch ([U74](../design/open_questions.md#u74-the-textbooks-names-for-what-the-lessons-show)). Use the word that courses in your language use, with the English one in brackets if students will meet it | |
 | training step | finding all errors once, and moving every weight | a step of a lesson |
 | batch | the points that one training step learns from | a batch file |
 | Tiny, Standard, Big | the names of the three GPUs | |
@@ -69,6 +70,9 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 | error | error | erreur | Fehler | errore | erro | 误差 | 誤差 | 誤差 | 오차 |
 | training step | paso de entrenamiento | pas d’apprentissage | Trainingsschritt | passo di addestramento | passo de treinamento | 训练步 | 訓練步驟 | 学習ステップ | 학습 스텝 |
 | batch | lote | lot | Batch | lotto | lote | 批次 | 批次 | バッチ | 배치 |
+| latency | latencia | latence | Latenz | latenza | latência | 延迟 | 延遲 | レイテンシ | 지연 시간 |
+| gradient descent | descenso de gradiente | descente de gradient | Gradientenabstieg | discesa del gradiente | descida do gradiente | 梯度下降 | 梯度下降 | 勾配降下法 | 경사 하강법 |
+| mini-batch | minilote | mini-lot | Mini-Batch | mini-lotto | minilote | 小批次 | 小批次 | ミニバッチ | 미니배치 |
 | Tiny, Standard, Big | Mini, Estándar, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Padrão, Maxi | 微型、标准、大型 | 微型、標準、大型 | 小型、標準、大型 | 소형, 표준, 대형 |
 | the reader | tú | vous | Sie | tu | você | 你 | 你 | です・ます | 합니다・하세요 |
 

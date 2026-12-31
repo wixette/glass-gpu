@@ -147,8 +147,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
 | U71 | When a program stops with an error | UI | P0 | Decided |
 | U72 | The lessons, as a teacher sees them | UI | P0 | Decided |
-| U73 | Opening any step of a lesson | UI | P1 | Proposed |
-| U74 | The textbook's names for what the lessons show | UI | P2 | Proposed |
+| U73 | Opening any step of a lesson | UI | P1 | Deferred |
+| U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2520,7 +2520,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U73. Opening any step of a lesson
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Deferred (until after v1.0.0)
 - **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). In class, a teacher wants to show one step, such as lesson 3's four warps, or give a link to it. Now a step opens only after those before it are done, and a link leads to the lesson, not to the step ([U12](#u12-lessons-steps-tasks-guesses-and-comparisons), [U43](#u43-links-to-a-lesson-or-a-cycle)).
 - **Options:**
   - **A. A link may name the step,** `#lesson=wait/4`, and it opens, without marking the ones before as done. The circles stay as they are.
@@ -2533,10 +2533,11 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing to do; "Do it for me" gets to any step in under a minute.
     - Cons: a minute in front of a class is long.
 - **Recommendation:** A.
+- **Decision:** not needed for now; C until then. (owner, 2026-12-31)
 
 ### U74. The textbook's names for what the lessons show
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). The lessons explain some ideas without the name that a course uses, so students may not see that it is the same thing: SIMT (threads in lanes that share an instruction), latency (how long the memory takes), gradient descent (moving each weight where the error gets smaller), mini-batch. It would be new content, though little, which U72 left out.
 - **Options:**
   - **A. One line on a lesson's last page:** "In a textbook: SIMT, latency."
@@ -2549,6 +2550,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: plain words stay plain.
     - Cons: who learns alone doesn't get the names to search for.
 - **Recommendation:** B, and References could list them later.
+- **Decision:** B. (owner, 2026-12-31)
+- **As built:** SIMT is in the meaning of "warp", latency in "memory channel", gradient descent in "training step", and mini-batch in "batch". References lists the same meanings, so the names are there too. Our network learns from all 64 points in each step, so its batch isn't a mini-batch, and the text says so. Languages with a word of their own give the English one beside it, where students will meet it.
 
 ---
 
