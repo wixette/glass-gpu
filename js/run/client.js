@@ -97,5 +97,27 @@ export async function startWorker(version) {
       localStorage.setItem(key, version);
     } catch { /* offline, or no storage: the cache has what it has */ }
   }
-  return new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  return watched(new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
+}
+
+/**
+ * A browser says when the Worker's own file can't be loaded, but Firefox says nothing if it is one
+ * that the Worker imports. So if there is no answer after a while, the page looks for the files
+ * itself. If they are all there, a slow computer gets some more time.
+ * @template {{addEventListener: Function, dispatchEvent: (e: Event) => any}} W
+ * @param {W} worker @param {{patience?: number, look?: (file: string) => Promise<{ok: boolean}>}} [o]
+ * @returns {W}
+ */
+export function watched(worker, { patience = 5000, look = (f) => fetch(new URL(f, import.meta.url)) } = {}) {
+  let silent = true;
+  for (const type of ["message", "error"]) worker.addEventListener(type, () => { silent = false; }, { once: true });
+  const wait = () => new Promise((r) => setTimeout(r, patience));
+  (async () => {
+    await wait();
+    if (!silent) return;
+    const there = await Promise.all(WORKER_FILES.map((f) => look(f).then((r) => r.ok, () => false)));
+    if (there.every(Boolean)) { await wait(); await wait(); }
+    if (silent) worker.dispatchEvent(new Event("error"));
+  })();
+  return worker;
 }

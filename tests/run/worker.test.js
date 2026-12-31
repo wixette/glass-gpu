@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { machineState } from "../../js/gpu/machine.js";
-import { createClient } from "../../js/run/client.js";
+import { createClient, watched } from "../../js/run/client.js";
 import { WORKER_FILES } from "../../js/run/files.js";
 import { createServer } from "../../js/run/worker.js";
 import { CUBE, cubeReference } from "../../js/workloads/cube.js";
@@ -129,4 +129,24 @@ test("a Worker that has answered before may answer again after an error", async 
   const fourth = client.run();
   port.onmessageerror({});
   await assert.rejects(fourth, /could not be read/);
+});
+
+test("a Worker that says nothing is looked after: some browsers don't say that a file it imports is missing", async () => {
+  const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  /** What happens to a silent Worker, or to one that answers after so many ms. @param {(file: string) => Promise<{ok: boolean}>} look @param {number} [answers] */
+  const errorAfter = async (look, answers) => {
+    const worker = new EventTarget(), began = performance.now();
+    let at = Infinity;
+    worker.addEventListener("error", () => { at = performance.now() - began; });
+    watched(worker, { patience: 40, look });
+    if (answers !== undefined) setTimeout(() => worker.dispatchEvent(new Event("message")), answers);
+    await sleep(300);
+    return at;
+  };
+  const all = async () => ({ ok: true }), one = async (/** @type {string} */ f) => ({ ok: !f.includes("session") }), none = async () => { throw new Error("offline"); };
+  const [missing, offline, there, soon, late] = await Promise.all([errorAfter(one), errorAfter(none), errorAfter(all), errorAfter(one, 5), errorAfter(all, 70)]);
+  assert.ok(missing >= 35 && missing < 115, `${missing}`);
+  assert.ok(offline < 115);
+  assert.ok(there >= 115 && there < 300, "with all files there it gets more time");
+  assert.deepEqual([soon, late], [Infinity, Infinity], "one that answers is left alone");
 });
