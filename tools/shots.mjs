@@ -37,7 +37,7 @@ const WORK = "cycle=6583";
 /** What "Watch this thread" shows: the thread's last instruction before its pixel is written. */
 const WATCH = `await press("#trail .watch");`;
 
-/** What a shared link shows, of the page (index.html, og:image) and of the repository: the laptop, with the name and a line beside it. It is seen small, so there is little on it. */
+/** What a shared link shows, of the page (index.html, og:image) and of the repository: the laptop, with the name and a line beside it. It is seen small, so there is little on it. The line is in English, and in Chinese for the Chinese set. */
 const CARD = `
   $("#viewbar").style.display = "none";
   $("#stage").style.cssText = "position:fixed;inset:0;z-index:8;grid:'view' 100% / 100%";
@@ -45,7 +45,7 @@ const CARD = `
   await turn(0, 0, 0.95, 260, 4);
   const card = document.createElement("div");
   card.style.cssText = "position:fixed;z-index:9;left:72px;top:0;bottom:0;width:440px;display:flex;flex-direction:column;justify-content:center;gap:30px;color:#fff;font-size:40px;line-height:1.25;font-weight:600";
-  card.innerHTML = '<img src="images/logo-text.svg" alt="" style="width:400px" /><span>A GPU simulator<br>for learning,<br>in your browser</span>';
+  card.innerHTML = '<img src="images/logo-text.svg" alt="" style="width:400px" /><span>' + (document.documentElement.lang === "zh" ? "用来学习的<br>GPU 模拟器，<br>就在浏览器里" : "A GPU simulator<br>for learning,<br>in your browser") + '</span>';
   document.body.append(card);
   await card.querySelector("img").decode();`;
 
