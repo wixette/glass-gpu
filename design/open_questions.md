@@ -153,6 +153,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
+| U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2693,6 +2694,51 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - A changed program is stopped after 50 times the cycles that the original takes. Without that, one that never ends runs to the machine's own limit of 20 million cycles, up to a minute on the Big GPU.
   - A link to a moment runs the originals, since the moment is one of theirs. So a frozen picture of a changed program can't be shared until links carry programs, which is the last step of v1.1.0.
   - "Original" also runs at once.
+
+### U77. The core's instructions and the program's text
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner's review of the Program view (2026-12-31): the code panel in the core view and the editor look too much alike, though one is only read and stepped through and the other is written in. The editor has no line between numbers and text. Its numbers are those of the instructions, so a comment or a label has none and can't be named, and in v1.3 a line of CUDA C ([E22](#e22-the-c-like-language-a-subset-of-a-real-one)) will be several instructions. And should the parts of an instruction have colors, as in other editors?
+- **Also found:**
+  - The core view never shows labels. `BNZ r6, next_triangle` jumps to a name that is nowhere to be seen.
+  - Its title is "Program: raster", which now sounds like the other view.
+  - "Line 13" there, and in the message when a program stops, means instruction 13.
+  - The editor has a gray band that follows the selected thread. That belongs to stepping, not to writing.
+- **Mockups:** [experiments/ui-editor](../experiments/ui-editor/): `core.png` and `program.png` (A in all three), `colors.png` (3A, 3B, 3C), `c-later.png` (what 2A becomes in v1.3).
+- **The thought behind it:** the core view has the *instructions*, which the GPU runs, and the Program view has the *text*, which a person writes. With assembly they are nearly the same, with C they are not.
+- **1. How the two differ:**
+  - **A. By what each one is.** The core's list lies on the panel's own ground, like the trail, with the warps' marks and folding. Its button says "Edit" in words, so one sees that it can't be edited there; its title is the program's name alone. The editor lies in the dark well and has what editors have: a margin of its own ground with a line beside it, a band on the line of the cursor, and Run. The band that follows the thread goes. Stepping stays in the core view alone.
+    - Pros: each looks like what it does; nothing has to be explained.
+    - Cons: "Fold all" becomes an icon with a tooltip, to make room for the word "Edit".
+  - **B. A, and the words "Read only"** in the core's panel.
+    - Pros: can't be misunderstood.
+    - Cons: it says what one can't do; no room for it in a panel 304 pixels wide.
+  - **C. Another ground for the editor,** such as light paper.
+    - Pros: the strongest difference.
+    - Cons: the only bright part of a dark page; every color is needed a second time.
+- **2. The numbers:**
+  - **A. The editor numbers the lines of its text,** from 1, all of them. The core view numbers instructions, from 0, as now. The panel beside the editor joins the two: "Line 23 · instruction 13". The page says "line" only for the text and "instruction" only for the machine, also in messages: "The GPU stopped at instruction 13 (line 23)". Labels appear in the core's list too, without a number.
+    - Pros: every line has a name; as in every editor, so line 23 is line 23 in VS Code too; stays right for C, where the panel says "Line 5 · instructions 4 to 9".
+    - Cons: the same instruction has two numbers in two views.
+  - **B. Two columns in the editor,** lines and instructions.
+    - Pros: both at once.
+    - Cons: two rows of numbers side by side are easily mixed up, and take room on a phone; for C the second would be ranges.
+  - **C. As it is.**
+    - Pros: one number in both views.
+    - Cons: comments and labels can't be named; it can't work for C.
+- **3. Colors inside a line:**
+  - **A. Quiet, and the same in both views.** The instruction is white and bold, registers are light gray, numbers are sand (`#dcc49a`), and names are pale lilac (`#c6bcec`): labels, `c[width]`, `%index`. Comments stay green.
+    - Pros: the parts can be told apart at a glance; the same program looks the same in both places (P10); no color that already means something. The new ones have a contrast of at least 6.8 on every ground.
+    - Cons: less colorful than other editors.
+  - **B. A color for each kind,** as in many editors: blue, light blue, orange, teal.
+    - Pros: familiar.
+    - Cons: on our page blue is waiting for memory, teal is running and orange is "act here". In the core view, these colors stand right beside the warps' marks.
+  - **C. Only weight and brightness.**
+    - Pros: calmest.
+    - Cons: numbers and names hardly stand out.
+- **For v1.3, with C:** a kernel is written in one language, and the editor shows that one. The core view always shows instructions, and over each group the line of C from which it was made, where the comments are now. "Edit" leads to that line. The assembler already keeps the line of each instruction; the compiler will give the same table. Nothing of this has to be built now, but 2A leaves room for it.
+- **Not proposed:** a "go to line" command. Programs have 40 to 170 lines, and pressing a mistake goes to it.
+- **Recommendation:** A in all three.
 
 ---
 
