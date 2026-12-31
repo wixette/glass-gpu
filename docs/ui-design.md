@@ -339,7 +339,7 @@ After the place comes how the page is set up, and only what the sender changed:
 
 - **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
 - **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
-- **A picture that a lesson made** has no number. Once the lesson is left, a link brings back the view and the page, with the GPU's own first picture, and Share says so.
+- **In a lesson** the address goes on naming the reader's own program and GPU, not the step's ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Share gives the link to the lesson.
 
 A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 
@@ -467,6 +467,7 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
   - *This step:* one button in the card, never two: "Do it for me" while there is something to do, none while it only has to be watched ([U42](../design/open_questions.md#u42-what-do-it-for-me-is-for-while-something-runs)), then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
 - **The steps' row always stays in sight.** In a narrow dock the lesson's row is above it and scrolls away, whole and never by half; in a dock below the machine, all is in one row that begins at the left.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
+- **A lesson leaves nothing behind** ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Leaving it brings back the reader's own program, GPU, speed, folding and core pane. The stage stays as it is only if the step ran just what the reader had chosen. "A simple processor" is a name that only lessons use.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.
 - **References can be read during a step.** A dot on the Lessons tab shows that it is waiting.
 - **The list of lessons begins with why to learn this,** in three sentences ([U62](../design/open_questions.md#u62-why-to-learn-this-in-the-lessons-tab)).

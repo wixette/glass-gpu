@@ -29,7 +29,7 @@ Other languages need more room than English. The layout tools below try the page
 
 `node tools/try-lessons.mjs [folder]` plays every lesson in the same way, with "Do it for me", at the same sizes, in English and with long words, or in the languages that are named (`zh-phone`). It checks that each step opens, waits for its task or guess and can be done, that a guess isn't given away and then says how it turned out, that a step and a lesson can start over, and that the focus stays in the card. It takes several minutes, since it watches the runs at their own speed. Both take sizes as a second argument, such as `en-phone,long-phone`, so that parts can run at the same time; the speeds `try-page.mjs` measures are only right when nothing else runs.
 
-`node tools/try-links.mjs` sets the page up in ten ways, on the smallest and the largest GPU, and opens the link that Share gives for each: everything must be as it was, field by field. It also checks what the browser keeps for the next visit, Back and Forward, and that a step unfolds the program. It takes about 25 seconds.
+`node tools/try-links.mjs` sets the page up in ten ways, on the smallest and the largest GPU, and opens the link that Share gives for each: everything must be as it was, field by field. It also checks what the browser keeps for the next visit, Back and Forward, that a step unfolds the program, and that a lesson leaves nothing behind. It takes about three minutes; its parts (`links`, `kept`, `views`, `lessons`) can be named, such as `kept,links`, and run at the same time.
 
 All of these start the installed Chrome without a window, through `tools/headless.mjs`, each with a profile of its own in the temporary folder. It goes away with the script, also when that fails or is stopped: a Chrome left behind can keep one's own from opening. If a script is killed outright, a small watcher process does it. `pgrep -fl glass-gpu-headless-` lists any that run.
 
@@ -48,7 +48,7 @@ Playing every lesson at every size takes minutes, so not every change gets every
 | Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
 | The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
 | The lanes' colors or the playing changed | `try-flashes.mjs` |
-| Links, what the browser keeps, or Back and Forward | `try-links.mjs` |
+| Links, what the browser keeps, Back and Forward, or what a lesson leaves behind | `try-links.mjs` |
 | The list of files or `sw.js` changed | `try-offline.mjs` |
 | The 3D laptop, dragging and keys, or a browser feature not used before | a short try in Firefox and in Safari's engine |
 

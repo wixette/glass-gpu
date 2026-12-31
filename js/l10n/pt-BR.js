@@ -53,7 +53,6 @@ export default {
   "share.moment.text": "O ciclo {cycle} desta imagem, com a thread que você selecionou e a página do jeito que você deixou.",
   "share.page": "A página como está agora",
   "share.page.text": "A GPU funcionando, com a visão em que você está e a página do jeito que você deixou.",
-  "share.page.lesson": "A visão em que você está e a página do jeito que você deixou. Esta imagem faz parte de uma lição, então o link abre a primeira imagem da GPU no lugar dela.",
   "share.runs": "Só o programa e a GPU",
   "share.runs.text": "{what}, desde o começo.",
   "share.link": "O link",

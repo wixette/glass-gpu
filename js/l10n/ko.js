@@ -51,7 +51,6 @@ export default {
   "share.moment.text": "이 그림의 사이클 {cycle}. 선택한 스레드와 지금 페이지 상태도 함께 담습니다.",
   "share.page": "지금 이 페이지",
   "share.page.text": "GPU가 돌아가는 상태로, 지금 보기와 페이지 상태 그대로 열립니다.",
-  "share.page.lesson": "지금 보기와 페이지 상태 그대로 열립니다. 이 그림은 레슨에 속하므로, 링크에서는 GPU의 첫 그림이 대신 열립니다.",
   "share.runs": "프로그램과 GPU만",
   "share.runs.text": "{what}. 처음부터 시작합니다.",
   "share.link": "링크",

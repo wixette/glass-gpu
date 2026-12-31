@@ -51,7 +51,6 @@ export default {
   "share.moment.text": "この画像のサイクル {cycle}。選んだスレッドと、今のページの状態も含みます。",
   "share.page": "今のページ",
   "share.page.text": "GPU は動いた状態で、今の表示とページの状態が開きます。",
-  "share.page.lesson": "今の表示とページの状態が開きます。この画像はレッスンのものなので、リンクでは代わりに GPU の最初の画像が開きます。",
   "share.runs": "プログラムと GPU だけ",
   "share.runs.text": "{what}。最初から始まります。",
   "share.link": "リンク",

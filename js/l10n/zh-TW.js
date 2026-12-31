@@ -51,7 +51,6 @@ export default {
   "share.moment.text": "這幅畫面的第 {cycle} 週期，連同你選取的執行緒和你調整過的版面。",
   "share.page": "目前的頁面",
   "share.page.text": "GPU 保持運作，並保留你所在的檢視和你調整過的版面。",
-  "share.page.lesson": "保留你所在的檢視和你調整過的版面。目前畫面屬於課程，所以連結會改為開啟 GPU 的第一幅畫面。",
   "share.runs": "只分享程式和 GPU",
   "share.runs.text": "{what}，從頭開始。",
   "share.link": "連結",

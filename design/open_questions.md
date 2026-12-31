@@ -141,6 +141,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U64 | A program that is recognized as one | UI | P1 | Decided |
 | U65 | Comments at the ends of lines that are cut off | UI | P1 | Decided |
 | U66 | Two kinds of comments in a program | UI | P1 | Decided |
+| U67 | What a lesson leaves behind | UI | P0 | Decided |
+| U68 | Resetting the settings of a GPU | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2388,6 +2390,35 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** B.
 - **Decision:** B. (owner, 2026-12-31)
 - **As built:** the gray is that of remarks everywhere on the page, `#8fa2a6`, and one step lighter on the line that runs, for its contrast there.
+
+### U67. What a lesson leaves behind
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found by the owner (2026-12-31). Whoever opens lesson 1 and leaves it finds "Cube on a simple processor" outside, with that GPU in the address, so a refresh doesn't help. The page had one state for what runs: each step replaced it and wrote it into the address, and leaving put nothing back. So one's own choice was lost too, such as the network on a changed Big GPU. The step's playing speed, folding and core pane stayed as well. And the dialog, whose button in the top bar is off in a lesson, could still be opened from Get started.
+- **Decision** (owner, 2026-12-31): leaving a lesson changes nothing outside of it. The simple processor is then named in lessons only, and needs no place in the dialog.
+- **As built:** The page keeps two choices: the reader's own, which the address always names, and what runs now, which in a lesson is the step's.
+  - **Leaving** brings back the reader's program and GPU, the speed, the folding, the core pane, the close-up and the selected pixel. If the step ran just what the reader has, the stage stays as it is; if not, the reader's GPU begins again at full speed. A moment that was frozen before the lesson isn't brought back.
+  - **A refresh in a lesson,** or a link to a moment that is followed there, also comes to the reader's own GPU.
+  - **"A simple processor"** is a name for lessons only. Who sets 1 core, 1 lane and 1 warp in the dialog sees "Cube on the Standard GPU, changed". So do old links that a lesson left in the address.
+  - **In a lesson** Get started's button for the dialog is off too.
+  - `tools/try-links.mjs` goes into and out of all eight lessons from three setups.
+
+### U68. Resetting the settings of a GPU
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Asked by the owner (2026-12-31). When the title says "on the Standard GPU, changed", the dialog has no way to undo the changes at once. One can set each list back to the value marked "as on the Standard GPU", or choose another GPU and then the first again, which nobody would guess. Pressing the chosen GPU again does nothing.
+- **Options:**
+  - **A. A button in the settings' part, "Reset to Standard",** with the name of the chosen GPU. It is off when nothing differs. It sets the lists back; Run applies it, and Cancel doesn't.
+    - Pros: says what it does, right where the changes are; also shows at a glance whether anything is changed; works with keys and on a phone.
+    - Cons: one more button and one more text in ten languages.
+  - **B. Pressing the chosen GPU's card again resets its settings.**
+    - Pros: nothing to add.
+    - Cons: nothing says so; a stray press loses one's settings; keys can't do it, since a chosen radio button can't be chosen again.
+  - **C. A fourth card, "Your own",** which is chosen as soon as a setting is changed. Choosing Standard is then always the real one.
+    - Pros: the cards always say exactly what runs.
+    - Cons: a longer dialog; loses "Standard, but with one thing changed", which is what the settings are for.
+- **Recommendation:** A.
+- **Decision:** not yet.
 
 ---
 

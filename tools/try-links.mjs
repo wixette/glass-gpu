@@ -2,9 +2,9 @@
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
 // each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
 // choices (U51), and that neither a link nor a lesson changes them; and that Back and Forward go
-// through the views, and only them (U52). And that a step unfolds the program, and playing doesn't (U64).
+// through the views, and only them (U52); and that a lesson leaves nothing behind (U67). And that a step unfolds the program, and playing doesn't (U64).
 //
-//     node tools/try-links.mjs
+//     node tools/try-links.mjs [which parts, such as kept,views: links, kept, views, lessons]
 import { openBrowser, sleep } from "./headless.mjs";
 
 /** What a link has to bring back. */
@@ -202,7 +202,52 @@ async function views() {
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
-// three at a time
-for (let i = 0; i < CASES.length; i += 3) await Promise.all([...CASES.slice(i, i + 3).map(round), ...(i === 0 ? [own()] : i === 3 ? [views()] : [])]);
-console.log(failed ? `${failed} failed` : "all links bring the page back, the browser keeps one's own choices, and Back and Forward go through the views");
+/** What a lesson runs and sets is its own: outside, all is as the reader had it (U67). @param {string} own  what the reader runs @param {boolean} [more]  the other ways out of a lesson too */
+async function lessons(own, more) {
+  const b = await openBrowser({ width: 1366, height: 700 }), S = "glassGpu.state", where = `[${S}.level, ${S}.live, location.search + location.hash]`;
+  const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
+  const calm = async () => { await sleep(250); for (let i = 0; i < 200 && !(await b.evaluate(`!!globalThis.glassGpu && !${S}.freezing && (${S}.live || !!${S}.view)`).catch(() => false)); i++) await sleep(50); await sleep(150); };
+  const act = async (/** @type {string[]} */ ...all) => { for (const a of all) { await b.evaluate(a); await calm(); } }, at = () => b.evaluate(where), count = () => b.evaluate("history.length");
+  try {
+    await b.load("");
+    const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await calm(); };
+    const mine = `(() => { const S = glassGpu.state; return [document.querySelector("#setup .txt").textContent, location.search, S.speed, S.folds.all, S.pane, S.more]; })()`, runs = async () => (await b.evaluate(mine)).slice(0, 2);
+    const enter = (/** @type {number} */ n) => [tab("lessons"), click(`#sheet [data-do=lesson][data-n='${n}']`)], out = click("#sheet [data-do=list]");
+    await open(own);
+    await act(speed);
+    const was = await b.evaluate(mine);
+    for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      await act(...enter(n));
+      const kept = await b.evaluate("location.search");
+      if (kept !== own) say(`${own}: lesson ${n} leaves the address alone`, kept, own);
+      await act(out);
+      const now = await b.evaluate(mine);
+      if (JSON.stringify(now) !== JSON.stringify(was)) say(`${own}: after lesson ${n} all is as it was`, now, was);
+    }
+    say(`${own}: after each lesson all is as it was`, await b.evaluate(mine), was);
+    if (b.errors.length) say("no errors", b.errors, []);
+    if (!more) return;
+    await act(...enter(1));
+    say("in the lesson its own GPU is named", await runs(), ["Cube on a simple processor", "?run=network&gpu=big&warps=2"]);
+    await act(tab("start"));
+    say("and can't be changed from Get started", await b.evaluate(`document.querySelector("#sheet [data-do=choose]").disabled`), true);
+    await b.send("Page.reload"); await sleep(300); await calm();
+    say("a refresh in a lesson brings the reader's own GPU", await runs(), ["Network on the Big GPU, changed", "?run=network&gpu=big&warps=2"]);
+    await act(...enter(1), `location.hash = "#view=core&picture=1&cycle=900&thread=7&speed=30"`);
+    say("a link followed in a lesson opens on the reader's own GPU too", [...(await runs()), ...(await b.evaluate(`[${S}.level, ${S}.cycle, ${S}.speed]`))], ["Network on the Big GPU, changed", "?run=network&gpu=big&warps=2", "core", 900, 30]);
+    await open("?run=cube&gpu=standard&cores=1&lanes=1&warps=1");
+    say("the same GPU chosen by hand is named as in the dialog", (await runs())[0], "Cube on the Standard GPU, changed");
+    if (b.errors.length) say("no errors", b.errors, []);
+  } finally { await b.close(); }
+}
+const PARTS = {
+  // three at a time
+  links: async () => { for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(round)); },
+  kept: own,
+  views,
+  lessons: () => Promise.all([lessons("?run=cube&gpu=standard"), lessons("?run=cube&gpu=tiny"), lessons("?run=network&gpu=big&warps=2", true)]),
+};
+const only = process.argv[2]?.split(",") ?? Object.keys(PARTS);
+for (const [name, part] of Object.entries(PARTS)) if (only.includes(name)) await part();
+console.log(failed ? `${failed} failed` : `${only.join(", ")}: all right`);
 process.exit(failed ? 1 : 0);

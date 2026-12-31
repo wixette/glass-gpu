@@ -51,7 +51,6 @@ export default {
   "share.moment.text": "这幅画面的第 {cycle} 周期，连同你选中的线程和你调整过的页面布局。",
   "share.page": "当前的页面",
   "share.page.text": "GPU 保持运行，并保留你所在的视图和你调整过的页面布局。",
-  "share.page.lesson": "保留你所在的视图和你调整过的页面布局。当前画面属于课程，所以链接会改为打开 GPU 的第一幅画面。",
   "share.runs": "只分享程序和 GPU",
   "share.runs.text": "{what}，从头开始。",
   "share.link": "链接",

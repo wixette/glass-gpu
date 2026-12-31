@@ -88,6 +88,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    * `base` is how many pictures came before its first.
    */
   let opened = { key: keyOf(choice), free: true, base: 0 };
+  /**
+   * What the reader chose to run, and on which GPU: the address names it. `choice` is what runs now; in a
+   * lesson that is the step's own, and leaving the lesson brings this one back (U67).
+   */
+  let chosen = choice;
   /** Is the network learning, a step in each frame? */
   const learns = () => choice.runs === "mlp" && /** @type {any} */ (params).train;
   /** The points that are on the picture from the start: what the CPU wrote. */
@@ -247,8 +252,6 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   function fullSpeed() {
-    // after a lesson the machine may have something of its own open: then it begins again
-    if (!opened.free && !player.step) { openOn(choice).then(() => { S.freezing = false; fullSpeed(); }); return; }
     S.live = true; S.playing = false; S.view = null; S.pick = null; S.note = false; S.machine = null; S.other = null;
     if (S.level === "chip" || S.level === "core") S.level = "laptop";
     draw();
@@ -926,7 +929,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.tab === "start") {
       // the page says the same whatever runs; what a program does is its own to say (U56)
       const runs = `program.${choice.runs ?? "cube"}`;
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog">${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
@@ -1080,6 +1083,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       await setting;
       const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
       /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      if (!player.step) outside = { speed: S.speed, pane: S.pane, more: S.more, folds: { all: S.folds.all, other: new Set(S.folds.other) }, pixel: S.pixel };
       const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
       S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null; S.trying = false; S.word = "";
@@ -1141,14 +1145,37 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     setTimeout(() => e.classList.remove("lit"), 1500);
   }
 
-  /** Leaves the lesson: the stage stays as it is, but a comparison is over. @param {typeof S.tab} tab */
-  function leave(tab) {
+  /** How the reader had set up what a lesson's steps set for themselves, while a lesson is open (U67). @type {{speed: number, pane: typeof S.pane, more: boolean, folds: typeof S.folds, pixel: number} | null} */
+  let outside = null;
+  /** The lesson is over: its settings go, and the reader's own are back. */
+  function putBack() {
     player.leave();
-    S.tab = tab; S.playing = false; S.trying = false; S.word = ""; wanted = null;
-    if (S.fast) speed(SPEEDS[SPEEDS.length - 1]);
+    S.trying = false; S.word = ""; wanted = null;
+    if (!outside) return;
+    speed(outside.speed);
+    S.pane = outside.pane; S.more = outside.more; S.folds = outside.folds; S.pixel = outside.pixel;
+    outside = null;
+  }
+
+  /**
+   * Leaves the lesson, for what the reader had chosen to run (U67). If the step ran just that, the
+   * stage stays as it is, but a comparison is over; or else the reader's own GPU begins again.
+   * @param {typeof S.tab} tab
+   */
+  async function leave(tab) {
+    const stays = runsOn(chosen) && opened.free, { pixel } = S;
+    putBack();
+    S.tab = tab; S.playing = false;
     if (S.other) { S.other = null; S.cycle = Math.min(S.cycle, (S.view?.end ?? 1) - 1); }
-    drawDock();
-    if (S.live && !opened.free) fullSpeed(); else draw();
+    if (stays) { S.pixel = pixel; setupText(); drawDock(); draw(); return; }
+    opening = true;
+    try {
+      while (S.freezing) await sleep(PACE);
+      await openOn(chosen);
+      S.freezing = false;
+      if (S.level === "chip" || S.level === "core") S.level = "laptop";
+      if (STILL.matches) await freeze(undefined, 0); else fullSpeed();
+    } finally { opening = false; entry(); }
   }
 
   $("sheet").addEventListener("click", (e) => {
@@ -1214,8 +1241,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** What runs, and on which GPU, on the button that changes it; in a few words if it has no room for more. */
   const setupText = () => {
     const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), about = { program: t(`program.${choice.runs ?? "cube"}.short`), gpu: t(`gpu.${choice.preset}`) };
-    to.textContent = t(isWorker(config) ? "setup.whatWorker" : `setup.what${Object.keys(choice.changes).length ? "Changed" : ""}`, about);
-    if (!isWorker(config) && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
+    // "a simple processor" is what the lessons call it; one's own choice is named as in the dialog (U67)
+    const worker = !!player.step && isWorker(config);
+    to.textContent = t(worker ? "setup.whatWorker" : `setup.what${Object.keys(choice.changes).length ? "Changed" : ""}`, about);
+    if (!worker && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
   };
 
   /** The speeds, in few words when the player is narrow. */
@@ -1518,8 +1547,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** What the page shows by itself, but beginning with a later picture: what differs, and what it is then opened as. @param {number} n */
   function from(n) {
-    const all = { ...workload.defaults, ...RUNS[choice.runs ?? "cube"].params };
-    return { p: n && workload.from ? workload.from(n, all) : {}, as: { key: `${keyOf(choice)}${n ? ` from ${n}` : ""}`, free: true, base: n } };
+    const { workload: own, params: its } = RUNS[chosen.runs ?? "cube"], /** @type {import("./frozen.js").Described} */ w = own;
+    return { p: n && w.from ? w.from(n, { ...w.defaults, ...its }) : {}, as: { key: `${keyOf(chosen)}${n ? ` from ${n}` : ""}`, free: true, base: n } };
   }
 
   /**
@@ -1557,8 +1586,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     workload = RUNS[choice.runs ?? "cube"].workload;
     opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
     given = givenPoints(workload, params);
-    query = searchOf(location.search, next);
-    history.replaceState(history.state, "", query);
+    // the address names the reader's own choice, never a lesson's (U67)
+    if (!player.step) {
+      chosen = next;
+      query = searchOf(location.search, next);
+      history.replaceState(history.state, "", query);
+    }
     texts();
   }
 
@@ -1640,11 +1673,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       else {
         opening = true;
         try {
-          player.leave();
-          S.tab = page.tab ?? "start"; S.trying = false; S.word = "";
+          // the link's own setup goes before the reader's
+          if (player.step) { putBack(); setUp(page, false); }
+          S.tab = page.tab ?? "start";
           drawDock();
           const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, { p, as } = from(to.picture ?? 0);
-          await openOn(choice, p, as);
+          await openOn(chosen, p, as);
           S.freezing = false;
           S.level = to.view;
           if (still) await freeze(() => {
@@ -1682,7 +1716,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** The address of where the page is: a link's own as long as it is true, or else the view. In a lesson the steps choose the view. */
   function address() {
     if (followed !== null && hashOf(place()) !== followed) followed = null;
-    if (unknown && followed === null) { unknown = false; query = searchOf(query, choice); }
+    if (unknown && followed === null) { unknown = false; query = searchOf(query, chosen); }
     return (query || location.pathname) + (followed !== null ? named : player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }));
   }
   /** Keeps the browser's entry true to the page; or adds one, for a view that the reader went to. */
@@ -1723,7 +1757,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // a lesson brings its own GPU
     if (player.lesson) all.push({ title: t("share.lesson", { title: t(`lesson.${player.lesson.number}`) }), text: t("share.lesson.text"), link: site + hash });
     else {
-      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t(S.view ? "share.page.lesson" : "share.page.text"), link: site + runs + hash });
+      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t("share.page.text"), link: site + runs + hash });
       all.push({ title: t("share.runs"), text: t("share.runs.text", { what: $("setup").textContent?.trim() ?? "" }), link: site + runs });
     }
     const choices = all.map((o, i) => `<label class="choice"><input type="radio" name="share" value="${i}" ${i ? "" : "checked"}><span>${o.title}</span><span class="small">${o.text}</span></label>`).join("");
