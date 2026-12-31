@@ -131,6 +131,7 @@ A thread's color says what it does in this cycle:
 | Dark green | waits for a result that is still being computed |
 | Blue | waits for memory |
 | Outlined | could go on, but it isn't its turn |
+| Violet ring with a dot | could go on, but its core's queue to memory is full |
 
 ### Going through time
 

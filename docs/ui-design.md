@@ -173,7 +173,7 @@ Left for the views to solve:
 
 Decided on 2026-12-17 ([U3](../design/open_questions.md#u3-home-what-the-page-opens-with), [U4](../design/open_questions.md#u4-what-happens-to-time-when-the-learner-zooms-in)):
 
-- **The page opens with the simulator, running.** The laptop is on the stage, the cube turns on its screen, and the dock offers the first lesson, or the step where a returning learner left off. Lessons and free play share one stage; leaving a lesson changes nothing on it.
+- **The page opens with the simulator, running.** The laptop is on the stage, the cube turns on its screen, and the dock offers the first lesson, or the step where a returning learner left off. Lessons and free play share one stage; leaving a lesson brings back what the reader had chosen to run ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)).
 - **Closer in space is slower in time.** Going into the chip or a core freezes the picture, and the page says so. Going back out keeps it frozen, at the same cycle. Only "Full speed" lets the GPU run on.
 - **Inside, there is always something to see.** Freezing shows the finished picture, in its last cycle, when the chip is already empty. So whoever goes into the chip or a core from there comes to the cycle in which the selected thread makes its last store, as with "Watch this thread". A core opens on a thread that is in it in that cycle: if the selected one isn't, another is selected. The status line says both. A moment the learner chose stays, the end too, and in a lesson's step that isn't done the page changes neither the time nor the selection.
 
@@ -308,7 +308,7 @@ The keys:
 | Trail | Up, Down: its threads; Home, End: the first and the last; Enter: select it |
 | Stage, chip | Arrows: the selected core; Home, End: the first and the last; Enter: open it |
 | Stage, core | Left, Right: lanes; Up, Down: warps |
-| Code panel | Up, Down, Page Up, Page Down, Home, End: the mark; Enter or Space: later; Shift+Enter: earlier; Escape: no mark |
+| Code panel | Up, Down, Page Up, Page Down, Home, End: the mark; Left, Right: fold and unfold the section; Enter or Space: later, or on a section's comment fold and unfold it; Shift+Enter: earlier; Escape: no mark |
 | Timeline | Left, Right: a cycle; Page Up, Page Down: 100; Home, End: the start and the end; 1 to 9: a stage |
 | Close-up | Left, Right: a cycle; Page Up, Page Down: 10; Home, End: the start and the end |
 | Edge of the dock | Arrows: its size; Enter: much more room, or put it back |
@@ -483,7 +483,7 @@ As built in v0.0.4, where the design left something open:
 - **When a step is done, playing stops,** so that the stage shows what the card says. The numbers on the card are kept as they were at that moment.
 - **While a guess is open,** everything that could answer it waits: the player, the timeline, and selecting on the picture. The status line says so. A comparison's scale is set by the longest answer, not by the result, and the clock shows no total.
 - **Another picture:** if the learner lets the GPU run on during a step, the card says so, and has a button that brings the step's picture back.
-- **Leaving** changes nothing on the stage, except that a comparison ends and its left GPU stays.
+- **Leaving** brings back the reader's own program, GPU and settings ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). If the step ran just that, the stage stays as it is, except that a comparison ends.
 - **In a comparison of memory channels** the marks are 1/8, 1/2 and 1×. The Big GPU with 4 channels stands against its usual 32, which is the machine's limit. Eight times the channels save about 4% of the cycles, because all cores read the same triangles in the same order.
 - **Inside the chip and a core,** the small picture shows the pixels the selected core makes brightly and the others darker, in lessons and outside them.
 - **Focus:** a new step gives it to the step's title, so that a screen reader reads on from there. After that it stays in the card: when the button that had it goes away, the next one to press takes it (K6).

@@ -83,6 +83,23 @@ Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The tes
 | The owner | No way to undo the changes to a GPU at once | [U68](open_questions.md#u68-resetting-the-settings-of-a-gpu): "Reset to Standard" in the dialog |
 | Early testers | In a lesson it is unclear where one is, and Next is hard to find | [U69](open_questions.md#u69-where-one-is-in-a-lesson-and-where-next-is): the lesson's name at the top, Next always in the bottom right corner |
 
+### Found in the code review
+
+Steps 2 and 3, on 2026-12-31. All of the code, the tests, the tools and the documents were read. A second model of the GPU, written from the documents alone, agreed with the engine on thousands of random programs, and all lessons passed in Chrome, Firefox and Safari's engine.
+
+| What | What became of it |
+|---|---|
+| On a very slow GPU a picture is recorded only in part, and the page didn't know | [U70](open_questions.md#u70-pictures-too-long-to-be-recorded-whole): the time begins with the recording |
+| A program that stops with an error was run again and again, without a word; the slowest GPUs hit the cycle limit | [U71](open_questions.md#u71-when-a-program-stops-with-an-error): the page shows it, and the limit is 20 million cycles |
+| "Starting the GPU…" stayed forever if a file was missing, and all buttons gray if freezing failed | Both say what happened; the controls are free again |
+| `?gpu=toString` and the like stopped the page | The Standard GPU opens |
+| A core could show the numbers of the picture before; Play could run in two loops at once; after a restart the service worker forgot that a newer page was open | Corrected |
+| The listing lost a branch to the end of a program; `LI r0` warned twice | Corrected |
+| "1 cores", "after 1 steps" | Every language has a form for one |
+| Hardly any test looked at the page when something goes wrong | `tools/try-faults.mjs`, which GitHub runs too, and the second model as a test |
+| Sentences in the documents that had stopped being true | Corrected |
+| `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | After v1.0.0 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
+
 ## What the design documents still lack
 
 Comparing the decisions with the mockups showed some gaps. Each is settled in the release that needs it, and comes to the owner if there is something to choose.
@@ -101,7 +118,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 
 ## Time
 
-The goal was one to two weeks (A1). Writing, testing and correcting should take Claude about half an hour to an hour for each release, a rough guess. So the time the owner needs to try and review each one decides the pace: with one release a day it is about a week, and two weeks leave room for surprises.
+The goal was one to two weeks (A1), and v0.1.0 was out within it. For v1.0.0 the pace is set by what early testers find, and by the time the owner needs to try and review each step.
 
 The biggest risks, and what we do about them:
 
