@@ -143,7 +143,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U66 | Two kinds of comments in a program | UI | P1 | Decided |
 | U67 | What a lesson leaves behind | UI | P0 | Decided |
 | U68 | Resetting the settings of a GPU | UI | P1 | Decided |
-| U69 | Where one is in a lesson, and where Next is | UI | P0 | Proposed |
+| U69 | Where one is in a lesson, and where Next is | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1674,6 +1674,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Also:** "Leave" goes to the list of lessons, not to Get started, as it does now.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **Changed by [U69](#u69-where-one-is-in-a-lesson-and-where-next-is):** the steps' row is at the bottom now, and "Repeat step" beside "Done.".
 - **As built:** where the card is longer than the dock, the lesson's row scrolls away whole, never by half. In a dock below the machine, the Tab key reaches the lesson's buttons before the steps in browsers that don't know `reading-flow` yet.
 
 ### U39. How the steps of a lesson are shown, under the dock's tabs
@@ -2424,7 +2425,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U69. Where one is in a lesson, and where Next is
 
-- **Priority:** P0 · **Status:** Proposed
+- **Priority:** P0 · **Status:** Decided
 - **Context:** More than one early tester found the buttons in the Lessons tab unclear, above all with the dock below the machine (2026-12-31).
   - **Which lesson, which step?** In a wide dock the lesson's name stands in the middle of a row, between Next and "Restart lesson", and below 860 px it is only "Lesson 1". On a phone it is scrolled out of sight. A step that is done has a check mark in place of its number.
   - **Where is Next?** It is the button that is pressed most. In a wide dock it is in the middle of that row, about 350 px to the left of "Do it for me" and above it; beside the machine it is above the text, and "Do it for me" is below it.
@@ -2442,7 +2443,14 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Cons: it moves with the length of the text, and can be out of sight in a low dock; a double press on "Do it for me" skips the result; no Next for steps that were done before.
 - **This changes [U38](#u38-where-a-lessons-buttons-are).** Its option B, Next at the bottom, was turned down since it takes a second fixed row. In A the one fixed row moves, and none is added.
 - **Recommendation:** A. On a lesson's last page, Next should then go on to the next lesson, instead of being off.
-- **Decision:** not yet.
+- **Decision:** A, with Next leading to the next lesson. The check mark needs another background than the light circle of the current step. (owner, 2026-12-31)
+- **As built:**
+  - The check mark stands on a small disc in a middle tone, with a gap around it, the same on light and dark circles.
+  - In a dock under about 300 px, the numbers stand over Back and Next, which keep their corner. A scroll bar that comes doesn't move them.
+  - Under 540 px, "Restart lesson" and "Leave" are icons with their names as tips, and a long lesson's name takes two lines.
+  - The lesson's row scrolls away only where a dock has under 200 px for its text, as on a phone, or where the card is too long.
+  - On a lesson's last page, the button that names the next lesson stays, but Next is the filled one.
+  - `tools/try-lessons.mjs` fails if Next moves in any step, or if "Repeat step" comes where "Do it for me" was.
 
 ---
 

@@ -1,6 +1,6 @@
 // Plays every lesson on the page in headless Chrome, with "Do it for me", at the four sizes of
 // the UI design, in English and with long words (design/mvp-plan.md, v0.0.4). It checks that each step
-// opens, waits and can be done, that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
+// opens, waits and can be done, that Next never moves and nothing takes the place of "Do it for me" (U69), that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
 //     node tools/try-lessons.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone]
@@ -26,9 +26,12 @@ const press = async (/** @type {string} */ act) => {
 };
 const look = () => browser.evaluate(`(() => {
   const page = document.documentElement, next = document.querySelector('#sheet [data-do=next]'), turn = document.querySelector("#sheet .turn");
-  const cut = [...document.querySelectorAll("button:not(#edge), .status, output, .bar span")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+  const cut = [...document.querySelectorAll("button:not(#edge), .status, output, .bar span")].filter((e) => e.offsetParent && !e.closest(".stops") && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map((e) => e.id || e.className || e.textContent.slice(0, 30));
+  const bar = document.querySelector("#sheet .bar"); if (bar && bar.scrollWidth > bar.clientWidth) cut.push("the steps' row");
   return { title: document.querySelector("#sheet h2")?.textContent ?? "", text: document.getElementById("sheet").innerText, clock: document.getElementById("clock").textContent, next: !!next && !next.disabled, done: !!document.querySelector("#sheet .turn.done"), open: !!turn, options: document.querySelectorAll("#sheet .options button").length, other: glassGpu.state.other?.view.end ?? 0, inDock: document.getElementById("sheet").contains(document.activeElement), half: (() => { const own = document.querySelector("#sheet .lesson"), top = document.getElementById("sheet").getBoundingClientRect().top; if (!own) return false; const r = own.getBoundingClientRect(); return r.top < top - 1 && r.bottom > top + 1; })(), overflow: page.scrollWidth > innerWidth || page.scrollHeight > innerHeight, cut };
 })()`);
+/** Where a button of the card is: its left, top, right and bottom. @param {string} act @returns {Promise<number[] | null>} */
+const placeOf = (act) => browser.evaluate(`(() => { const r = document.querySelector('#sheet [data-do=${act}]')?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; })()`);
 /** @param {(r: any) => boolean} so @param {number} ms */
 const until = async (so, ms) => { for (let i = 0; i < ms / 50; i++) { const r = await look(); if (so(r)) return r; await sleep(50); } return look(); };
 
@@ -44,18 +47,22 @@ try {
     const shot = async (/** @type {string} */ name) => { if (out) writeFileSync(join(out, `${lang}-${size}-${name}.png`), await browser.screenshot()); };
     await shot("start");
     if (!(await press("resume"))) fail(`${lang} ${size}: no way into the lessons`);
-    let steps = 0;
+    let steps = 0, corner = "";
     for (let lesson = 0; lesson < 8; lesson++) {
       for (let step = 0; ; step++) {
         const at = `${lang} ${size} lesson ${lesson} step ${step + 1}`, name = `${lesson}-${step + 1}`;
         const log = await (async () => { for (let i = 0; i < 100; i++) { const ok = await browser.evaluate("!glassGpu.state.freezing && !!document.querySelector('#sheet .bar')"); if (ok) break; await sleep(50); } await sleep(350); return look(); })();
         steps++;
         if (log.overflow) fail(`${at}: the page is larger than the window`);
+        if (log.cut.includes("the steps' row")) fail(`${at}: the steps' row is wider than the dock`);
         if (log.cut.length) console.log(`  ${at}, cut off: ${log.cut.join(", ")}`);
         if (/[{}]|NaN|undefined|step\.[a-z]/.test(log.text)) fail(`${at}: ${log.text}`);
         if (!log.inDock) fail(`${at}: the focus isn't in the card`);
+        const here = String((await placeOf("next"))?.slice(2)), tab = await browser.evaluate(`document.querySelector("#tab-lessons span").textContent`);
+        if (here !== (corner ||= here)) fail(`${at}: Next has moved, from ${corner} to ${here}`);
+        if (!tab.includes(String(lesson))) fail(`${at}: the tab says “${tab}”`);
         await shot(name);
-        if (!log.open) { if (!(await press(lesson < 7 ? "nextLesson" : "list"))) fail(`${at}: no way on`); await sleep(300); break; }
+        if (!log.open) { if (!(await press(lesson === 7 ? "list" : lesson % 2 ? "next" : "nextLesson"))) fail(`${at}: no way on`); await sleep(300); break; }
         if (log.next || log.done) { fail(`${at}: done before it began`); break; }
         if (log.options) {
           if (await browser.evaluate("!document.getElementById('play').disabled")) fail(`${at}: Play doesn't wait for the guess`);
@@ -71,6 +78,7 @@ try {
         // while there is only something to watch, there is no button (U42)
         const idle = () => browser.evaluate(`(() => { const s = glassGpu.state, b = !!document.querySelector("#sheet .turn:not(.done) [data-do=show]"), waits = s.playing && !!document.querySelector("#play.asked"); return waits && b; })()`);
         const watching = await browser.evaluate(`glassGpu.state.live && !!document.querySelector("#sheet .options .mine")`);
+        const was = await placeOf("show");
         if (watching === (await press("show"))) fail(`${at}: “Do it for me” is ${watching ? "there with nothing to do" : "missing"}`);
         await sleep(100);
         if ((await look()).half) fail(`${at}: half of the lesson's row is in sight`);
@@ -88,7 +96,10 @@ try {
           const v = await browser.evaluate(`(() => { const q = (x) => document.querySelectorAll("#sheet .turn " + x).length; return { hit: q(".verdict.hit"), miss: q(".verdict.miss"), right: q(".options .right"), mine: q(".options .mine"), both: q(".options .right.mine"), buttons: q("button[data-do]:not(.word)") }; })()`);
           if (v.hit + v.miss !== 1 || v.right !== 1 || v.mine !== 1 || v.hit !== v.both) fail(`${at}: how the guess turned out isn't clear: ${JSON.stringify(v)}`);
         }
-        const helps = await browser.evaluate(`document.querySelectorAll("#sheet .act button").length`);
+        const again = await placeOf("again"), then = String((await placeOf("next"))?.slice(2));
+        if (was && again && was[0] < again[2] && again[0] < was[2] && was[1] < again[3] && again[1] < was[3]) (long ? (/** @type {string} */ x) => console.log(`  ${x}`) : fail)(`${at}: “Repeat step” comes where “Do it for me” was`);
+        if (then !== corner) fail(`${at}: Next has moved, from ${corner} to ${then}`);
+        const helps = await browser.evaluate(`document.querySelectorAll("#sheet :is(.act, .verdict) button").length`);
         if (helps !== 1) fail(`${at}: ${helps} buttons in the card`);
         if (lesson === 0 && log.options) {
           await press("again");

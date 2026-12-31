@@ -248,7 +248,7 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 | Slider | A value to feel one's way to, such as a weight | A groove, amber up to its knob, with the number at its right |
 | Stepper | How many of a part, from a short list | − and + around the number |
 | Word | A word explained in an earlier step | A thin dotted line under it |
-| Step | A step of a lesson | A circle with its number: light for the current one, a check mark for done, an outline for later |
+| Step | A step of a lesson | A circle with its number: light for the current one, with a small check mark when done, an outline for later |
 | Row | A thread in the trail, a lesson in the list | The whole row is pressed; the chosen one has a white outline |
 | Dialog | Choosing the GPU, About | A title, a cross, the main act at the right of its foot |
 
@@ -461,11 +461,12 @@ Decided on 2026-12-17 ([U12](../design/open_questions.md#u12-lessons-steps-tasks
   - **Guess:** asks what will happen, before the run. Any guess counts. Until the run is over, nothing on the page gives the answer away, and the timeline has marks for 1×, 2×, 3× and 4×. The guess stays marked beside the result. Then the card says "Right!" or "Not this time", and all answers stay in their places: the right one is light with a check mark, the learner's says "your guess", with a cross if it was wrong ([U40](../design/open_questions.md#u40-how-a-guess-turns-out)). It uses no red or green. The first guess is the one that the lesson's end counts.
   - **Comparison:** two GPUs, the same work, the same cycle.
   - **End:** what the learner found out, in three sentences, and the question that the next lesson answers.
-- **Three places for three kinds of buttons** ([U38](../design/open_questions.md#u38-where-a-lessons-buttons-are)):
-  - *The lesson:* its name, "Restart lesson" and "Leave", which goes to the list of lessons.
-  - *The way through it:* the steps as numbers in circles, and right beside them Back and Next, joined. A step that was done can be pressed, and so can the next one. They are circles because the chosen tab, just above, has a line ([U39](../design/open_questions.md#u39-how-the-steps-of-a-lesson-are-shown-under-the-docks-tabs)).
-  - *This step:* one button in the card, never two: "Do it for me" while there is something to do, none while it only has to be watched ([U42](../design/open_questions.md#u42-what-do-it-for-me-is-for-while-something-runs)), then "Repeat step", or "Back to this step's picture" when the learner has gone on to another one.
-- **The steps' row always stays in sight.** In a narrow dock the lesson's row is above it and scrolls away, whole and never by half; in a dock below the machine, all is in one row that begins at the left.
+- **Three places for three kinds of buttons** ([U38](../design/open_questions.md#u38-where-a-lessons-buttons-are), [U69](../design/open_questions.md#u69-where-one-is-in-a-lesson-and-where-next-is)):
+  - *The lesson, at the top:* its name, and at the right end "Restart lesson" and "Leave", which goes to the list of lessons. The dock's tab says "Lesson 1" while it is open.
+  - *This step, in the card:* one button, never two: "Do it for me" while there is something to do, none while it only has to be watched ([U42](../design/open_questions.md#u42-what-do-it-for-me-is-for-while-something-runs)), or "Back to this step's picture" when the learner has gone on to another one. When it is done, a quiet "Repeat step" stands beside "Done.", away from where "Do it for me" was.
+  - *The way through it, at the bottom:* the steps as numbers in circles, then Back and Next, joined. A step that was done can be pressed, and so can the next one. It keeps its number, and gets a small check mark. The step's title begins with its number too.
+- **Next is always in the dock's bottom right corner,** in every step and at every size. On a lesson's last page it leads to the next lesson.
+- **The steps' row always stays in sight.** The lesson's row scrolls away, whole and never by half, where a dock is very low, as on a phone, or the card is too long.
 - **The controls stay free.** Only what runs on which GPU belongs to the lesson, and is grayed.
 - **A lesson leaves nothing behind** ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Leaving it brings back the reader's own program, GPU, speed, folding and core pane. The stage stays as it is only if the step ran just what the reader had chosen. "A simple processor" is a name that only lessons use.
 - **The control to use is filled with amber,** and no other is (the timeline, which isn't a button, gets an outline), but not when finding something is the task.

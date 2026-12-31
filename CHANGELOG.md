@@ -7,6 +7,7 @@ The first public release.
 - The program in the core view is one list, and looks like one in a code editor: its instructions stand in parts, each under a green comment that says what it is for, and the parts can be folded away. It replaces the switch between "Instructions" and "Plain words", which early testers didn't recognize as a program. Lesson 1 now begins with the instructions, and "Next instruction" moves a line with every press, unfolding the part that it comes to. No comment is cut off: one that is too long for its line stands above it, in gray, while those over the parts are green.
 - Leaving a lesson brings back your own program, GPU and settings. Before, the lesson's GPU stayed, also in the address and after a refresh.
 - A GPU whose settings you changed can be reset at once, in the dialog that chooses it.
+- Lessons are easier to find one's way in: the lesson's name is at the top, the steps keep their numbers when they are done, and Next is always in the bottom right corner, also from one lesson to the next. "Repeat step" no longer comes where "Do it for me" was.
 
 ## 0.1.0 (2026-12-25)
 

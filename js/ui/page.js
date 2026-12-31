@@ -43,6 +43,8 @@ import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers,
 
 /** Time between two pictures while the GPU runs, at least: about 20 a second. */
 const PACE = 50;
+/** A dock with less height than this for its text is very low, in pixels. */
+const LOW = 200;
 /** Cycles per second while playing a frozen frame. */
 const SPEEDS = [30, 300, 3000];
 const STORE = "glass-gpu.";
@@ -830,7 +832,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       b.disabled = later || not;
       b.title = later ? t("lesson.levelLater") : not ? t("compare.notHere") : "";
     }
-    $("tabs").querySelector("[data-v=lessons]")?.classList.toggle("busy", !!step && S.tab !== "lessons");
+    const tab = /** @type {HTMLElement} */ ($("tabs").querySelector("[data-v=lessons]")), name = /** @type {HTMLElement} */ (tab.querySelector("span"));
+    tab.classList.toggle("busy", !!step && S.tab !== "lessons");
+    // in a lesson its tab says which, also when the lesson's name has scrolled away (U69)
+    name.textContent = name.dataset.text = player.lesson ? t("lesson.number", { n: player.lesson.number }) : t("tab.lessons");
     for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
     // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
     $("freeze").classList.toggle("go", !step && !frozen);
@@ -983,20 +988,22 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   }
 
   /**
-   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight, and
-   * the steps' row stays: never half of the lesson's (U38).
+   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight: whole,
+   * never half of it (U38). The tab says which lesson it is.
    * @param {boolean} past  whether to scroll past it
    */
   function settle(past) {
     const sheet = $("sheet"), own = /** @type {HTMLElement | null} */ (sheet.querySelector(".lesson"));
-    sheet.style.paddingBottom = "";
-    if (!own?.parentElement || getComputedStyle(own.parentElement).display !== "contents") return;
+    sheet.style.removeProperty("--room");
+    if (!own) return;
     const row = own.offsetHeight + parseFloat(getComputedStyle(sheet).paddingTop);
-    if (!past) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
+    const rest = sheet.scrollHeight - sheet.clientHeight;
+    // it goes only where it has to: not where all fits, but on a phone, where the card may grow at any moment
+    if (!past || (rest <= 0 && sheet.clientHeight >= LOW)) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
     if (sheet.scrollTop >= row) return;
-    // a short card has nothing to scroll: it gets just the room that it needs
-    const full = /** @type {Element} */ (sheet.lastElementChild).getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + sheet.scrollTop, room = Math.ceil(row + sheet.clientHeight - full);
-    if (room > parseFloat(getComputedStyle(sheet).paddingBottom)) sheet.style.paddingBottom = `${room}px`;
+    // a short card has nothing to scroll: it gets just the room that it needs, and what is free above the steps' row
+    const more = Math.ceil(row - rest), free = parseFloat(getComputedStyle(/** @type {Element} */ (sheet.querySelector(".bar"))).marginTop);
+    if (more > 0) sheet.style.setProperty("--room", `${more + free}px`);
     sheet.scrollTop = row;
   }
 
@@ -1114,9 +1121,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       player.begin();
       cardHtml = "";
       draw();
-      // in a low dock, the lesson's own row is left above, except where the lesson begins
+      // in a very low dock, as on a phone, the lesson's own row is left above, except where the lesson begins
       $("sheet").scrollTop = 0;
-      settle(n > 0 && $("sheet").clientHeight < 320);
+      settle(n > 0 && $("sheet").clientHeight < LOW);
       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
     } finally { opening = false; entry(); }
   }
@@ -1190,7 +1197,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
-      case "next": if (at) openStep(at.lesson, at.step + 1); break;
+      case "next": if (at) { if (at.step + 1 < LESSONS[at.lesson].steps.length) openStep(at.lesson, at.step + 1); else openStep(at.lesson + 1, 0); } break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
       case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
