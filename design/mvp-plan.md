@@ -81,6 +81,7 @@ Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The tes
 | The owner | The comments of sections and of lines look the same | [U66](open_questions.md#u66-two-kinds-of-comments-in-a-program): `;;` in green, and `;` in gray |
 | The owner | A lesson's GPU stays when the lesson is left | [U67](open_questions.md#u67-what-a-lesson-leaves-behind): the reader's own program, GPU and settings come back |
 | The owner | No way to undo the changes to a GPU at once | [U68](open_questions.md#u68-resetting-the-settings-of-a-gpu): "Reset to Standard" in the dialog |
+| Early testers | In a lesson it is unclear where one is, and Next is hard to find | [U69](open_questions.md#u69-where-one-is-in-a-lesson-and-where-next-is), proposed |
 
 ## What the design documents still lack
 

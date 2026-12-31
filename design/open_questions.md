@@ -143,6 +143,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U66 | Two kinds of comments in a program | UI | P1 | Decided |
 | U67 | What a lesson leaves behind | UI | P0 | Decided |
 | U68 | Resetting the settings of a GPU | UI | P1 | Decided |
+| U69 | Where one is in a lesson, and where Next is | UI | P0 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2420,6 +2421,28 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-31)
 - **As built:** beside the text over the settings, or under it on a phone. After a press the button is off, so the focus goes on to Run.
+
+### U69. Where one is in a lesson, and where Next is
+
+- **Priority:** P0 · **Status:** Proposed
+- **Context:** More than one early tester found the buttons in the Lessons tab unclear, above all with the dock below the machine (2026-12-31).
+  - **Which lesson, which step?** In a wide dock the lesson's name stands in the middle of a row, between Next and "Restart lesson", and below 860 px it is only "Lesson 1". On a phone it is scrolled out of sight. A step that is done has a check mark in place of its number.
+  - **Where is Next?** It is the button that is pressed most. In a wide dock it is in the middle of that row, about 350 px to the left of "Do it for me" and above it; beside the machine it is above the text, and "Do it for me" is below it.
+  - **"Repeat step" comes where "Do it for me" was:** in the same corner of the card, 17 to 50 px away; on a phone the two overlap. A second press there, meant to go on, starts the step again.
+- **In all options:** the lesson's name comes first, at the left. Numbers stay, and a done step has a small check mark at its circle. The step's title begins with its number.
+- **Options:**
+  - **A. Where one is at the top, the way on at the bottom.** The top row has the lesson's name, with "Restart lesson" and "Leave" at its right end. The row of the steps moves to the dock's bottom edge and stays there: the numbers at the left, Back and Next at the right, so Next is always in the dock's bottom right corner. "Repeat step" is a quiet button beside "Done.", at the top of the card. While a lesson is open, the tab says "Lesson 1", so that it is known also where the top row has scrolled away.
+    - Pros: Next has one place in every step and at every size, where reading ends and near "Do it for me"; nothing takes the place of a button that was just pressed; usual for step-by-step guides; the row isn't a new one, so a phone loses no room for text, and the card of a done step is a row shorter.
+    - Cons: beside a tall machine, Next is far below a short text; a wide dock has the lesson's name in a row of its own, so its text begins to scroll a little earlier.
+  - **B. All in one row at the top,** in a better order: the name, the numbers, the two icons, and Next at the far right. "Repeat step" as in A.
+    - Pros: least change; saves a row in a wide dock.
+    - Cons: Next is still above the text, away from where reading ends; a wide row of ten things; "Restart lesson" and "Leave" have only icons; in a narrow dock nothing changes for Next.
+  - **C. Next in the card,** in the corner where "Do it for me" was, with "Repeat step" at the left.
+    - Pros: Next is where one has just pressed or read.
+    - Cons: it moves with the length of the text, and can be out of sight in a low dock; a double press on "Do it for me" skips the result; no Next for steps that were done before.
+- **This changes [U38](#u38-where-a-lessons-buttons-are).** Its option B, Next at the bottom, was turned down since it takes a second fixed row. In A the one fixed row moves, and none is added.
+- **Recommendation:** A. On a lesson's last page, Next should then go on to the next lesson, instead of being off.
+- **Decision:** not yet.
 
 ---
 
