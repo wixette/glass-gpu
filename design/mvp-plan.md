@@ -101,6 +101,19 @@ Steps 2 and 3, on 2026-12-31. All of the code, the tests, the tools and the docu
 | Exports, two functions and an option that nothing used; the same search written twice; tools without a type check | Gone, or done. `js/run/gpu.js` was in `js/ui/`, though the lessons need it too |
 | `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | After v1.0.0 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
 
+### Tested by hand
+
+By the owner, on 2026-12-31. The first row was before the release, the others were on v1.0.0. No faults were found.
+
+| What | Where | Result |
+|---|---|---|
+| The page in browsers | Firefox and Safari on macOS; Chrome on Android 17; Chrome and Safari on an iPhone Pro with iOS 27.3 | Works |
+| Read aloud | macOS: Safari with VoiceOver, and Chrome with its own speech feature | The texts of the lessons and of the page work in both |
+| Installed from the browser, as an app or a shortcut | iPhone and Android | Works |
+| Windows | Edge | Works |
+
+Still open: no native speaker has reviewed the translations.
+
 ## What the design documents still lack
 
 Comparing the decisions with the mockups showed some gaps. Each is settled in the release that needs it, and comes to the owner if there is something to choose.
