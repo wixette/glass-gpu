@@ -11,14 +11,14 @@
 // (U34); in the texts, [warps](warp) marks a word that has a meaning in References.
 import { floatOf } from "../gpu/bits.js";
 import { STATE } from "../gpu/machine.js";
-import { BUDGET, WORKER, costOf } from "../ui/gpu.js";
+import { BUDGET, WORKER, costOf } from "../run/gpu.js";
 import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../workloads/mlp.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {import("../ui/frozen.js").Frozen} Frozen */
 /** @typedef {import("../ui/frozen.js").Thread} Thread */
 /** @typedef {"laptop" | "picture" | "chip" | "core"} Level */
-/** A GPU: a preset, with settings changed. @typedef {import("../ui/gpu.js").Choice} Choice */
+/** A GPU: a preset, with settings changed. @typedef {import("../run/gpu.js").Choice} Choice */
 
 /**
  * What a lesson sees of the page, and can do on it. The page has one, and so have the tests.
@@ -42,7 +42,7 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {() => void} play
  * @property {(trained: number) => void} run  lets the network learn on at full speed, after so many steps
  * @property {(hand: number[]) => void} turn  sets the neuron
- * @property {(parts: import("../ui/gpu.js").Parts) => void} build  runs the learner's own GPU beside the Standard one (U36)
+ * @property {(parts: import("../run/gpu.js").Parts) => void} build  runs the learner's own GPU beside the Standard one (U36)
  * @property {(pixel: number) => void} selectPixel
  * @property {(launch: number, thread: number, jump?: boolean) => void} choose  a pixel's thread takes the time along to when it is written, unless `jump` is false
  * @property {(core: number) => void} pickCore
@@ -180,8 +180,8 @@ const step = (points) => ({ ...EARLY, picture: false, points });
 /** A pixel far from the neuron's border. */
 export const SURE = 5 * 48 + 24;
 /** So many points right are enough: for the neuron that is set by hand, and for the network. */
-export const BY_HAND = 54;
-export const GOAL = 60;
+const BY_HAND = 54;
+const GOAL = 60;
 /** The neuron as the learner finds it, and one that is good enough. */
 const UNSET = [1.2, 0.4, 0];
 export const SET = [0.4, -2, 0.2];

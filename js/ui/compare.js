@@ -3,7 +3,7 @@
 // open, the right GPU is drawn only as far as the learner has seen it.
 import { listed, num, percent, t, tn } from "../l10n/l10n.js";
 import { paintChip } from "./chip.js";
-import { SETTINGS, isWorker } from "./gpu.js";
+import { SETTINGS, isWorker } from "../run/gpu.js";
 import { SELECTED, box, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
 import { overview, paintNow, paintPicture, widthIn } from "./views.js";
@@ -16,7 +16,7 @@ import { overview, paintNow, paintPicture, widthIn } from "./views.js";
  */
 
 /** What the two differ in, as each one's name. @param {Side[]} sides @returns {string[]} */
-export function namesOf(sides) {
+function namesOf(sides) {
   if (sides[0].points !== sides[1].points) return sides.map((s) => tn("compare.points", s.points ?? 0));
   if (!sides[0].hand !== !sides[1].hand) return sides.map((s) => t(s.hand ? "compare.neuron" : "compare.network"));
   const knobs = SETTINGS.map((s) => s.knob).filter((k) => sides[0].config[k] !== sides[1].config[k]), knob = knobs[0] ?? "warps";

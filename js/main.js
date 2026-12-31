@@ -4,7 +4,7 @@ import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
 import { loadLocale, pickLocale, setLocale, t } from "./l10n/l10n.js";
 import { createClient, startWorker } from "./run/client.js";
-import { RUNS, choiceOf, configOf } from "./ui/gpu.js";
+import { RUNS, choiceOf, configOf } from "./run/gpu.js";
 import { startPage } from "./ui/page.js";
 import { sentencesOf } from "./ui/plain.js";
 
@@ -38,12 +38,12 @@ async function main() {
   const client = createClient(await startWorker(pkg.version));
   // what runs on which GPU, as the address names it (U14)
   const choice = choiceOf(location.search);
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
   const asked = (c, p) => { const runs = c.runs ?? /** @type {const} */ ("cube"); return { config: configOf(c), workload: runs, params: { ...RUNS[runs].params, ...p }, programs }; };
   const { config, params } = await client.open(asked(choice, {}));
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const reopen = (c, p) => client.open(asked(c, p));
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const record = (c, p) => client.record(asked(c, p));
   await speaks;
   startPage({ client, config, params, programs, choice, reopen, record, version: pkg.version });

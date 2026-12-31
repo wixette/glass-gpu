@@ -1,5 +1,5 @@
 // The line between the page and the Worker, through a real message channel: answers,
-// handing over without copying, stopping, scrubbing, and the Worker's list of files.
+// handing over without copying, stopping, and the Worker's list of files.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -77,20 +77,6 @@ test("a job can be stopped, and the next one is right", async () => {
     const next = await client.run();
     assert.ok(next && next.failure === null);
     assert.equal(next.frame, results.filter(Boolean).length);
-  } finally { close(); }
-});
-
-test("scrubbing sends only the newest seek", async () => {
-  const { client, close } = line();
-  try {
-    await client.open({ config: PRESETS.standard, workload: "cube", programs });
-    await client.run();
-    await client.freeze(0);
-    const asked = [10, 20, 30, 40, 50].map((c) => client.scrub(c));
-    const got = await Promise.all(asked);
-    assert.equal(got[0]?.cycle, 10);
-    assert.deepEqual(got.slice(1, 4), [null, null, null]);
-    assert.equal(got[4]?.cycle, 50);
   } finally { close(); }
 });
 

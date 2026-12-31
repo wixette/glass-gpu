@@ -51,12 +51,6 @@ export function createClient(port) {
   /** @param {number} cycle @param {ArrayBuffer} [into] @returns {Promise<State | null>} */
   const seek = (cycle, into) => ask({ type: "seek", cycle, into }, into ? [into] : []);
 
-  // While the learner drags along the timeline, one seek is under way at a time, and only
-  // the newest waiting one goes next. Copies that the page gives back are used again.
-  /** @type {ArrayBuffer[]} */ const spare = [];
-  let scrubbing = false;
-  /** @type {{cycle: number, resolve: (s: State | null) => void} | null} */ let wanted = null;
-
   return {
     /**
      * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
@@ -76,28 +70,6 @@ export function createClient(port) {
     freeze: (frame) => ask({ type: "freeze", frame }).then((a) => a && a.result),
     /** The whole machine at a cycle of the frozen frame. */
     seek,
-    /**
-     * Like seek, for a cycle that changes quickly. Null if a newer one came before this
-     * one's turn.
-     * @param {number} cycle @returns {Promise<State | null>}
-     */
-    async scrub(cycle) {
-      if (scrubbing) {
-        wanted?.resolve(null);
-        return new Promise((resolve) => { wanted = { cycle, resolve }; });
-      }
-      scrubbing = true;
-      try {
-        return await seek(cycle, spare.pop());
-      } finally {
-        scrubbing = false;
-        const next = wanted;
-        wanted = null;
-        if (next) this.scrub(next.cycle).then(next.resolve);
-      }
-    },
-    /** A copy the page is done with, to be used again. @param {ArrayBuffer} copy */
-    giveBack(copy) { if (spare.length < 2) spare.push(copy); },
     /** Who hears of every question that gets an error, before the one who asked. @param {(e: Error) => void} hear */
     failed(hear) { onFailure = hear; },
     /** Stops the job under way, and drops those waiting. */

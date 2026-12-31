@@ -31,7 +31,7 @@ import { mlp } from "../workloads/mlp.js";
  *   | {id: number, type: "error", message: string}} Answer
  */
 
-export const WORKLOADS = { cube, mlp };
+const WORKLOADS = { cube, mlp };
 
 /** How long a job runs before the Worker looks at its messages, in ms. */
 const TURN = 50;

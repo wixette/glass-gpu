@@ -5,7 +5,7 @@
 // workload, and touches no page, so the tests use it as it is.
 import { floatOf } from "../gpu/bits.js";
 import { STATE } from "../gpu/machine.js";
-import { createTrace } from "../gpu/trace.js";
+import { createTrace, lowerBound } from "../gpu/trace.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {import("../gpu/trace.js").Recording} Recording */
@@ -137,10 +137,10 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
   let longest = 0;
   for (let r = 0; r < requests.queued.length; r++) if (requests.accepted[r] >= 0) longest = Math.max(longest, requests.accepted[r] - requests.queued[r]);
   /** The first request that can still be waiting or on its way in a cycle. @param {number} cycle */
-  const oldest = (cycle) => lower(requests.queued, cycle - longest - latency - 1);
+  const oldest = (cycle) => lowerBound(requests.queued, cycle - longest - latency - 1);
   /** The last instruction a warp place issued at or before a cycle, as a row of `issues`, or -1. @param {number} place @param {number} cycle */
   const lastIssue = (place, cycle) => {
-    for (let i = lower(issues.cycle, cycle + 1) - 1; i >= 0 && issues.cycle[i] >= first; i--) if (issues.warp[i] === place) return i;
+    for (let i = lowerBound(issues.cycle, cycle + 1) - 1; i >= 0 && issues.cycle[i] >= first; i--) if (issues.warp[i] === place) return i;
     return -1;
   };
 
@@ -156,7 +156,7 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
     // the blocks of the launch, in the order cores took them
     /** @type {{core: number, taken: boolean, now: boolean}[]} */ const queue = [];
     let given = 0;
-    for (let i = lower(blocks.cycle, info.start); i < blocks.cycle.length && blocks.cycle[i] < info.end; i++) {
+    for (let i = lowerBound(blocks.cycle, info.start); i < blocks.cycle.length && blocks.cycle[i] < info.end; i++) {
       const taken = blocks.cycle[i] <= cycle;
       queue.push({ core: blocks.core[i], taken, now: recent(blocks.cycle[i]) });
       if (taken) given += blocks.threads[i];
@@ -266,7 +266,7 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
      */
     lastStore(th) {
       const { requests, accesses } = recording, info = trace.launches[th.launch];
-      for (let r = lower(requests.queued, info.end) - 1; r >= 0 && requests.queued[r] >= info.start; r--) {
+      for (let r = lowerBound(requests.queued, info.end) - 1; r >= 0 && requests.queued[r] >= info.start; r--) {
         if (!requests.store[r]) continue;
         const stop = r + 1 < requests.access.length ? requests.access[r + 1] : accesses.thread.length;
         for (let a = requests.access[r]; a < stop; a++) if (accesses.thread[a] === th.thread) return requests.queued[r];
@@ -367,12 +367,6 @@ export function givenPoints(workload, params) {
   return mine.flatMap((r) => Array.from({ length: r.count }, (_, k) => pointOf(/** @type {import("../workloads/regions.js").Points} */ (r), k, read)));
 }
 
-/** @param {ArrayLike<number>} a @param {number} v  the first place where a[i] >= v, in a sorted array */
-function lower(a, v) {
-  let lo = 0, hi = a.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
-  return lo;
-}
 
 /** @typedef {ReturnType<typeof frozenFrame>} Frozen */
 /** @typedef {ReturnType<Frozen["chipAt"]>} Chip */

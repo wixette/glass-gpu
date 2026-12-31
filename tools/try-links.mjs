@@ -205,10 +205,10 @@ async function views() {
 }
 /** What a lesson runs and sets is its own: outside, all is as the reader had it (U67). @param {string} own  what the reader runs @param {boolean} [more]  the other ways out of a lesson too */
 async function lessons(own, more) {
-  const b = await openBrowser({ width: 1366, height: 700 }), S = "glassGpu.state", where = `[${S}.level, ${S}.live, location.search + location.hash]`;
+  const b = await openBrowser({ width: 1366, height: 700 }), S = "glassGpu.state";
   const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
   const calm = async () => { await sleep(250); for (let i = 0; i < 200 && !(await b.evaluate(`!!globalThis.glassGpu && !${S}.freezing && (${S}.live || !!${S}.view)`).catch(() => false)); i++) await sleep(50); await sleep(150); };
-  const act = async (/** @type {string[]} */ ...all) => { for (const a of all) { await b.evaluate(a); await calm(); } }, at = () => b.evaluate(where), count = () => b.evaluate("history.length");
+  const act = async (/** @type {string[]} */ ...all) => { for (const a of all) { await b.evaluate(a); await calm(); } };
   try {
     await b.load("");
     const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await calm(); };

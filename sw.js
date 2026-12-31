@@ -47,6 +47,7 @@ const FILES = [
   "js/main.js",
   "js/run/client.js",
   "js/run/files.js",
+  "js/run/gpu.js",
   "js/run/session.js",
   "js/run/worker.js",
   "js/scene/laptop.js",
@@ -62,7 +63,6 @@ const FILES = [
   "js/ui/dropdown.js",
   "js/ui/fade.js",
   "js/ui/frozen.js",
-  "js/ui/gpu.js",
   "js/ui/laptop.js",
   "js/ui/lessons.js",
   "js/ui/link.js",
@@ -99,6 +99,8 @@ const FILES = [
   "vendor/three/examples/jsm/controls/OrbitControls.js",
 ];
 
+/** This script, as what it is: the type check knows only pages. */
+const worker = /** @type {any} */ (self);
 const HOME = new URL("./", self.location.href).href;
 // other simulators of the series are on the same site, with copies of their own
 const OURS = "glass-gpu ", CACHE = OURS + VERSION;
@@ -138,14 +140,14 @@ self.addEventListener("install", (/** @type {any} */ e) => {
       if (!r.ok || (url === HOME && !isOurs(await r.clone().text()))) throw new Error(`${url} isn't there in version ${VERSION}`);
       await cache.put(url, r);
     }));
-    await self.skipWaiting();
+    await worker.skipWaiting();
   })());
 });
 
 self.addEventListener("activate", (/** @type {any} */ e) => {
   e.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith(OURS) && name !== CACHE) await caches.delete(name);
-    await self.clients.claim();
+    await worker.clients.claim();
   })());
 });
 

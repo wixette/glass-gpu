@@ -97,7 +97,8 @@ Steps 2 and 3, on 2026-12-31. All of the code, the tests, the tools and the docu
 | The listing lost a branch to the end of a program; `LI r0` warned twice | Corrected |
 | "1 cores", "after 1 steps" | Every language has a form for one |
 | Hardly any test looked at the page when something goes wrong | `tools/try-faults.mjs`, which GitHub runs too, and the second model as a test |
-| Sentences in the documents that had stopped being true | Corrected |
+| Sentences in the documents that had stopped being true | Corrected, and the numbers in them have tests |
+| Exports, two functions and an option that nothing used; the same search written twice; tools without a type check | Gone, or done. `js/run/gpu.js` was in `js/ui/`, though the lessons need it too |
 | `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | After v1.0.0 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
 
 ## What the design documents still lack

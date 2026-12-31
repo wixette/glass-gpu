@@ -46,7 +46,7 @@ const LIGHT = [-0.4, 0.6, -0.693];
  */
 
 /** The cube's angle in a frame. @param {number} frame @param {CubeParams} p */
-export const angleOf = (frame, p) => p.start + ((frame % p.perTurn) * 2 * Math.PI) / p.perTurn;
+const angleOf = (frame, p) => p.start + ((frame % p.perTurn) * 2 * Math.PI) / p.perTurn;
 
 /** @satisfies {import("../run/session.js").Workload<CubeParams>} */
 export const cube = {

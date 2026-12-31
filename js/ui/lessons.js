@@ -1,7 +1,7 @@
 // What the dock shows of the lessons: the list, a step's card, and where to go on
 // (docs/ui-design.md, "Lessons"; U12). It only writes HTML; every button names what it does
 // in data-do, and the page does it.
-import { PRICES, SETTINGS } from "./gpu.js";
+import { PRICES, SETTINGS } from "../run/gpu.js";
 import { listed, marked, t, written } from "../l10n/l10n.js";
 
 /** @typedef {import("../teach/player.js").Player} Player */
@@ -35,7 +35,7 @@ export function wayIn(lessons, player) {
 }
 
 /** The knobs of a neuron (U35): its weights for x and y, and its bias. */
-export const KNOBS = [{ name: "across", most: 2 }, { name: "down", most: 2 }, { name: "shift", most: 1 }];
+const KNOBS = [{ name: "across", most: 2 }, { name: "down", most: 2 }, { name: "shift", most: 1 }];
 /** The parts of a GPU of one's own (U36), and the numbers each can have. */
 export const PARTS = SETTINGS.flatMap((s) => (s.knob === "latency" ? [] : [{ part: s.knob, values: s.values }]));
 

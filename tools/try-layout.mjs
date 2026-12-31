@@ -100,7 +100,8 @@ async function sweep(lang, run) {
           await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
           await sleep(level === "core" ? 120 : 40);
           if (frozen && level === "picture") await browser.evaluate(LONGEST);
-          const { wrong, cut, same } = await browser.evaluate(LOOK), was = first ?? same;
+          const { wrong, cut, same } = await browser.evaluate(LOOK);
+          /** @type {Record<string, string>} */ const was = first ?? same;
           first = was;
           for (const q of Object.keys(same)) if (same[q] !== was[q]) wrong.push(`${q} moved: ${was[q]} is now ${same[q]}`);
           if (lang !== "long" && cut.length) wrong.push(`cut off: ${cut.join(", ")}`);

@@ -39,6 +39,7 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `js/gpu/trace.js` | The recording of a frame, and the questions one can ask it |
 | `js/run/session.js` | Frames, history, freeze and seek |
 | `js/run/worker.js`, `js/run/client.js` | The two ends of the message channel, and nothing else. `js/run/files.js` lists the Worker's files |
+| `js/run/gpu.js` | What runs, and on which GPU: the settings that can be changed, how an address names them (U14), and the budget of a GPU of one's own (U36) |
 | `js/workloads/cube.js`, `mlp.js` | Data, launches, and a plain-JavaScript reference for the tests (D18) |
 | `js/workloads/screen.js` | The size of the laptop's screen, 48 × 30 pixels, and so of every workload's picture (U25). Only workloads import it; the machine and the session know no sizes of pictures |
 | `js/workloads/regions.js` | How a workload describes what its memory holds, as plain data: regions of records, each of a fixed kind (points, triangles, image, map, numbers), and the kernel that writes it, if it isn't the CPU (U13). The page draws them, and follows the trail through them, without knowing the workload |
@@ -93,7 +94,7 @@ The neural network has the third function, for its weights. The page gets them a
 
 A request is done a fixed number of cycles after it was accepted, so that isn't stored. For a cube frame on Standard the recording has about 1.9 MB. This is narrower than D16, which wanted states per cycle all the time (D22).
 
-**A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in part: the recording drops its oldest quarter whenever it is full, so it has the frame's last part, or the last part before a cycle that the learner picks. Of the stores that go, the last one to each address stays, with its thread and its cycle. So what the picture shows, and who made each pixel, is known for the whole frame; what the cores did in the lost cycles isn't. On the page, a frozen picture then begins with the recording, and says so ([U70](../design/open_questions.md#u70-pictures-too-long-to-be-recorded-whole)). In the GPU dialog, only GPUs with next to no parallelism get there.
+**A recording is at most 64 MB**, which is about half a million cycles on Standard and fewer on Big. A longer frame, such as a runaway kernel stopped by the cycle limit, is recorded in part: the recording drops its oldest quarter whenever it is full, so it has the frame's last part. Of the stores that go, the last one to each address stays, with its thread and its cycle. So what the picture shows, and who made each pixel, is known for the whole frame; what the cores did in the lost cycles isn't. On the page, a frozen picture then begins with the recording, and says so ([U70](../design/open_questions.md#u70-pictures-too-long-to-be-recorded-whole)). In the GPU dialog, only GPUs with next to no parallelism get there.
 
 **Going to a cycle.** While recording, the session also copies the whole machine every 4,096 cycles; past 64 MB it drops every second copy, as above. To show cycle *c*, it restores the last copy before *c* and runs on from there. That makes stepping back as easy as stepping on, and registers needn't be recorded: the views get them from the machine at that cycle.
 

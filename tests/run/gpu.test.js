@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CYCLE_LIMIT, PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { BUDGET, RUNS, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, RUNS, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/run/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 

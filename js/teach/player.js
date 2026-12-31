@@ -21,7 +21,7 @@ const EDITION = 2;
 /** What is kept between visits. @typedef {{edition: number, entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
 
 /** Numbers that every text can use: the GPU's and the picture's. @param {Scene} s @returns {Values} */
-export function common(s) {
+function common(s) {
   const { cores, lanes, warps, channels, latency, alu } = s.config;
   const width = s.view?.width ?? 0, height = s.view?.height ?? 0;
   return { cores, lanes, warps, channels, latency, alu, width, height, pixels: width * height };

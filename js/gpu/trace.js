@@ -30,7 +30,7 @@ import { STATE } from "./machine.js";
  */
 
 /** Recordings are kept below this many bytes, by dropping their beginning. */
-export const RECORDING_LIMIT = 64 * 2 ** 20;
+const RECORDING_LIMIT = 64 * 2 ** 20;
 
 /** Columns that grow together. @template {Record<string, Uint8ArrayConstructor | Uint16ArrayConstructor | Int32ArrayConstructor>} T @param {T} types */
 function table(types) {

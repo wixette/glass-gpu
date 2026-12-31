@@ -14,7 +14,7 @@ import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
 import { createDropdown, createSelect } from "./dropdown.js";
-import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "./gpu.js";
+import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../run/gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
@@ -74,15 +74,15 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {{width: number, height: number}} o.params  the picture's size among them
  * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
  *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
- * @param {import("./gpu.js").Choice} o.choice  what runs, and on which GPU
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
+ * @param {import("../run/gpu.js").Choice} o.choice  what runs, and on which GPU
+ * @param {(choice: import("../run/gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
+ * @param {(choice: import("../run/gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
  * @param {string} o.version
  */
 export function startPage({ client, config, params, programs, choice, reopen, record, version }) {
   const W = params.width, H = params.height, PIXELS = W * H, MIDDLE = Math.floor(H / 2) * W + Math.floor(W / 2);
   /** @type {import("./frozen.js").Described} */ let workload = RUNS[choice.runs ?? "cube"].workload;
-  /** What runs, and how it differs from what the page shows by itself, as one text. @param {import("./gpu.js").Choice} c @param {object} [p] */
+  /** What runs, and how it differs from what the page shows by itself, as one text. @param {import("../run/gpu.js").Choice} c @param {object} [p] */
   const keyOf = (c, p = {}) => JSON.stringify([c.runs ?? "cube", p]);
   /**
    * What the session was opened with: from the start, or going on from another GPU. It is
@@ -144,7 +144,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     hand: null,
     /** Those the learner has set well (U35): later steps are about that neuron. @type {number[] | null} */
     taught: null,
-    /** The GPU that the learner builds (U36). @type {import("./gpu.js").Parts} */
+    /** The GPU that the learner builds (U36). @type {import("../run/gpu.js").Parts} */
     parts: START_PARTS,
     /** It runs for the first time: until it is done, nothing says how long it takes. */
     trying: false,
@@ -1114,8 +1114,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     speeds();
   }
 
-  const STANDARD = /** @type {import("./gpu.js").Choice} */ ({ preset: "standard", changes: {} });
-  /** Is this GPU the one that runs? @param {import("./gpu.js").Choice} c */
+  const STANDARD = /** @type {import("../run/gpu.js").Choice} */ ({ preset: "standard", changes: {} });
+  /** Is this GPU the one that runs? @param {import("../run/gpu.js").Choice} c */
   const runsOn = (c) => searchOf("", c) === searchOf("", choice);
   let opening = false;
 
@@ -1129,7 +1129,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       wanted = null;
       await setting;
       const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
-      /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      /** @type {import("../run/gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
       if (!player.step) outside = { speed: S.speed, pane: S.pane, more: S.more, folds: { all: S.folds.all, other: new Set(S.folds.other) }, pixel: S.pixel };
       const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
@@ -1168,7 +1168,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     } finally { opening = false; entry(); }
   }
 
-  /** The second GPU of a comparison, recorded once for each step. @param {import("./gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
+  /** The second GPU of a comparison, recorded once for each step. @param {import("../run/gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
   async function otherGpu(c, p, old) {
     const key = searchOf("", c) + keyOf(c, p);
     if (old && key === otherKey) return old;
@@ -1587,7 +1587,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     d.onclose = () => {
       if (d.returnValue !== "done") return;
       const preset = presetNow();
-      /** @type {import("./gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
+      /** @type {import("../run/gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
       for (const { s, list } of lists) {
         const v = Number(list.value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
@@ -1611,7 +1611,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    * Opens the same picture on another GPU, or something else to run. If it is the same
    * picture and it was frozen, it is frozen again at the same cycle, or the new end if that
    * comes first, so the two can be compared by eye.
-   * @param {import("./gpu.js").Choice} next
+   * @param {import("../run/gpu.js").Choice} next
    */
   async function change(next) {
     if (S.freezing || opening) return;
@@ -1627,7 +1627,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     else { S.live = true; turn(); }
   }
 
-  /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("./gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
+  /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("../run/gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
   async function openOn(next, p = {}, as) {
     wanted = null;
     await setting;

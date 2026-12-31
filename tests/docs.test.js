@@ -7,7 +7,7 @@ import { bitsOf, floatOf } from "../js/gpu/bits.js";
 import { LIMITS, PRESETS, configure } from "../js/gpu/config.js";
 import { STATUS, TOTAL, TOTALS, createMachine, prepare } from "../js/gpu/machine.js";
 import { finish, openSession } from "../js/run/session.js";
-import { RUNS } from "../js/ui/gpu.js";
+import { RUNS } from "../js/run/gpu.js";
 import { cube } from "../js/workloads/cube.js";
 import { FILES } from "../tools/diagrams.mjs";
 import { KERNELS, program } from "./kernels.js";

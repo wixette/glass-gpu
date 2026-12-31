@@ -10,7 +10,7 @@ import { marked, setLocale, t, written } from "../../js/l10n/l10n.js";
 import { GOALS, LADDER, LESSONS, PIXEL, SET, START_PARTS, SURE, WANTED } from "../../js/teach/lessons.js";
 import { readLog } from "../../js/teach/player.js";
 import { disassemble } from "../../js/gpu/asm.js";
-import { BUDGET, WORKER, costOf } from "../../js/ui/gpu.js";
+import { BUDGET, WORKER, costOf } from "../../js/run/gpu.js";
 import { SIZES, START, WEIGHTS, byHand, data, forward, right, trainReference } from "../../js/workloads/mlp.js";
 import { KERNELS } from "../kernels.js";
 import { frozenOn, stage } from "./scene.js";

@@ -17,5 +17,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["js", "tests"]
+  "include": ["js", "tests", "tools", "sw.js"]
 }

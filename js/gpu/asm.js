@@ -206,7 +206,7 @@ export function assemble(source, name = "") {
  * way through the program, so it can warn about a way that is never taken.
  * @param {Int32Array} words
  */
-export function unsetReads(words) {
+function unsetReads(words) {
   const program = Array.from(words, decode);
   /** For each instruction, the registers that are written on every way to it, one bit each. -1 is all of them. */
   const set = new Int32Array(words.length).fill(-1), seen = new Uint8Array(words.length);

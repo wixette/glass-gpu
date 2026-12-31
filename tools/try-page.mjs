@@ -65,7 +65,7 @@ try {
     // the code panel by keyboard: mark the warp's line, go to the next time it runs it, and back
     await browser.evaluate(`document.querySelector("#panes:not([hidden]) [data-v=code]")?.click()`);
     await sleep(200);
-    const key = (k, shift = false) => browser.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", shiftKey: ${shift}, bubbles: true }))`);
+    const key = (/** @type {string} */ k, shift = false) => browser.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", shiftKey: ${shift}, bubbles: true }))`);
     await browser.evaluate(`document.querySelector("#code ol").focus()`);
     const was = await browser.evaluate("glassGpu.state.cycle");
     await key("ArrowDown");
@@ -107,13 +107,13 @@ try {
   if (out) writeFileSync(join(out, "playing.png"), await browser.screenshot());
 
   // going in shows the GPU at work (U4), and a core opens on a thread that is in it
-  const goTo = (level) => browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
-  const until = async (what) => { for (let i = 0; i < 60 && !(await browser.evaluate(what)); i++) await sleep(50); };
+  const goTo = (/** @type {string} */ level) => browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
+  const until = async (/** @type {string} */ what) => { for (let i = 0; i < 60 && !(await browser.evaluate(what)); i++) await sleep(50); };
   const inside = () => browser.evaluate(`(() => {
     const S = glassGpu.state, v = S.view, th = S.pick ? v.thread(S.pick.launch, S.pick.thread) : v.image.thread(S.pixel);
     return { cycle: S.cycle, last: v.end - 1, busy: [...v.trace.statesAt(S.cycle)].some((x) => x), core: th.core, thread: th.thread, isIn: v.isIn(th, S.cycle), status: document.getElementById("status").textContent };
   })()`);
-  const start = async (frozen) => { await browser.load("?lang=en"); await until("!!glassGpu.state.shown"); if (frozen) { await browser.evaluate(`document.getElementById("freeze").click()`); await until("!!glassGpu.state.view"); } };
+  const start = async (/** @type {boolean} */ frozen) => { await browser.load("?lang=en"); await until("!!glassGpu.state.shown"); if (frozen) { await browser.evaluate(`document.getElementById("freeze").click()`); await until("!!glassGpu.state.view"); } };
   for (const frozen of [true, false]) for (const level of ["chip", "core"]) {
     await start(frozen);
     await goTo(level);

@@ -5,7 +5,7 @@ There is nothing to build: everything is plain JavaScript modules, which the pag
 ```
 pnpm install
 pnpm check:refs   # no local paths or broken links
-pnpm typecheck    # the JSDoc types, checked strictly (tsconfig.json); nothing is compiled
+pnpm typecheck    # the JSDoc types of the page, the tests and the tools, checked strictly (tsconfig.json); nothing is compiled
 pnpm test         # everything in tests/, and the tests of the tools
 ```
 
