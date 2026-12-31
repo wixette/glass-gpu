@@ -191,8 +191,9 @@ colors. The machine is the same, and so are its instructions. Only the
 programs differ.
 
 **The settings** change one part of the GPU at a time, so you can see what
-that part is good for. Above the timeline, the page says how many cycles a
-picture takes. A few things to try with the cube on the Standard GPU:
+that part is good for, and **Reset** takes the changes back. Above the
+timeline, the page says how many cycles a picture takes. A few things to try
+with the cube on the Standard GPU:
 
 - 8 cores instead of 4: about half the cycles.
 - 1 warp per core instead of 4: about three times the cycles, since the
@@ -217,21 +218,24 @@ done a great many times. Who knows what happens inside can tell why a
 program is fast or slow, and what makes it better.
 
 The lessons begin with what you may know already, a processor that does one
-thing after the other, and need no knowledge of GPUs. In most steps you
-guess first, then the GPU shows how it is.
+thing after the other, and need no knowledge of GPUs. In each step you try
+something on the GPU, or guess first and then see how it is. Underlined
+words can be pressed for their meaning, and four of the lessons end with a
+few questions to check yourself.
 
 | Lesson | What it is for | Minutes |
 |---|---|---|
 | 0. A simple processor against a GPU | See how large the difference is, in a race with the same program and the same clock. You also learn to stop the GPU and go through time | 5 |
 | 1. Inside a simple processor | Start from what you know: registers, a program, one instruction after the other. And find out what a thread is | 6 |
-| 2. Many threads at once | Two ways to do more at the same time, cores and lanes, and how they differ | 7 |
-| 3. Keep the cores busy | Why memory is slow, and how a core uses the time while it waits. Now you can explain the race | 8 |
+| 2. Many threads at once | Two ways to do more at the same time, cores and lanes, and how they differ | 9 |
+| 3. Keep the cores busy | Why memory is slow, and how a core uses the time while it waits. Now you can explain the race | 10 |
 | 4. How a GPU draws a cube | How a picture is made in stages, from corners to triangles to pixels, each with threads of its own | 7 |
-| 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 8 |
-| 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 8 |
+| 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 9 |
+| 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 10 |
 | 7. Build your own GPU | Put it all together: every part has its price, and you decide what is worth it | 10 |
 
-The page keeps your place in your own browser, and sends nothing about you
+You can leave a lesson at any time: your own program and GPU come back, and
+the page keeps your place in your own browser. It sends nothing about you
 anywhere.
 
 ### Share a moment

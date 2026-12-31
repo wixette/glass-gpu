@@ -9,6 +9,8 @@ import { LIMITS, PRESETS, configure } from "../js/gpu/config.js";
 import { STATUS, TOTAL, TOTALS, createMachine, prepare } from "../js/gpu/machine.js";
 import { finish, openSession } from "../js/run/session.js";
 import { RUNS } from "../js/run/gpu.js";
+import en from "../js/l10n/en.js";
+import { LESSONS } from "../js/teach/lessons.js";
 import { cube } from "../js/workloads/cube.js";
 import { FILES } from "../tools/diagrams.mjs";
 import { KERNELS, program } from "./kernels.js";
@@ -119,4 +121,9 @@ test("search engines may list the page, and it says the same about itself everyw
   assert.ok(title.length <= 60 && says.length <= 160, `${title.length} and ${says.length} characters`);
   const picture = of(/property="og:image" content="([^"]+)"/);
   assert.ok(picture.startsWith(site) && existsSync(new URL(`../${picture.slice(site.length)}`, import.meta.url)), picture);
+});
+
+test("the lessons in the README have the names and the minutes of the page", () => {
+  const said = [...readme.matchAll(/^\| (\d)\. (.+?) \| .+ \| (\d+) \|$/gm)].map(([, i, title, minutes]) => [Number(i), title, Number(minutes)]);
+  assert.deepEqual(said, LESSONS.map((l, i) => [i, /** @type {Record<string, string>} */ (en)[`lesson.${i}`], l.minutes]));
 });
