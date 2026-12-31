@@ -9,6 +9,7 @@
 import { floatOf } from "../gpu/bits.js";
 import { SPECIAL, decode, reads, writes } from "../gpu/isa.js";
 import { NOW, STATE } from "../gpu/machine.js";
+import { lowerBound } from "../gpu/trace.js";
 import { num, t } from "../l10n/l10n.js";
 import { CODE, LOOK, SELECTED, box, font, text } from "./paint.js";
 import { THEME } from "./theme.js";
@@ -43,7 +44,7 @@ const SIGN = /** @type {Record<string, string>} */ ({
  * a fraction of sensible size is read as one, if the instruction doesn't say.
  * @param {number} bits
  */
-export function looksFloat(bits) {
+function looksFloat(bits) {
   if (Math.abs(bits) < 1 << 16) return false;
   const x = Math.abs(floatOf(bits));
   return x > 1e-6 && x < 1e9;
@@ -93,7 +94,7 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
    */
   const coming = (r, upTo) => {
     const got = new Map();
-    for (let q = lower(requests.queued, upTo + 1) - 1; q >= 0 && requests.queued[q] >= info.start; q--) {
+    for (let q = lowerBound(requests.queued, upTo + 1) - 1; q >= 0 && requests.queued[q] >= info.start; q--) {
       if (requests.warp[q] !== place || requests.store[q]) continue;
       const w = decode(words[requests.pc[q]]);
       if (!w || writes(w) !== r) continue;
@@ -202,7 +203,9 @@ export function warpAt({ view, config, words, before, after, place, cycle }) {
 
   // why it waits, in one line
   /** @type {[string, Record<string, string | number>]} */ let why = ["why.empty", {}];
-  if (state === STATE.issued) why = ["why.issued", {}];
+  const failed = cycle === view.end - 1 ? view.failure?.thread ?? -1 : -1;
+  if (who && failed >= who.thread && failed < who.thread + who.threads) why = ["why.failed", {}];
+  else if (state === STATE.issued) why = ["why.issued", {}];
   else if (state === STATE.branch) why = ["why.branch", {}];
   else if (state === STATE.ready) {
     const core = Math.floor(place / warps), states = trace.statesAt(cycle);
@@ -242,12 +245,6 @@ export function registersOf(words) {
   });
 }
 
-/** @param {ArrayLike<number>} a @param {number} v */
-function lower(a, v) {
-  let lo = 0, hi = a.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
-  return lo;
-}
 
 // ---- drawing
 

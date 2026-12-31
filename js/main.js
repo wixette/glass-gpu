@@ -2,9 +2,9 @@
 // Standard GPU, or what the address names, and hands over to the page (docs/app-architecture.md, section 5).
 import pkg from "../package.json" with { type: "json" };
 import { assemble } from "./gpu/asm.js";
-import { loadLocale, pickLocale, setLocale } from "./l10n/l10n.js";
+import { loadLocale, pickLocale, setLocale, t } from "./l10n/l10n.js";
 import { createClient, startWorker } from "./run/client.js";
-import { RUNS, choiceOf, configOf } from "./ui/gpu.js";
+import { RUNS, choiceOf, configOf } from "./run/gpu.js";
 import { startPage } from "./ui/page.js";
 import { sentencesOf } from "./ui/plain.js";
 
@@ -22,10 +22,13 @@ async function language() {
   await loadLocale(l).then(() => setLocale(l), () => {});
 }
 
+const speaks = language();
+
 async function main() {
-  const speaks = language();
   const programs = Object.fromEntries(await Promise.all(Object.values(RUNS).flatMap((r) => r.workload.kernels).map(async (name) => {
-    const source = await (await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp)).text();
+    const file = await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp);
+    if (!file.ok) throw new Error(`kernels/${name}.asm: ${file.status}`);
+    const source = await file.text();
     const p = assemble(source, name);
     if (p.errors.length) throw new Error(`${name}: ${JSON.stringify(p.errors)}`);
     // each instruction's line of source, for the core view
@@ -35,12 +38,12 @@ async function main() {
   const client = createClient(await startWorker(pkg.version));
   // what runs on which GPU, as the address names it (U14)
   const choice = choiceOf(location.search);
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
   const asked = (c, p) => { const runs = c.runs ?? /** @type {const} */ ("cube"); return { config: configOf(c), workload: runs, params: { ...RUNS[runs].params, ...p }, programs }; };
   const { config, params } = await client.open(asked(choice, {}));
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const reopen = (c, p) => client.open(asked(c, p));
-  /** @param {import("./ui/gpu.js").Choice} c @param {object} p */
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const record = (c, p) => client.record(asked(c, p));
   await speaks;
   startPage({ client, config, params, programs, choice, reopen, record, version: pkg.version });
@@ -48,7 +51,8 @@ async function main() {
   if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").catch(() => { /* it needs the network, then */ });
 }
 
-main().catch((e) => {
-  status.textContent = `The simulator could not start: ${e instanceof Error ? e.message : e}`;
+main().catch(async (e) => {
+  await speaks;
+  status.textContent = t("status.noStart", { message: e instanceof Error ? e.message : String(e) });
   throw e;
 });

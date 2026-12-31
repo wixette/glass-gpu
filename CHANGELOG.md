@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0 (2026-12-31)
+
+The first public release.
+
+- It is no longer a preview, and search engines may list the page. A link to it that is shared shows a title, a description and a picture.
+- The program in the core view is one list, and looks like one in a code editor: its instructions stand in parts, each under a green comment that says what it is for, and the parts can be folded away. It replaces the switch between "Instructions" and "Plain words", which early testers didn't recognize as a program. Lesson 1 now begins with the instructions, and "Next instruction" moves a line with every press, unfolding the part that it comes to. No comment is cut off: one that is too long for its line stands above it, in gray, while those over the parts are green.
+- Leaving a lesson brings back your own program, GPU and settings. Before, the lesson's GPU stayed, also in the address and after a refresh.
+- A GPU whose settings you changed can be reset at once, in the dialog that chooses it.
+- Lessons are easier to find one's way in: the lesson's name is at the top, the steps keep their numbers when they are done, and Next is always in the bottom right corner, also from one lesson to the next. "Repeat step" no longer comes where "Do it for me" was.
+- The lessons went through a review as a teacher would do it, for use in class and alone. Each step now says why it comes after the one before. A word can be pressed for its meaning where it first comes up, also in tasks, results and on last pages, and the meanings give the names that textbooks use: SIMT, latency, gradient descent, mini-batch. Four lessons end with two or three questions to check yourself. In "Back in time", the line on the timeline has a handle and begins where it can be seen; from pixel to pixel one goes with arrows, too.
+- On a GPU so slow that a picture takes too many cycles to record them all, the frozen picture is right, and says from which cycle on it can be looked at.
+- When a program stops with an error, the page says what happened, in which line and thread, and shows that cycle. The slowest GPUs that the dialog can make now draw the network's picture to the end.
+- If the simulator can't start or go on, for want of a file or of memory, it says so and what to do. Before, "Starting the GPU…" could stay forever, or all buttons gray.
+- A GPU with one core is spoken of as one, in every language.
+- An address that names a GPU that doesn't exist opens the page with the Standard GPU. Some such names stopped it before.
+
 ## 0.1.0 (2026-12-25)
 
 It is ready for everyone.

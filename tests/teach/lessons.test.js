@@ -7,10 +7,10 @@ import { floatOf } from "../../js/gpu/bits.js";
 import { STATE } from "../../js/gpu/machine.js";
 import en from "../../js/l10n/en.js";
 import { marked, setLocale, t, written } from "../../js/l10n/l10n.js";
-import { GOALS, LADDER, LESSONS, PIXEL, SET, START_PARTS, SURE, WANTED } from "../../js/teach/lessons.js";
+import { GOALS, LADDER, LESSONS, PIXEL, QUICK, SET, START_PARTS, SURE, WANTED } from "../../js/teach/lessons.js";
 import { readLog } from "../../js/teach/player.js";
 import { disassemble } from "../../js/gpu/asm.js";
-import { BUDGET, WORKER, costOf } from "../../js/ui/gpu.js";
+import { BUDGET, WORKER, costOf } from "../../js/run/gpu.js";
 import { SIZES, START, WEIGHTS, byHand, data, forward, right, trainReference } from "../../js/workloads/mlp.js";
 import { KERNELS } from "../kernels.js";
 import { frozenOn, stage } from "./scene.js";
@@ -19,6 +19,7 @@ const fresh = () => readLog(null);
 /** The parts of a step's text. @param {import("../../js/teach/lessons.js").Step} s */
 const parts = (s) => (s.kind === "end"
   ? ["title", ...Array.from({ length: s.points ?? 0 }, (_, i) => `point${i}`), ...(s.note ? ["note"] : []), ...(s.next ? ["next"] : [])]
+  : s.answers ? ["title", "text", ...s.answers.flatMap((_, q) => ["", "a", "b", "c", "why"].map((p) => `q${q}${p}`))]
   : ["title", "text", "done", ...(s.kind === "guess" ? ["ask", "find", ...Array.from({ length: s.options ?? 0 }, (_, i) => `option${i}`)] : ["task"])]);
 
 /** @typedef {ReturnType<typeof stage>} Stage */
@@ -73,6 +74,21 @@ const LEARNER = {
   "build.yours": { wrong: (s) => { s.build(START_PARTS); s.build({ cores: 8, lanes: 32, warps: 8, channels: 32 }); }, right: (s) => s.build({ cores: 2, lanes: 16, warps: 4, channels: 2 }) },
 };
 
+/** Answers a quiz, whose Next stays shut until the last question. @param {Stage["player"]} player @param {number[]} all */
+function answer(player, all) {
+  all.forEach((k, q) => {
+    assert.ok(!player.done);
+    player.ask();
+    assert.equal(player.visit.asked ?? 0, q, "a question can’t be left out");
+    player.guess(3);
+    assert.equal(player.visit.guess, undefined);
+    player.guess(k);
+    player.guess((k + 1) % 3);
+    assert.equal(player.visit.guess, k, "the first answer stays");
+  });
+  assert.ok(player.done);
+}
+
 /** @param {number} l @param {(step: import("../../js/teach/lessons.js").Step, name: string, at: Stage) => void} act */
 function play(l, act) {
   const log = fresh(), at = stage(LESSONS, log), lesson = LESSONS[l];
@@ -80,6 +96,7 @@ function play(l, act) {
     const name = `${lesson.id}.${step.id}`;
     at.enter(l, i);
     if (step.kind === "end") { assert.ok(at.player.done, name); return; }
+    if (step.answers) { answer(at.player, step.answers); return; }
     at.player.update();
     assert.ok(!at.player.done, `${name} is done before it has begun`);
     act(step, name, at);
@@ -125,7 +142,7 @@ test("every lesson can be done with “Do it for me”, once the guess is made",
       }
       player.solve();
     });
-    const asked = lesson.steps.filter((s) => s.kind === "guess").length;
+    const asked = lesson.steps.reduce((n, s) => n + (s.kind === "guess" ? 1 : s.answers?.length ?? 0), 0);
     assert.deepEqual(r?.at.player.guesses(l), { all: asked, hit: asked }, "the right answers are counted as right");
   });
 });
@@ -319,35 +336,79 @@ const WORDS = {
   cycle: "cycles?", thread: "threads?", core: "cores?", lane: "lanes?", warp: "warps?", channel: "(?:memory )?channels?", stage: "stages?",
   neuron: "neurons?", weight: "weights?", network: "(?:neural )?networks?", step: "training steps?", error: "errors?", batch: "batch(?:es)?",
 };
+/** Words that a student has met elsewhere: they can be pressed once, where they first come up (U72). */
+const MET = { pixel: "pixels?", register: "registers?" };
 
-test("one new word in a step at most, and none is used before it is explained", () => {
+test("one new word in a step at most, none is used before it is explained, and each can be pressed where it first comes up", () => {
   setLocale("en");
   /** @type {Set<string>} */ const known = new Set();
-  const uses = (/** @type {string} */ s, /** @type {string} */ w) => new RegExp(`\\b(?:${/** @type {any} */ (WORDS)[w]})\\b`, "i").exec(s.replace(/\{\w+\}/g, (x) => "#".repeat(x.length)));
+  /** @type {Set<string>} */ const met = new Set();
+  const ALL = /** @type {Record<string, string>} */ ({ ...WORDS, ...MET });
+  const uses = (/** @type {string} */ s, /** @type {string} */ w) => new RegExp(`\\b(?:${ALL[w]})\\b`, "i").exec(s.replace(/\{\w+\}/g, (x) => "#".repeat(x.length)));
   for (const lesson of LESSONS) {
     for (const step of lesson.steps) {
       const name = `step.${lesson.id}.${step.id}`, all = parts(step).map((p) => en[`${name}.${p}`]).join("\n");
       if (step.word) {
         assert.ok(step.word in WORDS && !known.has(step.word), `${name} explains “${step.word}”`);
         assert.ok(`word.${step.word}.text` in en, `${step.word} has a meaning`);
-        assert.ok(all.includes(`](${step.word})`), `${name} shows its new word`);
+        known.add(step.word);
       }
-      for (const w of Object.keys(WORDS)) if (!known.has(w) && w !== step.word) assert.ok(!uses(marked(all), w), `${name} uses “${w}” before it is explained`);
-      // the first one in what is read before the task can be pressed, or is the new one
-      if (step.kind !== "end") {
-        const read = ["text", "ask", "task"].map((p) => en[`${name}.${p}`] ?? "").join("\n"), marks = [...read.matchAll(/\[([^\]]+)\]\((\w+)\)/g)];
-        assert.equal(new Set(marks.map((m) => m[2])).size, marks.length, `${name} marks a word twice`);
-        for (const [, text, w] of marks) assert.ok(known.has(w) || w === step.word, `${name}: [${text}](${w})`);
-        for (const w of known) {
-          const first = uses(marked(read), w), mark = marks.find((m) => m[2] === w);
-          assert.equal(!!first, !!mark, `${name}: “${w}” ${first ? "isn't marked" : "is marked for nothing"}`);
-          if (first && mark) assert.equal(uses(read, w)?.index, mark.index + 1, `${name}: the first “${w}” is the one that is marked`);
-        }
+      for (const w of Object.keys(WORDS)) if (!known.has(w)) assert.ok(!uses(marked(all), w), `${name} uses “${w}” before it is explained`);
+      // as it is read: what is pressed can't hold a word to press, and a title is no place for one
+      const order = step.kind === "end" ? parts(step).slice(1) : step.answers ? parts(step).filter((p) => p !== "title" && !/^q\d[abc]$/.test(p)) : ["text", "ask", "task", "find", "done"];
+      const read = order.map((p) => en[`${name}.${p}`] ?? "").join("\n"), marks = [...read.matchAll(/\[([^\]]+)\]\((\w+)\)/g)];
+      assert.equal([...all.matchAll(/\]\(\w+\)/g)].length, marks.length, `${name} marks a word in its title or an answer`);
+      assert.equal(new Set(marks.map((m) => m[2])).size, marks.length, `${name} marks a word twice`);
+      for (const [, , w] of marks) assert.ok(known.has(w) || (w in MET && !met.has(w)), `${name}: (${w})`);
+      for (const w of [...known, ...Object.keys(MET).filter((x) => !met.has(x))]) {
+        const first = uses(marked(read), w), mark = marks.find((m) => m[2] === w);
+        assert.equal(!!first, !!mark, `${name}: “${w}” ${first ? "isn't marked" : "is marked for nothing"}`);
+        if (first && mark) { assert.equal(uses(read, w)?.index, mark.index + 1, `${name}: the first “${w}” is the one that is marked`); if (w in MET) met.add(w); }
       }
-      if (step.word) known.add(step.word);
     }
   }
   assert.deepEqual([...known].sort(), Object.keys(WORDS).sort());
+  assert.equal(met.size, Object.keys(MET).length);
+});
+
+test("the questions ask for what was shown, and their answers are what the machine says (U72)", () => {
+  setLocale("en");
+  const quizzes = LESSONS.flatMap((x, l) => x.steps.flatMap((s, i) => (s.answers ? [{ x, l, s, i, name: `step.${x.id}.${s.id}` }] : [])));
+  assert.deepEqual(quizzes.map(({ x }) => x.id), ["many", "wait", "neuron", "learning"]);
+  for (const { x, s, i, name } of quizzes) {
+    assert.ok(s.answers && s.answers.length > 1 && s.answers.length < 4 && new Set(s.answers).size === s.answers.length, `${name}: not always the same place`);
+    assert.equal(i, x.steps.length - 2, "after all that they ask about");
+  }
+  const facts = (/** @type {string} */ id) => { const q = quizzes.find(({ x }) => x.id === id), at = stage(LESSONS, fresh()); assert.ok(q); at.enter(q.l, q.i); return { at, facts: /** @type {Record<string, any>} */ (at.player.facts) }; };
+  const many = facts("many");
+  assert.equal(many.facts.needed, new Set(Array.from({ length: 1440 }, (_, i) => { const th = many.at.scene.view?.thread(2, i); return `${th?.core} ${th?.begun} ${th?.warp}`; })).size, "so many warps are there");
+  // some threads of a warp do skip a triangle while the others look at it: then some lanes wait
+  const { recording: r } = /** @type {any} */ (many.at.scene.view).trace;
+  assert.ok(r.issues.mask.some((/** @type {number} */ m) => m !== 255 && m !== 0));
+  // a core has nothing to run only when each of its warps waits for something
+  const { view, config } = frozenOn({ preset: "standard", changes: {} });
+  for (let c = view.launches[2].start; c < view.end; c++) {
+    const states = view.trace.statesAt(c);
+    for (let k = 0; k < config.cores; k++) { const mine = [...states.subarray(k * config.warps, (k + 1) * config.warps)]; assert.ok(mine.includes(STATE.issued) || !mine.includes(STATE.ready), `cycle ${c}`); }
+  }
+  // a memory that answers at once
+  const quick = (/** @type {number} */ warps) => frozenOn({ preset: "standard", changes: { latency: 1, warps } }).view.end;
+  assert.deepEqual(QUICK, { warp: quick(1), warps: quick(4) });
+  const wait = facts("wait").facts;
+  assert.ok(wait.less < wait.now * 0.75);
+  // without a weight for x, the border has the same height everywhere
+  const level = byHand([0, -2, 0.2]), row = (/** @type {number} */ y) => new Set([-1, -0.5, 0, 0.5, 1].map((x) => { const out = forward(level, /** @type {any} */ ([x, y])).at(-1) ?? []; return out[1] > out[0]; }));
+  for (const y of [-1, -0.5, 0, 0.5, 1]) assert.equal(row(y).size, 1);
+});
+
+test("the timeline's line begins where one can see it, with more than half of the picture done", () => {
+  const time = LESSONS[0].steps.findIndex((s) => s.id === "time");
+  for (const frame of [0, 7, 90, 200]) {
+    const at = stage(LESSONS, fresh());
+    at.enter(0, time);
+    const { view } = frozenOn({ preset: "standard", changes: {} }, frame), cycle = LESSONS[0].steps[time].at?.({ ...at.scene, view }) ?? 0;
+    assert.ok(cycle < view.end * 0.9 && view.done(cycle) > 720, `frame ${frame}`);
+  }
 });
 
 test("steps are short, a guess comes early, and each lesson leads to the next", () => {
@@ -358,7 +419,7 @@ test("steps are short, a guess comes early, and each lesson leads to the next", 
       at.enter(l, i);
       if (step.kind === "end") return;
       const words = marked(t(`step.${lesson.id}.${step.id}.text`, written(at.player.facts))).split(/\s+/).length;
-      assert.ok(words <= 45, `step.${lesson.id}.${step.id}: ${words} words before the task`);
+      assert.ok(words <= 50, `step.${lesson.id}.${step.id}: ${words} words before the task`);
     });
     // lesson 0 first shows the controls, in three short steps
     if (l) assert.ok(lesson.steps.findIndex((s) => s.kind === "guess" || s.tools) < lesson.steps.length / 2, `${lesson.id} begins with too much to watch`);

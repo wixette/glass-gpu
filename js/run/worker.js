@@ -31,13 +31,13 @@ import { mlp } from "../workloads/mlp.js";
  *   | {id: number, type: "error", message: string}} Answer
  */
 
-export const WORKLOADS = { cube, mlp };
+const WORKLOADS = { cube, mlp };
 
 /** How long a job runs before the Worker looks at its messages, in ms. */
 const TURN = 50;
 
 /** Every buffer under a recording's typed arrays, to be handed over without copying. @param {Recording} r */
-const buffersOf = (r) => [r.issues, r.requests, r.accesses, r.blocks].flatMap((t) => Object.values(t).map((a) => a.buffer)).concat([r.order.buffer, r.states.buffer, r.queues.buffer]);
+const buffersOf = (r) => [r.issues, r.requests, r.accesses, r.blocks, r.early].flatMap((t) => Object.values(t).map((a) => a.buffer)).concat([r.order.buffer, r.states.buffer, r.queues.buffer]);
 
 /**
  * @param {(answer: Answer, transfer?: Transferable[]) => void} post

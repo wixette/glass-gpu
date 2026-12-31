@@ -43,7 +43,7 @@ export const pointsOf = (ring, n = 8) => arcs(ring).flatMap(({ x, y, r, from, to
 });
 
 /** The capitals' upper edge, and the line they stand on. */
-export const CAPITALS = { top: 10, line: 40 };
+const CAPITALS = { top: 10, line: 40 };
 /** @typedef {{path: string, x: number, line: number}} Letter  a line of this width along a path, whose own 0 is at x */
 /**
  * The name in our own lettering: "Glass" thin and clear, "GPU" solid. It is a drawing, and

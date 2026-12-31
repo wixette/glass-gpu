@@ -56,7 +56,7 @@ test("every load got the value of the last store accepted before it", () => {
       if (r.requests.store[request]) memory.set(address, r.accesses.value[a]);
       else if (memory.has(address)) {
         assert.equal(r.accesses.value[a], memory.get(address));
-        if (checked++ % 97 === 0) assert.equal(trace.sourceOf(trace.access(a))?.value, r.accesses.value[a]);
+        if (checked++ % 97 === 0) assert.equal(trace.sourceOf(trace.access(a, request))?.value, r.accesses.value[a]);
       }
     }
   }
@@ -120,4 +120,18 @@ test("a frame too long to be recorded whole has its end, and all that was true s
   const pixel = CUBE.image + 1000, x = whole.trace.writerOf(pixel), y = part.trace.writerOf(pixel);
   assert.deepEqual({ ...y, access: 0, request: 0 }, { ...x, access: 0, request: 0 });
   for (let c = b.first; c < b.end; c += 501) for (let w = 0; w < 16; w++) assert.deepEqual(part.trace.warpIn(w, c), whole.trace.warpIn(w, c));
+  // who wrote what, and when, is known for the whole frame
+  let early = 0;
+  for (let l = 0; l < 3; l++) {
+    const all = whole.trace.storesOf(l), kept = part.trace.storesOf(l);
+    assert.equal(kept.size, all.size);
+    for (const [address, { launch, thread, value, accepted }] of all) {
+      const k = kept.get(address);
+      assert.ok(k);
+      assert.deepEqual([k.launch, k.thread, k.value, k.accepted], [launch, thread, value, accepted], `launch ${l}, address ${address}`);
+      if (accepted < b.first) early++;
+    }
+    assert.deepEqual(part.trace.threadsOf(l), whole.trace.threadsOf(l));
+  }
+  assert.ok(early > 100, `${early}`);
 });

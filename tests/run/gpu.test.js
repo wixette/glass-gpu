@@ -1,9 +1,9 @@
 // The GPU an address names (U14): a preset and its settings, each from its short list.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PRESETS } from "../../js/gpu/config.js";
+import { CYCLE_LIMIT, PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
-import { BUDGET, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, RUNS, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/run/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 
@@ -11,6 +11,7 @@ test("an address names a preset and settings; anything else is left as the prese
   assert.deepEqual(choiceOf(""), { preset: "standard", changes: {} });
   assert.deepEqual(choiceOf("?gpu=big&warps=1&delay=96&lang=en"), { preset: "big", changes: { warps: 1, latency: 96 } });
   assert.deepEqual(choiceOf("?gpu=huge&warps=3&channels=4&delay=-1"), { preset: "standard", changes: {} }, "unknown, not in the list, or the preset's own");
+  for (const name of ["toString", "constructor", "__proto__", ""]) assert.deepEqual(choiceOf(`?gpu=${name}`), { preset: "standard", changes: {} }, name);
   assert.equal(searchOf("?lang=en&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=en&run=cube&gpu=standard&channels=1");
   assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "?run=cube&gpu=standard");
   for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }, WORKER, { preset: "standard", changes: { cores: 3, lanes: 16 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);
@@ -49,4 +50,13 @@ test("a GPU of one's own: what it costs, and what it is", () => {
   assert.deepEqual(builtOf(standard), { preset: "standard", changes: {} });
   assert.deepEqual(builtOf(mine).changes, { cores: 2, lanes: 16, channels: 2 });
   assert.ok(isWorker(configOf(WORKER)) && !isWorker(configOf(builtOf(mine))));
+});
+
+test("the slowest GPU that the dialog can make gets to the end of both, within the cycle limit", () => {
+  const changes = /** @type {any} */ (Object.fromEntries(SETTINGS.map((s) => [s.knob, s.knob === "latency" ? Math.max(...s.values) : Math.min(...s.values)])));
+  for (const { workload, params } of Object.values(RUNS)) {
+    const { failure, launches } = finish(openSession({ config: configOf({ preset: "standard", changes }), workload: /** @type {any} */ (workload), params, programs: KERNELS }).run());
+    assert.equal(failure, null);
+    assert.ok(Math.max(...launches.map((l) => l.cycles)) < CYCLE_LIMIT * 0.8, "with room to spare");
+  }
 });

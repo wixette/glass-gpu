@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { finish, openSession } from "../../js/run/session.js";
 import { paintChip } from "../../js/ui/chip.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
-import { configOf } from "../../js/ui/gpu.js";
+import { configOf } from "../../js/run/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
 import { KERNELS } from "../kernels.js";
 
@@ -34,7 +34,7 @@ function noting() {
 
 test("the chip's texts never lie over each other, on every GPU and at every size", () => {
   for (const choice of [{ preset: "tiny", changes: {} }, { preset: "standard", changes: {} }, { preset: "standard", changes: { warps: 1 } }, { preset: "standard", changes: { warps: 8 } }, { preset: "big", changes: {} }]) {
-    const config = configOf(/** @type {import("../../js/ui/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
+    const config = configOf(/** @type {import("../../js/run/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
     const view = frozenFrame(s.config, finish(s.freeze(0)), cube, s.params), cycle = Math.round((view.first + view.end) / 2), chip = view.chipAt(cycle);
     for (let w = 340; w <= 1300; w += 60) for (let h = 110; h <= 700; h += 10) {
       const { g, texts } = noting();
@@ -50,7 +50,7 @@ test("the chip's texts never lie over each other, on every GPU and at every size
 
 test("nothing in a core is painted over the selected lane's white mark, on every GPU and at every size", () => {
   for (const choice of [{ preset: "tiny", changes: {} }, { preset: "standard", changes: {} }, { preset: "big", changes: { warps: 8 } }]) {
-    const config = configOf(/** @type {import("../../js/ui/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
+    const config = configOf(/** @type {import("../../js/run/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
     const view = frozenFrame(s.config, finish(s.freeze(0)), cube, s.params), cycle = Math.round((view.first + view.end) / 2), chip = view.chipAt(cycle);
     const place = chip.places.findIndex((p) => p.who), { warps, lanes } = config, who = /** @type {{thread: number}} */ (chip.places[place].who);
     for (let w = 340; w <= 1300; w += 120) for (let h = 110; h <= 700; h += 60) for (const lane of [0, 1, lanes - 1]) {
@@ -77,7 +77,7 @@ test("nothing in a core is painted over the selected lane's white mark, on every
 
 test("the warps of a core stay inside it, on every GPU and at every size", () => {
   for (const choice of [{ preset: "tiny", changes: {} }, { preset: "standard", changes: { warps: 8 } }, { preset: "standard", changes: { cores: 8, lanes: 4, warps: 8 } }, { preset: "big", changes: {} }, { preset: "big", changes: { warps: 8 } }]) {
-    const config = configOf(/** @type {import("../../js/ui/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
+    const config = configOf(/** @type {import("../../js/run/gpu.js").Choice} */ (choice)), s = openSession({ config, workload: cube, programs: KERNELS });
     const view = frozenFrame(s.config, finish(s.freeze(0)), cube, s.params), chip = view.chipAt(Math.round((view.first + view.end) / 2));
     for (let w = 340; w <= 1300; w += 120) for (let h = 110; h <= 700; h += 20) for (const fill of [false, true]) {
       /** @type {number[][]} */ const boxes = [];

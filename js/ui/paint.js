@@ -20,7 +20,7 @@ export const AMBER = THEME.amber;
 /** A lane whose thread sits out: a gray of no color, so that it is never taken for a state. */
 export const IDLE = "#565c5e";
 /** The outline of a lane without a thread. */
-export const LANE = "#35474c";
+const LANE = "#35474c";
 /** The learner's selection, in every view. */
 export const SELECTED = "#fff";
 

@@ -6,7 +6,7 @@ import { PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { LESSONS } from "../../js/teach/lessons.js";
 import { createPlayer, readLog } from "../../js/teach/player.js";
-import { RUNS, choiceOf, searchOf } from "../../js/ui/gpu.js";
+import { RUNS, choiceOf, searchOf } from "../../js/run/gpu.js";
 import { hashOf, placeOf, setupOf } from "../../js/ui/link.js";
 import { KERNELS } from "../kernels.js";
 

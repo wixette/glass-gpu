@@ -33,8 +33,9 @@ Every text of the page is a message in `js/l10n/en.js`, and each other language 
 | full speed | the GPU runs on, picture after picture | the fastest speed of Play |
 | point | a pink or green dot that the network learns from | the score of a game |
 | coin | what the parts of one's own GPU cost, in lesson 7 | |
-| neuron, weight, neural network | as in every text about machine learning | |
+| neuron, weight, bias, neural network | as in every text about machine learning | a prejudice |
 | error | how far an answer is from the right one | a fault in a program |
+| SIMT, latency, gradient descent, mini-batch | the textbooks' names, once each, in the meanings of warp, memory channel, training step and batch ([U74](../design/open_questions.md#u74-the-textbooks-names-for-what-the-lessons-show)). Use the word that courses in your language use, with the English one in brackets if students will meet it | |
 | training step | finding all errors once, and moving every weight | a step of a lesson |
 | batch | the points that one training step learns from | a batch file |
 | Tiny, Standard, Big | the names of the three GPUs | |
@@ -64,10 +65,14 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 | coin | moneda | pièce | Münze | moneta | moeda | 金币 | 金幣 | コイン | 코인 |
 | neuron | neurona | neurone | Neuron | neurone | neurônio | 神经元 | 神經元 | ニューロン | 뉴런 |
 | weight | peso | poids | Gewicht | peso | peso | 权重 | 權重 | 重み | 가중치 |
+| bias | sesgo | biais | Bias | bias | viés | 偏置 | 偏置 | バイアス | 편향 |
 | neural network | red neuronal | réseau de neurones | neuronales Netz | rete neurale | rede neural | 神经网络 | 神經網路 | ニューラルネットワーク | 신경망 |
 | error | error | erreur | Fehler | errore | erro | 误差 | 誤差 | 誤差 | 오차 |
 | training step | paso de entrenamiento | pas d’apprentissage | Trainingsschritt | passo di addestramento | passo de treinamento | 训练步 | 訓練步驟 | 学習ステップ | 학습 스텝 |
 | batch | lote | lot | Batch | lotto | lote | 批次 | 批次 | バッチ | 배치 |
+| latency | latencia | latence | Latenz | latenza | latência | 延迟 | 延遲 | レイテンシ | 지연 시간 |
+| gradient descent | descenso de gradiente | descente de gradient | Gradientenabstieg | discesa del gradiente | descida do gradiente | 梯度下降 | 梯度下降 | 勾配降下法 | 경사 하강법 |
+| mini-batch | minilote | mini-lot | Mini-Batch | mini-lotto | minilote | 小批次 | 小批次 | ミニバッチ | 미니배치 |
 | Tiny, Standard, Big | Mini, Estándar, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Standard, Maxi | Mini, Padrão, Maxi | 微型、标准、大型 | 微型、標準、大型 | 小型、標準、大型 | 소형, 표준, 대형 |
 | the reader | tú | vous | Sie | tu | você | 你 | 你 | です・ます | 합니다・하세요 |
 
@@ -78,16 +83,18 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 
 | Message | What it means |
 |---|---|
-| `plain.*` | The program in plain words. The thread speaks: "Which pixel is mine?" is what it asks itself. Each message is one sentence of a list |
+| `plain.*` | The comments in a program, each over the instructions that it explains. The thread speaks: "Which pixel is mine?" is what it asks itself. The page puts `;;` before each line. The comments of single instructions are in the kernels, and stay in English |
 | `core.to`, `core.at` | Before an address, where a number is written to or read from: "to r2", "at r5 + 16" |
 | `core.if`, `core.then`, `core.else` | Before the three numbers of an instruction that chooses: "if r9, then r7, else r8" |
 | `core.jumps` | Does the program jump to another line? The answer is `core.yes` or `core.no` |
 | `chip.waiting` | `{stage}` is what the threads are for: "Pixels: 576 threads wait" |
-| `code.*`, `{what}` | "Line 5" or "Sentence 3" |
+| `code.*`, `{what}` | "Line 5" |
 | `setup.what*` | The button in the top bar. `{program}` is a `program.*.short`, `{gpu}` is Tiny, Standard or Big. Both are put in as they are, so write the sentence so that no ending has to change. `setup.whatShort` is for a phone |
 | `launch.other` | The name of a stage that has none |
 | `region.triangles.trail` | The triangle that covers the selected pixel. Lesson 4 tells the reader to select these words |
-| `lesson.wrong` | The guess was wrong. Friendly: one may guess again in the next step |
+| `lesson.right`, `lesson.wrong` | How a guess or an answer to a question turned out. Friendly: one may try again in the next step |
+| `lesson.guesses` | How many guesses and questions were right at the first try |
+| `step.*.check.q0` | The first question of "Check yourself"; `q0a`, `q0b` and `q0c` are its three answers, and `q0why` says why. The wrong answers are what one could well believe: don't make them silly |
 | `lesson.note` | Stands before a sentence that says how a real GPU differs |
 | `neuron.across`, `neuron.down`, `neuron.shift` | The names of three sliders. The first two turn the border between pink and green, the third moves it |
 | `build.price.*` | What one more of a part costs: "in a core, 3 each" |

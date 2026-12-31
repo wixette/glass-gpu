@@ -9,18 +9,14 @@
 
 [![Tests](https://github.com/wixette/glass-gpu/actions/workflows/test.yml/badge.svg)](https://github.com/wixette/glass-gpu/actions/workflows/test.yml)
 
-See inside a GPU, in your browser: from a cube that turns on a laptop's
-screen, or a neural network that learns, down to every thread and every
-clock cycle.
+Glass GPU is a GPU simulator for learning, in your browser. Look inside a
+small GPU while it draws a turning cube or trains a neural network, and
+follow the work down to every thread and every clock cycle.
 
 **[▶ Try it online](https://wixette.github.io/glass-gpu/)** -
 nothing to install, on a desktop or a phone, in ten languages.
 
 ![The simulator: a laptop in 3D with a cube turning on its screen and the GPU's four cores at work under a window in its palm rest; beside it, Get started](./screenshots/page.jpg)
-
-> [!NOTE]
-> **This is a preview.** Until v1.0.0, anything may still change: the
-> lessons, the links, and the instruction set.
 
 ## What you can do
 
@@ -121,7 +117,7 @@ outside to the inside. The browser's Back and Forward go through them too.
 | **Laptop** | The GPU's own picture on the screen, and its cores under a window in the palm rest. Drag to turn it, use the wheel or two fingers to zoom. Select the screen or the chip to go there |
 | **Picture** | All 48 × 30 pixels. Select one to see its thread, and the threads whose results it used |
 | **Chip** | All cores, with a small square for each thread, and the requests on their way to memory and back. Select a core to see which pixels it makes |
-| **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, as instructions or in plain words |
+| **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, with comments that fold as in a code editor |
 
 A thread's color says what it does in this cycle:
 
@@ -131,6 +127,7 @@ A thread's color says what it does in this cycle:
 | Dark green | waits for a result that is still being computed |
 | Blue | waits for memory |
 | Outlined | could go on, but it isn't its turn |
+| Violet ring with a dot | could go on, but its core's queue to memory is full |
 
 ### Going through time
 
@@ -194,8 +191,9 @@ colors. The machine is the same, and so are its instructions. Only the
 programs differ.
 
 **The settings** change one part of the GPU at a time, so you can see what
-that part is good for. Above the timeline, the page says how many cycles a
-picture takes. A few things to try with the cube on the Standard GPU:
+that part is good for, and **Reset** takes the changes back. Above the
+timeline, the page says how many cycles a picture takes. A few things to try
+with the cube on the Standard GPU:
 
 - 8 cores instead of 4: about half the cycles.
 - 1 warp per core instead of 4: about three times the cycles, since the
@@ -220,21 +218,24 @@ done a great many times. Who knows what happens inside can tell why a
 program is fast or slow, and what makes it better.
 
 The lessons begin with what you may know already, a processor that does one
-thing after the other, and need no knowledge of GPUs. In most steps you
-guess first, then the GPU shows how it is.
+thing after the other, and need no knowledge of GPUs. In each step you try
+something on the GPU, or guess first and then see how it is. Underlined
+words can be pressed for their meaning, and four of the lessons end with a
+few questions to check yourself.
 
 | Lesson | What it is for | Minutes |
 |---|---|---|
 | 0. A simple processor against a GPU | See how large the difference is, in a race with the same program and the same clock. You also learn to stop the GPU and go through time | 5 |
 | 1. Inside a simple processor | Start from what you know: registers, a program, one instruction after the other. And find out what a thread is | 6 |
-| 2. Many threads at once | Two ways to do more at the same time, cores and lanes, and how they differ | 7 |
-| 3. Keep the cores busy | Why memory is slow, and how a core uses the time while it waits. Now you can explain the race | 8 |
+| 2. Many threads at once | Two ways to do more at the same time, cores and lanes, and how they differ | 9 |
+| 3. Keep the cores busy | Why memory is slow, and how a core uses the time while it waits. Now you can explain the race | 10 |
 | 4. How a GPU draws a cube | How a picture is made in stages, from corners to triangles to pixels, each with threads of its own | 7 |
-| 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 8 |
-| 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 8 |
+| 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 9 |
+| 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 10 |
 | 7. Build your own GPU | Put it all together: every part has its price, and you decide what is worth it | 10 |
 
-The page keeps your place in your own browser, and sends nothing about you
+You can leave a lesson at any time: your own program and GPU come back, and
+the page keeps your place in your own browser. It sends nothing about you
 anywhere.
 
 ### Share a moment

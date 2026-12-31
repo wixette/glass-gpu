@@ -39,7 +39,7 @@ import { createRecorder, lowerBound } from "../gpu/trace.js";
 /** @typedef {{frame: number, cycles: number, launches: LaunchResult[], output: Int32Array, watched: {before: Int32Array, after: Int32Array} | null, failure: (Failure & {kernel: string}) | null}} FrameResult */
 
 /** Cycles between two chances to be interrupted, and between two copies in a frozen frame. */
-export const SLICE = 4096;
+const SLICE = 4096;
 /** Each of the two sets of copies is kept below this many bytes. */
 const COPIES_LIMIT = 64 * 2 ** 20;
 
@@ -194,8 +194,8 @@ export function openSession({ config: wanted, workload, params: changes, program
   /** @param {number} n */
   const known = (n) => { if (!Number.isInteger(n) || n < 0 || n > frames()) throw new RangeError(`frame ${n} hasn't come yet`); };
 
-  /** Runs a whole frame. @param {number} n @param {{recorder?: ReturnType<typeof createRecorder>, until?: number, slice?: () => void}} [options] @returns {Generator<void, FrameResult>} */
-  function* runFrame(n, { recorder, until = Infinity, slice } = {}) {
+  /** Runs a whole frame. @param {number} n @param {{recorder?: ReturnType<typeof createRecorder>, slice?: () => void}} [options] @returns {Generator<void, FrameResult>} */
+  function* runFrame(n, { recorder, slice } = {}) {
     known(n);
     machine.record(null); // an earlier run may have been dropped
     yield* goTo(n);
@@ -211,14 +211,13 @@ export function openSession({ config: wanted, workload, params: changes, program
     };
     machine.record(recorder?.listener ?? null);
     try {
-      yield* advance(until, {
+      yield* advance(Infinity, {
         slice, ended,
         launched: () => {
           before ??= look();
           recorder?.launch({ kernel, threads: now[NOW.threads], blocksize: now[NOW.blocksize], number: now[NOW.launch] });
         },
       });
-      if (machine.status === STATUS.running) ended(); // `until` came first
     } finally {
       machine.record(null);
     }
@@ -244,16 +243,15 @@ export function openSession({ config: wanted, workload, params: changes, program
 
     /**
      * Runs a frame again and records everything. It can then be looked at with `seek`.
-     * If it is too long to be recorded whole, the recording has its last part, up to
-     * `until`.
-     * @param {number} n @param {number} [until]
+     * If it is too long to be recorded whole, the recording has its last part.
+     * @param {number} n
      */
-    *freeze(n, until) {
+    *freeze(n) {
       frozen = null;
       const recorder = createRecorder(config, { limit: recordingLimit });
       const stops = /** @type {ReturnType<typeof copies<Stop>>} */ (copies(SLICE, copiesLimit));
       const result = yield* runFrame(n, {
-        recorder, until,
+        recorder,
         slice() {
           if (!stops.wants(cycle())) return;
           const buffer = machine.copy();

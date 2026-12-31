@@ -16,8 +16,8 @@
 
 /** Words that travel together: the lanes of a warp that touch one line share a request. */
 export const LINE = 8;
-/** A launch that takes longer is stopped. */
-export const CYCLE_LIMIT = 10_000_000;
+/** A launch that takes longer is stopped. The slowest GPU that the page offers needs 14.2 million for the network's picture. */
+export const CYCLE_LIMIT = 20_000_000;
 
 const SPEED = { latency: 24, alu: 4, special: 16, branch: 2 };
 

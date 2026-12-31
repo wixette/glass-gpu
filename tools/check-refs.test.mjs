@@ -46,7 +46,7 @@ test("a relative link must stay inside the repository and lead somewhere", () =>
   mkdirSync(path.join(root, "docs"));
   writeFileSync(path.join(root, "docs", "a.md"), "# A\n");
   writeFileSync(path.join(root, "README.md"), "");
-  const check = (file, text) => checkLinks(root, file, text);
+  const check = (/** @type {string} */ file, /** @type {string} */ text) => checkLinks(root, file, text);
   assert.deepEqual(check("README.md", "[a](docs/a.md#part) [b](/docs/a.md) [web](https://x.org) [top](#top)"), []);
   assert.deepEqual(check("docs/a.md", "[up](../README.md)"), []);
   assert.match(check("docs/a.md", "[out](../../elsewhere/conventions.md)")[0], /leaves the repository/);

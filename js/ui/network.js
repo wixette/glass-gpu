@@ -1,7 +1,7 @@
 // The neural network as the page draws it, beside the picture and never on it (U26, U30):
 // lines for its weights, a small picture of the whole plane for each neuron, and the curve
 // of its error. All of it is worked out here, from the weights that the GPU has in its memory.
-import { dec, t } from "../l10n/l10n.js";
+import { dec, t, tn } from "../l10n/l10n.js";
 import { HUES, SIZES, START, forward, neuronMaps, pointOf, pushes, weightsOf } from "../workloads/mlp.js";
 import { box, css, text } from "./paint.js";
 import { THEME } from "./theme.js";
@@ -126,8 +126,8 @@ export function paintCurve(g, w, h, curve, now, taken) {
     g.fillRect(Math.round(X(n)), TOP, 1, h - TOP);
     if (roomy) text(g, t("learn.steps", { n }), X(n) + 5, TOP + 9, { size: 11, color: THEME.text3, max: X(100) - X(0) - 10 });
   }
-  const said = { step: now.step, error: dec(now.error, 2), right: now.right, all: now.all };
-  text(g, t(w - taken < 420 ? "learn.nowShort" : "learn.now", said), 0, 6, { size: 12, color: THEME.text2, max: w - taken });
+  const said = { error: dec(now.error, 2), right: now.right, all: now.all };
+  text(g, w - taken < 420 ? t("learn.nowShort", said) : tn("learn.now", now.step, said), 0, 6, { size: 12, color: THEME.text2, max: w - taken });
   g.beginPath();
   let open = false;
   for (let n = 0; n <= now.step; n++) {

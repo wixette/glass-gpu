@@ -5,8 +5,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | | |
 |---|---|
 | **Started** | 2026-12-09 |
-| **Last updated** | 2026-12-23 |
-| **Branch** | `dev-v0.1.0` |
+| **Last updated** | 2026-12-31 |
+| **Branch** | `dev-v1.0.0` |
 
 ## How to use this doc
 
@@ -138,12 +138,25 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U61 | A picture of a real GPU | UI | P2 | Decided |
 | U62 | Why to learn this, in the Lessons tab | UI | P1 | Decided |
 | U63 | What References holds, and how it looks | UI | P1 | Decided |
+| U64 | A program that is recognized as one | UI | P1 | Decided |
+| U65 | Comments at the ends of lines that are cut off | UI | P1 | Decided |
+| U66 | Two kinds of comments in a program | UI | P1 | Decided |
+| U67 | What a lesson leaves behind | UI | P0 | Decided |
+| U68 | Resetting the settings of a GPU | UI | P1 | Decided |
+| U69 | Where one is in a lesson, and where Next is | UI | P0 | Decided |
+| U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
+| U71 | When a program stops with an error | UI | P0 | Decided |
+| U72 | The lessons, as a teacher sees them | UI | P0 | Decided |
+| U73 | Opening any step of a lesson | UI | P1 | Deferred |
+| U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
+| U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
 | R4 | What gives way if time runs short? | Releases | P1 | Decided |
 | R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
 | R6 | When the README and the pictures for the public come | Releases | P1 | Decided |
+| R7 | What v1.0.0 consists of | Releases | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -157,7 +170,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | X1 | Fix §5.4 "for > 11×11" threshold | Doc fixes | P1 | Decided |
 | X2 | Game of Life board-edge handling | Doc fixes | P2 | Decided |
 
-**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). v0.0.6, released the same day too, has eight new lessons for those who know a CPU but no GPU (U32 to U36), with clearer buttons and steps (U37 to U42); "Show me" is now "Do it for me". Next is v0.1.0, which makes it ready for everyone.
+**Next:** the [UI principles](../docs/ui-design.md) are agreed (2026-12-17). The layout is one stage that zooms (U1), starting at a laptop (U2). The page opens with the running simulator (U3), and going into the chip freezes the picture (U4). In the visual language, light is work (U6). There is one dock, and a player under the stage (U7). The picture view has a trail from pixel to corners (U8); the chip view reads from top to bottom (U9). The core view writes one instruction as a sum in columns (U10), and the timeline shows what each core did (U11). In a lesson, Next waits for the task, and "Show me" does it for a learner who is stuck (U12). That completes the UI design. The [plan to v1.0.0](mvp-plan.md) is agreed (R1 to R4), and v0.0.1, the machine without a page, was released on 2026-12-18. v0.0.2, the cube in the browser, was released the same day. v0.0.3, going inside, was released on 2026-12-19: the stages on the picture (U13), the chip and the core, the GPU dialog with the presets and three settings (U14), the kernels in plain words (U15), the code panel in HTML, where selecting a line only marks it (U16), and keys that follow focus by seven principles (U17). v0.0.4, the lessons, was released on 2026-12-22: Get started and lessons 1 to 3, with guesses and two comparisons (U12), and a page reviewed and drawn anew (U20 to U25, U27). v0.0.5, the neural network, was released the same day: its picture has a coloring kernel of its own (U26), it learns while one watches, drawn as lines and small pictures (U28 to U30), and lessons 4 and 5 are about it (U31). v0.0.6, released the same day too, has eight new lessons for those who know a CPU but no GPU (U32 to U36), with clearer buttons and steps (U37 to U42); "Show me" is now "Do it for me". v0.1.0, which makes it ready for everyone, was released on 2026-12-25: the laptop in 3D, ten languages, links, and use without a network. Next is v1.0.0, the public release ([R7](#r7-what-v100-consists-of)).
 
 ---
 
@@ -1667,6 +1680,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Also:** "Leave" goes to the list of lessons, not to Get started, as it does now.
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-22)
+- **Changed by [U69](#u69-where-one-is-in-a-lesson-and-where-next-is):** the steps' row is at the bottom now, and "Repeat step" beside "Done.".
 - **As built:** where the card is longer than the dock, the lesson's row scrolls away whole, never by half. In a dock below the machine, the Tab key reaches the lesson's buttons before the steps in browsers that don't know `reading-flow` yet.
 
 ### U39. How the steps of a lesson are shown, under the dock's tabs
@@ -2180,6 +2194,16 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - The place of a shot is a link as Share makes it, so the pictures try the links too. This found a fault: a link to the first lesson opened with a dark screen. It is corrected.
 - **For v1.0.0 there remain,** besides the corrections: taking the pictures again, removing the word "preview" and the README's warning, and letting search engines find the page (`noindex` goes).
 
+### R7. What v1.0.0 consists of
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** v0.1.0 has everything that was planned for the public release. R1 and R6 leave corrections, new pictures and the end of the "preview" for v1.0.0.
+- **Decision:** (owner, 2026-12-25) No new features. Four things, in the [plan's steps](mvp-plan.md#v100-step-by-step):
+  1. what early testers find in v0.1.0; the owner passes it on;
+  2. a thorough review of the code and of the documents;
+  3. what the public sees first: no "preview", a page that search engines find, with a title and a description for them, and a picture for links to the repository;
+  4. tests by hand.
+
 ## F. Project operations
 
 ### F22. Content license, DCO/CLA, code of conduct
@@ -2301,6 +2325,250 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** all of the parts above, with B and C.
 - **Decision:** as recommended. (owner, 2026-12-25)
 - **As built:** `js/ui/refs.js` writes the tab. The drawing is HTML and CSS rather than SVG, so its words wrap and it is as wide as the dock, with at most four cores in a row. In it green is the warp that runs and blue is memory, as everywhere on the page, not the colors of the documents' diagrams, which stand for kinds of parts. The keys are read out of the messages there were, so no language had to write them anew. The long texts on where our GPU is simpler are behind "More about this" in the table. `tests/ui/refs.test.js` runs the program on all four GPUs and compares its cycles, and compares the links with the README's.
+
+### U64. A program that is recognized as one
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Early testers of v0.1.0 were confused by "Plain words" in the code panel (owner, 2026-12-31): why is an assembly program shown as a few bullet points? Lessons 1 and 2 open it that way (U34), so a learner meets the sentences before ever seeing an instruction. Looking at lesson 1, step 1, shows three causes:
+  1. **Nothing connects the two forms.** The switch replaces one by the other, so the page never shows that a sentence stands for a run of instructions.
+  2. **The list doesn't answer the button.** The step asks for "Next instruction". Its three presses go from `GET` to `DIV`, which all belong to sentence 1, so the bright sentence never moves. The step ends without any change in the list. Lesson 2, step 3, asks for the same three presses in the same program.
+  3. **The card and the sentence don't match.** The card says that the program divided 744 by 48; the sentence only says "Find its x and y, at the middle of the pixel".
+- **Options:**
+  - **A. One list: the sentences are headings over their instructions, and can be folded.** The switch goes. Each sentence is a heading, with its instructions indented below it. A heading folds and unfolds its part, as in a code editor, and one button folds or unfolds all. A folded heading says which lines it hides ("15–35"), and is bright while the warp is in it.
+    - Pros: a program at first sight, explained where the question comes up; "Next instruction" moves a line each time; the overview of U15 stays, as the folded list, and now it is clear what it is an overview of; all sentences are used as they are.
+    - Cons: the open list is longer (52 lines and 7 headings for the pixels), so less of it is in sight; the keys and the words for screen readers need a new design, since a heading isn't a line that can be marked.
+  - **B. Keep the switch, but begin with "Instructions",** in all lessons, and give "Plain words" a clearer name, such as "Summary".
+    - Pros: least work; answers cause 2.
+    - Cons: cause 1 stays, one press further away; a beginner first meets 52 lines of assembly with a few short comments, the cliff that the review of v0.0.5 found.
+  - **C. Instructions only, and one line of explanation under them,** the sentence for the line that runs or is marked.
+    - Pros: the simplest list; always in sight; little to build.
+    - Cons: no overview of the program; the sentence is far from its instructions, and doesn't show where its part begins and ends.
+- **With A, the lessons change too:**
+  - Lesson 1, step 1, and lesson 2 open the list unfolded. The first card says how to read it: "In its program, each line is one instruction, and each heading says what the lines below it are for."
+  - Lesson 1, step 2, plays 12 rounds of a loop that is longer than the panel, and the open list would jump up and down. It begins folded, now that the learner has seen what is under a heading, and its card says so.
+  - The first sentence of the pixels' program is split where step 1 ends: "Which pixel is mine? Divide my number by the picture's width: x is what is left over, y is the result.", and "Move to the middle of the pixel."
+  - Lesson 3, step 1, no longer says "From now on you see the program … as instructions".
+- **Links** (P12): `code=plain` comes to mean "all folded", so links made with v0.1.0 still work. A marked sentence becomes the first line of its part.
+- **Recommendation:** A.
+- **Decision:** A, with one addition: each heading looks like a real comment (`; …`), in the font and color that code editors give comments, and folding looks as it does in VS Code. (owner, 2026-12-31) This replaces the switch of U15 and U16, and the last point of U34.
+- **As built:**
+  - **The margin is an editor's:** the warps' marks where breakpoints would be, then the number, then the arrow, then the code. A comment has `;` (`;;` since U66) at the head of each of its lines, and the instructions are indented under it along a thin line. A folded part is its comment with "⋯" after it, on a slightly lighter ground. Which lines it hides is in the tip of "⋯", as an editor has no such numbers in the text.
+  - **The arrows are always there,** where VS Code by default shows them only under the pointer: a phone has none, and a beginner wouldn't look for them.
+  - **The green** is that of VS Code's comments, `#6a9955`, made lighter (`#86ad73`) so that it reaches a contrast of 4.5 on the line that runs. It is far enough from the teal of a running warp. (The comments at the ends of lines had it too, until U66.) The instructions' columns line up as in the source.
+  - **A step unfolds the part that it leads to** (owner, 2026-12-31). "Next instruction" goes from instruction to instruction, so with all parts folded the list could stay the same for 20 presses, the testers' confusion again. So "Next" and "Previous instruction" and a cycle on or back unfold the part in which the selected warp is then, as a debugger does. It stays open afterward, so that the lines above don't jump. Playing unfolds nothing, since the list would jump with every round of a loop, and a part folded by hand stays folded until the next step.
+  - **Selecting a comment folds or unfolds it.** Only instructions can be marked; folding a part takes a mark in it away. The keys are those of a tree: Left folds, Right unfolds.
+  - **Links:** which parts are folded is in a link only if all are. An old link's sentence counts from before the first comment of the pixels' program was split, and the page allows for that.
+  - **On a phone,** lesson 1 now begins with the program, not with the numbers, since its card speaks of the program's lines.
+
+### U65. Comments at the ends of lines that are cut off
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Found by the owner (2026-12-31). The code panel is as wide as the window lets it be, 303 px on a laptop, and comments at the ends of its lines are cut off with "…". On a laptop 1,366 px wide that is 28 of the cube's 35 comments; on a phone, 6 of the 9 in the pixels' program. No instruction is cut. U64 made it worse: the comments are in the wider code font now, and the instructions are indented and stand in columns. The whole comment is in a tip under the pointer, which a phone doesn't have and nothing hints at. The numbers beside the program show it for the instruction that runs, and only for that one.
+- **Options:**
+  - **A. A comment that doesn't fit goes on lines of its own, above its instruction,** as programmers write a long one. One that fits stays at the end of its line.
+    - Pros: everything can be read at once, at every size, with nothing to press; still looks like code.
+    - Cons: a longer list: 13 lines more for the pixels' program on a laptop (16%), 12 for the triangles' (7%).
+  - **B. An edge to drag, to make the panel wider.**
+    - Pros: the reader decides; the dock has one already.
+    - Cons: isn't enough. The longest comments need about 200 to 260 px more, nearly twice the panel, which on a laptop leaves too little for the numbers; on a phone there is nothing to widen. One more edge, and one more thing to keep and to put in links.
+  - **C. The list scrolls sideways,** as a code editor does at first.
+    - Pros: little to build.
+    - Cons: the comments stay hidden until one scrolls, and then the start of the line is gone; awkward on a phone.
+  - **D. Shorter comments in the kernels.**
+    - Pros: nothing to build.
+    - Cons: on a laptop about ten characters are left after an instruction, too few to explain anything.
+- **Recommendation:** A. B can still come later, as a convenience.
+- **Decision:** A. The comments in the kernels stay in English in every language, as is usual where programming is taught. (owner, 2026-12-31)
+- **As built:** in the style sheet alone: a comment that doesn't fit wraps to above its instruction, so it follows the panel's width by itself. The band of the line that runs is on the instruction only; the outline of a marked line holds its comment too.
+
+### U66. Two kinds of comments in a program
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** The program shows two kinds of comments (owner, 2026-12-31). A *section's* comment says what the lines under it are for, folds them away, and is in the reader's language. A *line's* comment belongs to one instruction, doesn't fold, and is in English. Both look the same, and since U65 both can stand on lines of their own. Lesson 1 says "each green comment says what the lines below it do", which is wrong for a green `; pixel x`.
+- **Options:**
+  - **A. The sign only:** `;;` for a section and `;` for a line, both green. Assembly and Lisp programmers use the number of semicolons in this way.
+    - Pros: a convention of real code; no new color.
+    - Cons: easy to overlook.
+  - **B. The sign, and gray for a line's comment.** Sections stay green. Gray comments are as usual in editors as green ones.
+    - Pros: told apart at a glance; what one reads first stands out, and the details step back; the lesson's "green comment" is right again; both colors are there already.
+    - Cons: a line's comment is no longer in VS Code's green.
+  - **C. The sign, sections in bold, a line's comment in italics,** all green.
+    - Pros: all comments keep one color.
+    - Cons: whole sentences in bold are heavy, and outweigh the instructions; italics of 12 px are harder to read.
+- **Recommendation:** B.
+- **Decision:** B. (owner, 2026-12-31)
+- **As built:** the gray is that of remarks everywhere on the page, `#8fa2a6`, and one step lighter on the line that runs, for its contrast there.
+
+### U67. What a lesson leaves behind
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found by the owner (2026-12-31). Whoever opens lesson 1 and leaves it finds "Cube on a simple processor" outside, with that GPU in the address, so a refresh doesn't help. The page had one state for what runs: each step replaced it and wrote it into the address, and leaving put nothing back. So one's own choice was lost too, such as the network on a changed Big GPU. The step's playing speed, folding and core pane stayed as well. And the dialog, whose button in the top bar is off in a lesson, could still be opened from Get started.
+- **Decision** (owner, 2026-12-31): leaving a lesson changes nothing outside of it. The simple processor is then named in lessons only, and needs no place in the dialog.
+- **As built:** The page keeps two choices: the reader's own, which the address always names, and what runs now, which in a lesson is the step's.
+  - **Leaving** brings back the reader's program and GPU, the speed, the folding, the core pane, the close-up and the selected pixel. If the step ran just what the reader has, the stage stays as it is; if not, the reader's GPU begins again at full speed. A moment that was frozen before the lesson isn't brought back.
+  - **A refresh in a lesson,** or a link to a moment that is followed there, also comes to the reader's own GPU.
+  - **"A simple processor"** is a name for lessons only. Who sets 1 core, 1 lane and 1 warp in the dialog sees "Cube on the Standard GPU, changed". So do old links that a lesson left in the address.
+  - **In a lesson** Get started's button for the dialog is off too.
+  - `tools/try-links.mjs` goes into and out of all eight lessons from three setups.
+
+### U68. Resetting the settings of a GPU
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Asked by the owner (2026-12-31). When the title says "on the Standard GPU, changed", the dialog has no way to undo the changes at once. One can set each list back to the value marked "as on the Standard GPU", or choose another GPU and then the first again, which nobody would guess. Pressing the chosen GPU again does nothing.
+- **Options:**
+  - **A. A button in the settings' part, "Reset to Standard",** with the name of the chosen GPU. It is off when nothing differs. It sets the lists back; Run applies it, and Cancel doesn't.
+    - Pros: says what it does, right where the changes are; also shows at a glance whether anything is changed; works with keys and on a phone.
+    - Cons: one more button and one more text in ten languages.
+  - **B. Pressing the chosen GPU's card again resets its settings.**
+    - Pros: nothing to add.
+    - Cons: nothing says so; a stray press loses one's settings; keys can't do it, since a chosen radio button can't be chosen again.
+  - **C. A fourth card, "Your own",** which is chosen as soon as a setting is changed. Choosing Standard is then always the real one.
+    - Pros: the cards always say exactly what runs.
+    - Cons: a longer dialog; loses "Standard, but with one thing changed", which is what the settings are for.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** beside the text over the settings, or under it on a phone. After a press the button is off, so the focus goes on to Run.
+
+### U69. Where one is in a lesson, and where Next is
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** More than one early tester found the buttons in the Lessons tab unclear, above all with the dock below the machine (2026-12-31).
+  - **Which lesson, which step?** In a wide dock the lesson's name stands in the middle of a row, between Next and "Restart lesson", and below 860 px it is only "Lesson 1". On a phone it is scrolled out of sight. A step that is done has a check mark in place of its number.
+  - **Where is Next?** It is the button that is pressed most. In a wide dock it is in the middle of that row, about 350 px to the left of "Do it for me" and above it; beside the machine it is above the text, and "Do it for me" is below it.
+  - **"Repeat step" comes where "Do it for me" was:** in the same corner of the card, 17 to 50 px away; on a phone the two overlap. A second press there, meant to go on, starts the step again.
+- **In all options:** the lesson's name comes first, at the left. Numbers stay, and a done step has a small check mark at its circle. The step's title begins with its number.
+- **Options:**
+  - **A. Where one is at the top, the way on at the bottom.** The top row has the lesson's name, with "Restart lesson" and "Leave" at its right end. The row of the steps moves to the dock's bottom edge and stays there: the numbers at the left, Back and Next at the right, so Next is always in the dock's bottom right corner. "Repeat step" is a quiet button beside "Done.", at the top of the card. While a lesson is open, the tab says "Lesson 1", so that it is known also where the top row has scrolled away.
+    - Pros: Next has one place in every step and at every size, where reading ends and near "Do it for me"; nothing takes the place of a button that was just pressed; usual for step-by-step guides; the row isn't a new one, so a phone loses no room for text, and the card of a done step is a row shorter.
+    - Cons: beside a tall machine, Next is far below a short text; a wide dock has the lesson's name in a row of its own, so its text begins to scroll a little earlier.
+  - **B. All in one row at the top,** in a better order: the name, the numbers, the two icons, and Next at the far right. "Repeat step" as in A.
+    - Pros: least change; saves a row in a wide dock.
+    - Cons: Next is still above the text, away from where reading ends; a wide row of ten things; "Restart lesson" and "Leave" have only icons; in a narrow dock nothing changes for Next.
+  - **C. Next in the card,** in the corner where "Do it for me" was, with "Repeat step" at the left.
+    - Pros: Next is where one has just pressed or read.
+    - Cons: it moves with the length of the text, and can be out of sight in a low dock; a double press on "Do it for me" skips the result; no Next for steps that were done before.
+- **This changes [U38](#u38-where-a-lessons-buttons-are).** Its option B, Next at the bottom, was turned down since it takes a second fixed row. In A the one fixed row moves, and none is added.
+- **Recommendation:** A. On a lesson's last page, Next should then go on to the next lesson, instead of being off.
+- **Decision:** A, with Next leading to the next lesson. The check mark needs another background than the light circle of the current step. (owner, 2026-12-31)
+- **As built:**
+  - The check mark stands on a small disc in a middle tone, with a gap around it, the same on light and dark circles.
+  - In a dock under about 300 px, the numbers stand over Back and Next, which keep their corner. A scroll bar that comes doesn't move them.
+  - Under 540 px, "Restart lesson" and "Leave" are icons with their names as tips, and a long lesson's name takes two lines.
+  - The lesson's row scrolls away only where a dock has under 200 px for its text, as on a phone, or where the card is too long.
+  - On a lesson's last page, the button that names the next lesson stays, but Next is the filled one.
+  - `tools/try-lessons.mjs` fails if Next moves in any step, or if "Repeat step" comes where "Do it for me" was.
+
+### U70. Pictures too long to be recorded whole
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found in the code review for v1.0.0. A recording is kept below 64 MB by dropping its beginning. The page didn't know: on a GPU with 1 core, 1 lane, 1 warp and 32 channels, a pixel written before the recording counted as not done even at the end (959 of 1,440), and Home showed an empty core. Of 288 small GPUs that the dialog can make, this happens on 12 with the cube and on 50 with the network.
+- **Options:**
+  - **A. The time begins with the recording, and the page says so.**
+    - Pros: honest; little to change; no more memory.
+    - Cons: what happened before can't be seen.
+  - **B. Record everything,** whatever it takes.
+    - Pros: nothing is missing.
+    - Cons: hundreds of MB for one picture, on phones too.
+  - **C. Take such GPUs out of the dialog.**
+    - Pros: simple.
+    - Cons: fewer things to try, and an address can still name them.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** the last store to each address stays when its cycles are dropped. So every pixel, and the thread that made it, is right in every cycle. `tools/try-faults.mjs` tries it.
+
+### U71. When a program stops with an error
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found in the code review for v1.0.0. The engine reports an error with its launch, thread, line and cycle, but the page never showed it: it ran the same failing picture again and again, and Freeze threw an exception. No program of ours fails, except on 3 of 288 small GPUs that the dialog can make: there the network took more than the 10 million cycles after which a launch is stopped.
+- **Options:**
+  - **A. Show every error on the page, and raise the limit,** so that every GPU in the dialog gets to the end.
+    - Pros: nothing fails without a word; ready for learners' own programs in v1.1.
+    - Cons: six new texts in ten languages; an endless loop takes twice as long to stop.
+  - **B. Only raise the limit.**
+    - Pros: a one-line change.
+    - Cons: any other error still leaves the page repeating itself.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** the page freezes the picture that failed, in its last cycle, with the thread selected. The limit is 20 million cycles; the slowest GPU needs 14.2 million. `tools/try-faults.mjs` tries a bad address, a jump past the end and an endless loop.
+
+### U72. The lessons, as a teacher sees them
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The owner asked for a review of the lessons as a teacher of computer architecture, or of an introduction to neural networks, would do it: are the order, the content and the controls right for a class, and for students on their own? Nothing new is to be taught. What the review found, the owner's own observations first:
+  1. *Words:* many could be pressed for their meaning only after they had come up before: "cycle" in lesson 0's first result, explained two steps later. In tasks, results, questions and on last pages, none could.
+  2. *Steps that don't follow from each other:* after the timeline came a race with a simple processor, without a word on why. This was so in most lessons.
+  3. *Tasks that are hard to carry out:* "Drag along the timeline" began with its line at the very end, where it is hardly seen. "Go one pixel to the right" needs a press on a pixel that is 3 px wide on a phone. "Find a cycle in which all four cores run" didn't say how.
+  4. *Hard ideas got one question or none:* why threads in lanes must go together, why more warps help, what one neuron can't do, what a network learns from.
+  5. *Else:* the third slider of the neuron had no name, though every textbook has one, the bias. "Draw the cube" could be below the edge of a low dock.
+- **Options for the questions:**
+  - **A. A step of its own, "Check yourself", before the end of a lesson:** two or three questions, one at a time, each with the reason.
+    - Pros: every idea of the lesson is there by then, so a question can ask about a new case; a class can stop there and discuss; the other steps stay short.
+    - Cons: four more steps.
+  - **B. A question after each step that explains something.**
+    - Pros: right where the idea is.
+    - Cons: the steps get longer; asked right after the text, it checks memory, not understanding.
+  - **C. All questions in one test after lesson 7.**
+    - Pros: the lessons stay as they are.
+    - Cons: late, and easily left out.
+- **Recommendation:** A, only in lessons 2, 3, 5 and 6, which have the hard ideas.
+- **Decision:** A; what the review finds is to be fixed. No new content; more questions only for a few core ideas, and interesting ones where possible. (owner, 2026-12-31)
+- **As built:**
+  - 11 questions, about pizzas in an oven, eight different programs, or a friend's large GPU. Their facts are computed or measured, and tests check them against the machine.
+  - Every step's text begins with why it comes now. The limit before a task went from 45 words to 50 for this. The lessons take 1 to 2 minutes more where there are questions.
+  - A word can be pressed wherever it first comes up in a step, and its meaning opens under that paragraph. A test checks the marks in English, and that every language has the same ones.
+  - The timeline's line has a handle while a step asks to drag it, and begins at 80% of the pixels. Arrows go from pixel to pixel, in lessons 1 and 5. In lesson 4, "Play" is the control to use, and the task says so.
+  - The third slider is called the bias where the neuron is explained.
+
+### U73. Opening any step of a lesson
+
+- **Priority:** P1 · **Status:** Deferred (until after v1.0.0)
+- **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). In class, a teacher wants to show one step, such as lesson 3's four warps, or give a link to it. Now a step opens only after those before it are done, and a link leads to the lesson, not to the step ([U12](#u12-lessons-steps-tasks-guesses-and-comparisons), [U43](#u43-links-to-a-lesson-or-a-cycle)).
+- **Options:**
+  - **A. A link may name the step,** `#lesson=wait/4`, and it opens, without marking the ones before as done. The circles stay as they are.
+    - Pros: a class starts where the teacher wants; who learns alone is still led step by step.
+    - Cons: one more field in the public addresses.
+  - **B. Every circle can be pressed from the start.**
+    - Pros: simplest to find.
+    - Cons: easy to skip what the next step builds on; against "a lesson can't be finished by pressing Next".
+  - **C. Leave it.**
+    - Pros: nothing to do; "Do it for me" gets to any step in under a minute.
+    - Cons: a minute in front of a class is long.
+- **Recommendation:** A.
+- **Decision:** not needed for now; C until then. (owner, 2026-12-31)
+
+### U74. The textbook's names for what the lessons show
+
+- **Priority:** P2 · **Status:** Decided
+- **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). The lessons explain some ideas without the name that a course uses, so students may not see that it is the same thing: SIMT (threads in lanes that share an instruction), latency (how long the memory takes), gradient descent (moving each weight where the error gets smaller), mini-batch. It would be new content, though little, which U72 left out.
+- **Options:**
+  - **A. One line on a lesson's last page:** "In a textbook: SIMT, latency."
+    - Pros: no step gets longer; a bridge to the course.
+    - Cons: names without an explanation.
+  - **B. In the words' meanings,** where they can be pressed.
+    - Pros: beside the explanation.
+    - Cons: only who presses sees it.
+  - **C. Leave it** to the teacher.
+    - Pros: plain words stay plain.
+    - Cons: who learns alone doesn't get the names to search for.
+- **Recommendation:** B, and References could list them later.
+- **Decision:** B. (owner, 2026-12-31)
+- **As built:** SIMT is in the meaning of "warp", latency in "memory channel", gradient descent in "training step", and mini-batch in "batch". References lists the same meanings, so the names are there too. Our network learns from all 64 points in each step, so its batch isn't a mini-batch, and the text says so. Languages with a word of their own give the English one beside it, where students will meet it.
+
+### U75. How the page introduces itself to search engines
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Step 4 of the [plan](mvp-plan.md#v100-step-by-step): the page loses "preview", and search engines may list it. Its title and description are what they show, and what a link to the page shows when it is shared.
+- **Options for the title:**
+  - **A.** "Glass GPU: a GPU simulator in your browser": says what it is.
+  - **B.** "Glass GPU: learn how a GPU works, in your browser": says what it is for.
+  - **C.** "Glass GPU: see inside a GPU, cycle by cycle": few would search for it.
+- **Recommendation:** A, with a description that begins "Learn how a GPU works by looking inside one."
+- **Decision:** A and B together, with the recommended description, and in step with the README's first paragraph and the repository's description. (owner, 2026-12-31)
+- **As built:**
+  - The title is "Glass GPU: a GPU simulator for learning, in your browser": short enough to be shown whole. How a GPU works is in the description, so the two don't repeat each other.
+  - The README's first paragraph says the same in a few more words. The repository's description stays as it is: it begins with "GPU simulator in your browser", and adds the lessons and their topics, which the other two leave out.
+  - All addresses of the page count as one for search engines, whatever language, GPU or lesson they name. What they list is in English.
+  - A shared link shows `screenshots/social.jpg`, which `tools/shots.mjs --readme` takes with the README's pictures. The same picture is for the repository's links; the owner uploads it on GitHub.
 
 ---
 

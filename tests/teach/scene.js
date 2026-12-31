@@ -3,7 +3,7 @@
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { disassemble } from "../../js/gpu/asm.js";
-import { BUDGET, RUNS, builtOf, configOf, costOf, searchOf } from "../../js/ui/gpu.js";
+import { BUDGET, RUNS, builtOf, configOf, costOf, searchOf } from "../../js/run/gpu.js";
 import { PIXEL } from "../../js/teach/lessons.js";
 import { createPlayer } from "../../js/teach/player.js";
 import { learned, stepsBefore } from "../../js/workloads/mlp.js";

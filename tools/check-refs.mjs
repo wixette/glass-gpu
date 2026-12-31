@@ -28,9 +28,9 @@ const LOCAL_PATH = [
   /\b[A-Za-z]:\\Users\\[^\\\s]+\\/, // C:\Users\name\…
 ];
 
-/** Problems in one file's text that do not depend on other files: private names, local paths. */
+/** Problems in one file's text that do not depend on other files: private names, local paths. @param {string} file @param {string} text */
 export function checkText(file, text) {
-  const problems = [];
+  /** @type {string[]} */ const problems = [];
   text.split("\n").forEach((line, i) => {
     const lower = line.toLowerCase();
     for (const name of PRIVATE) {
@@ -43,9 +43,9 @@ export function checkText(file, text) {
   return problems;
 }
 
-/** Link targets in Markdown or HTML text, with their line numbers (fenced code blocks skipped). */
+/** Link targets in Markdown or HTML text, with their line numbers (fenced code blocks skipped). @param {string} file @param {string} text */
 export function linkTargets(file, text) {
-  const out = [];
+  /** @type {{target: string, line: number}[]} */ const out = [];
   const md = file.endsWith(".md");
   let fenced = false;
   text.split("\n").forEach((line, i) => {
@@ -64,9 +64,9 @@ export function linkTargets(file, text) {
   return out;
 }
 
-const external = (t) => /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(t) || t === "";
+const external = (/** @type {string} */ t) => /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(t) || t === "";
 
-/** Relative links that leave the repository or point at nothing. */
+/** Relative links that leave the repository or point at nothing. @param {string} root @param {string} file @param {string} text */
 export function checkLinks(root, file, text) {
   const problems = [];
   for (const { target, line } of linkTargets(file, text)) {
@@ -92,14 +92,16 @@ const LINKED = /\.(md|html)$/;
 const SELF = new Set(["tools/check-refs.mjs", "tools/check-refs.test.mjs"]);
 const MAX_BYTES = 4 * 1024 * 1024;
 
+/** @param {Buffer} buf */
 function isBinary(buf) {
   return buf.subarray(0, 8192).includes(0);
 }
+/** @param {string} text */
 function isLfsPointer(text) {
   return text.startsWith("version https://git-lfs.github.com/spec/");
 }
 
-/** Check every tracked or trackable file under root; returns the problems found. */
+/** Check every tracked or trackable file under root; returns the problems found. @param {string} root */
 export function checkRepository(root) {
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { cwd: root })
     .toString()

@@ -5,7 +5,7 @@
 // workload, and touches no page, so the tests use it as it is.
 import { floatOf } from "../gpu/bits.js";
 import { STATE } from "../gpu/machine.js";
-import { createTrace } from "../gpu/trace.js";
+import { createTrace, lowerBound } from "../gpu/trace.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {import("../gpu/trace.js").Recording} Recording */
@@ -49,11 +49,11 @@ export const NEAREST = [STATE.issued, STATE.full, STATE.ready, STATE.result, STA
 
 /**
  * @param {Config} config
- * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null}} result  from the session's `freeze`
+ * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null, failure?: import("../run/session.js").FrameResult["failure"]}} result  from the session's `freeze`
  * @param {Described} workload
  * @param {object} params  the workload's
  */
-export function frozenFrame(config, { recording, watched }, workload, params) {
+export function frozenFrame(config, { recording, watched, failure = null }, workload, params) {
   const trace = createTrace(config, recording), { first, end } = trace, { cores, warps } = config;
   const threads = trace.launches.map((_, l) => trace.threadsOf(l));
   const stores = trace.launches.map((_, l) => trace.storesOf(l));
@@ -92,7 +92,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
     for (let r = 0; r < region.count; r++) {
       const at = keys.map((w) => when[r * region.stride + w]);
       // what the CPU wrote is there from the start
-      appears[r] = !region.by ? first : at.includes(-1) ? -1 : Math.max(...at);
+      appears[r] = !region.by ? 0 : at.includes(-1) ? -1 : Math.max(...at);
       by[r] = writer[r * region.stride + keys[0]];
     }
     /** @type {Held} */
@@ -137,10 +137,10 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
   let longest = 0;
   for (let r = 0; r < requests.queued.length; r++) if (requests.accepted[r] >= 0) longest = Math.max(longest, requests.accepted[r] - requests.queued[r]);
   /** The first request that can still be waiting or on its way in a cycle. @param {number} cycle */
-  const oldest = (cycle) => lower(requests.queued, cycle - longest - latency - 1);
+  const oldest = (cycle) => lowerBound(requests.queued, cycle - longest - latency - 1);
   /** The last instruction a warp place issued at or before a cycle, as a row of `issues`, or -1. @param {number} place @param {number} cycle */
   const lastIssue = (place, cycle) => {
-    for (let i = lower(issues.cycle, cycle + 1) - 1; i >= 0 && issues.cycle[i] >= first; i--) if (issues.warp[i] === place) return i;
+    for (let i = lowerBound(issues.cycle, cycle + 1) - 1; i >= 0 && issues.cycle[i] >= first; i--) if (issues.warp[i] === place) return i;
     return -1;
   };
 
@@ -156,7 +156,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
     // the blocks of the launch, in the order cores took them
     /** @type {{core: number, taken: boolean, now: boolean}[]} */ const queue = [];
     let given = 0;
-    for (let i = lower(blocks.cycle, info.start); i < blocks.cycle.length && blocks.cycle[i] < info.end; i++) {
+    for (let i = lowerBound(blocks.cycle, info.start); i < blocks.cycle.length && blocks.cycle[i] < info.end; i++) {
       const taken = blocks.cycle[i] <= cycle;
       queue.push({ core: blocks.core[i], taken, now: recent(blocks.cycle[i]) });
       if (taken) given += blocks.threads[i];
@@ -214,11 +214,19 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
       }
       return null;
     },
-    /** The cycle to see a thread at work in: its last store, or where it begins if it stored nothing. @param {Thread} th @returns {number} */
+    /** Was a thread over before the recording begins? Then it can't be seen at work. @param {Thread} th */
+    isEarly: (th) => th.made >= 0 && th.made < first,
+    /**
+     * The cycle to see a thread at work in: its last store, or where it begins if it stored nothing.
+     * If that is before the recording begins, the first cycle there is.
+     * @param {Thread} th @returns {number}
+     */
     workOf(th) {
       const at = this.lastStore(th);
-      return at >= 0 ? at : th.begun;
+      return Math.max(first, at >= 0 ? at : th.begun);
     },
+    /** What stopped the GPU in the last cycle, if anything did. */
+    failure,
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** Which core made each pixel, -1 if none did. */
     coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),
@@ -243,7 +251,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
     width: image?.region.kind === "image" ? image.region.width : 0,
     height: image?.region.kind === "image" ? image.region.count / image.region.width : 0,
     image,
-    /** How much of the time the cores issued an instruction, from 0 to 1. */
+    /** How much of the recorded time the cores issued an instruction, from 0 to 1. */
     busy: issued / Math.max(1, (end - first) * cores),
     /** A core's look in a cycle. @param {number} cycle @param {number} core */
     coreState: (cycle, core) => coreStates[(cycle - first) * cores + core],
@@ -258,7 +266,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
      */
     lastStore(th) {
       const { requests, accesses } = recording, info = trace.launches[th.launch];
-      for (let r = lower(requests.queued, info.end) - 1; r >= 0 && requests.queued[r] >= info.start; r--) {
+      for (let r = lowerBound(requests.queued, info.end) - 1; r >= 0 && requests.queued[r] >= info.start; r--) {
         if (!requests.store[r]) continue;
         const stop = r + 1 < requests.access.length ? requests.access[r + 1] : accesses.thread.length;
         for (let a = requests.access[r]; a < stop; a++) if (accesses.thread[a] === th.thread) return requests.queued[r];
@@ -359,12 +367,6 @@ export function givenPoints(workload, params) {
   return mine.flatMap((r) => Array.from({ length: r.count }, (_, k) => pointOf(/** @type {import("../workloads/regions.js").Points} */ (r), k, read)));
 }
 
-/** @param {ArrayLike<number>} a @param {number} v  the first place where a[i] >= v, in a sorted array */
-function lower(a, v) {
-  let lo = 0, hi = a.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
-  return lo;
-}
 
 /** @typedef {ReturnType<typeof frozenFrame>} Frozen */
 /** @typedef {ReturnType<Frozen["chipAt"]>} Chip */

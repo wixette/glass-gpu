@@ -12,7 +12,7 @@
 // only be in the way. tools/try-offline.mjs tries it.
 
 // pnpm stamp writes these two (tools/stamp.mjs).
-const VERSION = "0.1.0";
+const VERSION = "1.0.0";
 const FILES = [
   "./",
   "css/fonts.css",
@@ -47,6 +47,7 @@ const FILES = [
   "js/main.js",
   "js/run/client.js",
   "js/run/files.js",
+  "js/run/gpu.js",
   "js/run/session.js",
   "js/run/worker.js",
   "js/scene/laptop.js",
@@ -62,7 +63,6 @@ const FILES = [
   "js/ui/dropdown.js",
   "js/ui/fade.js",
   "js/ui/frozen.js",
-  "js/ui/gpu.js",
   "js/ui/laptop.js",
   "js/ui/lessons.js",
   "js/ui/link.js",
@@ -99,6 +99,8 @@ const FILES = [
   "vendor/three/examples/jsm/controls/OrbitControls.js",
 ];
 
+/** This script, as what it is: the type check knows only pages. */
+const worker = /** @type {any} */ (self);
 const HOME = new URL("./", self.location.href).href;
 // other simulators of the series are on the same site, with copies of their own
 const OURS = "glass-gpu ", CACHE = OURS + VERSION;
@@ -114,8 +116,20 @@ const copyOf = async (url) => (await caches.open(CACHE)).match(url);
 /**
  * The page that was opened last came from the network, and is of another version: the files that
  * have no version in their names, which are the Worker's, must then come from there too.
+ * The browser may stop this script between two of them, so the cache keeps it as well.
+ * @type {boolean | null}  null: this script has just been started again
  */
-let other = false;
+let other = null;
+const MARK = `${HOME}?other-version`;
+const isOther = async () => (other ??= !!(await copyOf(MARK)));
+/** @param {boolean} is */
+async function opened(is) {
+  other = is;
+  try {
+    const cache = await caches.open(CACHE);
+    await (is ? cache.put(MARK, new Response("")) : cache.delete(MARK));
+  } catch { /* no room: it is known for as long as this script runs */ }
+}
 
 self.addEventListener("install", (/** @type {any} */ e) => {
   e.waitUntil((async () => {
@@ -126,14 +140,14 @@ self.addEventListener("install", (/** @type {any} */ e) => {
       if (!r.ok || (url === HOME && !isOurs(await r.clone().text()))) throw new Error(`${url} isn't there in version ${VERSION}`);
       await cache.put(url, r);
     }));
-    await self.skipWaiting();
+    await worker.skipWaiting();
   })());
 });
 
 self.addEventListener("activate", (/** @type {any} */ e) => {
   e.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith(OURS) && name !== CACHE) await caches.delete(name);
-    await self.clients.claim();
+    await worker.clients.claim();
   })());
 });
 
@@ -147,13 +161,13 @@ async function page(request) {
   });
   try {
     const { r, ours } = await Promise.race([network, new Promise((_, late) => setTimeout(late, PATIENCE))]);
-    other = !ours;
+    await opened(!ours);
     return r;
   } catch {
     const copy = await copyOf(HOME);
     if (!copy) return fetch(request);
     network.catch(() => {});
-    other = false;
+    await opened(false);
     return copy;
   }
 }
@@ -163,5 +177,7 @@ self.addEventListener("fetch", (/** @type {any} */ e) => {
   if (request.method !== "GET") return;
   if (request.mode === "navigate") {
     if (url === HOME || url === `${HOME}index.html`) e.respondWith(page(request));
-  } else if (KEPT.has(url) && (v ? v === VERSION : !other)) e.respondWith(copyOf(url).then((copy) => copy ?? fetch(request)));
+  } else if (KEPT.has(url) && (!v || v === VERSION)) {
+    e.respondWith((async () => (!v && await isOther() ? undefined : copyOf(url)))().then((copy) => copy ?? fetch(request)));
+  }
 });

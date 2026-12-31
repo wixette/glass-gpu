@@ -52,7 +52,7 @@ A **kernel** is a program written for one **thread**. A launch runs it in many t
 | 6 | `%core` | The core it runs on |
 | 7 | `%clock` | Cycles since the launch started |
 
-The last four depend on the machine. They are for looking at it, for example to color each pixel by the core that drew it. A kernel that uses them for anything else gives different results on different presets.
+The last four depend on the machine. They are for looking at it, for example to color each pixel by the core that drew it. A kernel that uses them for anything else gives different results on different presets. So do `%thread`, `%block` and `%blocksize` if the launch names no block size: it then gets the largest that a core has room for.
 
 ## 2. Instruction formats
 

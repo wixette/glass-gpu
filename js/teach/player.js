@@ -12,16 +12,17 @@
  * What is kept of a step. `values` are the numbers of its last text, as they were measured
  * when it was done, so that the text stays true when the learner goes on from there.
  * `best` is the fewest cycles that a GPU of the learner's own has needed (U36).
+ * `hits` are the questions of a quiz that were answered right.
  * It outlasts a visit: a step that is opened again begins anew, and `done` only says that Next is open there.
- * @typedef {{done?: boolean, guess?: number, hit?: boolean, best?: number}} Entry
+ * @typedef {{done?: boolean, guess?: number, hit?: boolean, hits?: number, best?: number}} Entry
  */
-/** What has happened since the step was opened; `right` is the guess that was the right one. @typedef {{done?: boolean, guess?: number, right?: number, values?: Values}} Visit */
+/** What has happened since the step was opened; `right` is the guess that was the right one. A quiz is at its question `asked`, with an answer for each one so far. @typedef {{done?: boolean, guess?: number, right?: number, values?: Values, asked?: number, answers?: number[]}} Visit */
 /** The lessons that a log is about: those before v0.0.6 were others, so what was kept of them says nothing here. */
 const EDITION = 2;
 /** What is kept between visits. @typedef {{edition: number, entries: Record<string, Entry>, last: {lesson: number, step: number} | null}} Log */
 
 /** Numbers that every text can use: the GPU's and the picture's. @param {Scene} s @returns {Values} */
-export function common(s) {
+function common(s) {
   const { cores, lanes, warps, channels, latency, alu } = s.config;
   const width = s.view?.width ?? 0, height = s.view?.height ?? 0;
   return { cores, lanes, warps, channels, latency, alu, width, height, pixels: width * height };
@@ -90,7 +91,19 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
     /** @param {number} k */
     guess(k) {
       const s = step();
+      if (s?.kind === "quiz" && ready && s.answers && visit.guess === undefined && k >= 0 && k < 3) {
+        const asked = visit.asked ?? 0, answers = [...(visit.answers ?? []), k], done = answers.length === s.answers.length;
+        visit = { asked, answers, guess: k, right: s.answers[asked], ...(done && { done }) };
+        // here too, the first answers are the ones that count
+        if (done) note({ done: true, ...(!entry().done && { hits: answers.filter((a, i) => a === s.answers?.[i]).length }) });
+      }
       if (s?.kind === "guess" && ready && !visit.done && k >= 0 && k < (s.options ?? 0)) visit = { ...visit, guess: k };
+    },
+    /** A quiz goes on to its next question, once this one is answered. True if it did. */
+    ask() {
+      if (step()?.kind !== "quiz" || visit.guess === undefined || visit.done) return false;
+      visit = { asked: (visit.asked ?? 0) + 1, answers: visit.answers };
+      return true;
     },
     /** Looks at the machine. True if the step has just been done. */
     update() {
@@ -123,10 +136,15 @@ export function createPlayer(lessons, scene, log, keep = () => {}) {
       if (last?.lesson === lesson && last.step < steps.length - 1) return last.step;
       return Math.max(0, steps.findIndex((_, s) => !player.isDone(lesson, s)));
     },
-    /** The lesson's guesses that were run, and how many were right. @param {number} lesson */
+    /** The lesson's guesses that were run and its questions that were answered, and how many were right. @param {number} lesson */
     guesses(lesson) {
-      const all = lessons[lesson].steps.map((_, s) => log.entries[key(lesson, s)]).filter((e) => e?.done && e.guess !== undefined);
-      return { all: all.length, hit: all.filter((e) => e.hit).length };
+      let all = 0, hit = 0;
+      lessons[lesson].steps.forEach((x, s) => {
+        const e = log.entries[key(lesson, s)];
+        if (e?.done && e.guess !== undefined) { all++; hit += e.hit ? 1 : 0; }
+        if (e?.done && x.answers) { all += x.answers.length; hit += e.hits ?? 0; }
+      });
+      return { all, hit };
     },
     /** Where a returning learner goes on: the step they were at, or the next lesson. Null when all are done. @returns {{lesson: number, step: number} | null} */
     resume() {

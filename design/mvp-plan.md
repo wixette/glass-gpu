@@ -1,6 +1,6 @@
 # The plan to v1.0.0
 
-**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22, and v0.1.0 on 2026-12-25; v1.0.0 is next.
+**Status:** agreed on 2026-12-17 ([R1 to R4](open_questions.md#r-releases)). v0.0.1 and v0.0.2 were released on 2026-12-18, v0.0.3 on 2026-12-19, v0.0.4, v0.0.5 and v0.0.6 on 2026-12-22, v0.1.0 on 2026-12-25, and v1.0.0 on 2026-12-31. The plan is done; what may follow is [below](#after-v100).
 
 v1.0.0 is the first public release (A1, A3): Get started and eight lessons, on the cube and the neural network, in ten languages. This plan says in which order it is built, and how we know that each part is done. What to build is in [gpu-architecture.md](../docs/gpu-architecture.md), [isa.md](../docs/isa.md), [app-architecture.md](../docs/app-architecture.md) and [ui-design.md](../docs/ui-design.md).
 
@@ -17,7 +17,7 @@ Each pre-release is something the owner can use and judge, on its own branch `de
 | **v0.0.5** | It learns | The neural network, sorting points and then learning to; the training loss; lessons 4 and 5 |
 | **v0.0.6** | It begins where you are | The lessons reviewed and improved for students who know a CPU but no GPU (U32 to U36), and their buttons and steps made clearer (U37 to U42) |
 | **v0.1.0** | It is ready for everyone | The 3D laptop; nine more languages; links to a lesson or a cycle; works offline; checks on slow computers, phones and with screen readers; a real README, and scripts for screenshots and videos (R6) |
-| **v1.0.0** | Public | Only corrections from the owner's review of v0.1.0; the pictures taken again, and nothing says "preview" any more (R6) |
+| **v1.0.0** | Public | No new features: corrections from early testers of v0.1.0, a review of all code and documents, the pictures taken again, and nothing says "preview" any more (R6, R7; [step by step](#v100-step-by-step)) |
 
 ### Why in this order
 
@@ -44,8 +44,62 @@ And for each one:
 | **v0.0.3** | The checks of the mockups pass on the real page: nothing moves by itself, the numbers shown can be recomputed, everything fits at all four sizes. Everything can be done by keyboard |
 | **v0.0.4** | A test plays every lesson as a learner would, and also with "Show me". No guess is given away. Every number in a lesson's text is measured by the test, not typed in |
 | **v0.0.5** | 200 training steps take less than 10 seconds. (The machine takes 1.1 seconds for them, and 9.7 with a picture of each step. The page shows at most 20 pictures a second on purpose, so there they take about 10.) The same lesson tests pass for lessons 4 and 5 |
-| **v0.0.6** | A test checks how the lessons teach: one new word in a step at most, none used before it is explained, no more than 45 words before a task. All goals of the last lesson can be reached. Early testers who know no GPU play the lessons again, once it is released |
+| **v0.0.6** | A test checks how the lessons teach: one new word in a step at most, none used before it is explained, no more than 45 words before a task (50 since v1.0.0, [U72](open_questions.md#u72-the-lessons-as-a-teacher-sees-them)). All goals of the last lesson can be reached. Early testers who know no GPU play the lessons again, once it is released |
 | **v0.1.0** | Every text exists in all ten languages and fits. The page works without a network after the first visit. Nothing flashes faster than the accessibility limit. The owner finishes a lesson on a phone. The README shows and says what a visitor can do, and one command each takes its pictures and the videos again |
+| **v1.0.0** | Everything the testers found is corrected, or put off by the owner. Nothing found in the reviews is left without an answer. No text says "preview", and search engines may list the page. The full check passes, and the owner has played every lesson, on a computer and on a phone |
+
+## v1.0.0, step by step
+
+Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The testers' findings can come at any time; the other steps go in this order, so that nothing is polished or photographed that a later step changes.
+
+1. **What early testers find in v0.1.0.** A few people try the live site, and the owner passes on what they find. Each finding goes into the table below. A fault is corrected. A question of design becomes an entry in [open_questions.md](open_questions.md), with options, for the owner to choose.
+2. **The code review,** all of it, file by file:
+   - faults, and cases that no test tries;
+   - what is no longer used, or is there twice, and comments that no longer say what the code does;
+   - the largest files, `js/ui/page.js` first: whether to divide them;
+   - safety: what comes from an address or from the browser's store is never trusted;
+   - what can't be changed after the release: the fields of links (P12), the names in the browser's store, and `sw.js`, which must always be able to replace itself;
+   - the tools and the tests, and whether the libraries are up to date.
+
+   What is found is listed for the owner first, faults apart from tidying.
+3. **The review of the documents:** that `docs/` and the README say what is true now, without repeating each other; every link; US spelling; whether a newcomer finds the way. The texts on the page too, in English first. The other languages follow what changes.
+4. **What the public sees first:**
+   - "Preview" goes from the page's title, Get started, About, the README and the comments that explain it, in all ten languages.
+   - Search engines may list the page: `noindex` goes from `index.html`.
+   - A title and a description of the page for them, and what a link to the page shows when it is shared. The words come to the owner first ([U75](open_questions.md#u75-how-the-page-introduces-itself-to-search-engines)).
+   - A picture for links to the repository, made from our screenshots. The owner uploads it, in the repository's settings on GitHub.
+5. **The pictures and clips taken again,** with the tools of R6.
+6. **The full check, and tests by hand** by the owner: every lesson once, on a computer and on a phone; Firefox, Safari and Chrome; installed and without a network; with a screen reader; coming from v0.1.0 to the new release.
+7. **The release,** when the owner asks for it. It is the first that isn't marked as a pre-release.
+
+### Found in v0.1.0
+
+| Found by | What | What became of it |
+|---|---|---|
+| Early testers | "Plain words" in the code panel isn't recognized as a program, and lesson 1 begins with it | [U64](open_questions.md#u64-a-program-that-is-recognized-as-one): one list, with comments that fold as in a code editor |
+| The owner | Comments at the ends of the program's lines are cut off | [U65](open_questions.md#u65-comments-at-the-ends-of-lines-that-are-cut-off): one that doesn't fit stands above its instruction |
+| The owner | The comments of sections and of lines look the same | [U66](open_questions.md#u66-two-kinds-of-comments-in-a-program): `;;` in green, and `;` in gray |
+| The owner | A lesson's GPU stays when the lesson is left | [U67](open_questions.md#u67-what-a-lesson-leaves-behind): the reader's own program, GPU and settings come back |
+| The owner | No way to undo the changes to a GPU at once | [U68](open_questions.md#u68-resetting-the-settings-of-a-gpu): "Reset to Standard" in the dialog |
+| Early testers | In a lesson it is unclear where one is, and Next is hard to find | [U69](open_questions.md#u69-where-one-is-in-a-lesson-and-where-next-is): the lesson's name at the top, Next always in the bottom right corner |
+
+### Found in the code review
+
+Steps 2 and 3, on 2026-12-31. All of the code, the tests, the tools and the documents were read. A second model of the GPU, written from the documents alone, agreed with the engine on thousands of random programs, and all lessons passed in Chrome, Firefox and Safari's engine.
+
+| What | What became of it |
+|---|---|
+| On a very slow GPU a picture is recorded only in part, and the page didn't know | [U70](open_questions.md#u70-pictures-too-long-to-be-recorded-whole): the time begins with the recording |
+| A program that stops with an error was run again and again, without a word; the slowest GPUs hit the cycle limit | [U71](open_questions.md#u71-when-a-program-stops-with-an-error): the page shows it, and the limit is 20 million cycles |
+| "Starting the GPU…" stayed forever if a file was missing, and all buttons gray if freezing failed | Both say what happened; the controls are free again |
+| `?gpu=toString` and the like stopped the page | The Standard GPU opens |
+| A core could show the numbers of the picture before; Play could run in two loops at once; after a restart the service worker forgot that a newer page was open | Corrected |
+| The listing lost a branch to the end of a program; `LI r0` warned twice | Corrected |
+| "1 cores", "after 1 steps" | Every language has a form for one |
+| Hardly any test looked at the page when something goes wrong | `tools/try-faults.mjs`, which GitHub runs too, and the second model as a test |
+| Sentences in the documents that had stopped being true | Corrected, and the numbers in them have tests |
+| Exports, two functions and an option that nothing used; the same search written twice; tools without a type check | Gone, or done. `js/run/gpu.js` was in `js/ui/`, though the lessons need it too |
+| `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | After v1.0.0 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
 
 ## What the design documents still lack
 
@@ -65,7 +119,7 @@ Comparing the decisions with the mockups showed some gaps. Each is settled in th
 
 ## Time
 
-The goal was one to two weeks (A1). Writing, testing and correcting should take Claude about half an hour to an hour for each release, a rough guess. So the time the owner needs to try and review each one decides the pace: with one release a day it is about a week, and two weeks leave room for surprises.
+The goal was one to two weeks (A1), and v0.1.0 was out within it. For v1.0.0 the pace is set by what early testers find, and by the time the owner needs to try and review each step.
 
 The biggest risks, and what we do about them:
 

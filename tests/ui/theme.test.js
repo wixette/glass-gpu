@@ -22,5 +22,6 @@ const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => 
 test("text can be read on every ground it stands on (WCAG AA, 4.5 to 1)", () => {
   const { well, page, panel, raised, control, hover } = THEME;
   for (const ground of [well, page, panel, raised, control, hover]) for (const ink of [THEME.text, THEME.text2, THEME.amberText]) assert.ok(contrast(ink, ground) >= 4.5, `${ink} on ${ground}`);
+  for (const ground of [well, panel, control]) assert.ok(contrast(THEME.comment, ground) >= 4.5, `${THEME.comment} on ${ground}`);
   for (const ground of [well, page, panel, raised]) assert.ok(contrast(THEME.text3, ground) >= 4.5, `${THEME.text3} on ${ground}`);
 });

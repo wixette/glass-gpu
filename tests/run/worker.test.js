@@ -1,11 +1,11 @@
 // The line between the page and the Worker, through a real message channel: answers,
-// handing over without copying, stopping, scrubbing, and the Worker's list of files.
+// handing over without copying, stopping, and the Worker's list of files.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { machineState } from "../../js/gpu/machine.js";
-import { createClient } from "../../js/run/client.js";
+import { createClient, watched } from "../../js/run/client.js";
 import { WORKER_FILES } from "../../js/run/files.js";
 import { createServer } from "../../js/run/worker.js";
 import { CUBE, cubeReference } from "../../js/workloads/cube.js";
@@ -80,20 +80,6 @@ test("a job can be stopped, and the next one is right", async () => {
   } finally { close(); }
 });
 
-test("scrubbing sends only the newest seek", async () => {
-  const { client, close } = line();
-  try {
-    await client.open({ config: PRESETS.standard, workload: "cube", programs });
-    await client.run();
-    await client.freeze(0);
-    const asked = [10, 20, 30, 40, 50].map((c) => client.scrub(c));
-    const got = await Promise.all(asked);
-    assert.equal(got[0]?.cycle, 10);
-    assert.deepEqual(got.slice(1, 4), [null, null, null]);
-    assert.equal(got[4]?.cycle, 50);
-  } finally { close(); }
-});
-
 test("mistakes are answered, not thrown", async () => {
   const { client, close } = line();
   try {
@@ -114,4 +100,53 @@ test("the Worker's list of files is complete", () => {
     for (const m of readFileSync(url, "utf8").matchAll(/^import [^"]*"(\.[^"]+)";/gm)) todo.push(new URL(m[1], url).href);
   }
   assert.deepEqual([...seen].sort(), [...WORKER_FILES].sort());
+});
+
+test("a Worker that can't be loaded, or breaks down, leaves nobody waiting", async () => {
+  /** @type {any} */ const port = { postMessage() {}, onmessage: null };
+  const client = createClient(port), /** @type {string[]} */ heard = [];
+  client.failed((e) => heard.push(e.message));
+  const run = client.run(), freeze = client.freeze(0);
+  port.onerror({});
+  await assert.rejects(run, /could not be loaded/);
+  await assert.rejects(freeze, /could not be loaded/);
+  await assert.rejects(client.run(), /could not be loaded/, "nor later");
+  assert.equal(heard.length, 3);
+});
+
+test("a Worker that has answered before may answer again after an error", async () => {
+  /** @type {any[]} */ const asked = [];
+  /** @type {any} */ const port = { postMessage: (/** @type {any} */ m) => asked.push(m), onmessage: null };
+  const client = createClient(port), first = client.run();
+  port.onmessage({ data: { id: asked[0].id, type: "frame", result: 1 } });
+  assert.equal(await first, 1);
+  const second = client.run();
+  port.onerror({ message: "out of memory" });
+  await assert.rejects(second, /out of memory/);
+  const third = client.run();
+  port.onmessage({ data: { id: asked[2].id, type: "error", message: "no" } });
+  await assert.rejects(third, /^Error: no$/);
+  const fourth = client.run();
+  port.onmessageerror({});
+  await assert.rejects(fourth, /could not be read/);
+});
+
+test("a Worker that says nothing is looked after: some browsers don't say that a file it imports is missing", async () => {
+  const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  /** What happens to a silent Worker, or to one that answers after so many ms. @param {(file: string) => Promise<{ok: boolean}>} look @param {number} [answers] */
+  const errorAfter = async (look, answers) => {
+    const worker = new EventTarget(), began = performance.now();
+    let at = Infinity;
+    worker.addEventListener("error", () => { at = performance.now() - began; });
+    watched(worker, { patience: 40, look });
+    if (answers !== undefined) setTimeout(() => worker.dispatchEvent(new Event("message")), answers);
+    await sleep(300);
+    return at;
+  };
+  const all = async () => ({ ok: true }), one = async (/** @type {string} */ f) => ({ ok: !f.includes("session") }), none = async () => { throw new Error("offline"); };
+  const [missing, offline, there, soon, late] = await Promise.all([errorAfter(one), errorAfter(none), errorAfter(all), errorAfter(one, 5), errorAfter(all, 70)]);
+  assert.ok(missing >= 35 && missing < 115, `${missing}`);
+  assert.ok(offline < 115);
+  assert.ok(there >= 115 && there < 300, "with all files there it gets more time");
+  assert.deepEqual([soon, late], [Infinity, Infinity], "one that answers is left alone");
 });

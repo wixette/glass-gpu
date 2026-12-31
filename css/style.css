@@ -22,6 +22,8 @@
   --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --t1: 12px; --t2: 13px; --t3: 14px; --t4: 16px; --t5: 21px;
   --wide: 112%;
+  /* the comments over a program's parts: the green of code editors, light enough to be read on a control */
+  --comment: #86ad73;
   /* corners: a mark, a control, a card, a frame */
   --r1: 4px; --r2: 8px; --r3: 10px; --r4: 14px;
   /* a control's height; the same everywhere but on a finger's screen */
@@ -118,6 +120,7 @@ button.invite:hover:enabled { background: rgba(255, 178, 36, .2); }
   /* in the menu, the list opens in place, under its row */
   #languages { position: static; max-height: none; padding: 0 0 4px 22px; background: none; border: 0; box-shadow: none; } #languages li { height: 40px; }
 }
+#status.failed { color: var(--text); font-weight: 600; }
 .status { padding: 0 16px; line-height: var(--status-h); font-size: var(--t2); color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- the frame: rail, stage and player are one thing; the dock is the other ---- */
@@ -234,23 +237,52 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code.inside { position: absolute; border: 1px solid var(--line); border-radius: var(--r3); overflow: hidden; }
 .code .head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 8px 6px; min-height: 0; }
 .code .nums { display: flex; flex: none; margin-left: 4px; font-size: var(--t1); color: var(--text3); }
-.code .nums span { width: 12px; text-align: center; }
+.code .nums span { flex: 1; text-align: center; }
 .code .nums .on { color: #fff; font-weight: 600; }
 .code h3 { flex: 1 1 6em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font-size: var(--t2); background: var(--well); border-block: 1px solid var(--line); }
+.code .all { height: 28px; padding: 0 10px; font-size: var(--t2); }
+/* the list, as in a code editor: a margin with the warps, the numbers and the arrows, then the code */
+.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font: var(--t1)/20px var(--code); background: var(--well); border-block: 1px solid var(--line); }
 .code ol:focus-visible { outline-offset: -2px; }
-.code li { display: flex; align-items: center; gap: 6px; min-height: 20px; padding: 0 4px; border-radius: var(--r1); color: var(--text2); white-space: nowrap; cursor: pointer; }
+.code li { display: flex; align-items: flex-start; min-height: 20px; padding: 0 4px; border-radius: var(--r1); color: var(--text2); white-space: nowrap; cursor: pointer; }
 .code li:hover { background: var(--panel); }
-.code li .w { flex: none; display: flex; }
-.code li .n { flex: none; width: 2.1em; text-align: right; color: var(--text3); font-size: var(--t1); }
-.code li .s { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.code ol:not(.plain) .s { font-family: var(--code); font-size: var(--t1); }
-.code li em { margin-left: 8px; color: var(--text3); font: var(--t1) var(--font); }
-.code ol.plain li { align-items: flex-start; padding: 4px; margin-bottom: 2px; line-height: 1.35; white-space: normal; }
-.code ol.plain li .w { margin-top: 2px; }
-.code li.now { background: var(--control); color: #fff; }
+.code li .w { flex: none; display: flex; margin-top: 4px; }
+.code li .n { flex: none; width: 3.2ch; text-align: right; color: var(--text3); }
+.code li .f { flex: none; width: 18px; height: 20px; display: grid; place-items: center; color: var(--text3); }
+.code li .f .icon { width: 16px; height: 16px; }
+.code li .s { flex: 1; min-width: 0; overflow: hidden; }
+/* a part's lines are indented under its comment, along a thin line */
+.code li[aria-level="2"] .s { padding-left: 2ch; background: linear-gradient(var(--line), var(--line)) 2px 0 / 1px 100% no-repeat; }
+/* a remark stands after its instruction, or, where there is no room, on lines of its own above it
+   (U65): what doesn't fit wraps upward, and the margin and the band stay with the instruction */
+.code li[data-row] { align-items: flex-end; }
+.code li[data-row] .w { margin-bottom: 4px; }
+.code .tight li .w { margin-block: 6px 5px; }
+.code li[data-row] .s { display: flex; flex-wrap: wrap-reverse; }
+.code li code { flex: none; font: inherit; }
+.code li code:not(:last-child) { margin-right: 1ch; }
+.code ol:not(.tight) li code { white-space: pre; }
+.code li em { flex: 0 1 auto; max-width: 100%; font-style: normal; }
+/* two kinds of comments (U66): a part's has ";;" and is green, a line's remark has ";" and is gray.
+   The sign is at the head of each of their lines, however many there are */
+.code li.note { color: var(--comment); white-space: normal; }
+.code li em { position: relative; padding-left: 2ch; white-space: normal; color: var(--text3); }
 .code li.now em { color: var(--text2); }
-.code li[aria-selected=true] { box-shadow: inset 0 0 0 2px #fff; }
+.code li.note .s { position: relative; padding-left: 3ch; }
+.code li.note .s::before, .code li em::before { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: pre; }
+.code li.note .s::before { content: ";;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;"; content: ";;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;\A;;" / ""; }
+.code li em::before { content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;"; content: ";\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;\A;" / ""; }
+.code li.note .last { white-space: nowrap; }
+.code li.note:hover .f { color: var(--text); }
+.code li.note b { display: none; margin-left: 1ch; padding: 0 5px; border-radius: 3px; background: var(--control); color: var(--text2); font-weight: 400; line-height: 14px; }
+.code li.note[aria-expanded=true] .f .icon + .icon, .code li.note[aria-expanded=false] .f .icon:first-child { display: none; }
+.code li.note[aria-expanded=false] { background: var(--panel); }
+.code li.note[aria-expanded=false] b { display: inline-block; }
+.code li.now { background: linear-gradient(var(--control), var(--control)) bottom / 100% 20px no-repeat; }
+.code li.note.now { background: var(--control); }
+.code li.now:not(.note) { color: #fff; }
+.code li.now b { background: var(--hover); color: var(--text); }
+.code li[aria-selected=true], .code ol:focus-visible li.cursor { box-shadow: inset 0 0 0 2px #fff; }
 .code .when { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px 6px 12px; color: var(--text2); font-size: var(--t2); line-height: 1.3; }
 .code .when > span { flex: 1 1 8em; min-width: 0; }
 .code .when button { height: 28px; padding: 0 10px; font-size: var(--t2); }
@@ -344,7 +376,7 @@ kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin: 1px 0; t
 }
 /* a wide dock is often a low one: two columns (U27), read row by row, so that nobody scrolls back up */
 @container sheet (min-width: 540px) {
-  .sheet > :not(.head) { max-width: 1120px; }
+  .sheet > :not(.lesson, .bar) { max-width: 1120px; }
   .halves, .pairs, .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
   .list { gap: 2px 16px; }
   .sheet .halves h3:first-child { margin-top: 4px; } .sheet .pairs h3 { margin-top: 8px; }
@@ -356,34 +388,32 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 /* what "Do it for me" has just used (U41) */
 .lit { outline: 3px solid var(--amber) !important; outline-offset: 3px; position: relative; z-index: 1; }
 
-/* a lesson's step (U12): above its card, the lesson itself, and the way through its steps (U38) */
-.head { display: contents; }
-.sheet .lesson { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; } .which { font-weight: 600; } .which .short { display: none; }
-.acts { display: flex; gap: 4px; margin-left: -8px; } .acts button { padding: 0 8px; gap: 6px; color: var(--text2); } .acts .icon { width: 18px; height: 18px; }
-.sheet .bar { position: sticky; top: -16px; z-index: 1; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--panel); margin: 0 -16px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.bar .group button { padding: 0 12px; } .bar .group [data-do=back] { padding-left: 6px; } .bar .group [data-do=next] { padding-right: 6px; }
-/* what is scrolled to, by the focus above all, isn't left under the steps' row, which stays */
-.sheet:has(.bar) { scroll-padding-top: 60px; }
-/* the steps are circles, not lines: the only line near them is the one under the dock's tab (U39) */
+/* a lesson's step (U12, U69): the lesson itself at the top, the step's card, and the way through the steps at the bottom, which stays */
+.sheet:has(> .bar) { display: flex; flex-direction: column; padding-bottom: 0; scroll-padding-bottom: 60px; scrollbar-gutter: stable; }
+.sheet:has(> .bar) > * { flex: none; } .sheet > :is(.lesson, .bar) { max-width: none; }
+/* --room: what a short card needs so that the lesson's row can scroll away whole (js/ui/page.js, settle) */
+.lesson + .halves { padding-bottom: calc(12px + var(--room, 0px)); }
+.lesson { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; } .which { min-width: 0; font-weight: 600; text-wrap: balance; }
+.acts { flex: none; display: flex; gap: 4px; margin-right: -8px; } .acts button { padding: 0 8px; gap: 6px; color: var(--text2); } .acts .icon { width: 18px; height: 18px; }
+/* in a very narrow dock the numbers stand over Back and Next, which keep their corner; and a scroll bar that comes doesn't move them */
+.bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--panel); margin: auto -16px 0; padding: 8px 16px; border-top: 1px solid var(--line); }
+.bar .group { margin-left: auto; } .bar .group button { padding: 0 12px; } .bar .group [data-do=back] { padding-left: 6px; } .bar .group [data-do=next] { padding-right: 6px; }
+/* the steps are circles, not lines: the only line near them is the one under the dock's tab (U39). A number stays when its step is done, and gets a check mark, in a tone that neither the light circle nor the dark ones have */
 .stops { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
-.stops button { --d: max(30px, calc(var(--h) - 2px)); width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--text2); font-weight: 600; } .stops .icon { width: 18px; height: 18px; }
+.stops button { --d: max(30px, calc(var(--h) - 2px)); position: relative; width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--text2); font-weight: 600; }
+.stops i { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--edge); color: #fff; box-shadow: 0 0 0 2px var(--panel); } .stops i .icon { display: block; width: 14px; height: 14px; }
 .stops .was { background: var(--control); color: var(--text); } .stops .now, .stops .now:hover:enabled { background: #dfe9ea; color: #0d1719; } .stops button:disabled { border-color: var(--edge); }
-/* a dock with width but little height has all in one row, which begins at the left, so that nothing drifts apart */
-@container sheet (min-width: 620px) {
-  .sheet .head { max-width: none; position: sticky; top: -16px; z-index: 1; display: flex; reading-flow: flex-visual; align-items: center; gap: 20px; margin: -16px -16px 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  .sheet .head .bar { order: -1; position: static; flex: none; margin: 0; padding: 0; border: 0; }
-  .sheet .head .lesson { flex-wrap: nowrap; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); } .which { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sheet .acts { margin: 0; flex: none; }
-}
-@container sheet (min-width: 620px) and (max-width: 859px) { .which .long { display: none; } .which .short { display: inline; } }
-@container sheet (max-width: 420px) { .bar { justify-content: space-between; } .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
+@container sheet (max-width: 539px) { .acts button span { display: none; } }
+@container sheet (max-width: 420px) { .bar { column-gap: 6px; } .stops:has(li:nth-child(6)) { gap: 2px; } .stops:has(li:nth-child(6)) button { --d: 28px; } .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
 .sheet h2[tabindex]:focus { outline: none; }
-.turn { scroll-margin: 60px 0 8px; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
+.turn { scroll-margin: 8px 0; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
 .turn button { height: auto; min-height: var(--h); padding: 5px 12px; background: rgba(233, 241, 241, .1); white-space: normal; } .turn button:hover:enabled { background: rgba(233, 241, 241, .2); }
 .turn button.go { background: var(--amber); } .turn button.go:hover:enabled { background: var(--amber-hover); }
 .act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .turn.done { background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
-.verdict { display: flex; align-items: center; gap: 8px; font-size: var(--t4); } .turn .verdict { margin-bottom: 6px; } .verdict .icon { width: 22px; height: 22px; border-radius: 50%; padding: 2px; }
-.verdict.hit .icon { background: #fff; color: #0d1719; } .verdict.miss .icon { background: none; box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
+.verdict { display: flex; align-items: center; gap: 8px; font-size: var(--t4); } .turn .verdict { margin-bottom: 6px; } .verdict > .icon { width: 22px; height: 22px; border-radius: 50%; padding: 2px; }
+.verdict.hit > .icon { background: #fff; color: #0d1719; } .verdict.miss > .icon { background: none; box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
+.verdict b { white-space: nowrap; } .turn .verdict button { margin: -4px -4px -4px auto; padding: 0 8px; gap: 6px; background: none; color: var(--text2); font-size: var(--t3); text-align: left; } .turn .verdict button:hover { color: #fff; } .verdict button .icon { flex: none; width: 18px; height: 18px; }
 .turn .options p { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 12px 5px 8px; border: 1px solid var(--line); border-radius: var(--r2); color: var(--text2); } .options i, .options .icon { width: 18px; height: 18px; } .options small { font-size: var(--t1); }
 .turn .options .mine { border-color: #fff; color: #fff; } .turn .options .right { background: #dfe9ea; border-color: #dfe9ea; color: #0d1719; font-weight: 600; } .turn .options + p { margin-top: 10px; }
 .options { display: grid; gap: 6px; margin-top: 10px; } .turn .options button { justify-content: flex-start; text-align: left; padding: 8px 12px; }
@@ -391,8 +421,9 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button:not(.big) { min-height: 40px; }
 
 /* the words of the lessons (U34): new ones are bold, and those from before can be pressed for their meaning */
-.sheet b.new { font-weight: 700; color: #fff; }
+.sheet button.word.new { font-weight: 700; color: #fff; }
 .sheet button.word { display: inline; height: auto; min-height: 0; padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--text3); border-radius: 0; white-space: inherit; }
+.whole { white-space: nowrap; }
 .sheet button.word:hover:enabled, .sheet button.word[aria-expanded=true] { background: none; border-bottom: 1px solid var(--text); color: #fff; }
 .sheet .meaning { margin: 0 0 16px; padding: 8px 12px; border-left: 2px solid var(--text3); background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; color: var(--text2); } .meaning b { display: block; color: var(--text); font-weight: 600; }
 .onward { font-size: var(--t4); font-stretch: 105%; }
@@ -414,6 +445,9 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .tools .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-weight: 600; } .tools .sum b { color: var(--amber-text); }
 .tools.over .sum { color: #fff; }
 .tools .sum b + button { margin-left: 0; } .tools.gpu .sum b { margin-left: auto; }
+.tools.walk { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .arrows { display: flex; gap: 4px; } .arrows button { width: var(--h); padding: 0; font-size: var(--t4); } .tools.walk output { text-align: left; font-weight: 400; } .tools.walk output :is(span, b) { display: block; } .tools.walk b { color: #fff; }
+/* what runs the learner's GPU stays in sight in a dock too low for all of its parts */
+@media (min-height: 560px) { .tools.gpu .sum { position: sticky; bottom: var(--bar, 52px); z-index: 1; padding-bottom: 6px; background: var(--panel); } }
 .tools h3 { font-size: var(--t3); margin-top: 4px; } .tools .small { margin: 0; }
 .goals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .goals li { display: flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--edge); border-radius: var(--r2); color: var(--text2); }
 .goals .icon { width: 16px; height: 16px; visibility: hidden; margin-left: -6px; } .goals .got { background: var(--raised); color: #fff; font-weight: 600; } .goals .got .icon { visibility: visible; }
@@ -441,6 +475,9 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .choice input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--text3); border-radius: 50%; outline: none; cursor: inherit; }
 .choice input:checked { border: 5px solid #fff; }
 @media (min-width: 520px) { dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; } dialog .two .choice { margin: 0; } }
+/* a text with a button beside it, or under it where the text would become narrow */
+.beside { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-bottom: 12px; }
+.beside p { flex: 1 1 260px; margin: 0; }
 /* one grid for all rows, so that all lists are as wide as the widest */
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 4px 0; }
 .setting { display: contents; }
@@ -519,8 +556,8 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
   .tabrow { height: 40px; } #lower { height: 32px; margin-right: 6px; padding: 0 10px 0 4px; } #lower .long { display: none; } #lower .short { display: inline; } .tall .tabs { padding: 0 4px; gap: 0; } .tall .tabs button { flex: 1 1 auto; padding: 0 6px; }
   .sheet { padding: 10px 14px; line-height: 1.4; } .sheet p { margin-bottom: 8px; } .sheet h2 { margin-bottom: 2px; }
-  .sheet .bar { --h: 34px; top: -10px; margin: 0 -14px 6px; padding: 5px 14px; }
-  .turn { padding: 8px 10px; scroll-margin-top: 56px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
+  .lesson { padding-bottom: 4px; } .lesson + .halves { padding-bottom: calc(8px + var(--room, 0px)); } .bar { --h: 34px; margin-inline: -14px; padding: 5px 14px; }
+  .turn { padding: 8px 10px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
 }
 
 @media (max-width: 389px) and (orientation: portrait) { #lower { padding: 0 8px; } #lower .short { display: none; } #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
@@ -530,7 +567,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   :root { --top-h: 40px; --status-h: 24px; --gap: 6px; --bar-h: 38px; --h: 30px; --rail: 64px; --dock-w: clamp(230px, 32vw, 304px); --side: 46%; --timeline-h: 36px; --t5: 18px; }
   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
   .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 4px; } #trail .row { padding: 3px 4px; column-gap: 4px; line-height: 16px; } #trail .one { padding: 2px 4px; } #trail li + li { margin-top: 1px; } #trail li + li::before { left: 11px; }
-  .sheet { padding: 12px; } .sheet .bar { top: -12px; margin: 0 -12px 6px; padding: 6px 12px; }
+  .sheet { padding: 12px; } .bar { margin-inline: -12px; padding: 6px 12px; }
   .tabs button { padding: 0 6px; font-size: var(--t2); }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .name .full { display: none; } .name .mark { display: block; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }

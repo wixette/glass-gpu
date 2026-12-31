@@ -22,7 +22,7 @@ export const WRITER = { nobody: 0, host: -1 };
 export const STATUS = { idle: 0, running: 1, done: 2, failed: 3 };
 
 /** What can go wrong in a kernel (docs/isa.md, section 8). */
-export const FAILURES = ["none", "illegal-instruction", "address-out-of-range", "pc-out-of-program", "cycle-limit"];
+const FAILURES = ["none", "illegal-instruction", "address-out-of-range", "pc-out-of-program", "cycle-limit"];
 
 /** The numbers kept in `now`. */
 export const NOW = {

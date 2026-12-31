@@ -30,7 +30,7 @@ const CUBE = "cube", NETWORK = "network";
 /** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
 export function choiceOf(search) {
   const q = new URLSearchParams(search), asked = q.get("gpu") ?? "";
-  const preset = /** @type {Preset} */ (asked in PRESETS ? asked : "standard");
+  const preset = /** @type {Preset} */ (Object.hasOwn(PRESETS, asked) ? asked : "standard");
   /** @type {Choice["changes"]} */ const changes = {};
   for (const s of SETTINGS) {
     const v = Number(q.get(s.key));

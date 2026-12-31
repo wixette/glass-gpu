@@ -25,6 +25,8 @@ export const THEME = /** @type {const} */ ({
   text: "#e9f1f1",
   text2: "#b9c8ca",
   text3: "#8fa2a6",
+  /** The comments over a program's parts. */
+  comment: "#86ad73",
   /** The page's own color: act here, and now (U19). */
   amber: "#ffb224",
   amberText: "#ffc766",

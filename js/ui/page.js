@@ -14,7 +14,7 @@ import { paintCompare, paintTwoTimelines } from "./compare.js";
 import { createFade } from "./fade.js";
 import { paintCore, registersOf, warpAt } from "./core.js";
 import { createDropdown, createSelect } from "./dropdown.js";
-import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "./gpu.js";
+import { BUDGET, RUNS, SETTINGS, builtOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../run/gpu.js";
 import { PRESETS } from "../gpu/config.js";
 import { GOALS, LESSONS, START_PARTS } from "../teach/lessons.js";
 import { createPlayer, readLog } from "../teach/player.js";
@@ -43,6 +43,8 @@ import { paintCloseup, paintFrozenTimeline, paintKey, paintPicture, paintRulers,
 
 /** Time between two pictures while the GPU runs, at least: about 20 a second. */
 const PACE = 50;
+/** A dock with less height than this for its text is very low, in pixels. */
+const LOW = 200;
 /** Cycles per second while playing a frozen frame. */
 const SPEEDS = [30, 300, 3000];
 const STORE = "glass-gpu.";
@@ -71,16 +73,16 @@ export const icon = (name) => `<svg class="icon" viewBox="0 -960 960 960" aria-h
  * @param {import("../gpu/config.js").Config} o.config
  * @param {{width: number, height: number}} o.params  the picture's size among them
  * @param {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} o.programs
- *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's sentences in plain words it belongs to (U15)
- * @param {import("./gpu.js").Choice} o.choice  what runs, and on which GPU
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
- * @param {(choice: import("./gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
+ *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
+ * @param {import("../run/gpu.js").Choice} o.choice  what runs, and on which GPU
+ * @param {(choice: import("../run/gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, params: any}>} o.reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
+ * @param {(choice: import("../run/gpu.js").Choice, params: object) => Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: import("../gpu/trace.js").Recording}} | null>} o.record  records its first frame, for a comparison
  * @param {string} o.version
  */
 export function startPage({ client, config, params, programs, choice, reopen, record, version }) {
   const W = params.width, H = params.height, PIXELS = W * H, MIDDLE = Math.floor(H / 2) * W + Math.floor(W / 2);
   /** @type {import("./frozen.js").Described} */ let workload = RUNS[choice.runs ?? "cube"].workload;
-  /** What runs, and how it differs from what the page shows by itself, as one text. @param {import("./gpu.js").Choice} c @param {object} [p] */
+  /** What runs, and how it differs from what the page shows by itself, as one text. @param {import("../run/gpu.js").Choice} c @param {object} [p] */
   const keyOf = (c, p = {}) => JSON.stringify([c.runs ?? "cube", p]);
   /**
    * What the session was opened with: from the start, or going on from another GPU. It is
@@ -88,6 +90,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    * `base` is how many pictures came before its first.
    */
   let opened = { key: keyOf(choice), free: true, base: 0 };
+  /**
+   * What the reader chose to run, and on which GPU: the address names it. `choice` is what runs now; in a
+   * lesson that is the step's own, and leaving the lesson brings this one back (U67).
+   */
+  let chosen = choice;
   /** Is the network learning, a step in each frame? */
   const learns = () => choice.runs === "mlp" && /** @type {any} */ (params).train;
   /** The points that are on the picture from the start: what the CPU wrote. */
@@ -121,9 +128,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     note: false,
     /** The time is where freezing left it, at the end: the learner hasn't chosen it. */
     fresh: false,
-    /** The code panel shows the kernel in plain words (U15). */
-    plain: false,
-    /** The line, or sentence, marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
+    /** The program's parts are folded away under their comments (U64): all or none, but for `other`, named "kernel.part". */
+    folds: { all: false, other: /** @type {Set<string>} */ (new Set()) },
+    /** The line marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
     mark: null,
     /** The close-up under the timeline is open (U11). */
     more: false,
@@ -137,12 +144,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     hand: null,
     /** Those the learner has set well (U35): later steps are about that neuron. @type {number[] | null} */
     taught: null,
-    /** The GPU that the learner builds (U36). @type {import("./gpu.js").Parts} */
+    /** The GPU that the learner builds (U36). @type {import("../run/gpu.js").Parts} */
     parts: START_PARTS,
     /** It runs for the first time: until it is done, nothing says how long it takes. */
     trying: false,
     /** The word whose meaning is open in the card (U34). */
     word: "",
+    /** What went wrong with the simulator itself, until it goes on. */
+    trouble: "",
     /** The second GPU of a comparison, on the right. @type {import("./compare.js").Side | null} */
     other: null,
   };
@@ -156,6 +165,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** A frame is on the screen. @param {FrameResult} r */
   function shown(r) {
     S.shown = r;
+    S.trouble = "";
     S.learned = null;
     if (choice.runs !== "mlp" || !r.watched) return;
     const p = /** @type {import("../workloads/mlp.js").MlpParams} */ (/** @type {any} */ (params)), before = stepsBefore(r.frame, p);
@@ -165,12 +175,20 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     curve[S.learned.step] = S.learned.error;
   }
 
+  // The simulator itself can fail, for want of memory for example. Then what was under way ends here:
+  // the controls are free, the status line says what happened, and Full speed tries again.
+  client.failed((e) => {
+    S.trouble = e.message; S.freezing = false; S.playing = false; S.trying = false;
+    if (!S.view) S.live = false;
+    draw();
+  });
+
   // ---- running and freezing
   let turning = false;
   async function turn() {
     if (turning) return;
     turning = true;
-    let first = true;
+    let first = true, failed = false;
     try {
       while (S.live && !setting) {
         // a guess about what the GPU will do comes before it goes on
@@ -183,10 +201,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
         timings.pictures.push(performance.now());
         if (timings.pictures.length > 40) timings.pictures.shift();
         draw();
+        // there is no next picture: the page shows this one, in the cycle in which it went wrong (U71)
+        if (r.failure) { failed = true; break; }
         const rest = PACE - (performance.now() - began);
         if (rest > 0) await sleep(rest);
       }
     } finally { turning = false; }
+    if (failed && S.live) freeze();
   }
 
   /** The learner turns the neuron's knobs (U35): the GPU goes on with the newest setting. @type {Promise<void> | null} */
@@ -220,6 +241,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (frame === undefined || S.freezing) return;
     if (setting) { await setting; frame = S.shown?.frame ?? 0; }
     S.live = false; S.playing = false; S.freezing = true;
+    // what the core shows is of the picture before, even in the same cycle
+    S.machine = null;
     client.stop();
     draw();
     const began = performance.now();
@@ -230,6 +253,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     S.view = frozenFrame(config, result, workload, params);
     timings.freeze.push(performance.now() - began);
     S.cycle = S.view.end - 1; S.fresh = true;
+    const { failure } = S.view;
+    if (failure && failure.thread >= 0) S.pick = { launch: S.view.launches.length - 1, thread: failure.thread };
     if (S.level === "chip" || S.level === "core") toWork();
     then?.();
     draw();
@@ -241,14 +266,15 @@ export function startPage({ client, config, params, programs, choice, reopen, re
    */
   function toWork() {
     const v = S.view, th = selected();
-    if (!v || !th || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
+    if (!v || !th || v.failure || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
     S.cycle = v.workOf(th);
+    // one that was over before the recording begins isn't there: another one of its core is
+    const now = v.isEarly(th) ? v.threadIn(th.core, S.cycle) : null;
+    if (now) choose(now.launch, now.thread, false);
     return true;
   }
 
   function fullSpeed() {
-    // after a lesson the machine may have something of its own open: then it begins again
-    if (!opened.free && !player.step) { openOn(choice).then(() => { S.freezing = false; fullSpeed(); }); return; }
     S.live = true; S.playing = false; S.view = null; S.pick = null; S.note = false; S.machine = null; S.other = null;
     if (S.level === "chip" || S.level === "core") S.level = "laptop";
     draw();
@@ -270,8 +296,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** Where the time ends: with the slower of two GPUs, in a comparison. */
   const end = () => Math.max(S.view?.end ?? 0, S.other?.view.end ?? 0);
+  /** Where it begins: with the recording, which hasn't the beginning of a very long frame (U70). A comparison shows both from the start. */
+  const start = () => (S.other ? 0 : S.view?.first ?? 0);
   /** @param {number} c */
-  const seek = (c) => { if (S.view && !player.locked) { S.cycle = Math.max(0, Math.min(end() - 1, Math.round(c))); S.fresh = false; S.note = false; } draw(); };
+  const seek = (c) => { if (S.view && !player.locked) { S.cycle = Math.max(start(), Math.min(end() - 1, Math.round(c))); S.fresh = false; S.note = false; } draw(); };
 
   /**
    * A pixel is chosen. On the picture, if it isn't written yet, the time moves on to when it is.
@@ -285,6 +313,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const at = S.view?.image?.appears[S.pixel] ?? -1;
     if (jump && at > S.cycle) { S.playing = false; S.cycle = at; }
     draw();
+  }
+
+  /** From the selected pixel to one beside it. @param {number} dx @param {number} dy */
+  function walk(dx, dy) {
+    const x = S.pixel % W + dx, y = Math.floor(S.pixel / W) + dy;
+    if (x >= 0 && x < W && y >= 0 && y < H) selectPixel(y * W + x);
   }
 
   /** A thread is chosen: in the trail, or on the chip. @param {number} launch @param {number} thread @param {boolean} [jump] */
@@ -303,10 +337,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   async function fetchMachine() {
     if (fetching || S.level !== "core" || !S.view || S.machine?.cycle === S.cycle) return;
     fetching = true;
-    const cycle = S.cycle, spare = S.machine && S.machine.cycle !== cycle ? S.machine.buffers : [];
+    const { cycle, view } = S, spare = S.machine && S.machine.cycle !== cycle ? S.machine.buffers : [];
     try {
       const a = await client.seek(cycle, spare[0]), b = a && await client.seek(cycle + 1, spare[1]);
-      if (a && b && S.view) S.machine = { cycle, before: machineState(config, a.copy), after: machineState(config, b.copy), buffers: [a.copy, b.copy] };
+      if (a && b && view && S.view === view) S.machine = { cycle, before: machineState(config, a.copy), after: machineState(config, b.copy), buffers: [a.copy, b.copy] };
+      if (a && b && S.trouble) { S.trouble = ""; draw(); }
     } finally { fetching = false; }
     if (S.level === "core" && S.view && S.machine?.cycle !== S.cycle) fetchMachine();
     else drawView();
@@ -315,7 +350,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Opens the core at the selected thread's last instruction before its result is written (U8). */
   function watch() {
     const v = S.view, th = selected();
-    if (!v || !th || player.locked) return;
+    if (!v || !th || player.locked || v.isEarly(th)) return;
     S.playing = false;
     S.cycle = v.workOf(th);
     go("core");
@@ -391,15 +426,24 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   const code = codePanel($("code"), {
     mark: (row) => { S.mark = row < 0 || !markKernel ? null : { kernel: markKernel, row }; drawView(); },
     go: (dir) => goMarked(dir),
-    show: (plain) => {
-      const p = programs[markKernel]?.plain;
-      // the mark goes with the switch: from a line to its sentence, from a sentence to its first line
-      if (S.mark && p && plain !== S.plain) S.mark = { kernel: S.mark.kernel, row: plain ? p.of[S.mark.row] - 1 : p.of.indexOf(S.mark.row + 1) };
-      S.plain = plain;
-      keepOutside({ code: plain ? "plain" : undefined });
-      drawView();
-    },
-  });
+    fold: (part, folded) => { foldPart(markKernel, part + 1, folded); hideMark(); drawView(); },
+    foldAll: (folded) => { foldAll(folded); keepOutside({ code: folded ? "plain" : undefined }); drawView(); },
+  }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right") });
+  /** The comments of a kernel's parts, if it has them. @param {string} kernel */
+  const partsOf = (kernel) => { const p = programs[kernel]?.plain; return p && !p.errors.length ? p : null; };
+  const folded = (/** @type {string} */ kernel, /** @type {number} */ part) => S.folds.all !== S.folds.other.has(`${kernel}.${part}`);
+  /** @param {string} kernel @param {number} part  from 1 @param {boolean} folded */
+  function foldPart(kernel, part, folded) { S.folds.other[folded === S.folds.all ? "delete" : "add"](`${kernel}.${part}`); }
+  /** @param {boolean} all */
+  function foldAll(all) { S.folds.all = all; S.folds.other.clear(); hideMark(); }
+  /** A line that is folded away can't stay marked. */
+  function hideMark() { const p = S.mark && partsOf(S.mark.kernel); if (S.mark && p && folded(S.mark.kernel, p.of[S.mark.row])) S.mark = null; }
+  /**
+   * The cycle that the learner has stepped to, until the program is drawn in it: a step unfolds the
+   * part that the selected warp is in, as a debugger does. Playing unfolds nothing, since the list
+   * would jump, and a part that is folded by hand stays so until the next step (U64).
+   */
+  let steppedTo = -1;
   /** What the code panel shows now. */
   let markKernel = "", markWhen = { earlier: -1, later: -1, now: false }, markPlace = -1, markLane = 0;
 
@@ -417,15 +461,20 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** @param {Frozen} v @param {number} launch @param {string} kernel @param {import("./core.js").WarpNow[]} warps @param {number} sel @param {number} lane */
   function updateCode(v, launch, kernel, warps, sel, lane) {
-    const p = programs[kernel], sentences = p.plain && !p.plain.errors.length ? p.plain : null, plain = S.plain && !!sentences;
-    const rowOf = (/** @type {number} */ pc) => (pc < 0 ? -1 : plain && sentences ? sentences.of[pc] - 1 : pc);
+    const p = programs[kernel], parts = partsOf(kernel);
+    // the machine's answer for a cycle comes a little after the step
+    if ((S.machine?.cycle ?? S.cycle) === steppedTo) {
+      const { who, pc } = warps[sel];
+      if (parts && who && pc >= 0) foldPart(kernel, parts.of[pc], false);
+      steppedTo = -1;
+    }
     const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
     markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
-    markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => rowOf(pc) === mark), now: !!x.issued && rowOf(x.pc) === mark };
+    markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
-      key: `${kernel} ${plain} ${locale()} ${config.warps}`, alone: alone(), title: t("core.program", { name: kernel }), plain, canPlain: !!sentences,
-      rows: plain && sentences ? Array.from({ length: sentences.count }, (_, n) => t(`plain.${kernel}.${n + 1}`)) : p.code,
-      warps: warps.map((w) => ({ row: w.who ? rowOf(w.pc) : -1, state: w.state })), selected: sel, mark, when: markWhen,
+      key: `${kernel} ${locale()} ${config.warps}`, alone: alone(), title: t("core.program", { name: kernel }), rows: p.code,
+      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
+      warps: warps.map((w) => ({ row: w.who ? w.pc : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });
   }
 
@@ -439,7 +488,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const v = S.view;
     if (!v || stepPlace < 0) return;
     const { earlier, later } = runs(v, v.trace.launchAt(S.cycle), stepPlace, S.cycle, () => true);
-    goWith(stepPlace, dir > 0 ? later : earlier);
+    steppedTo = dir > 0 ? later : earlier;
+    goWith(stepPlace, steppedTo);
   }
 
   /** Goes to a cycle and keeps a warp place selected, whichever threads are in it then. @param {number} place @param {number} to */
@@ -617,6 +667,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Places drawn on a part of the canvas, as places on all of it. @param {Hit[]} all @param {number} dx @param {number} dy @returns {Hit[]} */
   const moved = (all, dx, dy) => all.map(({ spot, ...hit }) => ({ ...hit, x: hit.x + dx, y: hit.y + dy, ...(spot && { spot: (/** @type {number} */ x, /** @type {number} */ y) => { const r = spot(x, y); return { ...r, x: r.x + dx, y: r.y + dy }; } }) }));
 
+  /** What stopped the GPU, or one of two that are compared, once the time has come to it (U71). */
+  function failedNow() {
+    const v = [S.view, S.other?.view].find((x) => x?.failure && S.cycle >= x.end - 1), f = v?.failure;
+    if (!f) return "";
+    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "";
+    return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, line: f.pc, thread: f.thread, address: f.address, cycles: f.cycle });
+  }
+
   /** What an empty stage says while a picture is recorded. @param {CanvasRenderingContext2D} g @param {number} w @param {number} h */
   const wait = (g, w, h) => { text(g, t("status.freezing"), w / 2, h / 2, { color: THEME.text2, align: "center", max: w - 24 }); };
 
@@ -629,7 +687,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const name = t(!S.view && learns() ? "learn.name" : "timeline.name");
     if (canvas("timeline").getAttribute("aria-label") !== name) canvas("timeline").setAttribute("aria-label", name);
     if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [left(S.view), S.other], S.cycle, { secret: secret(), marks: player.step?.marks, guess: player.visit.guess, goals: player.step?.tools === "gpu" ? GOALS : undefined });
-    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
+    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0, player.step?.use === "timeline" && !player.done && !player.away);
     else if (S.learned && learns()) paintCurve(s.g, s.w, s.h, curve, S.learned, clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
@@ -694,7 +752,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (box.hidden) return;
     // the network has its place under the way back, whether it runs or not (U30)
     const net = choice.runs === "mlp" ? `<li class="net"><b></b><canvas role="img" aria-label="${t("net.label")}"></canvas><p>${t(S.view ? "net.legend" : "net.legendLive")}</p></li>` : "";
-    const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${t("trail.watchTip")}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
+    const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on, tip = t("trail.watchTip")) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${tip}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
     const set = (/** @type {string} */ html) => {
       if (html === trailHtml) { drawNetwork(); return; }
       // the row that had the focus keeps it
@@ -707,7 +765,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       drawNetwork();
     };
     if (!S.view?.image) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li>${net}</ol>${foot(false)}`); return; }
-    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel), sel = selected(), small = phone() || box.clientWidth <= 200;
+    const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel);
+    // the GPU stopped before
+    if (!steps[0].threads.length) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t("trail.unwritten")}</p></li>${net}</ol>${foot(false)}`); return; }
+    const sel = selected(), small = phone() || box.clientWidth <= 200;
     // a narrow and low panel has one line for each thread (css/style.css): the pixel's place is in the status line
     const tight = box.clientWidth < 272 && box.clientHeight < (net ? 480 : 292);
     /** @param {Thread} th @param {string} kind @param {string} title @param {{short?: string, one?: boolean}} [o] */
@@ -731,7 +792,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       return small ? `<li class="three"><em>${t(`region.${name}.group`)}</em>${each.join("")}</li>` : each.map((x, i) => `<li class="${i ? "" : "more"}">${x}</li>`).join("");
     });
     if (none) items.push(`<li><p>${t(`region.${none}.none`)}</p></li>`);
-    set(`${head}<ol class="${net ? "withnet" : ""}">${items.join("")}${net}</ol>${foot(true)}`);
+    set(`${head}<ol class="${net ? "withnet" : ""}">${items.join("")}${net}</ol>${sel && S.view.isEarly(sel) ? foot(false, t("timeline.early", { cycle: S.view.first })) : foot(true)}`);
   }
 
   /** The network in the picture's panel, as it is in this cycle: its weights change while it learns. */
@@ -812,7 +873,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       b.disabled = later || not;
       b.title = later ? t("lesson.levelLater") : not ? t("compare.notHere") : "";
     }
-    $("tabs").querySelector("[data-v=lessons]")?.classList.toggle("busy", !!step && S.tab !== "lessons");
+    const tab = /** @type {HTMLElement} */ ($("tabs").querySelector("[data-v=lessons]")), name = /** @type {HTMLElement} */ (tab.querySelector("span"));
+    tab.classList.toggle("busy", !!step && S.tab !== "lessons");
+    // in a lesson its tab says which, also when the lesson's name has scrolled away (U69)
+    name.textContent = name.dataset.text = player.lesson ? t("lesson.number", { n: player.lesson.number }) : t("tab.lessons");
     for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
     // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
     $("freeze").classList.toggle("go", !step && !frozen);
@@ -826,7 +890,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); /** @type {HTMLElement} */ (b).tabIndex = on ? 0 : -1; }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
-    $("freeze").toggleAttribute("disabled", S.freezing || !S.shown || !!S.other || player.locked);
+    $("freeze").toggleAttribute("disabled", S.freezing || !(S.shown || S.trouble) || !!S.other || player.locked);
     $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : S.live ? "" : t("player.fullTip");
     $("more").setAttribute("aria-expanded", String(S.more && frozen && !S.other));
     for (const id of ["play", "back", "step", "speed", "more"]) {
@@ -843,13 +907,17 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       ? (above ? num(S.cycle) : t(few ? "clock.frozenShort" : "clock.frozen", { cycle: wide(S.cycle, end() - 1), end: end() - 1 }))
       : S.shown ? (above ? num(S.shown.cycles) : t(few ? "clock.liveShort" : "clock.live", { cycles: wide(S.shown.cycles, 10000) })) : "";
     const th = selected();
+    const failed = S.freezing ? "" : failedNow();
     let says = "";
     if (S.freezing) says = t("status.freezing");
+    else if (S.trouble) says = t("status.trouble", { message: S.trouble });
     else if (player.ready && player.locked) says = t("status.guess");
+    else if (failed) says = failed;
     else if (S.other) says = t(S.other.points ? "status.compareSame" : "status.compare");
     // Play isn't full speed made slow: it goes through the frozen picture again (U60). In a lesson, the step says what is seen
     else if (S.playing && S.view && !step) says = t(`status.playing${phone() ? "Short" : ""}`);
     else if (S.note && S.view) says = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
+    else if (S.view?.first && !S.other && !S.playing && S.cycle === S.view.first) says = t("status.early", { cycle: S.view.first });
     else if (!S.view || !th) says = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
@@ -861,11 +929,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // written only when it changes, or a screen reader would say it again and again
     if ($("status").textContent !== says) $("status").textContent = says;
     $("status").setAttribute("aria-live", S.live ? "off" : "polite");
+    $("status").classList.toggle("failed", !S.freezing && !!S.trouble || !!failed && says === failed);
     // the time, as a slider says it
     for (const id of ["timeline", "closeup"]) {
       const v = S.view, now = v ? S.cycle : 0, e = $(id);
       const says = v ? listed([stageName(v.launches[v.trace.launchAt(S.cycle)].kernel), secret() ? t("clock.secret", { cycle: num(now) }) : t("clock.frozen", { cycle: num(now), end: num(end() - 1) })]) : t("timeline.freezeFirst");
-      for (const [k, s] of [["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
+      for (const [k, s] of [["valuemin", start()], ["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
     }
     speak();
   }
@@ -911,7 +980,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.tab === "start") {
       // the page says the same whatever runs; what a program does is its own to say (U56)
       const runs = `program.${choice.runs ?? "cube"}`;
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog">${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
@@ -959,26 +1028,28 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
       if (!first) settle(sheet.scrollTop > 4);
       // the button that had the focus may be gone: then the next thing to press takes it
-      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
+      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? sheet.querySelector('[data-do="next"].go:enabled') ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
     }
     drawTools();
   }
 
   /**
-   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight, and
-   * the steps' row stays: never half of the lesson's (U38).
+   * Where a dock is too low for the whole card, the lesson's own row is above, out of sight: whole,
+   * never half of it (U38). The tab says which lesson it is.
    * @param {boolean} past  whether to scroll past it
    */
   function settle(past) {
     const sheet = $("sheet"), own = /** @type {HTMLElement | null} */ (sheet.querySelector(".lesson"));
-    sheet.style.paddingBottom = "";
-    if (!own?.parentElement || getComputedStyle(own.parentElement).display !== "contents") return;
+    sheet.style.removeProperty("--room");
+    if (!own) return;
     const row = own.offsetHeight + parseFloat(getComputedStyle(sheet).paddingTop);
-    if (!past) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
+    const rest = sheet.scrollHeight - sheet.clientHeight;
+    // it goes only where it has to: not where all fits, but on a phone, where the card may grow at any moment
+    if (!past || (rest <= 0 && sheet.clientHeight >= LOW)) { if (sheet.scrollTop < row) sheet.scrollTop = 0; return; }
     if (sheet.scrollTop >= row) return;
-    // a short card has nothing to scroll: it gets just the room that it needs
-    const full = /** @type {Element} */ (sheet.lastElementChild).getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + sheet.scrollTop, room = Math.ceil(row + sheet.clientHeight - full);
-    if (room > parseFloat(getComputedStyle(sheet).paddingBottom)) sheet.style.paddingBottom = `${room}px`;
+    // a short card has nothing to scroll: it gets just the room that it needs, and what is free above the steps' row
+    const more = Math.ceil(row - rest), free = parseFloat(getComputedStyle(/** @type {Element} */ (sheet.querySelector(".bar"))).marginTop);
+    if (more > 0) sheet.style.setProperty("--room", `${more + free}px`);
     sheet.scrollTop = row;
   }
 
@@ -1008,6 +1079,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const hand = S.hand ?? /** @type {any} */ (params).hand, now = S.learned;
       box.querySelectorAll("input").forEach((e, i) => { if (Number(e.value) !== hand[i]) e.value = String(hand[i]); e.style.setProperty("--at", String((hand[i] - Number(e.min)) / (Number(e.max) - Number(e.min)))); out(`knob${i}`, dec(hand[i], 1)); });
       out("score", now ? t("neuron.of", { n: now.right, all: now.all }) : "");
+      return;
+    }
+    if (box.dataset.for === "walk") {
+      const said = S.view?.held.get("answers"), x = S.pixel % W, y = Math.floor(S.pixel / W);
+      out("where", t("region.pixels.at", { y, x }));
+      out("what", said ? t("region.answers.trail", { value: dec(floatOf(said.word(S.pixel, 0)), 2) }) : t("trail.thread", { n: S.view?.image?.thread(S.pixel)?.thread ?? S.pixel }));
       return;
     }
     const costs = costsOf(S.parts), spent = costOf(S.parts), run = /** @type {HTMLButtonElement} */ (box.querySelector("[data-do=build]")), { best } = player.entry;
@@ -1049,8 +1126,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     speeds();
   }
 
-  const STANDARD = /** @type {import("./gpu.js").Choice} */ ({ preset: "standard", changes: {} });
-  /** Is this GPU the one that runs? @param {import("./gpu.js").Choice} c */
+  const STANDARD = /** @type {import("../run/gpu.js").Choice} */ ({ preset: "standard", changes: {} });
+  /** Is this GPU the one that runs? @param {import("../run/gpu.js").Choice} c */
   const runsOn = (c) => searchOf("", c) === searchOf("", choice);
   let opening = false;
 
@@ -1064,12 +1141,13 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       wanted = null;
       await setting;
       const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
-      /** @type {import("./gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      /** @type {import("../run/gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      if (!player.step) outside = { speed: S.speed, pane: S.pane, more: S.more, folds: { all: S.folds.all, other: new Set(S.folds.other) }, pixel: S.pixel };
       const open = async () => { await openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
       S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null; S.trying = false; S.word = "";
       if (step.tools === "neuron") S.hand = /** @type {any} */ (p).hand;
-      if (step.plain !== undefined && step.plain !== S.plain) { S.plain = step.plain; S.mark = null; }
+      if (step.folded !== undefined) { if (step.folded !== S.folds.all) S.mark = null; foldAll(step.folded); }
       if (step.live) {
         if (!runsOn(gpu) || opened.key !== key || (step.anew && S.shown?.frame)) await open();
         S.level = step.level;
@@ -1095,14 +1173,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       player.begin();
       cardHtml = "";
       draw();
-      // in a low dock, the lesson's own row is left above, except where the lesson begins
+      // in a very low dock, as on a phone, the lesson's own row is left above, except where the lesson begins
       $("sheet").scrollTop = 0;
-      settle(n > 0 && $("sheet").clientHeight < 320);
+      settle(n > 0 && $("sheet").clientHeight < LOW);
       $("sheet").querySelector("h2")?.focus({ preventScroll: true });
     } finally { opening = false; entry(); }
   }
 
-  /** The second GPU of a comparison, recorded once for each step. @param {import("./gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
+  /** The second GPU of a comparison, recorded once for each step. @param {import("../run/gpu.js").Choice} c @param {object} p @param {import("./compare.js").Side | null} old @returns {Promise<import("./compare.js").Side | null>} */
   async function otherGpu(c, p, old) {
     const key = searchOf("", c) + keyOf(c, p);
     if (old && key === otherKey) return old;
@@ -1120,20 +1198,43 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
   function light() {
-    const { step } = player, id = step?.use ?? step?.uses, e = id ? $(id) : null;
+    const { step } = player, id = step?.use, e = id ? $(id) : null;
     if (!e) return;
     e.classList.add("lit");
     setTimeout(() => e.classList.remove("lit"), 1500);
   }
 
-  /** Leaves the lesson: the stage stays as it is, but a comparison is over. @param {typeof S.tab} tab */
-  function leave(tab) {
+  /** How the reader had set up what a lesson's steps set for themselves, while a lesson is open (U67). @type {{speed: number, pane: typeof S.pane, more: boolean, folds: typeof S.folds, pixel: number} | null} */
+  let outside = null;
+  /** The lesson is over: its settings go, and the reader's own are back. */
+  function putBack() {
     player.leave();
-    S.tab = tab; S.playing = false; S.trying = false; S.word = ""; wanted = null;
-    if (S.fast) speed(SPEEDS[SPEEDS.length - 1]);
-    if (S.other) { S.other = null; S.cycle = Math.min(S.cycle, (S.view?.end ?? 1) - 1); }
-    drawDock();
-    if (S.live && !opened.free) fullSpeed(); else draw();
+    S.trying = false; S.word = ""; wanted = null;
+    if (!outside) return;
+    speed(outside.speed);
+    S.pane = outside.pane; S.more = outside.more; S.folds = outside.folds; S.pixel = outside.pixel;
+    outside = null;
+  }
+
+  /**
+   * Leaves the lesson, for what the reader had chosen to run (U67). If the step ran just that, the
+   * stage stays as it is, but a comparison is over; or else the reader's own GPU begins again.
+   * @param {typeof S.tab} tab
+   */
+  async function leave(tab) {
+    const stays = runsOn(chosen) && opened.free, { pixel } = S;
+    putBack();
+    S.tab = tab; S.playing = false;
+    if (S.other) { S.other = null; S.cycle = Math.max(start(), Math.min(S.cycle, (S.view?.end ?? 1) - 1)); }
+    if (stays) { S.pixel = pixel; setupText(); drawDock(); draw(); return; }
+    opening = true;
+    try {
+      while (S.freezing) await sleep(PACE);
+      await openOn(chosen);
+      S.freezing = false;
+      if (S.level === "chip" || S.level === "core") S.level = "laptop";
+      if (STILL.matches) await freeze(undefined, 0); else fullSpeed();
+    } finally { opening = false; entry(); }
   }
 
   $("sheet").addEventListener("click", (e) => {
@@ -1148,10 +1249,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
-      case "next": if (at) openStep(at.lesson, at.step + 1); break;
+      case "next": if (player.ask()) { draw(); break; } if (at) { if (at.step + 1 < LESSONS[at.lesson].steps.length) openStep(at.lesson, at.step + 1); else openStep(at.lesson + 1, 0); } break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
       case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
+      case "walk": walk(.../** @type {Record<string, [number, number]>} */ ({ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] })[b.dataset.way ?? ""]); break;
       case "show": S.tall = false; light(); player.solve(); draw(); break;
       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
       case "less": case "more": {
@@ -1199,8 +1301,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** What runs, and on which GPU, on the button that changes it; in a few words if it has no room for more. */
   const setupText = () => {
     const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), about = { program: t(`program.${choice.runs ?? "cube"}.short`), gpu: t(`gpu.${choice.preset}`) };
-    to.textContent = t(isWorker(config) ? "setup.whatWorker" : `setup.what${Object.keys(choice.changes).length ? "Changed" : ""}`, about);
-    if (!isWorker(config) && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
+    // "a simple processor" is what the lessons call it; one's own choice is named as in the dialog (U67)
+    const worker = !!player.step && isWorker(config);
+    to.textContent = t(worker ? "setup.whatWorker" : `setup.what${Object.keys(choice.changes).length ? "Changed" : ""}`, about);
+    if (!worker && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
   };
 
   /** The speeds, in few words when the player is narrow. */
@@ -1288,8 +1392,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       e.preventDefault(); S.playing = false; seek(S.cycle + d);
     });
   }
-  $("back").onclick = () => { S.playing = false; seek(S.cycle - 1); };
-  $("step").onclick = () => { S.playing = false; seek(S.cycle + 1); };
+  const stepCycle = (/** @type {-1 | 1} */ dir) => { S.playing = false; seek(S.cycle + dir); if (S.level === "core") { steppedTo = S.cycle; drawView(); } };
+  $("back").onclick = () => stepCycle(-1);
+  $("step").onclick = () => stepCycle(1);
   const pace = createSelect($("speed"), $("speeds"), { tick: TICK, arrow: icon("keyboard_arrow_down") }, (v) => { S.speed = Number(v); if (SPEEDS.includes(S.speed)) keepOutside({ speed: S.speed === SPEEDS[SPEEDS.length - 1] ? undefined : S.speed }); });
   $("trail").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest(".watch")) { watch(); return; }
@@ -1298,7 +1403,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   });
 
   // playing a frozen frame: so many cycles a second, until its end
-  let before = 0, carry = 0;
+  let before = 0, carry = 0, next = 0;
   /** @param {number} now */
   function tick(now) {
     if (!S.playing || !S.view) return;
@@ -1311,7 +1416,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     else if (S.level === "chip" || S.level === "core") drawView();
     if (S.cycle >= end() - 1) { S.playing = false; draw(); return; }
     if (!S.playing) return;
-    requestAnimationFrame(tick);
+    next = requestAnimationFrame(tick);
   }
   $("play").onclick = play;
   // the player's keys work while the focus is anywhere in the machine's frame, and nowhere else (U44):
@@ -1319,18 +1424,20 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** @type {HTMLElement} */ (document.querySelector(".machine")).addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !S.view || /** @type {HTMLElement} */ (e.target).closest("[role=listbox], input, textarea")) return;
     // on a keyboard with other letters, the key in the same place
-    const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, number>} */ ({ ",": -1, ".": 1 })[key];
+    const key = e.key.toLowerCase(), k = key === "k" || (key > "\x7f" && e.code === "KeyK"), d = /** @type {Record<string, -1 | 1>} */ ({ ",": -1, ".": 1 })[key];
     if (!k && !d) return;
     e.preventDefault();
-    if (k) { if (!e.repeat) play(); } else { S.playing = false; seek(S.cycle + d); }
+    if (k) { if (!e.repeat) play(); } else stepCycle(d);
   });
   function play() {
     if (!S.view || player.locked) return;
     S.playing = !S.playing;
     if (S.playing) {
-      if (S.cycle >= end() - 1) S.cycle = 0;
+      if (S.cycle >= end() - 1) S.cycle = start();
       before = performance.now(); carry = 0;
-      requestAnimationFrame(tick);
+      // paused and played again within one frame: only one goes on
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(tick);
     }
     draw();
   }
@@ -1390,12 +1497,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       pickCore((selectedCore() + d + config.cores) % config.cores);
       return;
     }
-    const move = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W })[e.key];
-    if (move === undefined) return;
+    const move = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
+    if (!move) return;
     e.preventDefault();
-    const x = S.pixel % W;
-    if ((move === -1 && x === 0) || (move === 1 && x === W - 1) || S.pixel + move < 0 || S.pixel + move >= PIXELS) return;
-    selectPixel(S.pixel + move);
+    walk(...move);
   });
 
   // the timeline: drag along it to move in time
@@ -1403,9 +1508,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const c = canvas("timeline");
     const at = (/** @type {PointerEvent} */ e) => {
       if (!S.view) return;
-      const x = e.clientX - c.getBoundingClientRect().left, { x0, w, full } = span ?? { x0: 0, w: c.clientWidth, full: S.view.end };
+      const x = e.clientX - c.getBoundingClientRect().left, { x0, w, full } = span ?? { x0: 0, w: c.clientWidth, full: S.view.end - S.view.first };
       S.playing = false;
-      seek((Math.max(0, x - x0) / (w - x0)) * full);
+      seek(start() + (Math.max(0, x - x0) / (w - x0)) * full);
     };
     /** Goes to the start of a launch: the stages are short, and nothing slows down by itself (U13). @param {number} l */
     const toStage = (l) => { if (!S.view?.launches[l]) return; S.playing = false; seek(S.view.launches[l].start); };
@@ -1468,25 +1573,32 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset); }).join("");
     const settings = SETTINGS.map((s) => `<div class="setting"><span>${t(`setting.${s.knob}`)}</span><button class="select" type="button" id="set-${s.knob}" aria-haspopup="listbox" aria-expanded="false" aria-controls="set-${s.knob}-list"></button><ul class="droplist" id="set-${s.knob}-list" role="listbox" popover="manual" aria-label="${t(`setting.${s.knob}`)}"></ul></div>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><div class="beside"><p class="small">${t("setup.settingsText")}</p><button type="button" id="resetGpu"></button></div><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
-    const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }) }));
+    const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }, () => differs()) }));
+    const presetNow = () => /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+    /** Back to the chosen GPU as it is (U68): there is something to do only where a setting differs. */
+    const reset = /** @type {HTMLButtonElement} */ ($("resetGpu")), differs = () => { reset.disabled = lists.every(({ s, list }) => Number(list.value) === PRESETS[presetNow()][s.knob]); };
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
-      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+      const preset = presetNow();
       for (const { s, list } of lists) {
         const own = PRESETS[preset][s.knob];
         const was = keep ? Number(list.value || (choice.changes[s.knob] ?? PRESETS[choice.preset][s.knob])) : own;
         const values = [...new Set([...s.values, own])].sort((a, b) => a - b);
         list.fill(t(`setting.${s.knob}`), values.map((v) => ({ value: String(v), label: v === own ? t("setup.asChosen", { n: v, gpu: t(`gpu.${preset}`) }) : num(v) })), String(was));
       }
+      reset.textContent = t("setup.reset", { gpu: t(`gpu.${preset}`) });
+      differs();
     };
     fill(true);
+    // the button is off then, so the focus goes on to Run
+    reset.onclick = () => { fill(false); /** @type {HTMLElement} */ (form.querySelector(".go")).focus({ preventScroll: true }); };
     form.addEventListener("change", (e) => { if (/** @type {HTMLInputElement} */ (e.target).name === "gpu") fill(false); });
     d.onclose = () => {
       if (d.returnValue !== "done") return;
-      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
-      /** @type {import("./gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
+      const preset = presetNow();
+      /** @type {import("../run/gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
       for (const { s, list } of lists) {
         const v = Number(list.value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
@@ -1502,15 +1614,15 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** What the page shows by itself, but beginning with a later picture: what differs, and what it is then opened as. @param {number} n */
   function from(n) {
-    const all = { ...workload.defaults, ...RUNS[choice.runs ?? "cube"].params };
-    return { p: n && workload.from ? workload.from(n, all) : {}, as: { key: `${keyOf(choice)}${n ? ` from ${n}` : ""}`, free: true, base: n } };
+    const { workload: own, params: its } = RUNS[chosen.runs ?? "cube"], /** @type {import("./frozen.js").Described} */ w = own;
+    return { p: n && w.from ? w.from(n, { ...w.defaults, ...its }) : {}, as: { key: `${keyOf(chosen)}${n ? ` from ${n}` : ""}`, free: true, base: n } };
   }
 
   /**
    * Opens the same picture on another GPU, or something else to run. If it is the same
    * picture and it was frozen, it is frozen again at the same cycle, or the new end if that
    * comes first, so the two can be compared by eye.
-   * @param {import("./gpu.js").Choice} next
+   * @param {import("../run/gpu.js").Choice} next
    */
   async function change(next) {
     if (S.freezing || opening) return;
@@ -1521,12 +1633,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const r = await client.run();
     S.freezing = false;
     if (r) shown(r);
-    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
+    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.max(S.view.first, Math.min(cycle, S.view.end - 1)); S.fresh = fresh; } });
     else if (STILL.matches) await freeze();
     else { S.live = true; turn(); }
   }
 
-  /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("./gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
+  /** Stops everything, and opens something to run on a GPU. Its first frame comes next: until then, `freezing` keeps the controls still. @param {import("../run/gpu.js").Choice} next @param {object} [p]  what differs from how it runs on the page @param {typeof opened} [as] */
   async function openOn(next, p = {}, as) {
     wanted = null;
     await setting;
@@ -1541,8 +1653,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     workload = RUNS[choice.runs ?? "cube"].workload;
     opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
     given = givenPoints(workload, params);
-    query = searchOf(location.search, next);
-    history.replaceState(history.state, "", query);
+    // the address names the reader's own choice, never a lesson's (U67)
+    if (!player.step) {
+      chosen = next;
+      query = searchOf(location.search, next);
+      history.replaceState(history.state, "", query);
+    }
     texts();
   }
 
@@ -1564,7 +1680,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (player.lesson) return dock;
     return {
       ...(S.tab !== "start" && { tab: S.tab }), ...(S.speed !== SPEEDS[SPEEDS.length - 1] && !S.fast && { speed: S.speed }), ...(S.more && { closeup: /** @type {const} */ ("open") }),
-      ...(S.pane !== "numbers" && { pane: S.pane }), ...(S.plain && { code: /** @type {const} */ ("plain") }), ...(S.level === "core" && S.view && S.mark?.kernel === markKernel && { line: S.mark.row + 1 }), ...dock,
+      ...(S.pane !== "numbers" && { pane: S.pane }), ...(S.folds.all && !S.folds.other.size && { code: /** @type {const} */ ("plain") }), ...(S.level === "core" && S.view && S.mark?.kernel === markKernel && { line: S.mark.row + 1 }), ...dock,
     };
   }
   /** Sets the page up as a link says; the rest stays as it is. The marked line waits for its program. @param {import("./link.js").Setup} to @param {boolean} lesson  its steps choose all but the dock */
@@ -1577,8 +1693,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (to.speed && SPEEDS.includes(to.speed)) S.speed = to.speed;
     if (to.closeup) S.more = true;
     if (to.pane) S.pane = to.pane;
-    // a marked line is one of the instructions, if it isn't said to be of the plain words
-    if (to.code || to.line) S.plain = !!to.code;
+    // a marked line can be seen, so what it is in isn't folded
+    if (to.code || to.line) foldAll(!!to.code);
     speeds();
   }
 
@@ -1597,6 +1713,21 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** In a lesson the controls belong to its steps. @param {import("./link.js").Setup} now */
   function keepOutside(now) { if (!player.lesson) keep(now); }
 
+  /**
+   * The instruction that a link's line is, or -1. In links of v0.1.0 a line of `code=plain` is one of
+   * the kernel's comments: it becomes the first line of that part, which is unfolded.
+   * @param {string} kernel @param {number} line  from 1 @param {boolean} old
+   */
+  function lineIn(kernel, line, old) {
+    const parts = partsOf(kernel);
+    if (!old || !parts) return line <= (programs[kernel]?.code.length ?? 0) ? line - 1 : -1;
+    // the first comment of the pixels' program has become two since then
+    const part = kernel === "raster" && line > 1 ? line + 1 : line;
+    if (part > parts.count) return -1;
+    S.folds.other.add(`${kernel}.${part}`);
+    return parts.of.indexOf(part);
+  }
+
   /** Goes where a link says. False if it names no place that there is. @param {string} hash */
   function follow(hash) {
     const to = placeOf(hash), lesson = to && "lesson" in to ? LESSONS.findIndex((l) => l.id === to.lesson) : -1;
@@ -1609,11 +1740,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       else {
         opening = true;
         try {
-          player.leave();
-          S.tab = page.tab ?? "start"; S.trying = false; S.word = "";
+          // the link's own setup goes before the reader's
+          if (player.step) { putBack(); setUp(page, false); }
+          S.tab = page.tab ?? "start";
           drawDock();
           const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, { p, as } = from(to.picture ?? 0);
-          await openOn(choice, p, as);
+          await openOn(chosen, p, as);
           S.freezing = false;
           S.level = to.view;
           if (still) await freeze(() => {
@@ -1621,8 +1753,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
             if (v && to.thread !== undefined && launch !== undefined && to.thread < (v.launches[launch]?.threads ?? 0)) choose(launch, to.thread, false);
             if (to.cycle !== undefined) seek(to.cycle);
             // the line is one of the program that the view opens on
-            const th = selected(), kernel = v && th ? v.launches[th.launch].kernel : "", p = programs[kernel], rows = !p ? 0 : S.plain && p.plain && !p.plain.errors.length ? p.plain.count : p.code.length;
-            if (page.line && page.line <= rows) S.mark = { kernel, row: page.line - 1 };
+            const th = selected(), kernel = v && th ? v.launches[th.launch].kernel : "", row = page.line ? lineIn(kernel, page.line, !!page.code) : -1;
+            if (row >= 0) S.mark = { kernel, row };
           }, 0);
           else fullSpeed();
         } finally { opening = false; }
@@ -1651,7 +1783,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** The address of where the page is: a link's own as long as it is true, or else the view. In a lesson the steps choose the view. */
   function address() {
     if (followed !== null && hashOf(place()) !== followed) followed = null;
-    if (unknown && followed === null) { unknown = false; query = searchOf(query, choice); }
+    if (unknown && followed === null) { unknown = false; query = searchOf(query, chosen); }
     return (query || location.pathname) + (followed !== null ? named : player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }));
   }
   /** Keeps the browser's entry true to the page; or adds one, for a view that the reader went to. */
@@ -1692,7 +1824,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // a lesson brings its own GPU
     if (player.lesson) all.push({ title: t("share.lesson", { title: t(`lesson.${player.lesson.number}`) }), text: t("share.lesson.text"), link: site + hash });
     else {
-      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t(S.view ? "share.page.lesson" : "share.page.text"), link: site + runs + hash });
+      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t("share.page.text"), link: site + runs + hash });
       all.push({ title: t("share.runs"), text: t("share.runs.text", { what: $("setup").textContent?.trim() ?? "" }), link: site + runs });
     }
     const choices = all.map((o, i) => `<label class="choice"><input type="radio" name="share" value="${i}" ${i ? "" : "checked"}><span>${o.title}</span><span class="small">${o.text}</span></label>`).join("");
@@ -1722,7 +1854,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   function about() {
     const d = /** @type {HTMLDialogElement} */ ($("about"));
-    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<img class="logo" src="${document.querySelector(".name .full")?.getAttribute("src")}" alt="" draggable="false" /><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<img class="logo" src="${document.querySelector(".name .full")?.getAttribute("src")}" alt="" draggable="false" /><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
     d.showModal();
   }
 
