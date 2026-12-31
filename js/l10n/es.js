@@ -313,6 +313,8 @@ export default {
   "stage.compare": "Dos GPU lado a lado, en el mismo ciclo.",
   "status.freezing": "Ejecutando otra vez esta imagen y grabando cada ciclo…",
   "status.early": "Esta imagen tarda demasiados ciclos para grabarlos todos. Lo que se puede ver empieza en el ciclo {cycle}.",
+  "status.noStart": "El simulador no pudo arrancar. Recarga la página para intentarlo de nuevo. ({message})",
+  "status.trouble": "Algo falló en el simulador ({message}). Pulsa «Al máximo» para seguir, o recarga la página.",
   "failure.instruction": "La GPU se detuvo: en la línea {line} del programa {kernel}, el hilo {thread} llegó a una instrucción que no existe.",
   "failure.address": "La GPU se detuvo: en la línea {line} del programa {kernel} ({code}), el hilo {thread} pidió la dirección {address}, que está fuera de la memoria.",
   "failure.end": "La GPU se detuvo: el hilo {thread} pasó de la última línea del programa {kernel}.",

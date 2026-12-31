@@ -313,6 +313,8 @@ export default {
   "stage.compare": "Due GPU fianco a fianco, nello stesso ciclo.",
   "status.freezing": "Eseguo di nuovo questa immagine e registro ogni ciclo…",
   "status.early": "Questa immagine richiede troppi cicli per registrarli tutti. Quello che si può vedere comincia dal ciclo {cycle}.",
+  "status.noStart": "Il simulatore non è riuscito a partire. Ricarica la pagina per riprovare. ({message})",
+  "status.trouble": "Qualcosa è andato storto nel simulatore ({message}). Premi «Al massimo» per continuare, o ricarica la pagina.",
   "failure.instruction": "La GPU si è fermata: alla riga {line} del programma {kernel}, il thread {thread} è arrivato a un’istruzione che non esiste.",
   "failure.address": "La GPU si è fermata: alla riga {line} del programma {kernel} ({code}), il thread {thread} ha chiesto l’indirizzo {address}, che è fuori dalla memoria.",
   "failure.end": "La GPU si è fermata: il thread {thread} è andato oltre l’ultima riga del programma {kernel}.",

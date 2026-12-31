@@ -116,6 +116,68 @@ const PARTS = {
     },
   }])),
 
+  // files that don't come: the page says that it can't start
+  ...Object.fromEntries(/** @type {const} */ ([
+    ["worker", "/js/run/worker.js", "The simulator could not start. Reload the page to try again. (the Worker could not be loaded)"],
+    ["engine", "/js/run/session.js", "The simulator could not start. Reload the page to try again. (the Worker could not be loaded)"],
+    ["kernel", "/kernels/triangle.asm", "The simulator could not start. Reload the page to try again. (Failed to fetch)"],
+    ["module", "/js/ui/code.js", "The simulator could not start: a file is missing. Reload the page to try again."],
+  ]).map(([name, file, message]) => [`no-${name}`, {
+    answer: (/** @type {string} */ path, /** @type {Buffer} */ body) => (path === file ? null : body),
+    async run(/** @type {Browser} */ b) {
+      await open(b, "?lang=en");
+      await until(b, `document.getElementById("status").textContent !== "Starting the GPU…"`);
+      check(`without ${file}, the page says so`, await says(b, "status"), message);
+      await shot(b, `no-${name}`);
+    },
+  }])),
+
+  // the engine itself throws, as it would for want of memory: the controls stay free, and it goes on
+  throws: {
+    answer: (path, body) => (path === "/js/run/worker.js" ? body.toString().replace('if (m.type === "freeze") return', 'if (m.type === "freeze" && m.frame !== 0 && !globalThis.thrown) { globalThis.thrown = true; throw new Error("Array buffer allocation failed"); }\n    if (m.type === "freeze") return') : body),
+    async run(b) {
+      await open(b, "?lang=en");
+      await until(b, `${STATE}?.shown?.frame > 1`);
+      await press(b, "#freeze");
+      await until(b, `${STATE}.trouble`);
+      check("freezing fails: the page says so, and the button is free", [await says(b, "status"), await b.evaluate(`[document.getElementById("freeze").disabled, ${STATE}.freezing]`)], ["Something went wrong in the simulator (Array buffer allocation failed). Press “Full speed” to go on, or reload the page.", [false, false]]);
+      await shot(b, "throws");
+      await press(b, "#freeze");
+      check("then it goes on", await until(b, `${STATE}.live && !${STATE}.trouble && glassGpu.timings.pictures.length > 4`), true);
+      await press(b, "#freeze");
+      check("and freezes", await until(b, `${STATE}.view && !${STATE}.freezing`), true);
+    },
+  },
+
+  // two things that no eye would see for sure: one loop of Play, and a core's numbers of the picture that is shown
+  play: {
+    async run(b) {
+      await open(b, "?lang=en");
+      await until(b, `${STATE}?.shown?.frame > 1`);
+      await press(b, "#freeze");
+      await until(b, `${STATE}.view`);
+      const frames = await b.evaluate(`(async () => {
+        const real = requestAnimationFrame; let ticks = 0;
+        globalThis.requestAnimationFrame = (f) => real((t) => { if (f.name === "tick") ticks++; f(t); });
+        const play = document.getElementById("play");
+        for (let i = 0; i < 7; i++) play.click(); // it plays in the end
+        let screens = 0;
+        await new Promise((r) => { const go = () => (++screens < 20 ? real(go) : r()); real(go); });
+        play.click();
+        return ticks / screens;
+      })()`);
+      check("Play, pressed seven times at once, goes on once for each screen frame", frames < 1.2, true);
+      await press(b, ".rail [data-v=core]");
+      await until(b, `${STATE}.machine`);
+      check("the core's numbers go when another picture is frozen", await b.evaluate(`(async () => {
+        const S = ${STATE}, old = S.machine, was = S.view, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        location.hash = "#lesson=stages";
+        for (let i = 0; i < 200 && (S.freezing || S.shown.frame !== 0 || S.view === was); i++) await sleep(20);
+        return S.shown.frame === 0 && S.machine !== old;
+      })()`), true);
+    },
+  },
+
   // the slowest GPU that the dialog can make still gets to the end
   slowest: {
     async run(b) {
@@ -127,8 +189,12 @@ const PARTS = {
 };
 
 const asked = only ? only.split(",") : Object.keys(PARTS);
-await Promise.all(asked.map(async (name) => {
+// a few at a time: each has a browser of its own
+await Promise.all(Array.from({ length: 5 }, async () => { for (let name; (name = asked.shift()); ) await one(name); }));
+process.exit(wrong ? 1 : 0);
+
+/** @param {string} name */
+async function one(name) {
   const { answer, run } = PARTS[name], b = await openBrowser({ width: 1366, height: 700, answer });
   try { await run(b); } catch (e) { wrong++; console.log(`WRONG ${name}: ${e instanceof Error ? e.message : e}`); } finally { await b.close(); }
-}));
-process.exit(wrong ? 1 : 0);
+}

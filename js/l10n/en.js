@@ -310,6 +310,8 @@ export default {
   "stage.compare": "Two GPUs side by side, in the same cycle.",
   "status.freezing": "Running this picture again, and recording every cycle…",
   "status.early": "This picture takes too many cycles to record them all. What can be seen begins in cycle {cycle}.",
+  "status.noStart": "The simulator could not start. Reload the page to try again. ({message})",
+  "status.trouble": "Something went wrong in the simulator ({message}). Press “Full speed” to go on, or reload the page.",
   "failure.instruction": "The GPU stopped: in line {line} of the program {kernel}, thread {thread} came to an instruction that doesn’t exist.",
   "failure.address": "The GPU stopped: in line {line} of the program {kernel} ({code}), thread {thread} asked for address {address}, which is outside the memory.",
   "failure.end": "The GPU stopped: thread {thread} ran past the last line of the program {kernel}.",

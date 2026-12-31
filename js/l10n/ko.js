@@ -297,6 +297,8 @@ export default {
   "stage.compare": "GPU 두 개를 나란히, 같은 사이클로 보여 줍니다.",
   "status.freezing": "이 그림을 다시 실행하면서 모든 사이클을 기록하고 있습니다…",
   "status.early": "이 그림은 사이클이 너무 많아 모두 기록할 수 없습니다. 볼 수 있는 것은 사이클 {cycle}부터입니다.",
+  "status.noStart": "시뮬레이터를 시작할 수 없습니다. 페이지를 새로 고쳐 다시 시도하세요. ({message})",
+  "status.trouble": "시뮬레이터에 문제가 생겼습니다({message}). ‘전속력’을 눌러 계속하거나 페이지를 새로 고치세요.",
   "failure.instruction": "GPU가 멈췄습니다: {kernel} 프로그램의 {line}번 줄에서 스레드 {thread}번이 존재하지 않는 명령어를 만났습니다.",
   "failure.address": "GPU가 멈췄습니다: {kernel} 프로그램의 {line}번 줄({code})에서 스레드 {thread}번이 메모리 범위를 벗어난 주소({address})를 요청했습니다.",
   "failure.end": "GPU가 멈췄습니다: 스레드 {thread}번이 {kernel} 프로그램의 마지막 줄을 지나쳤습니다.",

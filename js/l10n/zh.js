@@ -297,6 +297,8 @@ export default {
   "stage.compare": "两个 GPU 并排，处于同一个周期。",
   "status.freezing": "正在重新运行这幅画面，并记录每个周期…",
   "status.early": "这幅画面用的周期太多，无法全部记录。能看到的内容从第 {cycle} 周期开始。",
+  "status.noStart": "模拟器无法启动。请刷新页面重试。（{message}）",
+  "status.trouble": "模拟器出了问题（{message}）。按“全速”继续，或刷新页面。",
   "failure.instruction": "GPU 停止了：在程序 {kernel} 的第 {line} 行，线程 {thread} 遇到了不存在的指令。",
   "failure.address": "GPU 停止了：在程序 {kernel} 的第 {line} 行（{code}），线程 {thread} 要访问的地址 {address} 超出了内存范围。",
   "failure.end": "GPU 停止了：线程 {thread} 越过了程序 {kernel} 的最后一行。",

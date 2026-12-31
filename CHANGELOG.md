@@ -10,6 +10,7 @@ The first public release.
 - Lessons are easier to find one's way in: the lesson's name is at the top, the steps keep their numbers when they are done, and Next is always in the bottom right corner, also from one lesson to the next. "Repeat step" no longer comes where "Do it for me" was.
 - On a GPU so slow that a picture takes too many cycles to record them all, the frozen picture is right, and says from which cycle on it can be looked at.
 - When a program stops with an error, the page says what happened, in which line and thread, and shows that cycle. The slowest GPUs that the dialog can make now draw the network's picture to the end.
+- If the simulator can't start or go on, for want of a file or of memory, it says so and what to do. Before, "Starting the GPU…" could stay forever, or all buttons gray.
 - An address that names a GPU there isn't always opens the page with the Standard GPU.
 
 ## 0.1.0 (2026-12-25)

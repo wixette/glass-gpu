@@ -207,6 +207,7 @@
     <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>
     <dialog id="linkDialog" aria-labelledby="linkTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
-    <script type="module" src="js/main.js?v=1.0.0"></script>
+    <!-- A file of the page that can't be loaded: no script runs then that could say so. -->
+    <script type="module" src="js/main.js?v=1.0.0" onerror="document.getElementById('status').textContent = 'The simulator could not start: a file is missing. Reload the page to try again.'"></script>
   </body>
 </html>

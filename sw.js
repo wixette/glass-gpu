@@ -114,8 +114,20 @@ const copyOf = async (url) => (await caches.open(CACHE)).match(url);
 /**
  * The page that was opened last came from the network, and is of another version: the files that
  * have no version in their names, which are the Worker's, must then come from there too.
+ * The browser may stop this script between two of them, so the cache keeps it as well.
+ * @type {boolean | null}  null: this script has just been started again
  */
-let other = false;
+let other = null;
+const MARK = `${HOME}?other-version`;
+const isOther = async () => (other ??= !!(await copyOf(MARK)));
+/** @param {boolean} is */
+async function opened(is) {
+  other = is;
+  try {
+    const cache = await caches.open(CACHE);
+    await (is ? cache.put(MARK, new Response("")) : cache.delete(MARK));
+  } catch { /* no room: it is known for as long as this script runs */ }
+}
 
 self.addEventListener("install", (/** @type {any} */ e) => {
   e.waitUntil((async () => {
@@ -147,13 +159,13 @@ async function page(request) {
   });
   try {
     const { r, ours } = await Promise.race([network, new Promise((_, late) => setTimeout(late, PATIENCE))]);
-    other = !ours;
+    await opened(!ours);
     return r;
   } catch {
     const copy = await copyOf(HOME);
     if (!copy) return fetch(request);
     network.catch(() => {});
-    other = false;
+    await opened(false);
     return copy;
   }
 }
@@ -163,5 +175,7 @@ self.addEventListener("fetch", (/** @type {any} */ e) => {
   if (request.method !== "GET") return;
   if (request.mode === "navigate") {
     if (url === HOME || url === `${HOME}index.html`) e.respondWith(page(request));
-  } else if (KEPT.has(url) && (v ? v === VERSION : !other)) e.respondWith(copyOf(url).then((copy) => copy ?? fetch(request)));
+  } else if (KEPT.has(url) && (!v || v === VERSION)) {
+    e.respondWith((async () => (!v && await isOther() ? undefined : copyOf(url)))().then((copy) => copy ?? fetch(request)));
+  }
 });

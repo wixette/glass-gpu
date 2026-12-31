@@ -305,6 +305,8 @@ export default {
   "stage.compare": "Zwei GPUs nebeneinander, im selben Takt.",
   "status.freezing": "Dieses Bild läuft noch einmal, und jeder Takt wird aufgezeichnet …",
   "status.early": "Dieses Bild braucht zu viele Takte, um alle aufzuzeichnen. Was zu sehen ist, beginnt in Takt {cycle}.",
+  "status.noStart": "Der Simulator konnte nicht starten. Laden Sie die Seite neu, um es noch einmal zu versuchen. ({message})",
+  "status.trouble": "Im Simulator ist etwas schiefgegangen ({message}). Drücken Sie „Vollgas“, um weiterzumachen, oder laden Sie die Seite neu.",
   "failure.instruction": "Die GPU hat angehalten: In Zeile {line} des Programms {kernel} kam Thread {thread} zu einer Instruktion, die es nicht gibt.",
   "failure.address": "Die GPU hat angehalten: In Zeile {line} des Programms {kernel} ({code}) verlangte Thread {thread} die Adresse {address}, die außerhalb des Speichers liegt.",
   "failure.end": "Die GPU hat angehalten: Thread {thread} lief über die letzte Zeile des Programms {kernel} hinaus.",

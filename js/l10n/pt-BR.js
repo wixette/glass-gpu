@@ -313,6 +313,8 @@ export default {
   "stage.compare": "Duas GPUs lado a lado, no mesmo ciclo.",
   "status.freezing": "Executando esta imagem de novo e gravando cada ciclo…",
   "status.early": "Esta imagem leva ciclos demais para gravar todos. O que se pode ver começa no ciclo {cycle}.",
+  "status.noStart": "O simulador não conseguiu iniciar. Recarregue a página para tentar de novo. ({message})",
+  "status.trouble": "Algo deu errado no simulador ({message}). Pressione “Ao máximo” para continuar, ou recarregue a página.",
   "failure.instruction": "A GPU parou: na linha {line} do programa {kernel}, a thread {thread} chegou a uma instrução que não existe.",
   "failure.address": "A GPU parou: na linha {line} do programa {kernel} ({code}), a thread {thread} pediu o endereço {address}, que fica fora da memória.",
   "failure.end": "A GPU parou: a thread {thread} passou da última linha do programa {kernel}.",

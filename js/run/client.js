@@ -1,5 +1,6 @@
 // The page's end of the line to the Worker (docs/app-architecture.md, section 5): every
-// question gets a promise for its answer. A job that was stopped answers null.
+// question gets a promise for its answer. A job that was stopped answers null. One that goes wrong,
+// or a Worker that can't be loaded or breaks down, rejects it.
 import { WORKER_FILES } from "./files.js";
 
 /** @typedef {import("./worker.js").Request} Request */
@@ -9,22 +10,39 @@ import { WORKER_FILES } from "./files.js";
 /** @typedef {{cycle: number, kernel: string, start: number, copy: ArrayBuffer}} State */
 /** A request without its number, which the client gives. @typedef {{[K in Request["type"]]: Omit<Extract<Request, {type: K}>, "id">}[Request["type"]]} Body */
 
-/** @typedef {{postMessage: (message: any, transfer: Transferable[]) => void, onmessage: ((e: MessageEvent<Answer>) => void) | null}} Port */
+/** @typedef {{postMessage: (message: any, transfer: Transferable[]) => void, onmessage: ((e: MessageEvent<Answer>) => void) | null, onerror?: ((e: any) => void) | null, onmessageerror?: ((e: any) => void) | null}} Port */
 
 /** @param {Port} port */
 export function createClient(port) {
   let last = 0;
+  /** Hears of every question that gets an error, before the one who asked. @type {((e: Error) => void) | null} */ let onFailure = null;
+  /** It has answered before, so its files are there. */ let alive = false;
+  /** It can't be loaded: nothing will be answered. @type {Error | null} */ let dead = null;
   /** @type {Map<number, {resolve: (a: Answer | null) => void, reject: (e: Error) => void}>} */
   const pending = new Map();
   port.onmessage = (e) => {
+    alive = true;
     const a = e.data, p = pending.get(a.id);
     if (!p) return;
     pending.delete(a.id);
-    if (a.type === "error") p.reject(new Error(a.message));
+    if (a.type === "error") fail(p, new Error(a.message));
     else p.resolve(a.type === "stopped" ? null : a);
   };
+  /** @param {{reject: (e: Error) => void}} p @param {Error} e */
+  function fail(p, e) { onFailure?.(e); p.reject(e); }
+  /** The Worker itself breaks down: whoever waits for it is told. @param {string} message */
+  function broken(message) {
+    const e = new Error(message), waiting = [...pending.values()];
+    if (!alive) dead = e;
+    pending.clear();
+    for (const p of waiting) fail(p, e);
+  }
+  // a Worker whose files can't be loaded says so without a message
+  port.onerror = (e) => broken(e?.message || "the Worker could not be loaded");
+  port.onmessageerror = () => broken("the Worker's answer could not be read");
   /** @param {Body} body @param {Transferable[]} [transfer] @returns {Promise<any>} */
   const ask = (body, transfer = []) => new Promise((resolve, reject) => {
+    if (dead) { fail({ reject }, dead); return; }
     const id = ++last;
     pending.set(id, { resolve, reject });
     port.postMessage({ id, ...body }, transfer);
@@ -80,6 +98,8 @@ export function createClient(port) {
     },
     /** A copy the page is done with, to be used again. @param {ArrayBuffer} copy */
     giveBack(copy) { if (spare.length < 2) spare.push(copy); },
+    /** Who hears of every question that gets an error, before the one who asked. @param {(e: Error) => void} hear */
+    failed(hear) { onFailure = hear; },
     /** Stops the job under way, and drops those waiting. */
     stop() { port.postMessage({ id: 0, type: "stop" }, []); },
   };

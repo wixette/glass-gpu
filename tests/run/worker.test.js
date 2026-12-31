@@ -115,3 +115,32 @@ test("the Worker's list of files is complete", () => {
   }
   assert.deepEqual([...seen].sort(), [...WORKER_FILES].sort());
 });
+
+test("a Worker that can't be loaded, or breaks down, leaves nobody waiting", async () => {
+  /** @type {any} */ const port = { postMessage() {}, onmessage: null };
+  const client = createClient(port), /** @type {string[]} */ heard = [];
+  client.failed((e) => heard.push(e.message));
+  const run = client.run(), freeze = client.freeze(0);
+  port.onerror({});
+  await assert.rejects(run, /could not be loaded/);
+  await assert.rejects(freeze, /could not be loaded/);
+  await assert.rejects(client.run(), /could not be loaded/, "nor later");
+  assert.equal(heard.length, 3);
+});
+
+test("a Worker that has answered before may answer again after an error", async () => {
+  /** @type {any[]} */ const asked = [];
+  /** @type {any} */ const port = { postMessage: (/** @type {any} */ m) => asked.push(m), onmessage: null };
+  const client = createClient(port), first = client.run();
+  port.onmessage({ data: { id: asked[0].id, type: "frame", result: 1 } });
+  assert.equal(await first, 1);
+  const second = client.run();
+  port.onerror({ message: "out of memory" });
+  await assert.rejects(second, /out of memory/);
+  const third = client.run();
+  port.onmessage({ data: { id: asked[2].id, type: "error", message: "no" } });
+  await assert.rejects(third, /^Error: no$/);
+  const fourth = client.run();
+  port.onmessageerror({});
+  await assert.rejects(fourth, /could not be read/);
+});

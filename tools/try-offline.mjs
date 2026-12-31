@@ -72,6 +72,16 @@ try {
   await browser.load("?lang=en");
   check("a release of which a file is missing: without a network, the old one opens", [await works(), await version()], [true, NOW]);
 
+  // the old service worker stays, since the new one lacks a file that the page itself can do without
+  Object.assign(server, { up: true, broken: "/images/tu104.jpg" });
+  await browser.load("?lang=en");
+  await browser.send("ServiceWorker.enable");
+  await browser.send("ServiceWorker.stopAllWorkers");
+  await sleep(300);
+  asked = [];
+  await run(`fetch("js/run/worker.js").then((r) => r.text())`);
+  check("the old script was stopped and started again: it still knows that the page is of another version", [await version(), asked.includes("/js/run/worker.js")], [NEXT, true]);
+
   Object.assign(server, { up: true, broken: "" });
   asked = [];
   // opened as from a bookmark: the same address twice in a row would be a refresh, which always asks

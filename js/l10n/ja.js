@@ -297,6 +297,8 @@ export default {
   "stage.compare": "2 つの GPU を並べて、同じサイクルで表示しています。",
   "status.freezing": "この画像をもう一度実行し、全サイクルを記録しています…",
   "status.early": "この画像はサイクル数が多すぎて、すべては記録できません。見られるのはサイクル {cycle} からです。",
+  "status.noStart": "シミュレーターを開始できませんでした。ページを再読み込みしてください。（{message}）",
+  "status.trouble": "シミュレーターで問題が起きました（{message}）。「全速」を押して続けるか、ページを再読み込みしてください。",
   "failure.instruction": "GPU が停止しました：プログラム {kernel} の {line} 行目で、スレッド {thread} が存在しない命令に出会いました。",
   "failure.address": "GPU が停止しました：プログラム {kernel} の {line} 行目（{code}）で、スレッド {thread} がメモリの範囲外のアドレス {address} を求めました。",
   "failure.end": "GPU が停止しました：スレッド {thread} がプログラム {kernel} の最後の行を越えました。",

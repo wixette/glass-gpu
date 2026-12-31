@@ -150,6 +150,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     trying: false,
     /** The word whose meaning is open in the card (U34). */
     word: "",
+    /** What went wrong with the simulator itself, until it goes on. */
+    trouble: "",
     /** The second GPU of a comparison, on the right. @type {import("./compare.js").Side | null} */
     other: null,
   };
@@ -163,6 +165,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** A frame is on the screen. @param {FrameResult} r */
   function shown(r) {
     S.shown = r;
+    S.trouble = "";
     S.learned = null;
     if (choice.runs !== "mlp" || !r.watched) return;
     const p = /** @type {import("../workloads/mlp.js").MlpParams} */ (/** @type {any} */ (params)), before = stepsBefore(r.frame, p);
@@ -171,6 +174,14 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (Number.isNaN(curve[before])) curve[before] = learned(r.watched.before).error;
     curve[S.learned.step] = S.learned.error;
   }
+
+  // The simulator itself can fail, for want of memory for example. Then what was under way ends here:
+  // the controls are free, the status line says what happened, and Full speed tries again.
+  client.failed((e) => {
+    S.trouble = e.message; S.freezing = false; S.playing = false; S.trying = false;
+    if (!S.view) S.live = false;
+    draw();
+  });
 
   // ---- running and freezing
   let turning = false;
@@ -230,6 +241,8 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (frame === undefined || S.freezing) return;
     if (setting) { await setting; frame = S.shown?.frame ?? 0; }
     S.live = false; S.playing = false; S.freezing = true;
+    // what the core shows is of the picture before, even in the same cycle
+    S.machine = null;
     client.stop();
     draw();
     const began = performance.now();
@@ -318,10 +331,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   async function fetchMachine() {
     if (fetching || S.level !== "core" || !S.view || S.machine?.cycle === S.cycle) return;
     fetching = true;
-    const cycle = S.cycle, spare = S.machine && S.machine.cycle !== cycle ? S.machine.buffers : [];
+    const { cycle, view } = S, spare = S.machine && S.machine.cycle !== cycle ? S.machine.buffers : [];
     try {
       const a = await client.seek(cycle, spare[0]), b = a && await client.seek(cycle + 1, spare[1]);
-      if (a && b && S.view) S.machine = { cycle, before: machineState(config, a.copy), after: machineState(config, b.copy), buffers: [a.copy, b.copy] };
+      if (a && b && view && S.view === view) S.machine = { cycle, before: machineState(config, a.copy), after: machineState(config, b.copy), buffers: [a.copy, b.copy] };
+      if (a && b && S.trouble) { S.trouble = ""; draw(); }
     } finally { fetching = false; }
     if (S.level === "core" && S.view && S.machine?.cycle !== S.cycle) fetchMachine();
     else drawView();
@@ -870,7 +884,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     for (const b of $("tabs").querySelectorAll("button")) { const on = b.dataset.v === S.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); /** @type {HTMLElement} */ (b).tabIndex = on ? 0 : -1; }
     label("freeze", [["ac_unit", t("player.freeze")], ["fast_forward", t("player.full")]], S.live ? 0 : 1);
     label("play", [["play_arrow-fill", t("player.play")], ["pause-fill", t("player.pause")]], S.playing ? 1 : 0);
-    $("freeze").toggleAttribute("disabled", S.freezing || !S.shown || !!S.other || player.locked);
+    $("freeze").toggleAttribute("disabled", S.freezing || !(S.shown || S.trouble) || !!S.other || player.locked);
     $("freeze").title = S.other ? t("compare.notHere") : player.locked ? t("lesson.guessFirst") : S.live ? "" : t("player.fullTip");
     $("more").setAttribute("aria-expanded", String(S.more && frozen && !S.other));
     for (const id of ["play", "back", "step", "speed", "more"]) {
@@ -890,6 +904,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const failed = S.freezing ? "" : failedNow();
     let says = "";
     if (S.freezing) says = t("status.freezing");
+    else if (S.trouble) says = t("status.trouble", { message: S.trouble });
     else if (player.ready && player.locked) says = t("status.guess");
     else if (failed) says = failed;
     else if (S.other) says = t(S.other.points ? "status.compareSame" : "status.compare");
@@ -908,7 +923,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // written only when it changes, or a screen reader would say it again and again
     if ($("status").textContent !== says) $("status").textContent = says;
     $("status").setAttribute("aria-live", S.live ? "off" : "polite");
-    $("status").classList.toggle("failed", !!failed && says === failed);
+    $("status").classList.toggle("failed", !S.freezing && !!S.trouble || !!failed && says === failed);
     // the time, as a slider says it
     for (const id of ["timeline", "closeup"]) {
       const v = S.view, now = v ? S.cycle : 0, e = $(id);
@@ -1375,7 +1390,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   });
 
   // playing a frozen frame: so many cycles a second, until its end
-  let before = 0, carry = 0;
+  let before = 0, carry = 0, next = 0;
   /** @param {number} now */
   function tick(now) {
     if (!S.playing || !S.view) return;
@@ -1388,7 +1403,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     else if (S.level === "chip" || S.level === "core") drawView();
     if (S.cycle >= end() - 1) { S.playing = false; draw(); return; }
     if (!S.playing) return;
-    requestAnimationFrame(tick);
+    next = requestAnimationFrame(tick);
   }
   $("play").onclick = play;
   // the player's keys work while the focus is anywhere in the machine's frame, and nowhere else (U44):
@@ -1407,7 +1422,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.playing) {
       if (S.cycle >= end() - 1) S.cycle = start();
       before = performance.now(); carry = 0;
-      requestAnimationFrame(tick);
+      // paused and played again within one frame: only one goes on
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(tick);
     }
     draw();
   }

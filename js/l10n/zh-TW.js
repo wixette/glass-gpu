@@ -297,6 +297,8 @@ export default {
   "stage.compare": "兩個 GPU 並排，處於同一個週期。",
   "status.freezing": "正在重新執行這幅畫面，並記錄每個週期…",
   "status.early": "這幅畫面用的週期太多，無法全部記錄。能看到的內容從第 {cycle} 週期開始。",
+  "status.noStart": "模擬器無法啟動。請重新整理頁面再試一次。（{message}）",
+  "status.trouble": "模擬器出了問題（{message}）。按「全速」繼續，或重新整理頁面。",
   "failure.instruction": "GPU 停止了：在程式 {kernel} 的第 {line} 行，執行緒 {thread} 遇到了不存在的指令。",
   "failure.address": "GPU 停止了：在程式 {kernel} 的第 {line} 行（{code}），執行緒 {thread} 要存取的位址 {address} 超出了記憶體範圍。",
   "failure.end": "GPU 停止了：執行緒 {thread} 越過了程式 {kernel} 的最後一行。",

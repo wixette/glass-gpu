@@ -313,6 +313,8 @@ export default {
   "stage.compare": "Deux GPU côte à côte, au même cycle.",
   "status.freezing": "Cette image s’exécute à nouveau, et chaque cycle est enregistré…",
   "status.early": "Cette image prend trop de cycles pour tous les enregistrer. Ce qu’on peut voir commence au cycle {cycle}.",
+  "status.noStart": "Le simulateur n’a pas pu démarrer. Rechargez la page pour réessayer. ({message})",
+  "status.trouble": "Un problème est survenu dans le simulateur ({message}). Pressez « Plein gaz » pour continuer, ou rechargez la page.",
   "failure.instruction": "Le GPU s’est arrêté : à la ligne {line} du programme {kernel}, le thread {thread} est arrivé à une instruction qui n’existe pas.",
   "failure.address": "Le GPU s’est arrêté : à la ligne {line} du programme {kernel} ({code}), le thread {thread} a demandé l’adresse {address}, qui est hors de la mémoire.",
   "failure.end": "Le GPU s’est arrêté : le thread {thread} a dépassé la dernière ligne du programme {kernel}.",
