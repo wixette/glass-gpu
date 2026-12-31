@@ -56,7 +56,7 @@ test("every load got the value of the last store accepted before it", () => {
       if (r.requests.store[request]) memory.set(address, r.accesses.value[a]);
       else if (memory.has(address)) {
         assert.equal(r.accesses.value[a], memory.get(address));
-        if (checked++ % 97 === 0) assert.equal(trace.sourceOf(trace.access(a))?.value, r.accesses.value[a]);
+        if (checked++ % 97 === 0) assert.equal(trace.sourceOf(trace.access(a, request))?.value, r.accesses.value[a]);
       }
     }
   }

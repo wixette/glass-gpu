@@ -204,11 +204,9 @@ export function createTrace(config, recording) {
     while (i + 1 < launches.length && launches[i + 1].start <= cycle) i++;
     return i;
   };
-  /** The request that an access belongs to. @param {number} a */
-  const requestOf = (a) => lowerBound(requests.access, a + 1) - 1;
 
-  /** @param {number} a @param {number} [r] @returns {Access} */
-  const access = (a, r = requestOf(a)) => ({
+  /** An access, and what its request says of it. @param {number} a @param {number} r  its request @returns {Access} */
+  const access = (a, r) => ({
     access: a, request: r, launch: launchAt(requests.queued[r]), thread: accesses.thread[a], pc: requests.pc[r],
     address: accesses.address[a], value: accesses.value[a], store: requests.store[r] === 1, queued: requests.queued[r], accepted: requests.accepted[r],
   });
