@@ -9,18 +9,14 @@
 
 [![Tests](https://github.com/wixette/glass-gpu/actions/workflows/test.yml/badge.svg)](https://github.com/wixette/glass-gpu/actions/workflows/test.yml)
 
-See inside a GPU, in your browser: from a cube that turns on a laptop's
-screen, or a neural network that learns, down to every thread and every
-clock cycle.
+Glass GPU is a GPU simulator for learning, in your browser. Look inside a
+small GPU while it draws a turning cube or trains a neural network, and
+follow the work down to every thread and every clock cycle.
 
 **[▶ Try it online](https://wixette.github.io/glass-gpu/)** -
 nothing to install, on a desktop or a phone, in ten languages.
 
 ![The simulator: a laptop in 3D with a cube turning on its screen and the GPU's four cores at work under a window in its palm rest; beside it, Get started](./screenshots/page.jpg)
-
-> [!NOTE]
-> **This is a preview.** Until v1.0.0, anything may still change: the
-> lessons, the links, and the instruction set.
 
 ## What you can do
 

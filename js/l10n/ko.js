@@ -356,7 +356,6 @@ export default {
   "start.step4": "‘이 스레드 보기’를 누르면 코어 안으로 들어가 스레드의 숫자가 바뀌는 모습을 볼 수 있습니다. 칩을 열면 모든 코어를 한꺼번에 볼 수 있습니다.",
   "start.now": "지금 실행 중",
   "start.choose": "다른 프로그램 고르기",
-  "start.preview": "아직 완성되지 않은 미리 보기 버전입니다.",
 
   "lessons.why": "CPU는 한 가지씩 차례로, 되도록 빠르게 일합니다. GPU는 아주 많은 일을 한꺼번에 하고, 오늘날 AI의 많은 부분이 GPU에서 학습되고 돌아갑니다. GPU 안에서 무슨 일이 일어나는지 알면 프로그램이 왜 빠르고 왜 느린지 알 수 있습니다.",
   "lessons.intro": "GPU는 왜 그렇게 빠를까요? 시뮬레이션한 GPU에서 직접 해 보고 예상하면서 알아봅니다. 단순한 프로세서가 어떻게 움직이는지만 알면 됩니다.",
@@ -867,7 +866,6 @@ export default {
   "about.title": "Glass GPU 정보",
   "about.version": "버전 {version}",
   "about.text": "GPU 안을 들여다보세요. 회전하는 정육면체에서 스레드 하나하나, 클록 사이클 하나하나까지. 페이지의 모든 것은 브라우저에서 돌아가는 시뮬레이션 GPU에서 나옵니다.",
-  "about.preview": "아직 완성되지 않은 미리 보기 버전으로, 지금까지 만든 것을 보여 줍니다.",
   "about.offline": "한 번 방문한 뒤에는 인터넷 연결 없이도 Glass GPU를 쓸 수 있습니다.",
   "about.source": "GitHub의 소스 코드",
   "about.licenses": "코드: Apache-2.0. 글과 그림: CC BY-SA 4.0. 진짜 GPU의 사진: Fritzchens Fritz(CC0). 3D 라이브러리: three.js(MIT). 글꼴: Roboto Flex(SIL Open Font License 1.1). 아이콘: Material Symbols(Apache-2.0).",

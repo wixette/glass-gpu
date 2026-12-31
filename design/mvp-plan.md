@@ -66,7 +66,7 @@ Agreed on 2026-12-25 ([R7](open_questions.md#r7-what-v100-consists-of)). The tes
 4. **What the public sees first:**
    - "Preview" goes from the page's title, Get started, About, the README and the comments that explain it, in all ten languages.
    - Search engines may list the page: `noindex` goes from `index.html`.
-   - A title and a description of the page for them, such as "Glass GPU: a GPU simulator in your browser", and what a link to the page shows when it is shared. The words come to the owner first.
+   - A title and a description of the page for them, and what a link to the page shows when it is shared. The words come to the owner first ([U75](open_questions.md#u75-how-the-page-introduces-itself-to-search-engines)).
    - A picture for links to the repository, made from our screenshots. The owner uploads it, in the repository's settings on GitHub.
 5. **The pictures and clips taken again,** with the tools of R6.
 6. **The full check, and tests by hand** by the owner: every lesson once, on a computer and on a phone; Firefox, Safari and Chrome; installed and without a network; with a screen reader; coming from v0.1.0 to the new release.

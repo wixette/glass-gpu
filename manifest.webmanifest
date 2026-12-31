@@ -1,7 +1,7 @@
 {
   "name": "Glass GPU",
   "short_name": "Glass GPU",
-  "description": "See inside a GPU: from a turning cube down to every thread and every clock cycle, in the browser.",
+  "description": "Learn how a GPU works by looking inside one. Follow a turning cube or a learning neural network down to every thread and clock cycle. Free, in ten languages.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0d1719",

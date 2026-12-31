@@ -356,7 +356,6 @@ export default {
   "start.step4": "「スレッドを追う」を押すと、コアの中に入って、スレッドの数値が変わる様子を見られます。チップを開いて、すべてのコアを一度に見ることもできます。",
   "start.now": "実行中のプログラム",
   "start.choose": "ほかのプログラムを選ぶ",
-  "start.preview": "これはプレビュー版で、まだ完成していません。",
 
   "lessons.why": "CPU は、1 つずつ順に、できるだけ速く仕事をします。GPU はとても多くのことを同時に行い、今の AI の多くは GPU で学習し、動いています。GPU の中の仕組みがわかると、プログラムがなぜ速いのか、なぜ遅いのかがわかります。",
   "lessons.intro": "GPU はなぜこんなに速いのでしょうか。シミュレートされた GPU で試したり予想したりしながら見つけましょう。単純なプロセッサの仕組みだけ知っていれば大丈夫です。",
@@ -867,7 +866,6 @@ export default {
   "about.title": "Glass GPU について",
   "about.version": "バージョン {version}",
   "about.text": "GPU の中をのぞいてみましょう。回る立方体から、すべてのスレッド、すべてのクロックサイクルまで。このページに出るものはすべて、ブラウザーで動くシミュレートされた GPU から来ています。",
-  "about.preview": "これはプレビュー版で、まだ完成していません。これまでにできた部分を公開しています。",
   "about.offline": "一度開けば、Glass GPU はインターネット接続がなくても使えます。",
   "about.source": "GitHub のソースコード",
   "about.licenses": "コード：Apache-2.0。文章と画像：CC BY-SA 4.0。本物の GPU の写真：Fritzchens Fritz（CC0）。3D ライブラリ：three.js（MIT）。フォント：Roboto Flex（SIL Open Font License 1.1）。アイコン：Material Symbols（Apache-2.0）。",

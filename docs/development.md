@@ -71,7 +71,7 @@ Whoever makes a change says which checks ran and which didn't.
 The README's pictures, and a larger set for posts, are taken from the page itself in headless Chrome:
 
 ```
-node tools/shots.mjs --readme        # the README's pictures, into screenshots/ (needs ffmpeg)
+node tools/shots.mjs --readme        # the README's pictures and the one for links, into screenshots/ (needs ffmpeg)
 node tools/shots.mjs                 # all of them in English, into ~/Downloads/glass-gpu-v<version>-media/shots/en/
 node tools/shots.mjs --lang en,ja    # in other languages, or `--lang all`
 ```

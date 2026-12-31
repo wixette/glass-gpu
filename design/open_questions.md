@@ -149,6 +149,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U72 | The lessons, as a teacher sees them | UI | P0 | Decided |
 | U73 | Opening any step of a lesson | UI | P1 | Deferred |
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
+| U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2552,6 +2553,22 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** B, and References could list them later.
 - **Decision:** B. (owner, 2026-12-31)
 - **As built:** SIMT is in the meaning of "warp", latency in "memory channel", gradient descent in "training step", and mini-batch in "batch". References lists the same meanings, so the names are there too. Our network learns from all 64 points in each step, so its batch isn't a mini-batch, and the text says so. Languages with a word of their own give the English one beside it, where students will meet it.
+
+### U75. How the page introduces itself to search engines
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Step 4 of the [plan](mvp-plan.md#v100-step-by-step): the page loses "preview", and search engines may list it. Its title and description are what they show, and what a link to the page shows when it is shared.
+- **Options for the title:**
+  - **A.** "Glass GPU: a GPU simulator in your browser": says what it is.
+  - **B.** "Glass GPU: learn how a GPU works, in your browser": says what it is for.
+  - **C.** "Glass GPU: see inside a GPU, cycle by cycle": few would search for it.
+- **Recommendation:** A, with a description that begins "Learn how a GPU works by looking inside one."
+- **Decision:** A and B together, with the recommended description, and in step with the README's first paragraph and the repository's description. (owner, 2026-12-31)
+- **As built:**
+  - The title is "Glass GPU: a GPU simulator for learning, in your browser": short enough to be shown whole. How a GPU works is in the description, so the two don't repeat each other.
+  - The README's first paragraph says the same in a few more words. The repository's description stays as it is: it begins with "GPU simulator in your browser", and adds the lessons and their topics, which the other two leave out.
+  - All addresses of the page count as one for search engines, whatever language, GPU or lesson they name. What they list is in English.
+  - A shared link shows `screenshots/social.jpg`, which `tools/shots.mjs --readme` takes with the README's pictures. The same picture is for the repository's links; the owner uploads it on GitHub.
 
 ---
 

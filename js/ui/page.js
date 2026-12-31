@@ -980,7 +980,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.tab === "start") {
       // the page says the same whatever runs; what a program does is its own to say (U56)
       const runs = `program.${choice.runs ?? "cube"}`;
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }
@@ -1854,7 +1854,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   function about() {
     const d = /** @type {HTMLDialogElement} */ ($("about"));
-    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<img class="logo" src="${document.querySelector(".name .full")?.getAttribute("src")}" alt="" draggable="false" /><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p>${t("about.preview")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("aboutTitle", t("about.title"))}<img class="logo" src="${document.querySelector(".name .full")?.getAttribute("src")}" alt="" draggable="false" /><p class="small">${t("about.version", { version })}</p><p>${t("about.text")}</p><p>${t("about.offline")}</p><p><a href="https://github.com/wixette/glass-gpu" target="_blank" rel="noopener">${t("about.source")} ${icon("open_in_new")}</a></p><p class="small">${t("about.licenses")}</p><div class="buttons"><button autofocus>${t("dialog.close")}</button></div></form>`;
     d.showModal();
   }
 

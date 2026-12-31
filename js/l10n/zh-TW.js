@@ -356,7 +356,6 @@ export default {
   "start.step4": "按「觀察這個執行緒」進入核心，看執行緒如何處理各個數值。也可以開啟晶片，同時查看所有核心。",
   "start.now": "正在執行",
   "start.choose": "選擇其他程式",
-  "start.preview": "這是預覽版，尚未完成。",
 
   "lessons.why": "CPU 一件接一件地做事，每一件都盡可能快。GPU 則同時做非常多的事，而今天的 AI 大多是在 GPU 上訓練和執行的。了解 GPU 內部怎樣運作，就能看出一個程式為什麼快、為什麼慢。",
   "lessons.intro": "GPU 為什麼這麼快？在一個模擬的 GPU 上動手試一試、猜一猜，你就會找到答案。只需要知道簡單的處理器是怎麼工作的。",
@@ -867,7 +866,6 @@ export default {
   "about.title": "關於 Glass GPU",
   "about.version": "版本 {version}",
   "about.text": "看見 GPU 的內部：從旋轉的立方體，一直到每個執行緒和每個時脈週期。頁面上的一切都來自在你的瀏覽器裡執行的模擬 GPU。",
-  "about.preview": "這是預覽版，尚未完成，只展示目前的進展。",
   "about.offline": "第一次造訪之後，沒有網路連線也能使用 Glass GPU。",
   "about.source": "GitHub 上的原始碼",
   "about.licenses": "程式碼：Apache-2.0。文字和圖片：CC BY-SA 4.0。真正的 GPU 的照片：Fritzchens Fritz（CC0）。3D 函式庫：three.js（MIT）。字型：Roboto Flex（SIL Open Font License 1.1）。圖示：Material Symbols（Apache-2.0）。",

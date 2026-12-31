@@ -5,7 +5,7 @@
 //     node tools/shots.mjs                    English, into ~/Downloads/glass-gpu-v<version>-media/shots/en/
 //     node tools/shots.mjs --lang en,ja       other languages, or `all`
 //     node tools/shots.mjs --only chip        those whose names hold "chip"
-//     node tools/shots.mjs --readme           the README's own, in English, into screenshots/
+//     node tools/shots.mjs --readme           the README's own and the one for links, in English, into screenshots/
 //     node tools/shots.mjs --out folder
 //
 // A shot says where the page is, as a link does (js/ui/link.js), and what is pressed there.
@@ -18,8 +18,8 @@ import { parseArgs } from "node:util";
 import { atOnce, ffmpeg, langsOf, mediaDir, openFilm } from "./film.mjs";
 import { ROOT } from "./headless.mjs";
 
-/** A large window; a smaller one, whose words can still be read in a small picture; a high one, for a whole dialog; and a phone. */
-const SIZES = { wide: { width: 1600, height: 900, scale: 2 }, near: { width: 1200, height: 675, scale: 8 / 3 }, high: { width: 1200, height: 1100, scale: 2 }, phone: { width: 390, height: 844, scale: 3 } };
+/** A large window; a smaller one, whose words can still be read in a small picture; a high one, for a whole dialog; a phone; and the shape that links are shown in. */
+const SIZES = { wide: { width: 1600, height: 900, scale: 2 }, near: { width: 1200, height: 675, scale: 8 / 3 }, high: { width: 1200, height: 1100, scale: 2 }, phone: { width: 390, height: 844, scale: 3 }, link: { width: 1280, height: 640, scale: 2 } };
 
 /**
  * `at` is the address after the site; `setup` runs in the page, with the HELPERS of film.mjs;
@@ -36,6 +36,18 @@ const CUBE = "picture=33&thread=598";
 const WORK = "cycle=6583";
 /** What "Watch this thread" shows: the thread's last instruction before its pixel is written. */
 const WATCH = `await press("#trail .watch");`;
+
+/** What a shared link shows, of the page (index.html, og:image) and of the repository: the laptop, with the name and a line beside it. It is seen small, so there is little on it. */
+const CARD = `
+  $("#viewbar").style.display = "none";
+  $("#stage").style.cssText = "position:fixed;inset:0;z-index:8;grid:'view' 100% / 100%";
+  await pass(500);
+  await turn(0, 0, 0.95, 260, 4);
+  const card = document.createElement("div");
+  card.style.cssText = "position:fixed;z-index:9;left:72px;top:0;bottom:0;width:440px;display:flex;flex-direction:column;justify-content:center;gap:30px;color:#fff;font-size:40px;line-height:1.25;font-weight:600";
+  card.innerHTML = '<img src="images/logo-text.svg" alt="" style="width:400px" /><span>A GPU simulator<br>for learning,<br>in your browser</span>';
+  document.body.append(card);
+  await card.querySelector("img").decode();`;
 
 /** @type {Shot[]} */
 const SHOTS = [
@@ -70,6 +82,8 @@ const SHOTS = [
   { name: "lesson-neuron", at: "#lesson=neuron", size: "near", setup: "await solve();" },
   { name: "lesson-build", at: "#lesson=build", setup: "await step(2); await solve();" },
   { name: "lessons", setup: `await press("#tab-lessons");`, frame: 93 },
+  // for links
+  { name: "social", size: "link", setup: CARD, readme: "social", frame: 93 },
   // on a phone
   { name: "phone-laptop", size: "phone", frame: 93 },
   { name: "phone-picture", at: `#view=picture&${CUBE}`, size: "phone" },
@@ -109,7 +123,7 @@ await atOnce(jobs, 4, async (take) => {
         if (film.browser.errors.length) throw new Error(film.browser.errors.join("; "));
         if (o.readme) {
           // sharp on a page of GitHub, and light
-          const small = ffmpeg(["-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-vf", `scale=${shot.part ? 1200 : 1600}:-2:flags=lanczos`, "-q:v", "3", join(ROOT, name)]);
+          const small = ffmpeg(["-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-vf", `scale=${shot.size === "link" ? size.width : shot.part ? 1200 : 1600}:-2:flags=lanczos`, "-q:v", "3", join(ROOT, name)]);
           await small.write(image);
           await small.end();
         } else {

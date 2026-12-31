@@ -1,7 +1,8 @@
 // The documents about the GPU say what the simulator does: their diagrams, their tables of
 // settings, and the kernels one can read there (docs/gpu-architecture.md, docs/isa.md).
+// And what search engines and shared links show (index.html).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bitsOf, floatOf } from "../js/gpu/bits.js";
 import { LIMITS, PRESETS, configure } from "../js/gpu/config.js";
@@ -104,4 +105,18 @@ test("how many instructions a thread runs, and how much longer other GPUs take, 
   // the first picture, on the simple processor and on Standard
   const [simple, standard] = [SIMPLE, PRESETS.standard].map((c) => n(measure(c, "cube", 1).cycles));
   assert.ok(gpu.includes(`it takes ${simple} cycles for a picture that Standard draws in ${standard}.`), `${simple}, ${standard}`);
+});
+
+test("search engines may list the page, and it says the same about itself everywhere", () => {
+  const html = read("index.html"), of = (/** @type {RegExp} */ r) => { const m = html.match(r); assert.ok(m, String(r)); return m[1]; };
+  const title = of(/<title>(.+)<\/title>/), says = of(/<meta name="description" content="([^"]+)"/), site = of(/<link rel="canonical" href="([^"]+)"/);
+  assert.doesNotMatch(html, /noindex/);
+  assert.equal(of(/property="og:title" content="([^"]+)"/), title);
+  assert.equal(of(/property="og:description" content="([^"]+)"/), says);
+  assert.equal(of(/property="og:url" content="([^"]+)"/), site);
+  assert.equal(JSON.parse(read("manifest.webmanifest")).description, says);
+  // more is cut off in a list of results
+  assert.ok(title.length <= 60 && says.length <= 160, `${title.length} and ${says.length} characters`);
+  const picture = of(/property="og:image" content="([^"]+)"/);
+  assert.ok(picture.startsWith(site) && existsSync(new URL(`../${picture.slice(site.length)}`, import.meta.url)), picture);
 });

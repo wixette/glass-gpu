@@ -376,7 +376,6 @@ export default {
   "start.step4": "Pressione “Ver esta thread” para entrar em um núcleo e ver os números da thread em ação. Ou abra o chip para ver todos os seus núcleos de uma vez.",
   "start.now": "Rodando agora",
   "start.choose": "Escolher outro programa",
-  "start.preview": "Esta é uma prévia, ainda não terminada.",
 
   "lessons.why": "Uma CPU faz uma coisa depois da outra, o mais rápido que pode. Uma GPU faz muitíssimas ao mesmo tempo, e boa parte da IA de hoje é treinada e executada em GPUs. Se você sabe como uma GPU funciona por dentro, entende por que um programa é rápido ou lento.",
   "lessons.intro": "Por que uma GPU é tão rápida? Você descobre experimentando e dando palpites em uma GPU simulada. Só precisa saber como funciona um processador simples.",
@@ -887,7 +886,6 @@ export default {
   "about.title": "Sobre o Glass GPU",
   "about.version": "Versão {version}",
   "about.text": "Veja por dentro de uma GPU: de um cubo girando até cada thread e cada ciclo do relógio. Tudo na página vem de uma GPU simulada, funcionando no seu navegador.",
-  "about.preview": "Esta é uma prévia, ainda não terminada. Ela mostra o trabalho até agora.",
   "about.offline": "Depois da primeira visita, o Glass GPU funciona sem conexão com a internet.",
   "about.source": "Código-fonte no GitHub",
   "about.licenses": "Código: Apache-2.0. Textos e imagens: CC BY-SA 4.0. Foto de uma GPU de verdade: Fritzchens Fritz (CC0). Biblioteca 3D: three.js (MIT). Fonte: Roboto Flex (SIL Open Font License 1.1). Ícones: Material Symbols (Apache-2.0).",
