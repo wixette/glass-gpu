@@ -6,10 +6,12 @@ There is nothing to build: everything is plain JavaScript modules, which the pag
 pnpm install
 pnpm check:refs   # no local paths or broken links
 pnpm typecheck    # the JSDoc types, checked strictly (tsconfig.json); nothing is compiled
-pnpm test         # everything in tests/
+pnpm test         # everything in tests/, and the tests of the tools
 ```
 
-GitHub runs them on every push, together with the license check (`reuse lint`).
+GitHub runs them on every push, together with the license check (`reuse lint`) and a short try in Chrome (`tools/try-faults.mjs`).
+
+`tests/gpu/model.js` is a second model of the GPU, written from the documents alone. The engine must agree with it in every cycle of random programs on random sizes. After a change to the engine, try many more: `PROGRAMS=5000 SEED=7 node --test tests/gpu/model.test.js`.
 
 ## Writing
 
@@ -37,7 +39,7 @@ All of these start the installed Chrome without a window, through `tools/headles
 
 `node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.
 
-`node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, a picture too long to be recorded whole, programs that stop with an error, files that don't come, and an engine that fails. The page must say what is so, and never stand still without a word. It takes about 20 seconds.
+`node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, a picture too long to be recorded whole, programs that stop with an error, files that don't come, and an engine that fails. The page must say what is so, and never stand still without a word. It takes about 20 seconds, and GitHub runs it too.
 
 ### Which checks, and when
 
@@ -49,6 +51,7 @@ Playing every lesson at every size takes minutes, so not every change gets every
 | Layout or texts changed | `try-layout.mjs` |
 | Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
 | The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
+| What is recorded, what the page asks the Worker, or how it starts | `try-faults.mjs` |
 | The lanes' colors or the playing changed | `try-flashes.mjs` |
 | Links, what the browser keeps, Back and Forward, what a lesson leaves behind, or the GPU dialog | `try-links.mjs` |
 | The list of files or `sw.js` changed | `try-offline.mjs` |

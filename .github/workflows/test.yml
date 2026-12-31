@@ -26,3 +26,5 @@ jobs:
       # The JSDoc types, checked strictly against the code (tsconfig.json).
       - run: pnpm typecheck
       - run: pnpm test
+      # The page itself, in the Chrome that is installed here: odd addresses, programs that fail, missing files.
+      - run: node tools/try-faults.mjs
