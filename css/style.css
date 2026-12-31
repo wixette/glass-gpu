@@ -404,7 +404,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .stops i { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--edge); color: #fff; box-shadow: 0 0 0 2px var(--panel); } .stops i .icon { display: block; width: 14px; height: 14px; }
 .stops .was { background: var(--control); color: var(--text); } .stops .now, .stops .now:hover:enabled { background: #dfe9ea; color: #0d1719; } .stops button:disabled { border-color: var(--edge); }
 @container sheet (max-width: 539px) { .acts button span { display: none; } }
-@container sheet (max-width: 420px) { .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
+@container sheet (max-width: 420px) { .bar { column-gap: 6px; } .stops:has(li:nth-child(6)) { gap: 2px; } .stops:has(li:nth-child(6)) button { --d: 28px; } .bar .group .txt { display: none; } .bar .group [data-do=back] { padding: 0 6px; } }
 .sheet h2[tabindex]:focus { outline: none; }
 .turn { scroll-margin: 8px 0; background: var(--amber-wash); border: 1px solid var(--amber-edge); border-radius: var(--r3); padding: 12px; } .turn b { color: var(--amber-text); font-weight: 600; } .turn p { margin: 0; }
 .turn button { height: auto; min-height: var(--h); padding: 5px 12px; background: rgba(233, 241, 241, .1); white-space: normal; } .turn button:hover:enabled { background: rgba(233, 241, 241, .2); }
@@ -413,7 +413,7 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .turn.done { background: var(--raised); border-color: var(--edge); } .turn.done b { color: #fff; }
 .verdict { display: flex; align-items: center; gap: 8px; font-size: var(--t4); } .turn .verdict { margin-bottom: 6px; } .verdict > .icon { width: 22px; height: 22px; border-radius: 50%; padding: 2px; }
 .verdict.hit > .icon { background: #fff; color: #0d1719; } .verdict.miss > .icon { background: none; box-shadow: inset 0 0 0 1.5px #fff; color: #fff; }
-.turn .verdict button { margin: -4px -4px -4px auto; padding: 0 8px; gap: 6px; background: none; color: var(--text2); font-size: var(--t3); text-align: left; } .turn .verdict button:hover { color: #fff; } .verdict button .icon { flex: none; width: 18px; height: 18px; }
+.verdict b { white-space: nowrap; } .turn .verdict button { margin: -4px -4px -4px auto; padding: 0 8px; gap: 6px; background: none; color: var(--text2); font-size: var(--t3); text-align: left; } .turn .verdict button:hover { color: #fff; } .verdict button .icon { flex: none; width: 18px; height: 18px; }
 .turn .options p { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 12px 5px 8px; border: 1px solid var(--line); border-radius: var(--r2); color: var(--text2); } .options i, .options .icon { width: 18px; height: 18px; } .options small { font-size: var(--t1); }
 .turn .options .mine { border-color: #fff; color: #fff; } .turn .options .right { background: #dfe9ea; border-color: #dfe9ea; color: #0d1719; font-weight: 600; } .turn .options + p { margin-top: 10px; }
 .options { display: grid; gap: 6px; margin-top: 10px; } .turn .options button { justify-content: flex-start; text-align: left; padding: 8px 12px; }
@@ -421,8 +421,9 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button:not(.big) { min-height: 40px; }
 
 /* the words of the lessons (U34): new ones are bold, and those from before can be pressed for their meaning */
-.sheet b.new { font-weight: 700; color: #fff; }
+.sheet button.word.new { font-weight: 700; color: #fff; }
 .sheet button.word { display: inline; height: auto; min-height: 0; padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--text3); border-radius: 0; white-space: inherit; }
+.whole { white-space: nowrap; }
 .sheet button.word:hover:enabled, .sheet button.word[aria-expanded=true] { background: none; border-bottom: 1px solid var(--text); color: #fff; }
 .sheet .meaning { margin: 0 0 16px; padding: 8px 12px; border-left: 2px solid var(--text3); background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; color: var(--text2); } .meaning b { display: block; color: var(--text); font-weight: 600; }
 .onward { font-size: var(--t4); font-stretch: 105%; }
@@ -444,6 +445,9 @@ canvas.asked { outline: 2px solid var(--amber); outline-offset: 3px; }
 .tools .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 2px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-weight: 600; } .tools .sum b { color: var(--amber-text); }
 .tools.over .sum { color: #fff; }
 .tools .sum b + button { margin-left: 0; } .tools.gpu .sum b { margin-left: auto; }
+.tools.walk { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .arrows { display: flex; gap: 4px; } .arrows button { width: var(--h); padding: 0; font-size: var(--t4); } .tools.walk output { text-align: left; font-weight: 400; } .tools.walk output :is(span, b) { display: block; } .tools.walk b { color: #fff; }
+/* what runs the learner's GPU stays in sight in a dock too low for all of its parts */
+@media (min-height: 560px) { .tools.gpu .sum { position: sticky; bottom: var(--bar, 52px); z-index: 1; padding-bottom: 6px; background: var(--panel); } }
 .tools h3 { font-size: var(--t3); margin-top: 4px; } .tools .small { margin: 0; }
 .goals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .goals li { display: flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--edge); border-radius: var(--r2); color: var(--text2); }
 .goals .icon { width: 16px; height: 16px; visibility: hidden; margin-left: -6px; } .goals .got { background: var(--raised); color: #fff; font-weight: 600; } .goals .got .icon { visibility: visible; }

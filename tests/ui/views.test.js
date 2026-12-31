@@ -112,6 +112,20 @@ test("the frozen timeline: the moment, the launches and the selected thread are 
   assert.ok(texts.some((x) => x.says === `Cores work ${Math.round(view.busy * 100)}% of the time`));
 });
 
+test("where a lesson asks to drag the moment, its line has a handle that stays inside the timeline", () => {
+  const w = 390, thread = view.thread(2, 744), handles = (/** @type {number} */ cycle, /** @type {boolean} */ grab) => {
+    const { g, shapes } = canvas();
+    paintFrozenTimeline(g, w, 48, view, 4, cycle, thread, NAMES, 0, grab);
+    return shapes.filter((p) => p.kind === "fill" && p.color === AMBER).map((p) => boxOf(p.points)).filter((b) => b.w === 30);
+  };
+  assert.equal(handles(9000, false).length, 0);
+  for (const cycle of [0, 9000, view.end - 1]) {
+    const [b, ...more] = handles(cycle, true), x = Math.max(15, Math.min(w - 15, ((cycle + 0.5) / view.end) * w));
+    assert.ok(b && !more.length && b.x >= 0 && b.x + b.w <= w && b.y >= 0 && b.y + b.h <= 48);
+    assert.ok(Math.abs(b.x + 15 - x) < 0.6, "on the line");
+  }
+});
+
 test("a recording without its beginning: the timeline begins with it, and says so (U70)", () => {
   const { view: part } = open(PRESETS.standard, { recordingLimit: 400000 });
   assert.ok(part.first > part.launches[2].start, "only the pixels are left");

@@ -315,6 +315,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     draw();
   }
 
+  /** From the selected pixel to one beside it. @param {number} dx @param {number} dy */
+  function walk(dx, dy) {
+    const x = S.pixel % W + dx, y = Math.floor(S.pixel / W) + dy;
+    if (x >= 0 && x < W && y >= 0 && y < H) selectPixel(y * W + x);
+  }
+
   /** A thread is chosen: in the trail, or on the chip. @param {number} launch @param {number} thread @param {boolean} [jump] */
   function choose(launch, thread, jump = true) {
     if (player.locked) return;
@@ -681,7 +687,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const name = t(!S.view && learns() ? "learn.name" : "timeline.name");
     if (canvas("timeline").getAttribute("aria-label") !== name) canvas("timeline").setAttribute("aria-label", name);
     if (S.view && S.other) span = paintTwoTimelines(s.g, s.w - (clockAbove() ? 44 : 0), s.h, [left(S.view), S.other], S.cycle, { secret: secret(), marks: player.step?.marks, guess: player.visit.guess, goals: player.step?.tools === "gpu" ? GOALS : undefined });
-    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0);
+    else if (S.view) stageLabels = paintFrozenTimeline(s.g, s.w, s.h, S.view, config.cores, S.cycle, selected(), S.view.launches.map((l) => stageName(l.kernel)), clockAbove() ? $("clock").offsetWidth + 10 : 0, player.step?.use === "timeline" && !player.done && !player.away);
     else if (S.learned && learns()) paintCurve(s.g, s.w, s.h, curve, S.learned, clockAbove() ? $("clock").offsetWidth + 10 : 0);
     else if (S.shown) paintRunningTimeline(s.g, s.w, s.h, S.shown, S.shown.launches.map((l) => stageName(l.kernel)));
   }
@@ -1022,7 +1028,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       if (!first) sheet.querySelector(only ? ".meaning" : ".turn")?.scrollIntoView({ block: "nearest" });
       if (!first) settle(sheet.scrollTop > 4);
       // the button that had the focus may be gone: then the next thing to press takes it
-      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? (player.done ? sheet.querySelector('[data-do="next"]:enabled') : null) ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
+      if (act !== null && !had?.isConnected) /** @type {HTMLElement | null} */ (sheet.querySelector(`${act}:enabled`) ?? sheet.querySelector('[data-do="next"].go:enabled') ?? sheet.querySelector(".turn button:not(.word)") ?? sheet.querySelector("h2"))?.focus({ preventScroll: true });
     }
     drawTools();
   }
@@ -1073,6 +1079,12 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       const hand = S.hand ?? /** @type {any} */ (params).hand, now = S.learned;
       box.querySelectorAll("input").forEach((e, i) => { if (Number(e.value) !== hand[i]) e.value = String(hand[i]); e.style.setProperty("--at", String((hand[i] - Number(e.min)) / (Number(e.max) - Number(e.min)))); out(`knob${i}`, dec(hand[i], 1)); });
       out("score", now ? t("neuron.of", { n: now.right, all: now.all }) : "");
+      return;
+    }
+    if (box.dataset.for === "walk") {
+      const said = S.view?.held.get("answers"), x = S.pixel % W, y = Math.floor(S.pixel / W);
+      out("where", t("region.pixels.at", { y, x }));
+      out("what", said ? t("region.answers.trail", { value: dec(floatOf(said.word(S.pixel, 0)), 2) }) : t("trail.thread", { n: S.view?.image?.thread(S.pixel)?.thread ?? S.pixel }));
       return;
     }
     const costs = costsOf(S.parts), spent = costOf(S.parts), run = /** @type {HTMLButtonElement} */ (box.querySelector("[data-do=build]")), { best } = player.entry;
@@ -1186,7 +1198,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
   function light() {
-    const { step } = player, id = step?.use ?? step?.uses, e = id ? $(id) : null;
+    const { step } = player, id = step?.use, e = id ? $(id) : null;
     if (!e) return;
     e.classList.add("lit");
     setTimeout(() => e.classList.remove("lit"), 1500);
@@ -1237,10 +1249,11 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
-      case "next": if (at) { if (at.step + 1 < LESSONS[at.lesson].steps.length) openStep(at.lesson, at.step + 1); else openStep(at.lesson + 1, 0); } break;
+      case "next": if (player.ask()) { draw(); break; } if (at) { if (at.step + 1 < LESSONS[at.lesson].steps.length) openStep(at.lesson, at.step + 1); else openStep(at.lesson + 1, 0); } break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;
       case "again": if (at) { if (player.step?.tools === "gpu") S.parts = START_PARTS; openStep(at.lesson, at.step); } break;
       case "guess": player.guess(n); draw(); break;
+      case "walk": walk(.../** @type {Record<string, [number, number]>} */ ({ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] })[b.dataset.way ?? ""]); break;
       case "show": S.tall = false; light(); player.solve(); draw(); break;
       case "word": S.word = S.word === b.dataset.word ? "" : b.dataset.word ?? ""; drawCard(); break;
       case "less": case "more": {
@@ -1484,12 +1497,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       pickCore((selectedCore() + d + config.cores) % config.cores);
       return;
     }
-    const move = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W })[e.key];
-    if (move === undefined) return;
+    const move = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
+    if (!move) return;
     e.preventDefault();
-    const x = S.pixel % W;
-    if ((move === -1 && x === 0) || (move === 1 && x === W - 1) || S.pixel + move < 0 || S.pixel + move >= PIXELS) return;
-    selectPixel(S.pixel + move);
+    walk(...move);
   });
 
   // the timeline: drag along it to move in time

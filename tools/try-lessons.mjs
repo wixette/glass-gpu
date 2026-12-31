@@ -3,14 +3,15 @@
 // opens, waits and can be done, that Next never moves and nothing takes the place of "Do it for me" (U69), that a guess says how it turned out, that a step and a lesson can start over, that nothing is cut off, and that the page doesn't say how a
 // comparison ends before it has.
 //
-//     node tools/try-lessons.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone]
+//     node tools/try-lessons.mjs [folder for the screenshots] [which languages and sizes, such as en-phone,long-phone,zh-phone] [which lessons, such as 4,5,6,7]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
 import { longWords } from "./long-words.mjs";
+import { LESSONS } from "../js/teach/lessons.js";
 
 const SIZES = { laptop: [1366, 650], window: [1024, 640], tablet: [768, 950], phone: [390, 664] };
-const out = process.argv[2], only = process.argv[3]?.split(",");
+const out = process.argv[2], only = process.argv[3]?.split(","), which = process.argv[4]?.split(",").map(Number) ?? LESSONS.map((_, i) => i);
 if (out) mkdirSync(out, { recursive: true });
 let long = false;
 const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => long) });
@@ -46,9 +47,10 @@ try {
     await sleep(400);
     const shot = async (/** @type {string} */ name) => { if (out) writeFileSync(join(out, `${lang}-${size}-${name}.png`), await browser.screenshot()); };
     await shot("start");
-    if (!(await press("resume"))) fail(`${lang} ${size}: no way into the lessons`);
+    if (which[0]) await browser.load(`?lang=${lang}#lesson=${LESSONS[which[0]].id}`);
+    else if (!(await press("resume"))) fail(`${lang} ${size}: no way into the lessons`);
     let steps = 0, corner = "";
-    for (let lesson = 0; lesson < 8; lesson++) {
+    for (const lesson of which) {
       for (let step = 0; ; step++) {
         const at = `${lang} ${size} lesson ${lesson} step ${step + 1}`, name = `${lesson}-${step + 1}`;
         const log = await (async () => { for (let i = 0; i < 100; i++) { const ok = await browser.evaluate("!glassGpu.state.freezing && !!document.querySelector('#sheet .bar')"); if (ok) break; await sleep(50); } await sleep(350); return look(); })();
@@ -64,6 +66,25 @@ try {
         await shot(name);
         if (!log.open) { if (!(await press(lesson === 7 ? "list" : lesson % 2 ? "next" : "nextLesson"))) fail(`${at}: no way on`); await sleep(300); break; }
         if (log.next || log.done) { fail(`${at}: done before it began`); break; }
+        // a quiz: one question after the other, always the first answer (U72)
+        const all = LESSONS[lesson].steps[step].answers?.length ?? 0;
+        if (all) {
+          for (let q = 1; q <= all; q++) {
+            if ((await look()).options !== 3) fail(`${at}: question ${q} hasn't three answers`);
+            if ((await look()).next) fail(`${at}: Next is open before question ${q} is answered`);
+            await press("guess");
+            await sleep(150);
+            const r = await look(), v = await browser.evaluate(`(() => { const q = (x) => document.querySelectorAll("#sheet .turn " + x).length; return [q(".verdict"), q(".options .right"), q(".options .mine"), q(".verdict.hit") - q(".options .right.mine")].join(); })()`);
+            if (v !== "1,1,1,0" || !r.next || r.done !== true) fail(`${at}: question ${q} doesn't say how it turned out: ${v}`);
+            if (r.cut.length) console.log(`  ${at}, question ${q}, cut off: ${r.cut.join(", ")}`);
+            if (/[{}]|NaN|undefined|step\.[a-z]/.test(r.text)) fail(`${at}: ${r.text}`);
+            if (!r.inDock) fail(`${at}: the focus left the card`);
+            await shot(`${name}-answer${q}`);
+            if (q < all) { await press("next"); await sleep(100); }
+          }
+          await press("next");
+          continue;
+        }
         if (log.options) {
           if (await browser.evaluate("!document.getElementById('play').disabled")) fail(`${at}: Play doesn't wait for the guess`);
           const before = await browser.evaluate("glassGpu.state.cycle");
@@ -111,6 +132,7 @@ try {
         await press("next");
       }
     }
+    if (which.length < LESSONS.length) { console.log(`${lang} ${size}, lessons ${which.join(", ")}: ${steps} steps`); continue; }
     await shot("list");
     const list = await browser.evaluate(`document.querySelectorAll("#sheet .list em .icon").length`);
     if (list !== 8) fail(`${lang} ${size}: the list has ${list} lessons done`);

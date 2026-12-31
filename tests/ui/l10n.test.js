@@ -43,7 +43,7 @@ for (const l of LOCALES) test(`${LOCALE_NAMES[l]}: every message is there, with 
 });
 
 test("buttons that a text names are called so on the page", () => {
-  const names = ["player.play", "player.freeze", "player.full", "core.next", "trail.watch", "lesson.doIt", "region.triangles.trail", "tab.refs"];
+  const names = ["player.play", "player.freeze", "player.full", "core.next", "trail.watch", "lesson.doIt", "region.triangles.trail", "tab.refs", "build.run"];
   for (const l of LOCALES) for (const [k, v] of Object.entries(en)) for (const n of names) if (v.includes(`“${en[n]}”`)) {
     const has = /** @type {Record<string, string>} */ (MESSAGES[l]);
     assert.ok(has[k].includes(has[n]), `${l}: ${k} doesn't name “${has[n]}”`);
