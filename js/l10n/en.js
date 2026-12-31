@@ -229,7 +229,8 @@ export default {
   "net.legend": "A line is a weight: the larger, the wider. Its color is the side to which it pushes this pixel’s answer. A small picture is a neuron: bright where its value is large.",
   "net.legendLive": "A line is a weight: the larger, the wider. A small picture is a neuron: bright where its value is large.",
   "learn.name": "The network’s error after each step of training so far. Freeze the picture to see what each core does in every cycle.",
-  "learn.now": "Error {error} after {step} steps, {right} of {all} points right",
+  "learn.now.one": "Error {error} after {n} step, {right} of {all} points right",
+  "learn.now.other": "Error {error} after {n} steps, {right} of {all} points right",
   "learn.nowShort": "Error {error}, {right} of {all} right",
   "learn.steps": "{n} steps",
 
@@ -258,7 +259,7 @@ export default {
   "clock.frozen": "Cycle {cycle} / {end}",
   "clock.frozenShort": "{cycle} / {end}",
 
-  "timeline.name": "Timeline: what each core did. Drag along it, or use the arrow keys, to move in time. Select a stage's name, or press its number, to go to where it begins.",
+  "timeline.name": "Timeline: what each core did. Drag along it, or use the arrow keys, to move in time. Select a stage’s name, or press its number, to go to where it begins.",
   "timeline.freezeFirst": "Freeze the picture to see what each core does in every cycle",
   "timeline.busy": "Cores work {share} of the time",
   "timeline.busyShort": "{share} busy",
@@ -363,7 +364,8 @@ export default {
   "start.goOnText": "You were in the middle of “{title}”.",
   "start.lessonText": "Next is “{title}”.",
   "start.try": "Or explore the GPU on your own",
-  "start.step1": "Press Freeze. The picture stops, and the timeline below shows what each of the GPU’s {cores} cores did, cycle by cycle.",
+  "start.step1.one": "Press Freeze. The picture stops, and the timeline below shows what the GPU’s core did, cycle by cycle.",
+  "start.step1.other": "Press Freeze. The picture stops, and the timeline below shows what each of the GPU’s {n} cores did, cycle by cycle.",
   "start.step2": "Select a pixel. Beside the picture you see who made that pixel: its thread, and the threads whose results it used.",
   "start.step3": "Press Play to watch the picture being drawn again, slowly. Drag along the timeline to go back.",
   "start.step4": "Press “Watch this thread” to go inside a core, and see the thread’s numbers at work. Or open the chip to see all its cores at once.",

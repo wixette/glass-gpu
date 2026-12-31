@@ -222,7 +222,7 @@ export default {
   "net.legend": "每条线是一个权重：权重越大，线越粗。线的颜色表示它把这个像素的答案推向哪一边。每幅小图是一个神经元：数值大的地方亮。",
   "net.legendLive": "每条线是一个权重：权重越大，线越粗。每幅小图是一个神经元：数值大的地方亮。",
   "learn.name": "到目前为止，每个训练步之后网络的误差。定格画面，可以看到每个核心在每个周期做什么。",
-  "learn.now": "训练 {step} 步后误差为 {error}，{all} 个点中答对 {right} 个",
+  "learn.now.other": "训练 {n} 步后误差为 {error}，{all} 个点中答对 {right} 个",
   "learn.nowShort": "误差 {error}，答对 {right} / {all}",
   "learn.steps": "{n} 步",
 
@@ -350,7 +350,7 @@ export default {
   "start.goOnText": "你上次学到《{title}》。",
   "start.lessonText": "下一课是《{title}》。",
   "start.try": "或者自己探索 GPU",
-  "start.step1": "按“定格”。画面会停下，下方的时间轴逐个周期地显示 GPU 的 {cores} 个核心各做了什么。",
+  "start.step1.other": "按“定格”。画面会停下，下方的时间轴逐个周期地显示 GPU 的 {n} 个核心做了什么。",
   "start.step2": "选择一个像素。画面旁边会显示是谁生成了它：它的线程，以及为它提供结果的其他线程。",
   "start.step3": "按“播放”，慢慢地再看一遍画面的绘制过程。沿时间轴拖动可以往回看。",
   "start.step4": "按“观察这个线程”进入核心，看线程如何处理各个数值。也可以打开芯片，同时查看所有核心。",

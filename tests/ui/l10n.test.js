@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import en from "../../js/l10n/en.js";
-import { LOCALES, LOCALE_NAMES, MESSAGES, loadLocale, pickLocale, setLocale, t, tn } from "../../js/l10n/l10n.js";
+import { LOCALES, LOCALE_NAMES, MESSAGES, brief, dec, loadLocale, num, pickLocale, setLocale, t, tn } from "../../js/l10n/l10n.js";
 import { lengthen } from "../../tools/long-words.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -64,6 +64,17 @@ test("placeholders are filled, and numbers written as the language writes them",
   assert.equal(t("clock.frozen", { cycle: 11668, end: 11880 }), "Cycle 11,668 / 11,880");
   assert.equal(t("no.such.key"), "no.such.key");
   assert.equal(tn("clock.frozen", 3, { cycle: 1, end: 2 }), "Cycle 1 / 2");
+});
+
+test("one is one, more are more, and a minus is a minus", () => {
+  setLocale("en");
+  assert.match(tn("start.step1", 1), /what the GPU’s core did/);
+  assert.match(tn("start.step1", 4), /each of the GPU’s 4 cores did/);
+  const said = { error: "1.02", right: 3, all: 4 };
+  assert.deepEqual([1, 200].map((n) => tn("learn.now", n, said)), ["Error 1.02 after 1 step, 3 of 4 points right", "Error 1.02 after 200 steps, 3 of 4 points right"]);
+  for (const l of LOCALES) { setLocale(l); assert.deepEqual([num(-7), brief(-7), dec(-0.5, 1)].map((s) => s[0]), ["−", "−", "−"], l); }
+  setLocale("en");
+  for (const l of LOCALES) assert.deepEqual(Object.entries(/** @type {Record<string, string>} */ (MESSAGES[l])).filter(([, v]) => v.includes("'")), [], `${l}: a typewriter's apostrophe`);
 });
 
 test("the page starts in the language asked for, or chosen before, or the browser's", () => {

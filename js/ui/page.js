@@ -974,7 +974,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (S.tab === "start") {
       // the page says the same whatever runs; what a program does is its own to say (U56)
       const runs = `program.${choice.runs ?? "cube"}`;
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${t("start.step1", { cores: config.cores })}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p><p class="small">${t("start.preview")}</p></div></div>`;
     } else if (S.tab === "lessons") {
       cardHtml = "";
       if (player.step) { drawCard(); return; }

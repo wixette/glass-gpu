@@ -52,10 +52,10 @@ export function setLocale(locale) { current = locale; }
 export const locale = () => current;
 
 /** A whole number, as the language writes it: 11,668. @param {number} n */
-export const num = (n) => n.toLocaleString(current);
+export const num = (n) => n.toLocaleString(current).replace("-", "−");
 
 /** A large number in little room: 60K. @param {number} n */
-export const brief = (n) => (n < 10000 ? num(n) : n.toLocaleString(current, { notation: "compact" }));
+export const brief = (n) => (n < 10000 ? num(n) : n.toLocaleString(current, { notation: "compact" }).replace("-", "−"));
 
 /** A number with so many digits after the point: −0.24. @param {number} x @param {number} digits */
 export const dec = (x, digits) => x.toLocaleString(current, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
