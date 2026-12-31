@@ -70,8 +70,10 @@
         "./js/ui/compare.js": "./js/ui/compare.js?v=1.1.0",
         "./js/ui/core.js": "./js/ui/core.js?v=1.1.0",
         "./js/ui/dropdown.js": "./js/ui/dropdown.js?v=1.1.0",
+        "./js/ui/editor.js": "./js/ui/editor.js?v=1.1.0",
         "./js/ui/fade.js": "./js/ui/fade.js?v=1.1.0",
         "./js/ui/frozen.js": "./js/ui/frozen.js?v=1.1.0",
+        "./js/ui/help.js": "./js/ui/help.js?v=1.1.0",
         "./js/ui/laptop.js": "./js/ui/laptop.js?v=1.1.0",
         "./js/ui/lessons.js": "./js/ui/lessons.js?v=1.1.0",
         "./js/ui/link.js": "./js/ui/link.js?v=1.1.0",
@@ -82,6 +84,7 @@
         "./js/ui/page/dock.js": "./js/ui/page/dock.js?v=1.1.0",
         "./js/ui/page/dom.js": "./js/ui/page/dom.js?v=1.1.0",
         "./js/ui/page/edge.js": "./js/ui/page/edge.js?v=1.1.0",
+        "./js/ui/page/editor.js": "./js/ui/page/editor.js?v=1.1.0",
         "./js/ui/page/lesson.js": "./js/ui/page/lesson.js?v=1.1.0",
         "./js/ui/page/panel.js": "./js/ui/page/panel.js?v=1.1.0",
         "./js/ui/page/place.js": "./js/ui/page/place.js?v=1.1.0",
@@ -95,6 +98,7 @@
         "./js/ui/paint.js": "./js/ui/paint.js?v=1.1.0",
         "./js/ui/plain.js": "./js/ui/plain.js?v=1.1.0",
         "./js/ui/refs.js": "./js/ui/refs.js?v=1.1.0",
+        "./js/ui/source.js": "./js/ui/source.js?v=1.1.0",
         "./js/ui/spoken.js": "./js/ui/spoken.js?v=1.1.0",
         "./js/ui/theme.js": "./js/ui/theme.js?v=1.1.0",
         "./js/ui/views.js": "./js/ui/views.js?v=1.1.0",
@@ -149,6 +153,7 @@
             <button data-v="picture"><i data-icon="image"></i><span data-l10n="rail.picture">Picture</span></button>
             <button data-v="chip"><i data-icon="memory"></i><span data-l10n="rail.chip">Chip</span></button>
             <button data-v="core"><i data-icon="developer_board"></i><span data-l10n="rail.core">Core</span></button>
+            <button data-v="program"><i data-icon="description"></i><span data-l10n="rail.program">Program</span></button>
           </nav>
           <!-- the picture as it is now, on screen at every level; it only shows (U24) -->
           <figure id="mini"><canvas id="thumb" role="img"></canvas><figcaption id="miniText" aria-hidden="true"></figcaption></figure>
@@ -158,6 +163,9 @@
           <!-- every level has the same three places: this bar, the view, and a panel at its right -->
           <div class="viewbar" id="viewbar">
             <h2 id="viewTitle"></h2>
+            <!-- which program the Program view shows (U76) -->
+            <button id="which" class="select" aria-haspopup="listbox" aria-expanded="false" aria-controls="whiches" hidden></button>
+            <ul id="whiches" class="droplist" role="listbox" popover="manual" data-l10n-label="edit.which"></ul>
             <p id="viewText"></p>
             <div id="camera" class="group" role="group" data-l10n-label="camera.name" hidden>
               <button data-do="home" data-l10n-tip="camera.home"><i data-icon="home"></i></button>
@@ -177,16 +185,30 @@
               <button data-v="code" aria-pressed="false" data-l10n="pane.code">Code</button>
               <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
             </div>
+            <div id="edits" role="group" data-l10n-label="edit.name" hidden>
+              <button id="copy" data-l10n-tip="edit.copyTip" data-l10n-label="edit.copy"><i data-icon="content_copy"></i><i data-icon="check"></i><span class="txt" data-l10n="edit.copy">Copy</span></button>
+              <button id="paste" data-l10n-tip="edit.pasteTip" data-l10n-label="edit.paste"><i data-icon="content_paste"></i><span class="txt" data-l10n="edit.paste">Paste</span></button>
+              <button id="original" data-l10n-tip="edit.originalTip" data-l10n-label="edit.original"><i data-icon="history"></i><span class="txt" data-l10n="edit.original">Original</span></button>
+            </div>
+            <button id="run" class="go" data-l10n="edit.run" hidden>Run</button>
           </div>
           <!-- it takes the keys itself, so a screen reader must not keep them -->
           <canvas id="view" tabindex="0" role="application" aria-describedby="viewSays"></canvas>
           <p class="unseen" id="viewSays" role="status"></p>
           <div id="hover" aria-hidden="true" hidden></div>
+          <!-- the Program view (U76): the text is a field of the browser's own, with its colors drawn behind it -->
+          <section id="program" data-l10n-label="rail.program" hidden>
+            <div class="field" tabindex="0" role="group" data-l10n-label="edit.field">
+              <div class="paper"><div class="ink" aria-hidden="true"></div><textarea tabindex="-1" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no" data-l10n-label="edit.text"></textarea></div>
+            </div>
+          </section>
+          <section id="aid" class="side" data-l10n-label="edit.aid" hidden></section>
           <section id="trail" class="side" data-l10n-label="trail.title" hidden></section>
           <section id="code" class="side code" data-l10n-label="code.panel" hidden>
             <div class="head">
               <span class="nums" aria-hidden="true"></span>
               <h3></h3>
+              <button class="quiet edit" data-l10n-label="edit.open"><i data-icon="edit"></i><span data-l10n="edit.open">Edit</span></button>
               <button class="quiet all" data-l10n="code.fold" hidden>Fold all</button>
             </div>
             <ol tabindex="0" role="tree" data-l10n-label="code.name"></ol>

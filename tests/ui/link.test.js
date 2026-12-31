@@ -109,3 +109,12 @@ test("a link says how the page is set up, and only what was changed", () => {
   // links from before have none of it, and what is wrong is left out
   for (const h of ["#view=core&picture=37&cycle=8249&thread=744", "#lesson=wait", "#tab=attic&speed=fast&closeup=1&dockwidth=-5&line=x&code=c", ""]) assert.deepEqual(setupOf(h), {});
 });
+
+test("a link names the Program view, and one of the programs (U76)", () => {
+  assert.deepEqual(placeOf("#view=program"), { view: "program" });
+  assert.deepEqual(setupOf("#view=program&program=vertex"), { program: "vertex" });
+  assert.deepEqual(setupOf("#view=program&program=moon"), {});
+  assert.equal(hashOf({ view: "program" }, { program: "raster" }), "#view=program&program=raster");
+  const all = Object.values(RUNS).flatMap((r) => r.workload.kernels);
+  assert.equal(new Set(all).size, all.length, "a program's name is its own, whatever runs");
+});

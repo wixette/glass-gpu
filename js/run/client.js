@@ -53,7 +53,8 @@ export function createClient(port) {
 
   return {
     /**
-     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * `cycleLimit` ends a program that doesn't end by itself; without it, the machine's own limit does.
+     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>, cycleLimit?: number}} options
      * @returns {Promise<{config: import("../gpu/config.js").Config, params: any, blocksize: number}>}
      */
     open: (options) => ask({ type: "open", ...options }),
@@ -64,6 +65,12 @@ export function createClient(port) {
      * @returns {Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: Recording}} | null>}
      */
     record: (options) => ask({ type: "record", ...options }),
+    /**
+     * Runs the first frame of a workload beside the one that is open, only to see how long it takes.
+     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * @returns {Promise<FrameResult | null>}
+     */
+    measure: (options) => ask({ type: "measure", ...options }).then((a) => a && a.result),
     /** Runs a frame: the next one, or one run before. @param {number} [frame] @returns {Promise<FrameResult | null>} */
     run: (frame) => ask({ type: "run", frame }).then((a) => a && a.result),
     /** Runs a frame again, recording everything. @param {number} frame @returns {Promise<(FrameResult & {recording: Recording}) | null>} */

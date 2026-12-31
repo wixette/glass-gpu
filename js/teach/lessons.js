@@ -18,7 +18,7 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {import("../ui/frozen.js").Frozen} Frozen */
 /** @typedef {import("../ui/frozen.js").Thread} Thread */
-/** @typedef {"laptop" | "picture" | "chip" | "core"} Level */
+/** @typedef {"laptop" | "picture" | "chip" | "core" | "program"} Level */
 /** A GPU: a preset, with settings changed. @typedef {import("../run/gpu.js").Choice} Choice */
 
 /**

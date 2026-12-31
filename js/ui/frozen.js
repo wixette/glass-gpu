@@ -14,6 +14,7 @@ import { createTrace, lowerBound } from "../gpu/trace.js";
 /**
  * What the frozen frame needs to know of a workload.
  * @typedef {object} Described
+ * @property {string[]} [kernels]  the programs it runs, in their order
  * @property {any} defaults
  * @property {(p: any) => import("../run/session.js").Command[]} setup
  * @property {(p: any) => Region[]} [regions]
@@ -227,6 +228,8 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
     },
     /** What stopped the GPU in the last cycle, if anything did. */
     failure,
+    /** The instruction that a warp place ran last, up to a cycle, or -1. @param {number} place @param {number} cycle */
+    lastPc(place, cycle) { const i = lastIssue(place, cycle); return i < 0 ? -1 : issues.pc[i]; },
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** Which core made each pixel, -1 if none did. */
     coresOf: () => (coreOfRecord ??= Array.from({ length: image?.region.count ?? 0 }, (_, i) => image?.thread(i)?.core ?? -1)),

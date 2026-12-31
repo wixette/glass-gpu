@@ -99,7 +99,7 @@ with a single thread at a time.
 ## The guide
 
 Everything in more detail, for when you want it:
-[the four views](#the-four-views) ·
+[the five views](#the-five-views) ·
 [time](#going-through-time) ·
 [what runs](#what-runs-and-on-which-gpu) ·
 [the lessons](#the-lessons) ·
@@ -107,10 +107,10 @@ Everything in more detail, for when you want it:
 [how real it is](#how-real-is-it) ·
 [for developers](#for-developers).
 
-### The four views
+### The five views
 
-The buttons **Laptop**, **Picture**, **Chip** and **Core** go from the
-outside to the inside. The browser's Back and Forward go through them too.
+The buttons **Laptop**, **Picture**, **Chip**, **Core** and **Program** go
+from the outside to the inside. The browser's Back and Forward go through them too.
 
 | View | What it shows |
 |---|---|
@@ -118,6 +118,7 @@ outside to the inside. The browser's Back and Forward go through them too.
 | **Picture** | All 48 × 30 pixels. Select one to see its thread, and the threads whose results it used |
 | **Chip** | All cores, with a small square for each thread, and the requests on their way to memory and back. Select a core to see which pixels it makes |
 | **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, with comments that fold as in a code editor |
+| **Program** | The program as text, to change and run. Mistakes are marked as you type, and the panel says what each instruction does. Copy and Paste take it to your own editor and back. Your changes stay in your browser, and the lessons keep the original programs |
 
 A thread's color says what it does in this cycle:
 

@@ -14,14 +14,13 @@ import { SPEEDS } from "./state.js";
  * @returns {Pick<Page, "clockAbove" | "drawControls" | "play" | "pace">}
  */
 export function controlsPart(page) {
-  const { S, programs, PIXELS } = page;
+  const { S, PIXELS } = page;
 
   /** What stopped the GPU, or one of two that are compared, once the time has come to it (U71). */
   function failedNow() {
     const v = [S.view, S.other?.view].find((x) => x?.failure && S.cycle >= x.end - 1), f = v?.failure;
     if (!f) return "";
-    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "";
-    return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, line: f.pc, thread: f.thread, address: f.address, cycles: f.cycle });
+    return page.failureText(f);
   }
 
   /** A button whose label changes keeps the room of its longest label, so its neighbors stay put. @param {string} id @param {[Icon, string][]} labels @param {number} k */
@@ -49,9 +48,11 @@ export function controlsPart(page) {
   function drawBar() {
     const v = S.view, at = S.level, core = page.selectedCore();
     $("viewbar").classList.toggle("incore", at === "core" && !!v);
+    $("viewbar").classList.toggle("inprog", at === "program");
     $("viewTitle").textContent = at === "core" && v ? t("chip.core", { n: core + 1 }) : t(`rail.${at}`);
     $("viewText").hidden = at === "core" && !!v;
-    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t(page.byHand() || page.loading ? "view.laptop" : "view.laptop.still") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : "";
+    const { changed, waiting } = at === "program" ? page.textState() : { changed: false, waiting: false };
+    $("viewText").textContent = S.freezing ? "" : S.other ? t("stage.compare") : at === "laptop" ? t(page.byHand() || page.loading ? "view.laptop" : "view.laptop.still") : at === "chip" ? t("view.chip") : at === "picture" ? (v ? t("picture.done", { done: v.done(S.cycle), all: PIXELS }) : t("picture.running")) : waiting ? t("edit.waiting") : changed ? t("edit.changed") : "";
     camera.hidden = !page.byHand() && !(page.loading && at === "laptop");
     const open = $("openCore");
     open.hidden = at !== "chip" || !v || !!S.other;
@@ -68,7 +69,7 @@ export function controlsPart(page) {
     // a drag turns the laptop; elsewhere the view is only pressed
     page.stage?.drag(page.byHand() ? canvas("view") : null);
     // the panel at the stage's right: the trail of the picture, or the code of a core
-    document.body.classList.toggle("hasside", (S.level === "picture" && !S.other) || page.codeBeside());
+    document.body.classList.toggle("hasside", (S.level === "picture" && !S.other) || page.codeBeside() || (S.level === "program" && $("stage").clientWidth >= 760));
     // a narrow core view shows its numbers, its code or (on a phone) its registers in turn
     $("steps").hidden = S.level !== "core" || !S.view;
     $("panes").hidden = S.level !== "core" || !S.view || page.codeBeside();
@@ -82,12 +83,12 @@ export function controlsPart(page) {
     const tip = t(S.other ? "stage.compare" : `stage.${S.level}`);
     if (tip !== page.viewTip) { page.viewTip = tip; canvas("view").setAttribute("aria-label", tip); }
     for (const b of $("levels").querySelectorAll("button")) {
-      const v = /** @type {Level} */ (b.dataset.v), later = !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
+      const v = /** @type {Level} */ (b.dataset.v), own = v === "program" && !!step, later = !own && !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
       b.classList.toggle("on", v === S.level);
       if (v === S.level) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       b.classList.toggle("asked", use === v);
-      b.disabled = later || not;
-      b.title = later ? t("lesson.levelLater") : not ? t("compare.notHere") : "";
+      b.disabled = own || later || not;
+      b.title = own ? t("edit.notInLesson") : later ? t("lesson.levelLater") : not ? t("compare.notHere") : "";
     }
     const tab = /** @type {HTMLElement} */ ($("tabs").querySelector("[data-v=lessons]")), name = /** @type {HTMLElement} */ (tab.querySelector("span"));
     tab.classList.toggle("busy", !!step && S.tab !== "lessons");
@@ -95,8 +96,9 @@ export function controlsPart(page) {
     name.textContent = name.dataset.text = page.player.lesson ? t("lesson.number", { n: page.player.lesson.number }) : t("tab.lessons");
     for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
     // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
-    $("freeze").classList.toggle("go", !step && !frozen);
-    $("play").classList.toggle("go", !step && frozen);
+    // where one writes a program, that is Run
+    const write = S.level === "program";
+    for (const [id, first] of /** @type {[string, boolean][]} */ ([["freeze", !step && !frozen], ["play", !step && frozen]])) { $(id).classList.toggle("first", first); $(id).classList.toggle("go", first && !write); }
     // what runs, and on which GPU, belongs to the lesson (U12)
     $("setup").toggleAttribute("disabled", !!step);
     $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
@@ -134,13 +136,15 @@ export function controlsPart(page) {
     else if (S.playing && S.view && !step) says = t(`status.playing${phone() ? "Short" : ""}`);
     else if (S.note && S.view) says = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: page.selectedCore() + 1 });
     else if (S.view?.first && !S.other && !S.playing && S.cycle === S.view.first) says = t("status.early", { cycle: S.view.first });
-    else if (!S.view || !th) says = t("status.running");
+    else if (!S.view) says = t("status.running");
+    // a program of the reader's own may leave pixels out (U76)
+    else if (!th) says = t("trail.nobody");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
       const r = place?.record ?? th.thread, width = region?.kind === "image" || region?.kind === "map" ? region.width : 1;
       const name = region ? t(`region.${region.name}.name`, { n: r + 1, x: r % width, y: Math.floor(r / width) }) : t("trail.thread", { n: th.thread });
       const where = { name, thread: th.thread, core: th.core + 1, warp: th.warp + 1, lane: th.lane + 1, cycle: th.made };
-      says = t(`status.thread${page.alone() ? "Alone" : ""}${phone() ? "Short" : th.made <= S.cycle ? "" : "Later"}`, where);
+      says = t(`status.thread${page.alone() ? "Alone" : ""}${phone() || th.made < 0 ? "Short" : th.made <= S.cycle ? "" : "Later"}`, where);
     }
     // written only when it changes, or a screen reader would say it again and again
     if ($("status").textContent !== says) $("status").textContent = says;

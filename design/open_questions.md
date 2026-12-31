@@ -2687,6 +2687,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - "Close" goes: the rail leads to the other views, and Back leads back.
   - In a lesson the view is gray, since lessons run the original programs.
   - A line has the number of its instruction, the same as in the core view and in the message when a program stops with an error. Comments have none.
+- **As built** (2026-12-31, [ui-design.md](../docs/ui-design.md#the-program-view)), where the decision left it open:
+  - Run runs all programs of the workload that were changed, not only the one that is shown. A mistake in another one is named, and pressing it goes there.
+  - The cube goes on with the same picture. The network learns from the beginning, since each of its pictures depends on every step before.
+  - A changed program is stopped after 50 times the cycles that the original takes. Without that, one that never ends runs to the machine's own limit of 20 million cycles, up to a minute on the Big GPU.
+  - A link to a moment runs the originals, since the moment is one of theirs. So a frozen picture of a changed program can't be shared until links carry programs, which is the last step of v1.1.0.
+  - "Original" also runs at once.
 
 ---
 

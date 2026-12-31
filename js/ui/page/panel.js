@@ -77,7 +77,7 @@ export function panelPart(page) {
     if (!S.view?.image) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t(S.freezing ? "status.freezing" : "trail.live")}</p></li>${net}</ol>${foot(false)}`); return; }
     const { steps, none } = S.view.trail(S.view.image.region.name, S.pixel);
     // the GPU stopped before
-    if (!steps[0].threads.length) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t("trail.unwritten")}</p></li>${net}</ol>${foot(false)}`); return; }
+    if (!steps[0].threads.length) { set(`${head}<ol class="${net ? "withnet" : ""}"><li><p>${t(S.view.failure ? "trail.unwritten" : "trail.nobody")}</p></li>${net}</ol>${foot(false)}`); return; }
     const sel = page.selected(), small = phone() || box.clientWidth <= 200;
     // a narrow and low panel has one line for each thread (css/style.css): the pixel's place is in the status line
     const tight = box.clientWidth < 272 && box.clientHeight < (net ? 480 : 292);

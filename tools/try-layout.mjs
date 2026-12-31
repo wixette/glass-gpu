@@ -36,10 +36,10 @@ const LOOK = `(() => {
   const at = (q) => { const e = document.querySelector(q); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; };
   const page = document.documentElement, wrong = [];
   if (page.scrollWidth > innerWidth || page.scrollHeight > innerHeight) wrong.push("the page is larger than its window");
-  const stage = at(".stage"), bar = at(".viewbar"), side = at("#trail") ?? (document.querySelector("#code.inside") ? null : at("#code")), view = at("#view");
+  const stage = at(".stage"), bar = at(".viewbar"), side = at("#trail") ?? (document.body.classList.contains("hasfoot") ? null : at("#aid")) ?? (document.querySelector("#code.inside") ? null : at("#code")), view = at("#view");
   if (side && (Math.abs(side.r - stage.r) > 1 || Math.abs(side.y - bar.b) > 1 || Math.abs(side.b - stage.b) > 1 || Math.abs(side.x - view.r) > 1)) wrong.push("the panel doesn't stand on the stage's edge");
   if (view.b - view.y < 110 || view.r - view.x < 150) wrong.push("the view has only " + Math.round(view.r - view.x) + " by " + Math.round(view.b - view.y));
-  for (const [part, sel] of [[".rail", "button, #mini"], [".viewbar", "button, h2"], [".player", "button, select, output, canvas"], [".tabs", "button"], [".top", "button"], [".side:not([hidden])", "footer button, .when button"]]) {
+  for (const [part, sel] of [[".rail", "button, #mini"], [".viewbar", "button, h2"], [".player", "button, select, output, canvas"], [".tabs", "button"], [".top", "button"], [".side:not([hidden])", "footer button, .when button, .says button"]]) {
     const p = at(part);
     if (!p) continue;
     for (const e of document.querySelector(part).querySelectorAll(sel)) {
@@ -71,7 +71,7 @@ const LONGEST = `for (const r of document.querySelectorAll("#trail .row")) { con
 
 /** Texts that can be selected but shouldn't, or the other way round; and what can be dragged. */
 const HOLD = `(() => {
-  const wrong = [], READ = ".sheet, .code ol, .status, dialog p", PRESS = "button, select, .bar, canvas";
+  const wrong = [], READ = ".sheet, .code ol, .field, #aid p, .status, dialog p", PRESS = "button, select, .bar, canvas, .ink .n";
   for (const e of document.querySelectorAll("body *")) {
     if (e.draggable && !e.matches("a[href]")) wrong.push("can be dragged: " + (e.id || e.className || e.tagName));
     if (e.closest("script, noscript, svg") || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
@@ -96,7 +96,7 @@ async function sweep(lang, run) {
         await browser.resize(w, h);
         await sleep(60);
         /** @type {Record<string, string> | null} */ let first = null;
-        for (const level of frozen ? ["laptop", "picture", "chip", "core"] : ["laptop", "picture"]) {
+        for (const level of frozen ? ["laptop", "picture", "chip", "core", "program"] : ["laptop", "picture", "program"]) {
           await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
           await sleep(level === "core" ? 120 : 40);
           if (frozen && level === "picture") await browser.evaluate(LONGEST);
@@ -138,7 +138,7 @@ async function sweep(lang, run) {
       await press(x);
       const now = await browser.evaluate(width), cols = await browser.evaluate(columns);
       if (now <= was || cols !== wide) fail(`${w} × ${h}`, `a press on the edge makes the dock ${now} px wide after ${was}, with ${cols} columns`);
-      for (const level of ["laptop", "picture", "chip", "core"]) {
+      for (const level of ["laptop", "picture", "chip", "core", "program"]) {
         await browser.evaluate(`document.querySelector('.rail [data-v=${level}]').click()`);
         await sleep(60);
         const { wrong, cut } = await browser.evaluate(LOOK);

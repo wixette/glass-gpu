@@ -14,6 +14,7 @@ import { dialogsPart } from "./page/dialogs.js";
 import { dockPart } from "./page/dock.js";
 import { canvas } from "./page/dom.js";
 import { edgePart } from "./page/edge.js";
+import { editorPart } from "./page/editor.js";
 import { lessonPart } from "./page/lesson.js";
 import { panelPart } from "./page/panel.js";
 import { placePart } from "./page/place.js";
@@ -35,7 +36,7 @@ export function startPage(o) {
   /** @satisfies {import("./page/state.js").Start & import("./page/state.js").Shared} */
   const shared = {
     ...o, S, W, H, PIXELS: W * H, MIDDLE, timings, workload,
-    opened: { key: keyOf(choice), free: true, base: 0 }, chosen: choice, given: givenPoints(workload, params),
+    opened: { key: keyOf(choice), free: true, base: 0 }, took: { frame: 0, is: 0, was: 0 }, chosen: choice, given: givenPoints(workload, params),
     curve: new Float64Array(0), setting: null, wanted: null, opening: false, stage: null, loading: true,
     stepPlace: -1, markKernel: "", viewTip: "", cardHtml: "", query: location.search,
   };
@@ -55,15 +56,16 @@ export function startPage(o) {
     page.drawTrail();
     page.drawCloseup();
     page.drawView();
+    page.drawEditor();
     page.drawTimeline();
     if (S.tab === "lessons" && page.player.step) page.drawCard();
     // focus never moves by itself; but when the part that has it goes away, the stage takes it (U17)
-    if (had instanceof HTMLElement && had.closest("#stage, .player") && !had.getClientRects().length) canvas("view").focus({ preventScroll: true });
+    if (had instanceof HTMLElement && had.closest("#stage, .player") && !had.getClientRects().length) (S.level === "program" ? /** @type {HTMLElement} */ (document.querySelector("#program .field")) : canvas("view")).focus({ preventScroll: true });
   }
 
   page.draw = draw;
   // the lessons take their hold of the page from the parts before them
-  for (const part of [runPart, selectPart, programPart, viewPart, timePart, panelPart, lessonPart, dockPart, controlsPart, textsPart, dialogsPart, placePart]) Object.assign(page, part(page));
+  for (const part of [runPart, selectPart, programPart, editorPart, viewPart, timePart, panelPart, lessonPart, dockPart, controlsPart, textsPart, dialogsPart, placePart]) Object.assign(page, part(page));
   edgePart(page);
   page.begin();
 }

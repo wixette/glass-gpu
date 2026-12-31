@@ -3,6 +3,8 @@
 ## 1.1.0 (not released yet)
 
 - A link can open one step of a lesson, such as `#lesson=wait/4`, also for somebody who hasn't done the steps before it. Share in a lesson offers the lesson or this step.
+- You can change the GPU's programs. The new view Program, inside the core, shows a program as text. Mistakes are marked while you type, and the panel explains the instruction you are at. Run lets the GPU draw with your program, and shows how many cycles that takes beside the original. Copy and Paste take it to a code editor of your own and back. What you wrote stays in your browser, "Original" undoes it all, and the lessons always use the original programs.
+- References has a list of all instructions.
 
 ## 1.0.0 (2026-12-31)
 

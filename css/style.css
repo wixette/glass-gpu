@@ -24,6 +24,8 @@
   --wide: 112%;
   /* the comments over a program's parts: the green of code editors, light enough to be read on a control */
   --comment: #86ad73;
+  /* a mistake in a program that one writes, and its line */
+  --mistake: #ff9d8f; --mistake-wash: rgba(255, 118, 100, .13);
   /* corners: a mark, a control, a card, a frame */
   --r1: 4px; --r2: 8px; --r3: 10px; --r4: 14px;
   /* a control's height; the same everywhere but on a finger's screen */
@@ -50,7 +52,7 @@ a { color: var(--amber-text); text-underline-offset: 2px; }
    a dialog's paragraphs. Controls, names and readings can't, as in any app, so that no press or drag
    on them marks text. Something new belongs to the second kind until it is added to the first. */
 body, dialog { -webkit-user-select: none; user-select: none; cursor: default; }
-.sheet, .code ol, .status, dialog p, noscript { -webkit-user-select: text; user-select: text; cursor: auto; }
+.sheet, .code ol, .field, #aid p, .status, dialog p, noscript { -webkit-user-select: text; user-select: text; cursor: auto; }
 button, .bar, canvas { -webkit-user-select: none; user-select: none; }
 .bar { cursor: default; }
 ::selection { background: rgba(255, 178, 36, .3); }
@@ -72,6 +74,7 @@ button:disabled { color: var(--text3); opacity: .55; cursor: default; }
 button.quiet { background: none; color: var(--text2); } button.quiet:hover:enabled, button.quiet[aria-expanded=true] { background: var(--control); color: var(--text); }
 /* amber (U19): the next thing to press, one at a time; in a lesson, what the step asks for */
 button.go, button.asked { background: var(--amber); color: var(--on-amber); font-weight: 600; }
+button.first { font-weight: 600; } /* as wide as with the amber */
 button.go:hover:enabled, button.asked:hover:enabled, button.go:active:enabled, button.asked:active:enabled { background: var(--amber-hover); }
 /* the way into the lessons: the page's own color, but not the machine's next step */
 button.invite { background: var(--amber-wash); border-color: var(--amber-edge); color: var(--amber-text); font-weight: 600; }
@@ -287,6 +290,46 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code .when > span { flex: 1 1 8em; min-width: 0; }
 .code .when button { height: 28px; padding: 0 10px; font-size: var(--t2); }
 
+.code .edit { height: 28px; width: 28px; padding: 0; } .code .edit .icon { width: 18px; height: 18px; } .code .edit span { display: none; }
+
+/* ---- the Program view (U76): the program in the well, as a text field with its colors behind it ---- */
+#program { grid-area: view; z-index: 1; display: grid; min-width: 0; min-height: 0; background: var(--well); }
+.inprogram #view { visibility: hidden; }
+/* a line's height is a whole number of pixels, so that the field and the ink stay together */
+.field { --digits: 3ch; --gutter: calc(var(--digits) + 28px); overflow: auto; contain: size; font: 13px/21px var(--code); color: var(--text); padding: 6px 0; cursor: text; scroll-padding: 24px; }
+.field:focus-visible { outline: none; } /* over the numbers, which lie on the text */
+#program { position: relative; } #program:has(.field:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 2px solid var(--amber); pointer-events: none; }
+.paper { position: relative; width: max-content; min-width: 100%; min-height: 100%; }
+.ink { white-space: pre; tab-size: 8; }
+.ink > div { height: 21px; padding-right: 48px; }
+.ink .n { position: sticky; left: 0; z-index: 2; display: inline-block; width: var(--gutter); height: 21px; padding-right: 16px; text-align: right; color: var(--text3); background: var(--well); pointer-events: none; -webkit-user-select: none; user-select: none; vertical-align: top; }
+.ink b { font-weight: 400; color: var(--comment); } .ink i { font-style: normal; color: var(--text3); }
+.ink u { text-decoration: underline wavy var(--text3) 1px; text-underline-offset: 3px; text-decoration-skip-ink: none; } .ink u.bad { text-decoration-color: var(--mistake); }
+.ink .now, .ink .now .n { background: var(--control); } .ink .now i { color: var(--text2); }
+.ink .bad { background: var(--mistake-wash); } .ink .bad .n { color: var(--mistake); } .ink u.bad { background: none; }
+.field textarea { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 0 0 var(--gutter); border: 0; border-radius: 0; outline: 0; resize: none; overflow: hidden; background: none; font: inherit; letter-spacing: inherit; tab-size: 8; white-space: pre; overflow-wrap: normal; color: transparent; caret-color: var(--amber); -webkit-text-size-adjust: none; }
+.field textarea::selection { background: rgba(255, 178, 36, .3); color: transparent; }
+/* the bar: which program, what one can do with it */
+#which { flex: 0 1 auto; min-width: 0; } .viewbar #which .all { overflow: hidden; }
+#edits { display: flex; gap: 4px; flex: none; } #edits .icon { width: 18px; height: 18px; } #edits i + i, #edits .done i:first-child { display: none; } #edits .done i + i { display: inline-flex; }
+/* the panel: the picture, and what is wrong or what an instruction does */
+#aid { overflow: hidden; } #aid :is(.draws, footer) { flex: none; } #aid h3 { margin: 0 0 8px; }
+#aid .draws { padding: 12px 16px 0; } #aid canvas { height: clamp(96px, 34cqh, 62cqw); border-radius: var(--r1); background: var(--well); }
+#aid table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--t2); color: var(--text2); } #aid caption, #aid th { text-align: left; font-weight: 400; } #aid caption { color: var(--text3); } #aid td { text-align: right; color: var(--text); }
+#aid .says { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding: 16px; } #aid p { margin: 0 0 8px; color: var(--text2); } #aid .notice { color: var(--text); }
+#aid .syntax, #aid .sum { font-family: var(--code); font-stretch: normal; } #aid .sum { color: var(--text); }
+#aid .says button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; width: calc(100% + 16px); height: auto; margin: 0 -8px 4px; padding: 6px 8px; text-align: left; white-space: normal; background: none; color: var(--text2); align-items: start; }
+#aid .says button:hover { background: var(--raised); } #aid .says button b { min-width: 2ch; text-align: right; font: 400 var(--t2)/20px var(--code); color: var(--text3); }
+#aid .bad, #aid .bad b { color: var(--mistake); } #aid .bad span { color: var(--text); } #aid p.bad { color: var(--text); padding-left: 10px; border-left: 2px solid var(--mistake); }
+#aid footer { padding: 0 8px 12px; } #aid footer button { color: var(--amber-text); }
+#aid button + .syntax { margin-top: 16px; }
+@container side (max-height: 339px) { #aid .draws :is(h3, canvas) { display: none; } #aid .draws table { margin-top: 0; } } /* the rail has the picture too */
+/* a narrow view: the panel is a line or two under the program */
+.hasfoot .stage { grid: "bar" var(--bar-h) "view" minmax(0, 1fr) "side" auto / minmax(0, 1fr); }
+.hasfoot #aid { container-type: normal; border-left: 0; border-top: 1px solid var(--line); height: 58px; font-size: var(--t2); }
+.hasfoot #aid :is(.draws, footer) { display: none; } .hasfoot #aid .says { padding: 6px 12px; line-height: 18px; } .hasfoot #aid h3, .hasfoot #aid .sum { display: inline; margin-right: 12px; font-size: var(--t2); } .hasfoot #aid p { margin: 0; }
+.hasfoot #aid .says button { padding-block: 4px; margin-block: -4px 0; } .hasfoot #aid .says button b { line-height: 18px; }
+
 /* ---- the player: the machine's foot, with the same height at every level ---- */
 .player { grid-area: player; position: relative; container: player / inline-size; display: grid; grid-template-rows: var(--h) var(--timeline-h) 18px; gap: 8px; --pad-y: 10px; --pad-x: 12px; padding: var(--pad-y) var(--pad-x); border-top: 1px solid var(--line); }
 .transport { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -345,6 +388,8 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 dl { margin: 0; } dt { font-weight: 600; margin-top: 12px; } dd { margin: 0; color: var(--text2); }
 .samples { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; align-items: center; }
 .samples canvas { width: 96px; height: 44px; border-radius: var(--r2); background: var(--well); } .samples p { margin: 0; color: var(--text2); }
+.isa > div { padding: 8px 0; border-top: 1px solid var(--line); } .isa code { font: var(--t2)/20px var(--code); color: var(--text); } .sheet .isa p { margin: 0; color: var(--text2); } .isa p code { margin-right: 8px; }
+@container sheet (min-width: 540px) { .isa { columns: 2; column-gap: 24px; } .isa > div { break-inside: avoid; } }
 /* References (U63): the way to its parts, the GPU as a drawing, and rows in place of long text */
 .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; } .jump button { height: 28px; padding: 0 11px; border-radius: 14px; background: none; border: 1px solid var(--edge); color: var(--text2); font-size: var(--t2); } .jump button:hover:enabled { background: var(--control); color: var(--text); }
 @media (pointer: coarse) { .jump button { height: 34px; border-radius: 17px; } }
@@ -486,11 +531,13 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (max-width: 479px) { .settings { grid-template-columns: minmax(0, 1fr); gap: 4px; } .setting .select { margin-bottom: 8px; } }
 
 /* ---- less room ---- */
+@container stage (max-width: 819px) { #edits .txt { display: none; } #edits button { width: var(--h); padding: 0; } }
 @container stage (max-width: 759px) { #prev .txt { display: none; } }
 @container stage (max-width: 639px) { #stepsWarp { display: none; } }
 @container stage (max-width: 539px) { #next .txt { display: none; } #next .brief { display: inline; } }
 @container stage (max-width: 479px) {
   .viewbar { gap: 8px; padding: 0 4px 0 12px; }
+  .viewbar.inprog h2, .viewbar.inprog p { display: none; } .viewbar.inprog { justify-content: flex-start; } .viewbar.inprog #edits { margin-left: auto; }
   .viewbar.incore h2 { display: none; } .viewbar.incore { padding-left: 4px; }
   #steps { justify-content: flex-start; } .switch button { padding: 0 8px; }
 }
@@ -508,12 +555,13 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @container player (max-width: 540px) { .legend span:last-child { display: none; } }
 
 /* the rail gives up the words under the picture first, then size, then the names of the levels */
-@container rail (max-width: 99px) or (max-height: 359px) { #mini figcaption { display: none; } }
-@container rail (max-width: 99px) or (max-height: 325px) { .rail nav { padding: 6px 4px; } .rail button { height: 46px; padding: 1px 2px; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
+@container rail (max-width: 99px) or (max-height: 411px) { #mini figcaption { display: none; } }
+@container rail (max-width: 99px) or (max-height: 377px) { .rail nav { padding: 6px 4px; } .rail button { height: 46px; padding: 1px 0; } .rail .icon { width: 22px; height: 22px; } #mini { margin: 0 4px; padding: 5px 0 4px; } #thumb { width: 72px; height: 48px; } }
 @container rail (max-width: 77px) { #thumb { width: 56px; height: 38px; } }
 @container rail (max-width: 72px) { .rail nav { padding-inline: 2px; } .rail button { padding-inline: 1px; font-size: var(--t1); } }
-@container rail (max-height: 274px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 56px; height: 38px; } }
-@container rail (max-height: 211px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
+@container rail (max-height: 324px) { .rail nav { padding: 4px; gap: 2px; } .rail button { height: 34px; } .rail button > span { display: none; } #mini { padding: 4px 0 3px; } #thumb { width: 56px; height: 38px; } }
+@container rail (max-height: 199px) { #mini { padding: 3px 0 2px; } #thumb { width: 48px; height: 32px; } }
+@container rail (max-height: 247px) { .rail nav { padding: 3px; gap: 1px; } .rail button { height: 27px; } .rail .icon { width: 20px; height: 20px; } }
 
 /* a wide screen: more room to read */
 @media (min-width: 1600px) { :root { --dock-w: 400px; --timeline-h: 76px; --side: 340px; } }
@@ -531,7 +579,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .tall #lower { display: flex; align-items: center; gap: 4px; }
   .tall main { grid-template-rows: auto minmax(0, 1fr); }
   .tall .machine { grid: "rail" auto / minmax(0, 1fr); } .tall .stage, .tall .player { display: none; }
-  .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 0; min-width: 0; height: 48px; }
+  .tall .rail { container-type: normal; flex-direction: row; border: 0; } .tall .rail nav { flex: 1; flex-direction: row; } .tall .rail button { flex: 1 1 auto; min-width: 0; height: 48px; }
   .tall #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } .tall #thumb { width: 72px; height: 48px; } .tall #mini figcaption { display: none; }
 }
 
@@ -543,14 +591,14 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .top { padding: 0 4px 0 12px; gap: 6px; } .name .full { display: none; } .name .mark { display: block; }
   .machine { grid: "rail" auto "stage" minmax(0, 1fr) "player" auto / minmax(0, 1fr); }
   .rail { container-type: normal; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
-  .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 0; min-width: 0; height: 48px; padding: 2px; font-size: var(--t1); }
+  .rail nav { flex: 1; flex-direction: row; gap: 2px; padding: 6px 4px; } .rail button { flex: 1 1 auto; min-width: 0; height: 48px; padding: 2px; font-size: var(--t1); } /* a longer name gets more of the row */
   #mini { margin: 6px 0; padding: 0 6px; border: 0; border-left: 1px solid var(--line); } #thumb { width: 72px; height: 48px; } #mini figcaption { display: none; }
   .player { --pad-y: 8px; --pad-x: 8px; gap: 8px; grid-template-rows: var(--h) var(--timeline-h); }
   .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); }
   .legend { display: none; }
   .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { min-width: 34px; padding: 0 6px; }
   #speed { flex: none; padding: 0 4px 0 9px; gap: 2px; }
-  .side > header { display: none; }
+  .side > header { display: none; } .hasfoot #aid { height: 38px; } .hasfoot #aid .says { padding: 1px 10px; }
   #trail ol { padding: 4px; } #trail .row { padding: 4px 3px; column-gap: 4px; line-height: 16px; } #trail .row .at { display: none; } #trail .row b { font-size: var(--t2); } #trail .row span { font-size: var(--t1); }
   #trail li + li { margin-top: 2px; } #trail li + li::before { left: 10px; top: -8px; height: 14px; }
   #trail footer { padding: 2px 6px 6px; } #trail p { font-size: var(--t2); }
@@ -568,7 +616,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .player { --pad-y: 6px; --pad-x: 8px; gap: 6px; grid-template-rows: var(--h) var(--timeline-h); } .more .player { grid-template-rows: var(--h) var(--timeline-h) var(--closeup-h, 74px); } .legend { display: none; }
   .side > header { min-height: 28px; padding: 4px 12px 0; } #trail footer { padding: 4px 8px 6px; } #trail ol { padding: 2px 4px; } #trail .row { padding: 3px 4px; column-gap: 4px; line-height: 16px; } #trail .one { padding: 2px 4px; } #trail li + li { margin-top: 1px; } #trail li + li::before { left: 11px; }
   .sheet { padding: 12px; } .bar { margin-inline: -12px; padding: 6px 12px; }
-  .tabs button { padding: 0 6px; font-size: var(--t2); }
+  .tabs button { padding: 0 6px; font-size: var(--t2); } .hasfoot #aid { height: 38px; } .hasfoot #aid .says { padding: 1px 10px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { :root { --side: 50%; } .name .full { display: none; } .name .mark { display: block; } .tabs { padding: 0 4px; } .tabs button { padding: 0 4px; } .transport { gap: 5px; } .transport button { padding: 0 8px; } .transport .group button { padding: 0 6px; min-width: 32px; } #speed { padding: 0 20px 0 9px; background-position: right 7px center; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
@@ -578,6 +626,9 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @container player (max-width: 360px) { .transport { gap: 4px; } }
 /* a page zoomed to 400% is as narrow as this */
 @media (max-width: 359px) and (orientation: portrait) { .transport { gap: 4px; } .transport .group button { min-width: 28px; padding: 0 3px; } #speed { padding-left: 6px; } }
+/* while one writes on a phone, its keyboard takes half of the screen: the program gets the rest */
+.writing { height: var(--seen); grid-template: 0 minmax(0, 1fr) 0 / minmax(0, 1fr); } .writing .top, .writing .status, .writing .rail, .writing .player, .writing .dock { display: none; }
+.writing main { grid: "machine" minmax(0, 1fr) / minmax(0, 1fr); grid-row: 2; padding: 0; } .writing .machine { grid: "stage" minmax(0, 1fr) / minmax(0, 1fr); border-width: 0; border-radius: 0; }
 /* colors that the system chooses (high contrast): what is chosen has to show without ours */
 @media (forced-colors: active) {
   .rail button.on, .tabs button.on, .switch button[aria-pressed="true"], .steps button.now, .row.sel { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }

@@ -21,6 +21,7 @@ export function runPart(page) {
   /** A frame is on the screen. @param {FrameResult} r */
   function shown(r) {
     S.shown = r;
+    if (page.opened.changed && r.frame === 0 && !r.failure) page.took.is = r.cycles;
     S.trouble = "";
     S.learned = null;
     if (page.choice.runs !== "mlp" || !r.watched) return;
@@ -158,18 +159,20 @@ export function runPart(page) {
    * Opens the same picture on another GPU, or something else to run. If it is the same
    * picture and it was frozen, it is frozen again at the same cycle, or the new end if that
    * comes first, so the two can be compared by eye.
-   * @param {import("../../run/gpu.js").Choice} next
+   * `again` runs changed programs (U76): the same picture, whole. The network learns from the
+   * beginning, since its picture depends on every step before.
+   * @param {import("../../run/gpu.js").Choice} next @param {boolean} [again]
    */
-  async function change(next) {
+  async function change(next, again = false) {
     if (S.freezing || page.opening) return;
     const same = next.runs === page.choice.runs, frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
-    const on = page.opened.free ? from(page.opened.base + frame) : { p: page.workload.from ? page.workload.from(frame, page.params) : {}, as: { ...page.opened, key: `${page.opened.key} from ${frame}` } };
-    await openOn(next, same ? on.p : {}, same ? on.as : undefined);
+    const on = again && page.workload.watch ? from(0) : page.opened.free ? from(page.opened.base + frame) : { p: page.workload.from ? page.workload.from(frame, page.params) : {}, as: { ...page.opened, key: `${page.opened.key} from ${frame}` } };
+    await openOn(next, same ? on.p : {}, same ? { ...on.as, original: page.opened.original } : undefined);
     if (!same && (S.level === "chip" || S.level === "core")) S.level = "laptop";
     const r = await client.run();
     S.freezing = false;
     if (r) shown(r);
-    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.max(S.view.first, Math.min(cycle, S.view.end - 1)); S.fresh = fresh; } });
+    if (frozen && same) await freeze(() => { if (S.view && !again) { S.cycle = Math.max(S.view.first, Math.min(cycle, S.view.end - 1)); S.fresh = fresh; } });
     else if (STILL.matches) await freeze();
     else { S.live = true; turn(); }
   }
@@ -181,13 +184,16 @@ export function runPart(page) {
     S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.other = null; S.mark = null; S.freezing = true; S.note = false;
     client.stop();
     $("status").textContent = t("status.changing");
-    const now = await reopen(next, p);
+    // the learner's own programs, but not in a lesson, nor for a link to a moment
+    const changed = page.useOwn(next, !page.player.step && !as?.original), { was, limit } = changed ? await page.limitOf(next, p) : { was: 0, limit: undefined };
+    page.took = { frame: 0, is: 0, was };
+    const now = await reopen(next, p, limit);
     // the picture and the network of what ran before are over
     S.learned = null;
     if (next.runs !== page.choice.runs) S.shown = null;
     page.config = now.config; page.params = now.params; page.choice = next;
     page.workload = RUNS[page.choice.runs ?? "cube"].workload;
-    page.opened = as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 };
+    page.opened = { ...(as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 }), changed };
     page.given = givenPoints(page.workload, page.params);
     // the address names the reader's own choice, never a lesson's (U67)
     if (!page.player.step) {

@@ -25,6 +25,7 @@ async function language() {
 const speaks = language();
 
 async function main() {
+  /** The kernels as they are in the files, and each one's source. @type {Record<string, string>} */ const sources = {};
   const programs = Object.fromEntries(await Promise.all(Object.values(RUNS).flatMap((r) => r.workload.kernels).map(async (name) => {
     const file = await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp);
     if (!file.ok) throw new Error(`kernels/${name}.asm: ${file.status}`);
@@ -33,6 +34,7 @@ async function main() {
     if (p.errors.length) throw new Error(`${name}: ${JSON.stringify(p.errors)}`);
     // each instruction's line of source, for the core view
     const lines = source.split(/\r?\n/);
+    sources[name] = source;
     return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
   })));
   const client = createClient(await startWorker(pkg.version));
@@ -41,12 +43,16 @@ async function main() {
   /** @param {import("./run/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
   const asked = (c, p) => { const runs = c.runs ?? /** @type {const} */ ("cube"); return { config: configOf(c), workload: runs, params: { ...RUNS[runs].params, ...p }, programs }; };
   const { config, params } = await client.open(asked(choice, {}));
-  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
-  const reopen = (c, p) => client.open(asked(c, p));
+  // `programs` holds what is to run: the page puts the learner's own in place of some of them (U76)
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p @param {number} [cycleLimit] */
+  const reopen = (c, p, cycleLimit) => client.open({ ...asked(c, p), cycleLimit });
   /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const record = (c, p) => client.record(asked(c, p));
+  const originals = { ...programs };
+  /** @param {import("./run/gpu.js").Choice} c @param {object} p */
+  const measure = (c, p) => client.measure({ ...asked(c, p), programs: originals });
   await speaks;
-  startPage({ client, config, params, programs, choice, reopen, record, version: pkg.version });
+  startPage({ client, config, params, programs, originals, sources, choice, reopen, record, measure, version: pkg.version });
   // from the second visit on, the page works without a network (sw.js); not while one works on it
   if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").catch(() => { /* it needs the network, then */ });
 }

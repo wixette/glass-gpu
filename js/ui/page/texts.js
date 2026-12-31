@@ -42,7 +42,7 @@ export function textsPart(page) {
 
   /** What runs, and on which GPU, on the button that changes it; in a few words if it has no room for more. */
   const setupText = () => {
-    const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), about = { program: t(`program.${page.choice.runs ?? "cube"}.short`), gpu: t(`gpu.${page.choice.preset}`) };
+    const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), name = t(`program.${page.choice.runs ?? "cube"}.short`), about = { program: page.opened.changed ? t("edit.programChanged", { program: name }) : name, gpu: t(`gpu.${page.choice.preset}`) };
     // "a simple processor" is what the lessons call it; one's own choice is named as in the dialog (U67)
     const worker = !!page.player.step && isWorker(page.config);
     to.textContent = t(worker ? "setup.whatWorker" : `setup.what${Object.keys(page.choice.changes).length ? "Changed" : ""}`, about);

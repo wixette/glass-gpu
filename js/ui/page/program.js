@@ -22,7 +22,11 @@ export function programPart(page) {
   }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right") });
   /** The comments of a kernel's parts, if it has them. @param {string} kernel */
   const partsOf = (kernel) => { const p = programs[kernel]?.plain; return p && !p.errors.length ? p : null; };
-  const folded = (/** @type {string} */ kernel, /** @type {number} */ part) => S.folds.all !== S.folds.other.has(`${kernel}.${part}`);
+  /** A number for each program that was ever shown: after a change, the lines are others. @type {WeakMap<object, number>} */ const versions = new WeakMap();
+  let shown = 0;
+  const versionOf = (/** @type {object} */ p) => { const n = versions.get(p) ?? ++shown; versions.set(p, n); return n; };
+  // what stands before the first comment, in a program of the learner's, belongs to no part
+  const folded = (/** @type {string} */ kernel, /** @type {number} */ part) => part > 0 && S.folds.all !== S.folds.other.has(`${kernel}.${part}`);
   /** @param {string} kernel @param {number} part  from 1 @param {boolean} folded */
   function foldPart(kernel, part, folded) { S.folds.other[folded === S.folds.all ? "delete" : "add"](`${kernel}.${part}`); }
   /** @param {boolean} all */
@@ -35,6 +39,10 @@ export function programPart(page) {
    * would jump, and a part that is folded by hand stays so until the next step (U64).
    */
   let steppedTo = -1;
+  const edit = /** @type {HTMLButtonElement} */ ($("code").querySelector(".edit"));
+  // at the marked line, or else where the selected warp is
+  edit.onclick = () => page.openProgram(page.markKernel, S.mark?.kernel === page.markKernel ? S.mark.row : Math.max(0, warpRow));
+  let warpRow = -1;
   /** What the code panel shows now. */
   let markWhen = { earlier: -1, later: -1, now: false }, markPlace = -1, markLane = 0;
 
@@ -56,15 +64,17 @@ export function programPart(page) {
     // the machine's answer for a cycle comes a little after the step
     if ((S.machine?.cycle ?? S.cycle) === steppedTo) {
       const { who, pc } = warps[sel];
-      if (parts && who && pc >= 0) foldPart(kernel, parts.of[pc], false);
+      if (parts && who && pc >= 0 && parts.of[pc]) foldPart(kernel, parts.of[pc], false);
       steppedTo = -1;
     }
     const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
+    warpRow = x.who ? x.pc : -1;
+    edit.disabled = !!page.player.step; edit.title = t(page.player.step ? "edit.notInLesson" : "edit.openTip");
     page.markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
-      key: `${kernel} ${locale()} ${page.config.warps}`, alone: page.alone(), title: t("core.program", { name: kernel }), rows: p.code,
-      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
+      key: `${kernel} ${locale()} ${page.config.warps} ${versionOf(p)}`, alone: page.alone(), title: t("core.program", { name: kernel }), rows: p.code,
+      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: parts?.texts?.[i] ?? t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
       warps: warps.map((w) => ({ row: w.who ? w.pc : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });
   }

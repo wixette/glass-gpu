@@ -12,11 +12,12 @@ import { mlp } from "../workloads/mlp.js";
 
 /**
  * What the page can ask.
- * @typedef {{id: number, type: "open", config: import("../gpu/config.js").Config, workload: keyof typeof WORKLOADS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}
+ * @typedef {{id: number, type: "open", config: import("../gpu/config.js").Config, workload: keyof typeof WORKLOADS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>, cycleLimit?: number}
  *   | {id: number, type: "run", frame?: number}
  *   | {id: number, type: "freeze", frame: number}
  *   | {id: number, type: "seek", cycle: number, into?: ArrayBuffer}
  *   | {id: number, type: "record", config: import("../gpu/config.js").Config, workload: keyof typeof WORKLOADS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}
+ *   | {id: number, type: "measure", config: import("../gpu/config.js").Config, workload: keyof typeof WORKLOADS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}
  *   | {id: number, type: "stop"}} Request
  */
 
@@ -54,7 +55,7 @@ export function createServer(post, { later = (go) => setTimeout(go, 0) } = {}) {
     if (m.type === "open") {
       const workload = WORKLOADS[m.workload];
       if (!workload) throw new Error(`no workload ${m.workload}`);
-      session = openSession({ config: m.config, workload: /** @type {any} */ (workload), params: m.params, programs: m.programs });
+      session = openSession({ config: m.config, workload: /** @type {any} */ (workload), params: m.params, programs: m.programs, cycleLimit: m.cycleLimit });
       post({ id: m.id, type: "ready", config: session.config, params: /** @type {object} */ (session.params), blocksize: session.blocksize });
       return null;
     }
@@ -62,6 +63,11 @@ export function createServer(post, { later = (go) => setTimeout(go, 0) } = {}) {
       // another GPU, only for its first frame: the one that is open stays as it is
       const other = openSession({ config: m.config, workload: /** @type {any} */ (WORKLOADS[m.workload]), params: m.params, programs: m.programs });
       return { work: other.freeze(0), done: (result) => post({ id: m.id, type: "recorded", config: other.config, result }, buffersOf(result.recording)) };
+    }
+    if (m.type === "measure") {
+      // how long the first frame takes, beside the one that is open
+      const other = openSession({ config: m.config, workload: /** @type {any} */ (WORKLOADS[m.workload]), params: m.params, programs: m.programs });
+      return { work: other.run(), done: (result) => post({ id: m.id, type: "frame", result }) };
     }
     if (!session) throw new Error("nothing is open");
     if (m.type === "run") return { work: session.run(m.frame), done: (result) => post({ id: m.id, type: "frame", result }) };

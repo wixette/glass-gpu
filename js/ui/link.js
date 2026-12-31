@@ -6,14 +6,18 @@
 //     #lesson=wait/4                                   one step of it, counted from 1 (U73)
 //     #view=core&picture=37&cycle=8249&thread=744      a moment inside the GPU
 //     #view=picture                                    a view, while the GPU runs
+//     #view=program&program=vertex                     the Program view, with one of the programs
 //     …&code=plain&line=3&dockwidth=620                and how the page is set up
 //
 // `picture` counts from 0, the one the page begins with. `thread` is one of those that write
 // the picture; `stage`, from 1, says of which stage it is if it is another one. How the page is
 // set up says only what the sender changed. A field that is missing or wrong is left as the page
 // has it. A link names what to compute and never holds data, so it is short for every GPU.
+import { RUNS } from "../run/gpu.js";
 
-const VIEWS = /** @type {const} */ (["laptop", "picture", "chip", "core"]);
+const VIEWS = /** @type {const} */ (["laptop", "picture", "chip", "core", "program"]);
+/** The programs that the Program view can show (U76): every kernel there is. */
+const PROGRAMS = Object.values(RUNS).flatMap((r) => r.workload.kernels);
 const NUMBERS = /** @type {const} */ (["picture", "cycle", "stage", "thread"]);
 
 /** @typedef {{view: typeof VIEWS[number], picture?: number, cycle?: number, stage?: number, thread?: number}} Moment */
@@ -23,11 +27,11 @@ const NUMBERS = /** @type {const} */ (["picture", "cycle", "stage", "thread"]);
  * How the page is set up, where it isn't as at first: the dock's tab; the speed, in cycles a
  * second; the close-up; what a narrow core view shows; the program folded (it was "in plain
  * words" in v0.1.0, U64), and its marked line, from 1; and the dock's size in pixels, beside the machine and below it.
- * @typedef {{tab?: "lessons" | "refs", speed?: number, closeup?: "open", pane?: "code" | "registers", code?: "plain", line?: number, dockwidth?: number, dockheight?: number | "full"}} Setup
+ * @typedef {{tab?: "lessons" | "refs", speed?: number, closeup?: "open", pane?: "code" | "registers", program?: string, code?: "plain", line?: number, dockwidth?: number, dockheight?: number | "full"}} Setup
  */
 /** For each field the words it can have, and whether it can be a number. @type {Record<keyof Setup, {words?: readonly string[], number?: boolean}>} */
 const SETUP = {
-  tab: { words: ["lessons", "refs"] }, speed: { number: true }, closeup: { words: ["open"] }, pane: { words: ["code", "registers"] },
+  tab: { words: ["lessons", "refs"] }, speed: { number: true }, closeup: { words: ["open"] }, pane: { words: ["code", "registers"] }, program: { words: PROGRAMS },
   code: { words: ["plain"] }, line: { number: true }, dockwidth: { number: true }, dockheight: { words: ["full"], number: true },
 };
 

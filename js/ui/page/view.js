@@ -30,7 +30,8 @@ const TRIP = 900;
 export function viewPart(page) {
   const { programs, S, W, H } = page;
 
-  const REGISTERS = Object.fromEntries(Object.entries(programs).map(([k, p]) => [k, registersOf(p.words)]));
+  /** Which registers a program uses. @type {WeakMap<Int32Array, ReturnType<typeof registersOf>>} */ const REGISTERS = new WeakMap();
+  const registers = (/** @type {Int32Array} */ words) => { let r = REGISTERS.get(words); if (!r) REGISTERS.set(words, r = registersOf(words)); return r; };
 
   /** What the picture shows: the last frame while running, or the frozen one as it stands. @returns {Picture} */
   function picture() {
@@ -101,7 +102,7 @@ export function viewPart(page) {
     // whoever comes back finds the laptop as it was at first
     if (from !== S.level && S.level === "laptop") page.stage?.reset(true);
     const c = canvas("view"), last = document.createElement("canvas");
-    if (from === S.level || (from !== "laptop" && S.level !== "laptop") || !seen || page.loading || S.other || STILL.matches || !c.width || !c.height) return;
+    if (from === S.level || from === "program" || S.level === "program" || (from !== "laptop" && S.level !== "laptop") || !seen || page.loading || S.other || STILL.matches || !c.width || !c.height) return;
     last.width = c.width; last.height = c.height;
     last.getContext("2d")?.drawImage(c, 0, 0);
     trip = { level: S.level, start: performance.now(), out: S.level === "laptop", pose: seen, last };
@@ -134,6 +135,8 @@ export function viewPart(page) {
 
   const fade = createFade();
   function paintStage() {
+    // the program is no drawing (js/ui/editor.js)
+    if (S.level === "program") { trip = null; seen = null; return; }
     const s = surface(canvas("view"));
     if (!s) return;
     const at = trip ? (performance.now() - trip.start) / TRIP : 1;
@@ -176,7 +179,7 @@ export function viewPart(page) {
       const pad = phone() ? 6 : 16, padY = phone() ? 4 : 10, beside = codeBeside();
       g.save(); g.translate(pad, padY);
       const drawn = paintCore(g, w - 2 * pad, h - 2 * padY, {
-        fade, config: page.config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: REGISTERS[kernel], pane: S.pane, beside, small: lowStage(),
+        fade, config: page.config, core, warps, selected: sel, lane, kernel, code: p.code.map((text, pc) => ({ text, pc })), registers: registers(p.words), pane: S.pane, beside, small: lowStage(),
         pickLane: (place, l) => { const x = warps[place % page.config.warps]; if (x.who && l < x.who.threads) page.choose(x.launch, x.who.thread + l, false); },
       });
       hits = moved(drawn.hits, pad, padY);
@@ -247,6 +250,8 @@ export function viewPart(page) {
     clearTimeout(speaking);
     const e = $("viewSays");
     if (S.playing || trip) return;
+    // the text itself is read by the screen reader; this says what is wrong in it
+    if (S.level === "program") { speaking = setTimeout(() => { const says = page.editorSays(); if (S.level === "program" && e.textContent !== says) e.textContent = says; }, 1000); return; }
     if (!S.view || S.other || (S.level !== "chip" && S.level !== "core")) { e.textContent = ""; return; }
     speaking = setTimeout(() => {
       const v = S.view, core = page.selectedCore();
@@ -262,6 +267,7 @@ export function viewPart(page) {
   function go(level, back = false) {
     const from = S.level;
     S.level = level;
+    if (level === "program" && from !== level) page.enterProgram(from);
     if (level !== from && !back) page.entry(true);
     setOut(from);
     // who goes to a view wants to see it, also if it is the same one (U54)

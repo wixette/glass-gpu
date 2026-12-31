@@ -150,3 +150,18 @@ test("a Worker that says nothing is looked after: some browsers don't say that a
   assert.ok(there >= 115 && there < 300, "with all files there it gets more time");
   assert.deepEqual([soon, late], [Infinity, Infinity], "one that answers is left alone");
 });
+
+test("a program of the reader's own can be stopped early, and the original measured beside it", async () => {
+  const { client, close } = line();
+  try {
+    const { assemble } = await import("../../js/gpu/asm.js");
+    const endless = assemble(`${".args " + KERNELS.raster.args.join(", ")}\nagain: BRA again`, "raster"), own = { ...programs, raster: { words: endless.words, args: endless.args } };
+    await client.open({ config: PRESETS.standard, workload: "cube", programs: own, cycleLimit: 5000 });
+    const measured = await client.measure({ config: PRESETS.standard, workload: "cube", programs }), mine = await client.run();
+    assert.equal(measured?.failure ?? null, null);
+    assert.deepEqual(measured?.output, cubeReference(0, (await client.open({ config: PRESETS.standard, workload: "cube", programs })).params));
+    assert.equal(mine?.failure?.code, "cycle-limit");
+    assert.ok((mine?.cycles ?? 0) <= 5000 + (measured?.cycles ?? 0), "it ends at its own limit, after the launches before it");
+    assert.deepEqual((await client.run())?.output, measured?.output, "without a limit of its own, the next one isn't stopped");
+  } finally { close(); }
+});

@@ -115,7 +115,7 @@ Decided on 2026-12-17 ([U1](../design/open_questions.md#u1-layout-what-is-on-scr
 
 ```
 Laptop ─┬─ its screen: Picture
-        └─ its chip:   Chip ── Core
+        └─ its chip:   Chip ── Core ── Program
 ```
 
 **One frame, three places** ([U20](../design/open_questions.md#u20-one-frame-and-the-same-three-places-at-every-level), 2026-12-22):
@@ -133,8 +133,8 @@ Laptop ─┬─ its screen: Picture
 ```
 
 - **The machine** is one framed part: the rail, the stage and the player. The dock is the other. Nothing else is on the page.
-- **The stage** shows one level at a time, always in the same three places. **The bar** names the level, says what it shows, and holds the level's own actions at its right end ("Open core 2"; the steps through a warp's instructions; the switch of a narrow core view). **The view** is the drawing, in a darker well. **The panel** stands on the stage's right edge, from the bar to the player: the trail beside the picture, the code beside a core. Its list scrolls, and its action is at its foot. The laptop and the chip have no panel.
-- **The rail** has one button for each level, all four of one kind.
+- **The stage** shows one level at a time, always in the same three places. **The bar** names the level, says what it shows, and holds the level's own actions at its right end ("Open core 2"; the steps through a warp's instructions; the switch of a narrow core view). **The view** is the drawing, in a darker well. **The panel** stands on the stage's right edge, from the bar to the player: the trail beside the picture, the code beside a core. Its list scrolls, and its action is at its foot. The laptop and the chip have no panel. In the Program view, the panel is a strip of two lines under the text where the stage is narrower than 760 px.
+- **The rail** has one button for each level, all five of one kind. In the row of an upright phone, a longer name gets more of the width.
 - **The small picture** stands at the foot of the rail, like the map in a strategy game, so the picture is on screen everywhere (P2, [U24](../design/open_questions.md#u24-the-small-live-picture-a-button-of-the-rail-or-a-part-of-its-own)). It only shows, and is no button. The selected pixel is marked on it at every level. A line under it says what it shows: "Live", how many pixels are done, or inside the chip, "Bright: made by core 2". On an upright phone it stands at the end of the row of buttons. A low or narrow rail gives up the line first, then the picture's size, then the names of the levels.
 - **The player** belongs to the stage, like the controls under a video, and can't be closed. It has the same controls and the same height at every level: Freeze or Full speed; a group of -1 cycle, Play and +1 cycle; the speed; the clock; and "Close-up", which opens the single cycles of one core. While the GPU runs, stepping is grayed, and the timeline shows only how long each launch took. Freezing fills in what each core did.
 - **The dock** holds Get started, Lessons and References, and is the only one. It is on the right, or below the player when the window is narrow. Dragging its edge, or the arrow keys on it, resizes it. A press on the small bar in the middle of the edge, or Enter, gives it much more room, and another puts it back: below, it opens fully; on the right, it gets wide enough for two columns, as far as the window has room. **From 540 px of room for the text on, it has two columns** ([U27](../design/open_questions.md#u27-how-the-dock-uses-its-width-when-it-is-below-the-machine)), since a wide dock is often a low one: a step's text beside its task, and lessons, words and topics two in a row, read row by row. A lesson step takes its place in the Lessons tab.
@@ -167,7 +167,6 @@ What a panel or the player shows depends on its own width, not on the window's, 
 Left for the views to solve:
 
 - **Big on a phone:** lanes are under 4 px. They can be seen but not selected, so selecting starts with the core.
-- **Not in the mockups yet:** editing a kernel.
 
 ### Home and time
 
@@ -222,11 +221,12 @@ Below about 5 px, outlines become filled squares of the same color, and dots are
 
 **Colors never change sides**
 
-- **Amber** (`#ffb224`) belongs to the page and means "act here", or now ([U19](../design/open_questions.md#u19-what-amber-means), revised by [U23](../design/open_questions.md#u23-the-one-filled-button-is-the-next-step)). One button of the stage and player at a time is filled with it, and it is the next step: Freeze while the GPU runs, Play once the picture is frozen, in a lesson the control the step asks for, and when the step is done, the card's Next. "Full speed" is a button like the others. The way into the lessons in Get started has an amber edge and wash, not a fill, so that it doesn't compete. Lighter, as text or a thin line, amber marks a place to press that has no button's shape (a stage's name, a link, the laptop's screen), the moment on the timeline, and the focus ring.
+- **Amber** (`#ffb224`) belongs to the page and means "act here", or now ([U19](../design/open_questions.md#u19-what-amber-means), revised by [U23](../design/open_questions.md#u23-the-one-filled-button-is-the-next-step)). One button of the stage and player at a time is filled with it, and it is the next step: Freeze while the GPU runs, Play once the picture is frozen, in a lesson the control the step asks for, and when the step is done, the card's Next. "Full speed" is a button like the others. The way into the lessons in Get started has an amber edge and wash, not a fill, so that it doesn't compete. In the Program view the one button is Run. Lighter, as text or a thin line, amber marks a place to press that has no button's shape (a stage's name, a link, the laptop's screen), the moment on the timeline, and the focus ring.
 - **Light gray and white** say what is chosen: the level, the tab, a switch.
 - **A white outline** is the learner's own selection, in every view.
 - **Teal and blue** belong to the machine.
 - **A muted green** (`#86ad73`) is for the comments over a program's parts, as in code editors, and for nothing else.
+- **A light red** (`#ff9d8f`, with a wash of it over the line) marks a mistake in a program that one writes, and the line in which the GPU stopped. It is always beside words.
 - **The picture's colors** appear only inside pictures. The neural network's pink `#f57bec` and green `#85c814` ([U29](../design/open_questions.md#u29-the-colors-of-the-two-kinds-of-points)) are on its picture and in its drawing, and always mean the two kinds of points.
 
 **Motion:** something that moves goes from one place to another, such as a request from a core to memory. Something that lights up is working. When time runs too fast to follow a single request, nothing travels; only states change.
@@ -281,7 +281,7 @@ A pane of glass over a chip, and under the glass its cores ([U49](../design/open
 
 Decided in [U17](../design/open_questions.md#u17-keyboard-and-focus-across-the-whole-page) (2026-12-19). Seven rules:
 
-- **K1. Keys go to the part that has focus.** No key works everywhere, so two parts never compete for one, and a text field (the code editor of v1.1, a lesson's answer) gets every key it understands.
+- **K1. Keys go to the part that has focus.** No key works everywhere, so two parts never compete for one, and a text field (the Program view's, a lesson's answer) gets every key it understands.
 - **K2. In reading order, and one focus stop for each drawing, the code and the tabs:** the top bar, the rail, the bar and the parts of the stage, the player (its buttons, the timeline, the close-up), the dock. In a core, the warps (the stage) and the code are separate stops; the registers only show.
 - **K3. The same key does the same thing in every part.** The arrows move the selection inside it; Enter or Space does its main act (open, or go to); Home and End go to the first and the last; Escape leaves (a dialog, the menu, a mark, editing). Letters are kept for text, but for the player's K.
 - **K4. Editing is entered and left on purpose.** The editor keeps every key, Tab too; Escape gives focus back to its panel, and Tab moves on from there.
@@ -311,6 +311,7 @@ The keys:
 | Code panel | Up, Down, Page Up, Page Down, Home, End: the mark; Left, Right: fold and unfold the section; Enter or Space: later, or on a section's comment fold and unfold it; Shift+Enter: earlier; Escape: no mark |
 | Timeline | Left, Right: a cycle; Page Up, Page Down: 100; Home, End: the start and the end; 1 to 9: a stage |
 | Close-up | Left, Right: a cycle; Page Up, Page Down: 10; Home, End: the start and the end |
+| Program | Enter: write; Escape: stop; Ctrl+Enter (⌘+Enter): run it; while writing, Tab, Shift+Tab: the next column or the one before, or the marked lines to the right or left |
 | Edge of the dock | Arrows: its size; Enter: much more room, or put it back |
 | Tabs | Left, Right: the next one; Home, End: the first and the last |
 | Menu | Up, Down: the items; Home, End: the first and the last; Escape: close it |
@@ -326,6 +327,7 @@ Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) a
 | `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
 | `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
 | `#view=picture` | A view, while the GPU runs |
+| `#view=program&program=vertex` | The Program view, with one of the programs. A link doesn't hold what the sender wrote in it |
 
 After the place comes how the page is set up, and only what the sender changed:
 
@@ -336,6 +338,7 @@ After the place comes how the page is set up, and only what the sender changed:
 | `closeup` | `open` |
 | `pane` | `code`, `registers`: what a narrow core view shows |
 | `code`, `line` | `plain`: the whole program is folded; the marked line, from 1. With both, as v0.1.0 wrote them, `line` is one of the comments, and the page marks the first line of its part |
+| `program` | The program that the Program view shows, by its kernel's name |
 | `dockwidth`, `dockheight` | The dock's size in pixels, beside the machine and below it; `full`: lifted over the stage. A smaller window gives it what it has room for |
 
 - **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
@@ -346,7 +349,7 @@ A field that is missing or wrong is left as the page has it. If a link asks for 
 
 ### Back and Forward
 
-Decided in [U52](../design/open_questions.md#u52-the-browsers-back-and-forward) (2026-12-24). The browser's Back and Forward go through the four views, and nothing else: each view fills the stage, so it is a page to its reader.
+Decided in [U52](../design/open_questions.md#u52-the-browsers-back-and-forward) (2026-12-24). The browser's Back and Forward go through the five views, and nothing else: each view fills the stage, so it is a page to its reader.
 
 - **They do what the view's own button does.** A frozen picture stays frozen, in the same cycle, and going to the chip or a core while the GPU runs freezes it (U4). A dialog over the stage closes.
 - **Only a view that the reader goes to is an entry:** by its button, on the stage, by "Watch this thread", and by "Full speed", which leads from inside the chip to the laptop. A view that a lesson's step or the page itself opens takes the place of the entry before it. Back doesn't leave a lesson or go back to an earlier step, and it passes by a view that the lesson hasn't come to.
@@ -361,6 +364,7 @@ Decided in [U51](../design/open_questions.md#u51-what-the-browser-keeps) (2026-1
 |---|---|
 | `glass-gpu.language` | The language, once chosen. Until then, the browser's own |
 | `glass-gpu.lessons` | Which steps of the lessons are done, and the guesses |
+| `glass-gpu.programs` | The programs that the reader has changed: each one's text, and the text that ran last ([U76](../design/open_questions.md#u76-the-kernel-editor)) |
 | `glass-gpu.page` | How the page is set up, in the words of a link: `dockwidth`, `dockheight`, `speed`, `closeup`, `code` |
 
 - **How one likes the page is kept, and where one is isn't.** The view, the frozen moment, the open tab and the lifted dock are not (the view is in the address): the bare address begins at the beginning, and for a place there are links. What runs, and on which GPU, is in the address, so it is still there after a refresh.
@@ -438,7 +442,24 @@ Decided on 2026-12-17 ([U10](../design/open_questions.md#u10-the-core-view)). It
 
 Built in v0.0.3 (`js/ui/core.js`). The numbers come from two copies of the machine that the Worker makes for the cycle: as it begins and as it ends. An instruction's inputs are read after the cycle, since a load can land in the same cycle in which the instruction that needs it issues; a load's result, on its way, is the number the recording says it will get. A test computes every shown result again from the shown inputs. "Watch this thread" in the trail opens the core at the cycle the thread makes its last store. When the stage has less than 760 pixels the numbers and the code take turns; on a phone, upright or on its side, the registers too.
 
-The code panel ([U16](../design/open_questions.md#u16-the-code-panel-its-switch-and-what-selecting-a-line-does), `js/ui/code.js`) is HTML over the room the canvas leaves for it, so it has focus, keys, scrolling and text for screen readers, and the editor of v1.1 can take its place. It looks and folds like a code editor ([U64](../design/open_questions.md#u64-a-program-that-is-recognized-as-one)). The program is one list in parts, and over each part stands a comment that says what it is for ([U15](../design/open_questions.md#u15-the-kernels-in-plain-words-where-and-how): 5 to 10 per kernel, in the page's language). Selecting a comment folds its part away or unfolds it, and "Fold all" does so for the whole program. A folded comment has "⋯" after it, and carries the marks of the warps that are inside. A step by an instruction or a cycle unfolds the part that the selected warp is in then; playing unfolds nothing. A line's own comment, from the kernel's source and in English in every language, stands after the instruction, or above it where there is no room ([U65](../design/open_questions.md#u65-comments-at-the-ends-of-lines-that-are-cut-off)). The two kinds are told apart by sign and color ([U66](../design/open_questions.md#u66-two-kinds-of-comments-in-a-program)): `;;` in green over a part, `;` in gray for a line. Two things are on its lines, and they never look alike: where the warps are (the selected warp's line in gray, each warp's mark by its line), which follows time; and the line the learner marked, with a white outline, which stays. Selecting a line only marks it. The line under the list says whether the selected warp runs it now, and "◂ Earlier" and "Later ▸" go to the cycles before and after in which it does; their tips name the cycle. The warp stays selected: if a new block of threads is in it by then, its thread in the same lane is selected. Only instructions can be marked, and folding a part takes a mark in it away.
+The code panel ([U16](../design/open_questions.md#u16-the-code-panel-its-switch-and-what-selecting-a-line-does), `js/ui/code.js`) is HTML over the room the canvas leaves for it, so it has focus, keys, scrolling and text for screen readers, and its "Edit" opens the Program view at the same line. It looks and folds like a code editor ([U64](../design/open_questions.md#u64-a-program-that-is-recognized-as-one)). The program is one list in parts, and over each part stands a comment that says what it is for ([U15](../design/open_questions.md#u15-the-kernels-in-plain-words-where-and-how): 5 to 10 per kernel, in the page's language). Selecting a comment folds its part away or unfolds it, and "Fold all" does so for the whole program. A folded comment has "⋯" after it, and carries the marks of the warps that are inside. A step by an instruction or a cycle unfolds the part that the selected warp is in then; playing unfolds nothing. A line's own comment, from the kernel's source and in English in every language, stands after the instruction, or above it where there is no room ([U65](../design/open_questions.md#u65-comments-at-the-ends-of-lines-that-are-cut-off)). The two kinds are told apart by sign and color ([U66](../design/open_questions.md#u66-two-kinds-of-comments-in-a-program)): `;;` in green over a part, `;` in gray for a line. Two things are on its lines, and they never look alike: where the warps are (the selected warp's line in gray, each warp's mark by its line), which follows time; and the line the learner marked, with a white outline, which stays. Selecting a line only marks it. The line under the list says whether the selected warp runs it now, and "◂ Earlier" and "Later ▸" go to the cycles before and after in which it does; their tips name the cycle. The warp stays selected: if a new block of threads is in it by then, its thread in the same lane is selected. Only instructions can be marked, and folding a part takes a mark in it away.
+
+### The Program view
+
+Decided on 2026-12-31 ([U76](../design/open_questions.md#u76-the-kernel-editor)). A core runs the instructions of a program, so this view lies inside the core, as the core lies inside the chip. Here one reads a program whole, and changes it.
+
+- **The text is the browser's own text field** (`js/ui/editor.js`), so undo, the clipboard, a phone's keyboard and screen readers work by themselves. Its letters are transparent, and the same text lies behind it in colors, line for line. What scrolls is the box around both, so they can't come apart.
+- **A line has the number of its instruction,** as in the core view and in what the page says of an error. Comments have none.
+- **Comments** over a part begin with `;;`, in the reader's language, and each begins a part that folds in the core view. A remark after an instruction begins with `;`.
+- **Mistakes are marked while one types,** and the panel says each in a sentence; pressing it goes to its place. A program with a mistake doesn't run: Run is gray, and says why.
+- **Run** runs all programs of the workload as they stand now. The cube goes on with the same picture. The network learns from the beginning, since each of its pictures depends on every step before.
+- **The panel** has the picture that the programs draw, how many cycles it takes beside those of the original, what is wrong, and what the instruction at the cursor does.
+- **Going there doesn't freeze the GPU,** so one sees at once what a change does. If the picture is frozen, the line at which the selected thread is has a gray wash, as long as the text is what runs.
+- **A program that may never end** is stopped after 50 times the cycles of the original. The page then says so, like any other error.
+- **Copy and Paste** take the whole text out and put another in, for those who like their own editor better. Pasting can be undone, and runs nothing by itself.
+- **Original** brings the original back and runs it. That, too, can be undone.
+- **What one wrote stays** in the browser. The bar and the top bar say "changed". Lessons, and links to a moment, always run the originals; in a lesson the view's button is gray.
+- **On a phone,** the program has the whole screen while one writes. Run brings the rest back.
 
 ### The timeline
 
@@ -512,6 +533,7 @@ What one looks up, on one page ([U63](../design/open_questions.md#u63-what-refer
 - **A row of links at the top** goes to each part. It is one stop for the Tab key; the arrows move through it, and Enter goes to the part, whose title then has the focus.
 - **This GPU:** the GPU that runs, drawn with its own cores, warps, lanes and channels, and a table of its settings with what each part does. Green is a warp that runs and blue is memory, as in the views. It is drawn anew when one chooses another GPU.
 - **Words** in three groups: the work, the machine, the neural network.
+- **Instructions:** all that a program can say, one line each (`js/ui/help.js`). The Program view shows the same texts for the line of the cursor.
 - **A program:** adding two lists, as a loop for a processor and as a kernel, and the cycles that it takes.
 - **A real GPU:** a photo of one ([U61](../design/open_questions.md#u61-a-picture-of-a-real-gpu)), and a table with what is simpler here. A long text is behind "More about this".
 - **Colors and shapes,** painted by the code that paints the views.

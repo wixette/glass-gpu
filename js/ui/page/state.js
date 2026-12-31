@@ -11,7 +11,7 @@ import { START_PARTS } from "../../teach/lessons.js";
 /** @typedef {import("../compare.js").Side} Side */
 /** @typedef {import("../link.js").Setup} Setup */
 
-/** @typedef {"laptop" | "picture" | "chip" | "core"} Level */
+/** @typedef {"laptop" | "picture" | "chip" | "core" | "program"} Level */
 
 /** Time between two pictures while the GPU runs, at least: about 20 a second. */
 export const PACE = 50;
@@ -56,6 +56,8 @@ export const createState = (middle) => ({
     folds: { all: false, other: /** @type {Set<string>} */ (new Set()) },
     /** The line marked in the code panel (U16), and in which kernel. @type {{kernel: string, row: number} | null} */
     mark: null,
+    /** The kernel that the Program view shows (U76); empty until one is chosen: then it is the one that writes the picture. */
+    program: "",
     /** The close-up under the timeline is open (U11). */
     more: false,
     /** What the core view shows on a narrow stage. @type {"numbers" | "code" | "registers"} */
@@ -86,11 +88,15 @@ export const createState = (middle) => ({
  * @property {import("../../run/client.js").Client} client  with the workload open
  * @property {Config} config  of the GPU that runs
  * @property {{width: number, height: number}} params  of what runs; the picture's size among them
- * @property {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array, count: number, errors: string[]}}>} programs
+ * @property {Record<string, {words: Int32Array, code: string[], plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} programs
  *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
+ *   What the learner has changed and run takes a kernel's place (U76): then its parts' comments are in it too
+ * @property {Record<string, {words: Int32Array, args: string[], code: string[], plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} originals  the kernels as they are in the files
+ * @property {Record<string, string>} sources  and the source of each
  * @property {Choice} choice  what runs, and on which GPU; in a lesson, the step's own
- * @property {(choice: Choice, params: object) => Promise<{config: Config, params: any}>} reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
+ * @property {(choice: Choice, params: object, cycleLimit?: number) => Promise<{config: Config, params: any}>} reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
  * @property {(choice: Choice, params: object) => Promise<{config: Config, result: FrameResult & {recording: import("../../gpu/trace.js").Recording}} | null>} record  records its first frame, for a comparison
+ * @property {(choice: Choice, params: object) => Promise<FrameResult | null>} measure  runs its first frame with the original programs, only to see how long it takes
  * @property {string} version
  */
 
@@ -104,7 +110,8 @@ export const createState = (middle) => ({
  * @property {number} MIDDLE  the pixel in its middle
  * @property {{pictures: number[], freeze: number[]}} timings  measured, for the checks of design/mvp-plan.md: pictures shown while running, and how long freezing took
  * @property {import("../frozen.js").Described} workload
- * @property {{key: string, free: boolean, base: number}} opened  what the session was opened with: from the start, or going on from another GPU. It is `free` if it is what the page shows by itself; a lesson may ask for something else. `base` is how many pictures came before its first
+ * @property {{key: string, free: boolean, base: number, original?: boolean, changed?: boolean}} opened  what the session was opened with: from the start, or going on from another GPU. It is `free` if it is what the page shows by itself; a lesson may ask for something else. `base` is how many pictures came before its first. `original` asks for the original programs, for a link to a moment (U76), and `changed` says that one of the learner's runs
+ * @property {{frame: number, is: number, was: number}} took  how many cycles a picture took with the learner's programs, and how many it takes with the originals; 0 if that isn't known: the first picture after Run, or the frozen one
  * @property {Choice} chosen  what the reader chose to run, and on which GPU: the address names it. Leaving a lesson brings it back (U67)
  * @property {ReturnType<typeof import("../frozen.js").givenPoints>} given  the points that are on the picture from the start: what the CPU wrote
  * @property {Float64Array} curve  the network's error after 0, 1, 2 … steps, as far as it was seen
@@ -134,7 +141,7 @@ export const createState = (middle) => ({
  * @property {() => void} fullSpeed
  * @property {() => Promise<void>} fetchMachine  the machine in this cycle, for the core view
  * @property {(n: number) => {p: object, as: Shared["opened"]}} from  what the page shows by itself, beginning with a later picture
- * @property {(next: Choice) => Promise<void>} change  the same picture on another GPU, or something else
+ * @property {(next: Choice, again?: boolean) => Promise<void>} change  the same picture on another GPU, or something else; or `again`, on the same GPU with changed programs
  * @property {(next: Choice, p?: object, as?: Shared["opened"]) => Promise<void>} openOn
  *
  * select.js
@@ -154,12 +161,23 @@ export const createState = (middle) => ({
  * @property {(core: number) => void} pickCore
  *
  * program.js
- * @property {(kernel: string) => {of: Int8Array, count: number} | null} partsOf
+ * @property {(kernel: string) => {of: Int8Array | Int16Array, count: number, texts?: string[]} | null} partsOf
  * @property {(all: boolean) => void} foldAll
  * @property {(v: Frozen, launch: number, place: number, cycle: number, match: (pc: number) => boolean) => {earlier: number, later: number}} runs
  * @property {(v: Frozen, launch: number, kernel: string, warps: import("../core.js").WarpNow[], sel: number, lane: number) => void} updateCode
  * @property {(dir: -1 | 1) => void} goInstruction
  * @property {(dir: -1 | 1) => void} stepCycle
+ *
+ * editor.js
+ * @property {(c: Choice, mine: boolean) => boolean} useOwn
+ * @property {(c: Choice, p: object) => Promise<{was: number, limit: number | undefined}>} limitOf
+ * @property {(c: Choice) => boolean} hasOwn
+ * @property {() => {changed: boolean, waiting: boolean}} textState
+ * @property {(from: Level) => void} enterProgram
+ * @property {(kernel: string, row: number) => void} openProgram
+ * @property {() => void} drawEditor
+ * @property {() => string} editorSays
+ * @property {(f: NonNullable<Frozen["failure"]>) => string} failureText  why the GPU stopped, in words
  *
  * view.js
  * @property {() => import("../views.js").Picture} picture

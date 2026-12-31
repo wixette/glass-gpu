@@ -4,6 +4,7 @@
 import { INSTRUCTIONS, MEMORY_WORDS } from "../gpu/isa.js";
 import { STATE } from "../gpu/machine.js";
 import { num, t } from "../l10n/l10n.js";
+import { NAMES, helpOf } from "./help.js";
 
 /** The words in groups, each with the message that names it. */
 const WORDS = /** @type {const} */ ([
@@ -12,7 +13,7 @@ const WORDS = /** @type {const} */ ([
   ["refs.network", ["network", "neuron", "weight", "error", "step", "batch"]],
 ]);
 const NETWORK = ["what", "learns", "read", "colors", "page", "real"];
-const KEYS = ["player", "rail", "laptop", "picture", "trail", "chip", "core", "code", "timeline", "closeup", "edge", "tabs"];
+const KEYS = ["player", "rail", "laptop", "picture", "trail", "chip", "core", "code", "program", "timeline", "closeup", "edge", "tabs"];
 const SAMPLES = [["thread", "sample.thread"], ["warp", "sample.warp"], [String(STATE.issued), "sample.issued"], [String(STATE.result), "sample.result"], [String(STATE.memory), "sample.memory"], [String(STATE.ready), "sample.ready"], [String(STATE.full), "sample.full"], ["selected", "sample.selected"], ["now", "sample.now"], ["shapes", "sample.shapes"], ["sorts", "sample.sorts"], ["wrong", "sample.wrong"]];
 const SITE = "https://github.com/wixette/glass-gpu/blob/main/docs/";
 /** The same as in the README. */
@@ -75,11 +76,12 @@ export function refsOf({ config, meaning, width, height, network, out, open }) {
     ["refs.gpu", `<p>${t("refs.gpuText")}</p><div class="halves"><div>${drawing(config)}</div><div><table class="parts"><tbody>${parts.map((k) => `<tr><th scope="row">${t(`setting.${k}`)}</th><td class="n">${num(config[k])}</td><td>${t(`part.${k}`)}</td></tr>`).join("")}</tbody></table><p class="out">${link(`${SITE}gpu-architecture.md`, `${t("refs.detail")} ${out}`)} ${link(`${SITE}isa.md`, `${t("refs.isa", { n: INSTRUCTIONS.length })} ${out}`)}</p></div></div>`],
     ["refs.words", WORDS.map(([name, words]) => `<h3>${t(name)}</h3>${rows(words.map((w) => [t(`word.${w}`), meaning(w)]))}`).join("")],
     ["refs.program", `<div class="halves"><div><p>${t("add.loop", { n: ADDED.numbers })}</p><pre class="source" dir="ltr">for (i = 0; i &lt; ${ADDED.numbers}; i++)\n  sum[i] = a[i] + b[i];</pre><p>${t("add.threads", { n: ADDED.numbers })}</p><table class="source"><tbody>${ADDING.map(([code, key, p]) => { const [name, ...rest] = code.split(" "); return `<tr><td><code><b>${name.padEnd(5)}</b>${rest.join(" ")}</code></td><td>${key ? t(key, p) : ""}</td></tr>`; }).join("")}</tbody></table></div><div><table class="parts took"><caption>${t("add.took")}</caption><tbody>${ADDED.cycles.map(([who, n]) => `<tr><th scope="row">${t(who)}</th><td class="n">${t("clock.liveShort", { cycles: n })}</td></tr>`).join("")}</tbody></table></div></div>`],
+    ["refs.instructions", `<p>${t("refs.instructionsText")}</p><div class="isa">${NAMES.map((name) => { const { syntax, sum, says } = /** @type {NonNullable<ReturnType<typeof helpOf>>} */ (helpOf(name)); return `<div><code>${syntax}</code><p>${sum ? `<code>${sum.replace(/</g, "&lt;")}</code> ` : ""}${says}</p></div>`; }).join("")}</div>`],
     ["refs.real", `<div class="halves"><figure><img src="${PHOTO}" width="720" height="666" alt="${t("real.alt")}" draggable="false"><figcaption>${t("real.photo", { n: REAL_CORES })} <span>${t("real.credit", { name: "Fritzchens Fritz" })}</span></figcaption></figure><div><h3>${t("refs.simpler")}</h3><table class="both"><thead><tr><th scope="col">${t("real.here")}</th><th scope="col">${t("real.there")}</th></tr></thead>${["memory", "raster", "order"].map((k) => `<tbody><tr><th colspan="2" scope="rowgroup">${t(`simpler.${k}`)}</th></tr><tr><td>${t(`simpler.${k}.hereShort`, { latency: config.latency })}</td><td>${t(`simpler.${k}.realShort`)}</td></tr><tr><td colspan="2">${more(t("refs.more"), t(`simpler.${k}.here`, { latency: config.latency }), t(`simpler.${k}.real`))}</td></tr></tbody>`).join("")}</table></div></div>`],
     ["refs.colors", `<div class="samples">${SAMPLES.map(([s, k]) => `<canvas data-s="${s}" aria-hidden="true"></canvas><p>${t(k)}</p>`).join("")}</div>`],
     ["refs.questions", `<div class="halves"><div><h3>${t("refs.screen")}</h3>${more(t("screen.where"), t("screen.where.text"))}${more(t("screen.size", { width, height }), t("screen.size.here"), t("screen.size.real"))}${more(t("screen.none"), t("screen.none.text"))}</div><div><h3>${t("refs.network")}</h3>${NETWORK.map((k) => more(t(`network.${k}`), t(`network.${k}.text`, network))).join("")}</div></div>`],
     ["refs.keys", `<p class="small">${t("refs.keysText")}</p><div class="pairs">${KEYS.map((k) => `<div><h3>${t(`keys.${k}`)}</h3>${rows(keysIn(t(`keys.${k}.text`)).map(({ keys, does }) => [keys.map((x) => `<kbd>${x}</kbd>`).join(" "), does]))}</div>`).join("")}</div>`],
     ["refs.read", `<p class="small">${t("refs.readText")}</p><div class="cards">${LINKS.map(([name, href, k]) => link(href, `<b>${name} ${out}</b><span>${t(k)}</span>`)).join("")}</div>`],
   ];
-  return `<nav class="jump" aria-label="${t("refs.jump")}">${sections.map(([k], i) => `<button data-do="jump" data-n="${i}" ${i ? `tabindex="-1"` : ""}>${t(k)}</button>`).join("")}</nav>${sections.map(([k, html]) => `<section><h2 tabindex="-1">${t(k)}</h2>${html}</section>`).join("")}`;
+  return `<nav class="jump" aria-label="${t("refs.jump")}">${sections.map(([k], i) => `<button data-do="jump" data-n="${i}" ${i ? `tabindex="-1"` : ""}>${t(k)}</button>`).join("")}</nav>${sections.map(([k, html]) => `<section data-part="${k}"><h2 tabindex="-1">${t(k)}</h2>${html}</section>`).join("")}`;
 }
