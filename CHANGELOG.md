@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (not released yet)
+
+- A link can open one step of a lesson, such as `#lesson=wait/4`, also for somebody who hasn't done the steps before it. Share in a lesson offers the lesson or this step.
+
 ## 1.0.0 (2026-12-31)
 
 The first public release.
