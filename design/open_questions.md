@@ -146,6 +146,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U69 | Where one is in a lesson, and where Next is | UI | P0 | Decided |
 | U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
 | U71 | When a program stops with an error | UI | P0 | Decided |
+| U72 | The lessons, as a teacher sees them | UI | P0 | Decided |
+| U73 | Opening any step of a lesson | UI | P1 | Proposed |
+| U74 | The textbook's names for what the lessons show | UI | P2 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2486,6 +2489,66 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** A.
 - **Decision:** A. (owner, 2026-12-31)
 - **As built:** the page freezes the picture that failed, in its last cycle, with the thread selected. The limit is 20 million cycles; the slowest GPU needs 14.2 million. `tools/try-faults.mjs` tries a bad address, a jump past the end and an endless loop.
+
+### U72. The lessons, as a teacher sees them
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** The owner asked for a review of the lessons as a teacher of computer architecture, or of an introduction to neural networks, would do it: are the order, the content and the controls right for a class, and for students on their own? Nothing new is to be taught. What the review found, the owner's own observations first:
+  1. *Words:* many could be pressed for their meaning only after they had come up before: "cycle" in lesson 0's first result, explained two steps later. In tasks, results, questions and on last pages, none could.
+  2. *Steps that don't follow from each other:* after the timeline came a race with a simple processor, without a word on why. This was so in most lessons.
+  3. *Tasks that are hard to carry out:* "Drag along the timeline" began with its line at the very end, where it is hardly seen. "Go one pixel to the right" needs a press on a pixel that is 3 px wide on a phone. "Find a cycle in which all four cores run" didn't say how.
+  4. *Hard ideas got one question or none:* why threads in lanes must go together, why more warps help, what one neuron can't do, what a network learns from.
+  5. *Else:* the third slider of the neuron had no name, though every textbook has one, the bias. "Draw the cube" could be below the edge of a low dock.
+- **Options for the questions:**
+  - **A. A step of its own, "Check yourself", before the end of a lesson:** two or three questions, one at a time, each with the reason.
+    - Pros: every idea of the lesson is there by then, so a question can ask about a new case; a class can stop there and discuss; the other steps stay short.
+    - Cons: four more steps.
+  - **B. A question after each step that explains something.**
+    - Pros: right where the idea is.
+    - Cons: the steps get longer; asked right after the text, it checks memory, not understanding.
+  - **C. All questions in one test after lesson 7.**
+    - Pros: the lessons stay as they are.
+    - Cons: late, and easily left out.
+- **Recommendation:** A, only in lessons 2, 3, 5 and 6, which have the hard ideas.
+- **Decision:** A; what the review finds is to be fixed. No new content; more questions only for a few core ideas, and interesting ones where possible. (owner, 2026-12-31)
+- **As built:**
+  - 11 questions, about pizzas in an oven, eight different programs, or a friend's large GPU. Their facts are computed or measured, and tests check them against the machine.
+  - Every step's text begins with why it comes now. The limit before a task went from 45 words to 50 for this. The lessons take 2 to 3 minutes more where there are questions.
+  - A word can be pressed wherever it first comes up in a step, and its meaning opens under that paragraph. A test checks the marks in English, and that every language has the same ones.
+  - The timeline's line has a handle while a step asks to drag it, and begins at 80% of the pixels. Arrows go from pixel to pixel, in lessons 1 and 5. In lesson 4, "Play" is the control to use, and the task says so.
+  - The third slider is called the bias where the neuron is explained.
+
+### U73. Opening any step of a lesson
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). In class, a teacher wants to show one step, such as lesson 3's four warps, or give a link to it. Now a step opens only after those before it are done, and a link leads to the lesson, not to the step ([U12](#u12-lessons-steps-tasks-guesses-and-comparisons), [U43](#u43-links-to-a-lesson-or-a-cycle)).
+- **Options:**
+  - **A. A link may name the step,** `#lesson=wait/4`, and it opens, without marking the ones before as done. The circles stay as they are.
+    - Pros: a class starts where the teacher wants; who learns alone is still led step by step.
+    - Cons: one more field in the public addresses.
+  - **B. Every circle can be pressed from the start.**
+    - Pros: simplest to find.
+    - Cons: easy to skip what the next step builds on; against "a lesson can't be finished by pressing Next".
+  - **C. Leave it.**
+    - Pros: nothing to do; "Do it for me" gets to any step in under a minute.
+    - Cons: a minute in front of a class is long.
+- **Recommendation:** A.
+
+### U74. The textbook's names for what the lessons show
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). The lessons explain some ideas without the name that a course uses, so students may not see that it is the same thing: SIMT (threads in lanes that share an instruction), latency (how long the memory takes), gradient descent (moving each weight where the error gets smaller), mini-batch. It would be new content, though little, which U72 left out.
+- **Options:**
+  - **A. One line on a lesson's last page:** "In a textbook: SIMT, latency."
+    - Pros: no step gets longer; a bridge to the course.
+    - Cons: names without an explanation.
+  - **B. In the words' meanings,** where they can be pressed.
+    - Pros: beside the explanation.
+    - Cons: only who presses sees it.
+  - **C. Leave it** to the teacher.
+    - Pros: plain words stay plain.
+    - Cons: who learns alone doesn't get the names to search for.
+- **Recommendation:** B, and References could list them later.
 
 ---
 
