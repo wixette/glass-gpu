@@ -119,7 +119,7 @@ export function assemble(source, name = "") {
         constants.set(fresh(operands[0]), value(operands[1]));
         return;
       }
-      /** @param {string} real @param {string[]} list @param {boolean} [written] */
+      /** @param {string} real @param {string[]} list @param {boolean} [written]  whether to warn if it writes r0: once for a line */
       const add = (real, list, written = true) => rows.push({ line, text, name: real, operands: list, written });
       /** @param {number} n */
       const count = (n) => { if (operands.length !== n) wrong("operand-count", text); };
@@ -135,7 +135,7 @@ export function assemble(source, name = "") {
         if (bits >= -32768 && bits <= 32767) add("ADDI", [to, "r0", String(bits)]);
         else {
           add("LUI", [to, String(bits >>> 16)]);
-          if (bits & 0xffff) add("ORI", [to, to, String(bits & 0xffff)]);
+          if (bits & 0xffff) add("ORI", [to, to, String(bits & 0xffff)], false);
         }
       } else {
         // An unknown instruction keeps its place, so that the labels after it stay right.
@@ -256,9 +256,12 @@ export function disassemble(word) {
 export function listing(words) {
   const program = Array.from(words, decode);
   const targets = new Set(program.flatMap((d) => (d?.instruction.unit === "branch" ? [d.imm] : [])));
-  return program.map((d, pc) => {
+  const lines = program.map((d, pc) => {
     let text = disassemble(words[pc]) ?? "?";
     if (d?.instruction.unit === "branch") text = text.replace(/\d+$/, (n) => `L${n}`);
     return (targets.has(pc) ? `L${pc}: ` : "") + text;
-  }).join("\n");
+  });
+  // a branch may go to the very end, where nothing is
+  if (targets.has(words.length)) lines.push(`L${words.length}:`);
+  return lines.join("\n");
 }

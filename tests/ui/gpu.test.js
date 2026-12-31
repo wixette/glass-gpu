@@ -11,6 +11,7 @@ test("an address names a preset and settings; anything else is left as the prese
   assert.deepEqual(choiceOf(""), { preset: "standard", changes: {} });
   assert.deepEqual(choiceOf("?gpu=big&warps=1&delay=96&lang=en"), { preset: "big", changes: { warps: 1, latency: 96 } });
   assert.deepEqual(choiceOf("?gpu=huge&warps=3&channels=4&delay=-1"), { preset: "standard", changes: {} }, "unknown, not in the list, or the preset's own");
+  for (const name of ["toString", "constructor", "__proto__", ""]) assert.deepEqual(choiceOf(`?gpu=${name}`), { preset: "standard", changes: {} }, name);
   assert.equal(searchOf("?lang=en&gpu=big", { preset: "standard", changes: { channels: 1 } }), "?lang=en&run=cube&gpu=standard&channels=1");
   assert.equal(searchOf("?gpu=big", { preset: "standard", changes: {} }), "?run=cube&gpu=standard");
   for (const c of [{ preset: "tiny", changes: { warps: 8 } }, { preset: "big", changes: { channels: 2, latency: 6 } }, WORKER, { preset: "standard", changes: { cores: 3, lanes: 16 } }]) assert.deepEqual(choiceOf(searchOf("", /** @type {any} */ (c))), c);

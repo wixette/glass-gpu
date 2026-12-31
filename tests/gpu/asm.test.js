@@ -75,11 +75,21 @@ test("errors say what, where, and all at once", () => {
   assert.deepEqual(assemble("NOP\n".repeat(4096)).errors, []);
 });
 
+test("a listing assembles to the same words, also where a branch goes to the very end", () => {
+  const { words, errors } = assemble("GET r1, %index\nBZ r1, end\nEXIT\nend:");
+  assert.deepEqual(errors, []);
+  const again = assemble(listing(words));
+  assert.deepEqual(again.errors, []);
+  assert.deepEqual(again.words, words);
+});
+
 test("warnings: writing to r0, and registers that may be read too early", () => {
   /** @param {string} source */
   const warnings = (source) => program(source).warnings.map((w) => `${w.line} ${w.code} ${w.text}`);
   assert.deepEqual(warnings("NOP\nEXIT"), []);
   assert.deepEqual(warnings("LI r0, 1\nEXIT"), ["1 writes-r0 LI r0, 1"]);
+  // a large number takes two instructions, and is one line all the same
+  assert.deepEqual(warnings("LI r0, 100000\nEXIT"), ["1 writes-r0 LI r0, 100000"]);
   assert.deepEqual(warnings("ADD r1, r2, r0\nEXIT"), ["1 unset-register r2"]);
   assert.deepEqual(warnings("ST r5, [r0+1]\nEXIT"), ["1 unset-register r5"]);
   // written on one side of the branch only
