@@ -2513,7 +2513,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Decision:** A; what the review finds is to be fixed. No new content; more questions only for a few core ideas, and interesting ones where possible. (owner, 2026-12-31)
 - **As built:**
   - 11 questions, about pizzas in an oven, eight different programs, or a friend's large GPU. Their facts are computed or measured, and tests check them against the machine.
-  - Every step's text begins with why it comes now. The limit before a task went from 45 words to 50 for this. The lessons take 2 to 3 minutes more where there are questions.
+  - Every step's text begins with why it comes now. The limit before a task went from 45 words to 50 for this. The lessons take 1 to 2 minutes more where there are questions.
   - A word can be pressed wherever it first comes up in a step, and its meaning opens under that paragraph. A test checks the marks in English, and that every language has the same ones.
   - The timeline's line has a handle while a step asks to drag it, and begins at 80% of the pixels. Arrows go from pixel to pixel, in lessons 1 and 5. In lesson 4, "Play" is the control to use, and the task says so.
   - The third slider is called the bias where the neuron is explained.
