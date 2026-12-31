@@ -152,6 +152,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U73 | Opening any step of a lesson | UI | P1 | Decided |
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
+| U76 | The kernel editor | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2627,6 +2628,55 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - The README's first paragraph says the same in a few more words. The repository's description stays as it is: it begins with "GPU simulator in your browser", and adds the lessons and their topics, which the other two leave out.
   - All addresses of the page count as one for search engines, whatever language, GPU or lesson they name. What they list is in English.
   - A shared link shows `screenshots/social.jpg`, which `tools/shots.mjs --readme` takes with the README's pictures. The same picture is for the repository's links; the owner uploads it on GitHub.
+
+### U76. The kernel editor
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The first large part of v1.1 ([R2](#r2-can-learners-edit-kernels-in-v100), [C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)): the learner changes a program of the cube or the network, runs it, and sees what comes of it. "Your own picture" and sharing in a link build on it.
+- **Decided before:** one enters the editor with Enter or a click; it keeps every key, Tab too; Escape leaves ([U17](#u17-keyboard-and-focus-across-the-whole-page), K4). A program that fails while it runs already says where and why ([U71](#u71-when-a-program-stops-with-an-error)).
+- **Measured:** the assembler needs 0.1 to 0.2 ms for our programs, so it can run at each key. The code panel is 304 pixels wide on a laptop: about 35 characters beside the line numbers. A tenth of our lines are longer than 55.
+- **Mockups:** [experiments/ui-editor](../experiments/ui-editor/): `over-the-stage.png` (1A), `in-place.png` (1B), `phone.png` (1A). The picture in the first is what the GPU draws with the changed program.
+- **1. Where it is:**
+  - **A. Over the stage.** "Edit" in the code panel opens it in place of the core view. The program is at the left; at the right are the picture that it draws, its cycles beside the original's, and what the instruction at the cursor does. The dock stays, so References can be read. On a phone the program has the whole stage, and the small picture stays above it.
+    - Pros: whole lines with their comments; what one writes and what comes of it are side by side.
+    - Cons: warps and registers are out of sight until one closes it.
+  - **B. In place, in the code panel.**
+    - Pros: nothing else moves; the warps and registers stay.
+    - Cons: too narrow for the comments; and what stays in sight belongs to the program before the change.
+  - **C. A tab in the dock.**
+    - Pros: open beside every view.
+    - Cons: it covers the lessons and References; narrow too; a second place where the program is shown.
+- **2. What it is made of:**
+  - **A. The browser's own text field,** with colors and marks drawn behind it.
+    - Pros: undo, copying, screen readers and a phone's keyboard work by themselves; no library.
+    - Cons: no completion, no folding while one edits.
+  - **B. CodeMirror 6.**
+    - Pros: a full editor, also on phones.
+    - Cons: a second library, against [B5](#b5-build-from-scratch-or-depend-on-tiny-gpu--tiny-gpu-compiler), of several packages, for programs of 40 to 170 lines.
+- **3. When a change runs:**
+  - **A. With "Run"** (or Ctrl+Enter, ⌘+Enter). Mistakes are marked while one types, and Run is gray while there are any.
+    - Pros: the learner decides, and can think about what will happen first.
+    - Cons: one press for each try.
+  - **B. By itself,** as soon as the program has no mistakes.
+    - Pros: the picture answers at once.
+    - Cons: half-finished programs run too, also ones that never end; the picture flickers while one thinks.
+- **4. Our comments over the parts,** which are in the reader's language (U15, U64):
+  - **A. They are in the text, as `;;` lines,** and belong to the learner from then on. In the code panel, each `;;` begins a part that can be folded, also in a program of the learner's own.
+    - Pros: one edits what one saw; own programs get parts too.
+    - Cons: a changed program stays in the language in which it was changed.
+  - **B. They are left out,** and only the English comments at the ends of lines stay.
+    - Pros: simplest.
+    - Cons: the explanation goes just when one needs it.
+- **5. How long a change lasts:**
+  - **A. The browser keeps it** until "Back to the original". The top bar says "changed", as for a GPU. Lessons always run the original programs, and leave the learner's as they were (U67).
+    - Pros: nothing is lost by a refresh.
+    - Cons: one may come back to a strange picture; so "changed" must be easy to see.
+  - **B. Until the page is closed.**
+    - Pros: a refresh always repairs everything.
+    - Cons: work is lost by accident.
+- **With all of them:** it edits the program that the code panel shows; another one is reached by its stage, as now. Run draws the same picture again and keeps the editor open; Close leads to the core view, with the same thread selected. A mistake is marked in its line and told in words, in all ten languages; the assembler has 15 kinds of them, and 2 warnings.
+- **Not in v1.1:** completion, breakpoints, more than one version of a program, and saving to a file.
+- **Recommendation:** A in all five.
 
 ---
 
