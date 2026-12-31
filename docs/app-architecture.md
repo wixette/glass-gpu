@@ -166,9 +166,9 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 
 | Later | What it touches |
 |---|---|
-| Barriers, shared memory (v1.x) | One more warp state; one array per core; three instructions |
+| Barriers, shared memory (v1.5) | One more warp state; one array per core; three instructions |
 | fp16, bf16 | New rows in `isa.js` and functions in `semantics.js` |
 | Other schedulers | The choice in step 4 of [the cycle](gpu-architecture.md#6-time) |
 | Caches | Between the cores' queues and the channels |
-| The C-like language | In front of the assembler, with a map from source lines to PCs. It keeps the code in source order, which is fastest under lowest-PC-first |
+| The C-like language (v1.3), a subset of CUDA C | In front of the assembler, with a map from source lines to PCs. It keeps the code in source order, which is fastest under lowest-PC-first |
 | WebAssembly | `machine.js` alone, behind the same interface (D1) |

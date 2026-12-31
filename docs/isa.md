@@ -204,7 +204,7 @@ The warp needs steps for both parts, and half its lanes are idle meanwhile: that
 
 Different warps never wait for each other because of a branch.
 
-Code should be laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does. That holds for any order of the code, so the C-like language of v1.x only needs to keep the code in its source order to stay fast.
+Code should be laid out in reading order, with the place where the ways meet after both of them. For kernels without data races (C13), results don't depend on it, only the cycle count does. That holds for any order of the code, so the C-like language of v1.3 only needs to keep the code in its source order to stay fast.
 
 ## 5. SIN and COS
 
@@ -369,7 +369,7 @@ An error stops the launch and shows the thread, the PC and the instruction. It n
 | Illegal instruction | An unknown code, or an unused field that isn't 0 |
 | Address out of range | `LD` or `ST` outside global memory, or `LDC` outside the bank |
 | PC out of program | A thread runs past the last instruction |
-| Barrier mismatch | From v1.x: the threads of a block wait at different `BAR`s, or some have finished (K1) |
+| Barrier mismatch | From v1.5: the threads of a block wait at different `BAR`s, or some have finished (K1) |
 
 The engine also stops a launch that exceeds a cycle limit. That's the engine's rule, not the instruction set's.
 

@@ -6,7 +6,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 |---|---|
 | **Started** | 2026-12-09 |
 | **Last updated** | 2026-12-31 |
-| **Branch** | `dev-v1.0.0` |
+| **Branch** | `dev-v1.1.0` |
 
 ## How to use this doc
 
@@ -64,6 +64,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
 | C22 | Registers read before they are written | Machine | P2 | Decided |
 | C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Decided |
+| C26 | Atomic additions, for the lessons of v1.4? | Machine | P2 | Proposed |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -75,6 +76,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E19 | Lesson authoring format | Lessons | P1 | Decided |
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
+| E22 | The C-like language: a subset of a real one? | Lessons | P1 | Decided |
 | U1 | Layout: what is on screen, and where | UI | P0 | Decided |
 | U2 | Does the zoom start outside, at a laptop? | UI | P1 | Decided |
 | U3 | Home: what the page opens with | UI | P0 | Decided |
@@ -147,7 +149,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
 | U71 | When a program stops with an error | UI | P0 | Decided |
 | U72 | The lessons, as a teacher sees them | UI | P0 | Decided |
-| U73 | Opening any step of a lesson | UI | P1 | Deferred |
+| U73 | Opening any step of a lesson | UI | P1 | Decided |
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
@@ -157,6 +159,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | R5 | The order of the releases after v1.0.0 | Releases | P1 | Decided |
 | R6 | When the README and the pictures for the public come | Releases | P1 | Decided |
 | R7 | What v1.0.0 consists of | Releases | P0 | Decided |
+| R8 | The order of the releases after v1.0.0, set again | Releases | P0 | Decided |
 | F22 | Content license, DCO/CLA, code of conduct | Operations | P1 | Decided |
 | F23 | Research ethics approval for classroom evaluation | Operations | P2 | Decided |
 | F24 | Repo layout and spec format | Operations | P1 | Decided |
@@ -199,7 +202,7 @@ The decisions below fit together as one design. Since we neither depend on nor s
 | D18 | Plain-JavaScript reference implementations of each workload, plus per-instruction unit tests. No second ISA interpreter. |
 | D19 | Plain JavaScript, HTML and CSS with Canvas 2D, the series' own components; no framework. The cube is drawn by the simulated GPU, so it needs no 3D library; the laptop has three.js (U47). |
 | E19 | The series' format (as in `leibniz-stepped-reckoner`): lessons as JavaScript data with steps, highlights and checked tasks; texts in per-language message files; every lesson run headless in tests. |
-| E20 / D2 | v1.0: assembly, written by the agent, heavily commented, with a read-only pseudo-code view. v1.x: a small C-like kernel language compiled in the browser, with source-line ↔ instruction mapping. |
+| E20 / D2 | v1.0: assembly, written by the agent, heavily commented, with a read-only pseudo-code view. v1.3: a small subset of CUDA C (E22), compiled in the browser, with source-line ↔ instruction mapping. |
 | E21 | Dropped: no real-GPU panel. |
 | F24 | The series' layout and tooling: no build step, JSDoc checked by `tsc`, `node --test`, CI then Pages. The ISA defined once, as a JavaScript table that drives the assembler, disassembler, docs and tests. |
 | D1 | Plain JavaScript (ES modules, JSDoc types), no build step; pre-compiled WebAssembly only if D15 calls for it. |
@@ -466,7 +469,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: completes the race story.
     - Cons: no v1.0 lesson needs it.
 - **Recommendation:** A for v1.0; B in v1.x with the reduction lesson; C only when a lesson needs it.
-- **Decision:** A for v1.0.0. Whether to add B (the race detector) is discussed after that. (owner, 2026-12-12)
+- **Decision:** A for v1.0.0. Whether to add B (the race detector) is discussed after that. (owner, 2026-12-12) B comes in v1.4, with a lesson on races ([R8](#r8-the-order-of-the-releases-after-v100-set-again)). (owner, 2026-12-31)
 
 ### C14. Numerics: precision, special functions, validation
 
@@ -669,6 +672,24 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   - **3. A file only,** to save and open. Cons: a class can't be given a link.
 - **Recommendation:** A first, then B, and never C. For links 1, with a file as well for large programs. What runs and the GPU stay where they are, and the program is a new field: `?run=cube&gpu=standard#zip=…&view=core&cycle=…`. Nothing in today's links has to change for it, so v1.0.0 needn't wait. One small thing is worth doing before v1.0.0: a link with an unknown workload says so.
 - **Decision:** As recommended: own kernels in v1.1, own workloads as plain data in v1.3 (R5), both shared inside the link. (owner, 2026-12-24) The link with an unknown workload says so since v0.1.0.
+- **Added on 2026-12-31** (owner, [R8](#r8-the-order-of-the-releases-after-v100-set-again)): v1.1 also has **"Your own picture"**, a ready-made workload with one kernel, one thread per pixel and a number that changes with time. The learner writes only the kernel, beginning with a short one that works. It needs no notation. Own workloads move from v1.3 to v1.4.
+
+### C26. Atomic additions, for the lessons of v1.4?
+
+- **Priority:** P2 · **Status:** Proposed
+- **Context:** R8 puts the lessons on races and on determinism in v1.4, and shared memory with barriers in v1.5. Measured on the engine: 1,440 threads that each load a counter, add 1 and store it leave 180 on Tiny, 12 on Standard and 2 on Big. The lesson on races should end with a way that works, and the one on determinism wants a sum whose last digits depend on the order of the threads. Codes for atomic operations are reserved (group 9), and C13 put them off until a lesson needs them.
+- **Options:**
+  - **A. Atomic additions in v1.4,** for whole numbers and fractions, as CUDA's `atomicAdd`.
+    - Pros: one instruction puts the counter right; sums that depend on the order; what real programs do.
+    - Cons: a change to the machine, its timing, the assembler, the compiler and the documents.
+  - **B. Without.** Each thread writes to a place of its own, and a second launch adds them up. The sums that differ wait for v1.5.
+    - Pros: nothing to build.
+    - Cons: a detour instead of an answer; the lesson on determinism loses its link to training neural networks.
+  - **C. Both lessons in v1.5,** with barriers.
+    - Pros: all ways of working together in one release.
+    - Cons: the race detector comes without its lesson.
+- **Recommendation:** A.
+- **Decision:** —
 
 ## D. Engine and tools
 
@@ -849,7 +870,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: friendly for young learners.
     - Cons: far from GPU practice; poor fit for the P0 audience.
 - **Recommendation:** v1.0 uses A: kernels hand-written in assembly, heavily commented, each with a read-only pseudo-code view alongside. B comes in v1.x, compiling to the same assembly; this also settles D2.
-- **Decision:** A for v1.0: kernels hand-written in assembly, heavily commented, each with a read-only pseudo-code view alongside. B in v1.x, compiling to the same assembly. (owner, 2026-12-12)
+- **Decision:** A for v1.0: kernels hand-written in assembly, heavily commented, each with a read-only pseudo-code view alongside. B in v1.x, compiling to the same assembly. (owner, 2026-12-12) B is a subset of CUDA C, in v1.3 ([E22](#e22-the-c-like-language-a-subset-of-a-real-one)).
 
 ### E21. Teaching purpose of the real-GPU panel
 
@@ -867,6 +888,30 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Decision:** A: dropped. (owner, 2026-12-12)
 
 ---
+
+### E22. The C-like language: a subset of a real one?
+
+- **Priority:** P1 · **Status:** Decided
+- **Context:** Asked by the owner (2026-12-31). E20 chose a small language of our own, close to CUDA C and shader code. If it is a true subset of a real language, those who know that one feel at home, and what learners write is worth something elsewhere.
+- **Options:**
+  - **A. CUDA C.**
+    - Pros: known from courses on AI, science and GPUs; our words (warp, block) and instructions follow NVIDIA's (C16); `%block`, `%blocksize` and `%thread` are its `blockIdx`, `blockDim` and `threadIdx`; `__shared__` and `__syncthreads()` fit shared memory and barriers later.
+    - Cons: `0.5` is a `double` there, which we don't have; one company's language; not a shader language.
+  - **B. OpenCL C.**
+    - Pros: tied to no company; a short way to the thread's number.
+    - Cons: less used today; other words than ours for the same things.
+  - **C. GLSL.**
+    - Pros: good for pictures; known from Shadertoy.
+    - Cons: real shaders use vectors everywhere, so a subset without them feels broken.
+  - **D. WGSL.**
+    - Pros: could run on the learner's real GPU.
+    - Cons: a lot of notation for beginners.
+  - **E. HLSL or Metal.** Like C, each tied to a platform.
+- **Recommendation:** A, with three rules:
+  1. What we accept means the same as in CUDA. We may leave things out, but never change a meaning. Only the last digits of functions such as `sin` may differ.
+  2. A message says what is missing: "Glass GPU doesn't have `double`", not "syntax error".
+  3. We call it "a small subset of CUDA C", so that nobody expects all of it, or takes it for NVIDIA's.
+- **Decision:** A, in v1.3 ([R8](#r8-the-order-of-the-releases-after-v100-set-again)). (owner, 2026-12-31)
 
 ## U. User interface
 
@@ -1950,7 +1995,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: each stays short.
     - Cons: a second button in the top bar, which has little room on a phone.
 - **Recommendation:** C, with the third workload. Two cards are fine until then.
-- **Decision:** C, with the third workload (v1.2). (owner, 2026-12-24)
+- **Decision:** C, with the third workload (v1.2). (owner, 2026-12-24) It stays in v1.2, though "Your own picture" ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links)) comes in v1.1. (owner, 2026-12-31)
 
 ### U54. Finding the way back from a dock that covers the stage
 
@@ -2170,7 +2215,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: Mandelbrot and Life run on the machine as it is; four workloads show what a notation for own ones must be able to say.
     - Cons: the physics example, the third big use of GPUs, comes later.
 - **Recommendation:** B.
-- **Decision:** B. (owner, 2026-12-24)
+- **Decision:** B. (owner, 2026-12-24) Replaced by [R8](#r8-the-order-of-the-releases-after-v100-set-again).
 
 ### R6. When the README and the pictures for the public come
 
@@ -2203,6 +2248,18 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   2. a thorough review of the code and of the documents;
   3. what the public sees first: no "preview", a page that search engines find, with a title and a description for them, and a picture for links to the repository;
   4. tests by hand.
+
+### R8. The order of the releases after v1.0.0, set again
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** With v1.0.0 out, the owner went through everything still to do. Two things changed since R5: a learner who may only change our kernels has no blank page, and writing one from nothing in assembly is hard for a high-school student.
+- **Decision:** (owner, 2026-12-31) The order is in the [plan](mvp-plan.md#after-v100). Against R5:
+  - v1.1 begins with what was put off from v1.0.0: `js/ui/page.js` divided, newer libraries and tools, links to a step (U73). It also gets "Your own picture" (C25).
+  - v1.2 stays as it was, and isn't divided.
+  - The C-like language comes in v1.3, before own workloads, and is a subset of CUDA C (E22).
+  - Own workloads move to v1.4, together with a race detector and its lesson (C13), and the lesson on determinism.
+  - N-body, with shared memory and barriers, moves to v1.5.
+  - Checking the translations is no planned task: what is reported is corrected.
 
 ## F. Project operations
 
@@ -2521,7 +2578,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U73. Opening any step of a lesson
 
-- **Priority:** P1 · **Status:** Deferred (until after v1.0.0)
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Found in the teacher's review ([U72](#u72-the-lessons-as-a-teacher-sees-them)). In class, a teacher wants to show one step, such as lesson 3's four warps, or give a link to it. Now a step opens only after those before it are done, and a link leads to the lesson, not to the step ([U12](#u12-lessons-steps-tasks-guesses-and-comparisons), [U43](#u43-links-to-a-lesson-or-a-cycle)).
 - **Options:**
   - **A. A link may name the step,** `#lesson=wait/4`, and it opens, without marking the ones before as done. The circles stay as they are.
@@ -2534,7 +2591,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: nothing to do; "Do it for me" gets to any step in under a minute.
     - Cons: a minute in front of a class is long.
 - **Recommendation:** A.
-- **Decision:** not needed for now; C until then. (owner, 2026-12-31)
+- **Decision:** not needed for v1.0.0, so C there; then A, among the first things of v1.1 ([R8](#r8-the-order-of-the-releases-after-v100-set-again)). (owner, 2026-12-31)
 
 ### U74. The textbook's names for what the lessons show
 
@@ -2606,7 +2663,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 ### D2. Kernel language for learners
 
 - **Priority:** P1 · **Status:** Decided
-- **Decision:** Settled with E20: assembly in v1.0, a small C-like language in v1.x. (owner, 2026-12-12)
+- **Decision:** Settled with E20: assembly in v1.0, a small C-like language in v1.x. (owner, 2026-12-12) It is a subset of CUDA C, in v1.3 ([E22](#e22-the-c-like-language-a-subset-of-a-real-one)).
 
 ### D3. Instruction encoding
 

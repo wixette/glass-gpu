@@ -99,7 +99,7 @@ Steps 2 and 3, on 2026-12-31. All of the code, the tests, the tools and the docu
 | Hardly any test looked at the page when something goes wrong | `tools/try-faults.mjs`, which GitHub runs too, and the second model as a test |
 | Sentences in the documents that had stopped being true | Corrected, and the numbers in them have tests |
 | Exports, two functions and an option that nothing used; the same search written twice; tools without a type check | Gone, or done. `js/run/gpu.js` was in `js/ui/`, though the lessons need it too |
-| `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | After v1.0.0 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
+| `js/ui/page.js` is large; newer versions of three.js and of the tools for development are out | First in v1.1 (the owner, 2026-12-31): neither is a fault, and both touch the whole page |
 
 ### Tested by hand
 
@@ -111,8 +111,6 @@ By the owner, on 2026-12-31. The first row was before the release, the others we
 | Read aloud | macOS: Safari with VoiceOver, and Chrome with its own speech feature | The texts of the lessons and of the page work in both |
 | Installed from the browser, as an app or a shortcut | iPhone and Android | Works |
 | Windows | Edge | Works |
-
-Still open: no native speaker has reviewed the translations.
 
 ## What the design documents still lack
 
@@ -145,14 +143,14 @@ The biggest risks, and what we do about them:
 
 ## After v1.0.0
 
-Decided on 2026-12-24 ([R5](open_questions.md#r5-the-order-of-the-releases-after-v100)):
+Decided on 2026-12-31 ([R8](open_questions.md#r8-the-order-of-the-releases-after-v100-set-again)), in place of the order of 2026-12-24 (R5):
 
 | Release | What is new |
 |---|---|
-| **v1.1** | Edit the kernels of the cube and the network, and share them in a link ([C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links)) |
-| **v1.2** | Mandelbrot, and why threads don't finish together; the Game of Life; the dialog with a picture for each workload ([U53](open_questions.md#u53-the-dialog-for-what-runs-with-more-than-two-workloads)) |
-| **v1.3** | Learners' own workloads, described as plain data (C25) |
-| **v1.4** | N-body, with shared memory and barriers in the machine |
-| later | A small C-like language; a lesson on determinism |
+| **v1.1** | First three small things: `js/ui/page.js` divided, newer versions of the libraries and tools, and links that open a step of a lesson ([U73](open_questions.md#u73-opening-any-step-of-a-lesson)). Then the kernel editor, designed and built; "Your own picture"; and kernels shared in a link ([C25](open_questions.md#c25-a-learners-own-programs-and-workloads-their-form-and-their-links)) |
+| **v1.2** | Mandelbrot, and why threads don't finish together; the Game of Life; the dialog with a picture for each workload ([U53](open_questions.md#u53-the-dialog-for-what-runs-with-more-than-two-workloads)). One release, not divided |
+| **v1.3** | Kernels in a small subset of CUDA C ([E22](open_questions.md#e22-the-c-like-language-a-subset-of-a-real-one)) |
+| **v1.4** | Learners' own workloads, described as plain data (C25); a race detector, and a lesson on races ([C13](open_questions.md#c13-data-races-and-determinism)); a lesson on determinism |
+| **v1.5** | N-body, with shared memory and barriers in the machine |
 
 **A lesson on determinism** (asked for by the owner, 2026-12-18). Our GPU is deterministic: the same frame always runs the same way, which rewinding and lessons with exact numbers need. Real GPUs are not: threads finish in a different order from run to run, and that is a key idea for anyone who programs them. The lesson would show why the order changes on real hardware, why a program must not count on it, and where it shows anyway: floating-point sums made by many threads at once (atomic additions, reductions) can differ in their last digits, which matters for training neural networks. It needs a way to run with the order shaken up, as a choice in the setup, so that two runs can be compared side by side. Until then, References says it in "Where this GPU is simpler than a real one" (v0.0.2).
