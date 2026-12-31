@@ -33,6 +33,7 @@ export default {
   "setting.channels": "Speicherkanäle",
   "setting.latency": "Speicherverzögerung in Takten",
   "setup.asChosen": "{n}, wie bei der {gpu}-GPU",
+  "setup.reset": "Zurück zu {gpu}",
   "setup.done": "Starten",
   "setup.cancel": "Abbrechen",
   "status.changing": "Die GPU wird vorbereitet …",

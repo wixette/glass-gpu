@@ -36,6 +36,8 @@ export default {
   "setting.channels": "Memory channels",
   "setting.latency": "Memory delay, in cycles",
   "setup.asChosen": "{n}, as on the {gpu} GPU",
+  // a button: the settings go back to those of the chosen GPU (U68)
+  "setup.reset": "Reset to {gpu}",
   "setup.done": "Run",
   "setup.cancel": "Cancel",
   "status.changing": "Getting the GPU ready…",

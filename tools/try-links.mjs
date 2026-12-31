@@ -2,9 +2,9 @@
 // field by field, on small and large GPUs, in a small and a large window. It also says how long
 // each link is, and how long it takes to open. Then it checks what the browser keeps of one's own
 // choices (U51), and that neither a link nor a lesson changes them; and that Back and Forward go
-// through the views, and only them (U52); and that a lesson leaves nothing behind (U67). And that a step unfolds the program, and playing doesn't (U64).
+// through the views, and only them (U52); and that a lesson leaves nothing behind (U67). That a GPU can be reset (U68), and that a step unfolds the program, and playing doesn't (U64).
 //
-//     node tools/try-links.mjs [which parts, such as kept,views: links, kept, views, lessons]
+//     node tools/try-links.mjs [which parts, such as kept,views: links, kept, views, lessons, reset]
 import { openBrowser, sleep } from "./headless.mjs";
 
 /** What a link has to bring back. */
@@ -240,12 +240,36 @@ async function lessons(own, more) {
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
+/** The settings of a GPU, reset in the dialog (U68). */
+async function reset() {
+  const b = await openBrowser({ width: 1366, height: 700 }), button = `(({ textContent, disabled }) => [textContent, disabled])(document.getElementById("resetGpu"))`;
+  const say = (/** @type {string} */ what, /** @type {any} */ is, /** @type {any} */ want) => { const ok = JSON.stringify(is) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? "ok   " : "FAIL "}${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`}`); };
+  const act = async (/** @type {string[]} */ ...all) => { for (const a of all) { await b.evaluate(a); await sleep(200); } }, dialog = click("#setup"), press = click("#resetGpu"), query = "location.search";
+  const own = "?run=cube&gpu=standard&warps=1&channels=2";
+  try {
+    await b.load(own);
+    await act(dialog);
+    say("a changed GPU can be reset", await b.evaluate(button), ["Reset to Standard", false]);
+    await act(press);
+    say("then there is nothing left to reset, and Run has the focus", [...(await b.evaluate(button)), await b.evaluate("document.activeElement.value")], ["Reset to Standard", true, "done"]);
+    await act(click("#gpuDialog [value=cancel]"));
+    say("Cancel leaves the GPU as it was", await b.evaluate(query), own);
+    await act(dialog, click("#set-lanes"), click("#set-lanes-list [data-value='16']"), press, click("#gpuDialog .go")); await sleep(800);
+    say("Run applies it", [await b.evaluate(query), await b.evaluate(`document.querySelector("#setup .txt").textContent`)], ["?run=cube&gpu=standard", "Cube on the Standard GPU"]);
+    await act(dialog);
+    say("a GPU as it is has nothing to reset", await b.evaluate(button), ["Reset to Standard", true]);
+    await act(click("#gpuDialog [value=big]"), click("#set-cores"), click("#set-cores-list [data-value='1']"));
+    say("a setting that is changed can be, on the GPU that is chosen now", await b.evaluate(button), ["Reset to Big", false]);
+    if (b.errors.length) say("no errors", b.errors, []);
+  } finally { await b.close(); }
+}
 const PARTS = {
   // three at a time
   links: async () => { for (let i = 0; i < CASES.length; i += 3) await Promise.all(CASES.slice(i, i + 3).map(round)); },
   kept: own,
   views,
   lessons: () => Promise.all([lessons("?run=cube&gpu=standard"), lessons("?run=cube&gpu=tiny"), lessons("?run=network&gpu=big&warps=2", true)]),
+  reset,
 };
 const only = process.argv[2]?.split(",") ?? Object.keys(PARTS);
 for (const [name, part] of Object.entries(PARTS)) if (only.includes(name)) await part();

@@ -32,6 +32,7 @@ export default {
   "setting.channels": "記憶體通道數",
   "setting.latency": "記憶體延遲（週期）",
   "setup.asChosen": "{n}（{gpu} GPU 的原值）",
+  "setup.reset": "恢復為{gpu}",
   "setup.done": "執行",
   "setup.cancel": "取消",
   "status.changing": "正在準備 GPU…",

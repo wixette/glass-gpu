@@ -34,6 +34,7 @@ export default {
   "setting.channels": "Canales de memoria",
   "setting.latency": "Espera de memoria, en ciclos",
   "setup.asChosen": "{n}, como en la GPU {gpu}",
+  "setup.reset": "Volver a {gpu}",
   "setup.done": "Ejecutar",
   "setup.cancel": "Cancelar",
   "status.changing": "Preparando la GPU…",

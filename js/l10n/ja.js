@@ -32,6 +32,7 @@ export default {
   "setting.channels": "メモリチャネルの数",
   "setting.latency": "メモリの待ち時間（サイクル）",
   "setup.asChosen": "{n}（{gpu} GPU と同じ）",
+  "setup.reset": "{gpu}に戻す",
   "setup.done": "実行",
   "setup.cancel": "キャンセル",
   "status.changing": "GPU を準備しています…",

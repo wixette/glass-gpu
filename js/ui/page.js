@@ -1513,24 +1513,31 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === choice.preset); }).join("");
     const settings = SETTINGS.map((s) => `<div class="setting"><span>${t(`setting.${s.knob}`)}</span><button class="select" type="button" id="set-${s.knob}" aria-haspopup="listbox" aria-expanded="false" aria-controls="set-${s.knob}-list"></button><ul class="droplist" id="set-${s.knob}-list" role="listbox" popover="manual" aria-label="${t(`setting.${s.knob}`)}"></ul></div>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><p class="small">${t("setup.settingsText")}</p><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><div class="beside"><p class="small">${t("setup.settingsText")}</p><button type="button" id="resetGpu"></button></div><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
-    const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }) }));
+    const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }, () => differs()) }));
+    const presetNow = () => /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+    /** Back to the chosen GPU as it is (U68): there is something to do only where a setting differs. */
+    const reset = /** @type {HTMLButtonElement} */ ($("resetGpu")), differs = () => { reset.disabled = lists.every(({ s, list }) => Number(list.value) === PRESETS[presetNow()][s.knob]); };
     /** The settings' lists, each with the chosen preset's own value marked. @param {boolean} keep  the values chosen so far */
     const fill = (keep) => {
-      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+      const preset = presetNow();
       for (const { s, list } of lists) {
         const own = PRESETS[preset][s.knob];
         const was = keep ? Number(list.value || (choice.changes[s.knob] ?? PRESETS[choice.preset][s.knob])) : own;
         const values = [...new Set([...s.values, own])].sort((a, b) => a - b);
         list.fill(t(`setting.${s.knob}`), values.map((v) => ({ value: String(v), label: v === own ? t("setup.asChosen", { n: v, gpu: t(`gpu.${preset}`) }) : num(v) })), String(was));
       }
+      reset.textContent = t("setup.reset", { gpu: t(`gpu.${preset}`) });
+      differs();
     };
     fill(true);
+    // the button is off then, so the focus goes on to Run
+    reset.onclick = () => { fill(false); /** @type {HTMLElement} */ (form.querySelector(".go")).focus({ preventScroll: true }); };
     form.addEventListener("change", (e) => { if (/** @type {HTMLInputElement} */ (e.target).name === "gpu") fill(false); });
     d.onclose = () => {
       if (d.returnValue !== "done") return;
-      const preset = /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
+      const preset = presetNow();
       /** @type {import("./gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
       for (const { s, list } of lists) {
         const v = Number(list.value);

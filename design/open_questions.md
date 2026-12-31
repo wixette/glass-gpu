@@ -142,7 +142,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U65 | Comments at the ends of lines that are cut off | UI | P1 | Decided |
 | U66 | Two kinds of comments in a program | UI | P1 | Decided |
 | U67 | What a lesson leaves behind | UI | P0 | Decided |
-| U68 | Resetting the settings of a GPU | UI | P1 | Proposed |
+| U68 | Resetting the settings of a GPU | UI | P1 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2405,7 +2405,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U68. Resetting the settings of a GPU
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided
 - **Context:** Asked by the owner (2026-12-31). When the title says "on the Standard GPU, changed", the dialog has no way to undo the changes at once. One can set each list back to the value marked "as on the Standard GPU", or choose another GPU and then the first again, which nobody would guess. Pressing the chosen GPU again does nothing.
 - **Options:**
   - **A. A button in the settings' part, "Reset to Standard",** with the name of the chosen GPU. It is off when nothing differs. It sets the lists back; Run applies it, and Cancel doesn't.
@@ -2418,7 +2418,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: the cards always say exactly what runs.
     - Cons: a longer dialog; loses "Standard, but with one thing changed", which is what the settings are for.
 - **Recommendation:** A.
-- **Decision:** not yet.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** beside the text over the settings, or under it on a phone. After a press the button is off, so the focus goes on to Run.
 
 ---
 
