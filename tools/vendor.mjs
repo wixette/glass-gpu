@@ -12,7 +12,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** Files the pages need, by package. Addons import each other by relative path. */
 export const VENDORED = {
-  // the same version as the Leibniz simulator's, so that the series' models can share a scene (U47)
+  // the series' other simulators use it too, so that their models can share a scene one day, with one version for all (U47)
   three: ["LICENSE", "build/three.module.js", "build/three.core.js", "examples/jsm/controls/OrbitControls.js"],
   // Roboto Flex, weight and width axes (titles are a little wider), every subset but CJK.
   "@fontsource-variable/roboto-flex": [

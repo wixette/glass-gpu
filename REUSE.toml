@@ -10,7 +10,7 @@ SPDX-FileCopyrightText = "2026 glass-gpu contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 [[annotations]]
-path = ["**/*.js", "**/*.mjs", "**/*.c", "**/*.wasm", "**/*.asm", "**/*.sh", "**/*.json", "**/*.toml", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.css", ".gitattributes", ".gitignore", ".editorconfig", ".npmrc", "**/*.webmanifest", ".github/**"]
+path = ["**/*.js", "**/*.mjs", "**/*.c", "**/*.wasm", "**/*.asm", "**/*.sh", "**/*.json", "**/*.toml", "**/*.yaml", "**/*.yml", "**/*.html", "**/*.css", ".gitattributes", ".gitignore", ".editorconfig", "**/*.webmanifest", ".github/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 glass-gpu contributors"
 SPDX-License-Identifier = "Apache-2.0"

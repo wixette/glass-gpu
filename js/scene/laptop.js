@@ -215,7 +215,7 @@ export function createLaptop({ amber = "#ffb224", white = "#e9f1f1" } = {}) {
   lid.add(new Slabs().add(round(-2, LID.high - 11, 2, LID.high - 7, 2, 3), 0, 0.8, 0.1, flat).mesh("camera", soft));
   // on its back the logo's icon, set into the case in one bright metal
   const turned = (/** @type {import("./logo.js").Corner[]} */ ring) => pointsOf(ring).map(([x, y]) => new THREE.Vector2(x - BOX / 2, BOX / 2 - y));
-  const inlay = new THREE.Mesh(new THREE.ShapeGeometry(plain().map(({ rings: [out, ...holes] }) => { const s = new THREE.Shape(turned(out)); s.holes = holes.map((h) => new THREE.Path(turned(h))); return s; })), new THREE.MeshStandardMaterial({ color: 0xe4eeee, metalness: 0.55, roughness: 0.3, emissive: 0xb9c8ca, emissiveIntensity: 0.3 }));
+  const inlay = new THREE.Mesh(new THREE.ShapeGeometry(plain().map(({ rings: [out, ...holes] }) => { const s = new THREE.Shape(turned(out)); s.holes.push(...holes.map((h) => new THREE.Path(turned(h)))); return s; })), new THREE.MeshStandardMaterial({ color: 0xe4eeee, metalness: 0.55, roughness: 0.3, emissive: 0xb9c8ca, emissiveIntensity: 0.3 }));
   inlay.name = "logo"; inlay.rotation.y = Math.PI; inlay.position.set(0, 150, -LID.thick - 0.25); lid.add(inlay);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pictureShader());
   screen.name = "screen"; screen.scale.set(SCREEN.wide, 1, 1); screen.position.z = GLASS; lid.add(screen);
