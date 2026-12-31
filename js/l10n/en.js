@@ -260,6 +260,7 @@ export default {
   "timeline.freezeFirst": "Freeze the picture to see what each core does in every cycle",
   "timeline.busy": "Cores work {share} of the time",
   "timeline.busyShort": "{share} busy",
+  "timeline.early": "Recorded from cycle {cycle}",
   "launch.other": "Launch",
 
   "state.issued": "running",
@@ -305,6 +306,7 @@ export default {
   "compare.yourGuess": "your guess",
   "stage.compare": "Two GPUs side by side, in the same cycle.",
   "status.freezing": "Running this picture again, and recording every cycle…",
+  "status.early": "This picture takes too many cycles to record them all. What can be seen begins in cycle {cycle}.",
   "status.thread": "{name}: thread {thread}, core {core}, warp {warp}, lane {lane}, written in cycle {cycle}",
   "status.threadLater": "{name}: thread {thread}, core {core}, warp {warp}, lane {lane}, will be written in cycle {cycle}",
   "status.threadAlone": "{name}: thread {thread}, written in cycle {cycle}",

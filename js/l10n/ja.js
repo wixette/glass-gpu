@@ -253,6 +253,7 @@ export default {
   "timeline.freezeFirst": "画像を静止すると、各コアがサイクルごとに何をするかがわかります",
   "timeline.busy": "コアの稼働率 {share}",
   "timeline.busyShort": "稼働 {share}",
+  "timeline.early": "サイクル {cycle} から記録",
   "launch.other": "起動",
 
   "state.issued": "実行中",
@@ -292,6 +293,7 @@ export default {
   "compare.yourGuess": "あなたの予想",
   "stage.compare": "2 つの GPU を並べて、同じサイクルで表示しています。",
   "status.freezing": "この画像をもう一度実行し、全サイクルを記録しています…",
+  "status.early": "この画像はサイクル数が多すぎて、すべては記録できません。見られるのはサイクル {cycle} からです。",
   "status.thread": "{name}：スレッド {thread}、コア {core}、ワープ {warp}、レーン {lane}、サイクル {cycle} に書き込み",
   "status.threadLater": "{name}：スレッド {thread}、コア {core}、ワープ {warp}、レーン {lane}、サイクル {cycle} に書き込み予定",
   "status.threadAlone": "{name}：スレッド {thread}、サイクル {cycle} に書き込み",

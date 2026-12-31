@@ -3,11 +3,12 @@
 // the corners and triangles appear on the picture when their threads write them (U13).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PRESETS } from "../../js/gpu/config.js";
+import { PRESETS, configure } from "../../js/gpu/config.js";
 import { STATE, machineState } from "../../js/gpu/machine.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { frozenFrame } from "../../js/ui/frozen.js";
 import { BACKGROUND, CUBE, INDICES, TRIANGLES, cube, trianglesOf } from "../../js/workloads/cube.js";
+import { mlp } from "../../js/workloads/mlp.js";
 import { check, placeOf } from "../../js/workloads/regions.js";
 import { KERNELS } from "../kernels.js";
 
@@ -166,5 +167,31 @@ test("a core names a thread that is in it in any cycle, and none only when it is
       if (th) assert.ok(th.core === core && view.isIn(th, cycle));
     }
     assert.equal(view.threadIn(0, view.end - 1), null, "in the last cycle everyone has left");
+  }
+});
+
+test("a frame too long to be recorded whole: its picture and its trails are those of the whole one", () => {
+  for (const [workload, params, recordingLimit] of /** @type {[any, object, number][]} */ ([[cube, {}, 2 ** 20], [mlp, { picture: true }, 2 ** 21]])) {
+    const config = configure("standard", { cores: 2, latency: 96 });
+    const [whole, part] = [undefined, recordingLimit].map((limit) => {
+      const s = openSession({ config, workload, params, programs: KERNELS, recordingLimit: limit });
+      return frozenFrame(s.config, finish(s.freeze(0)), workload, s.params);
+    });
+    const { first, end } = part, image = /** @type {import("../../js/ui/frozen.js").Held} */ (part.image), name = image.region.name;
+    assert.ok(first > end / 4, `${first} of ${end}`);
+    assert.equal(part.done(end - 1), image.region.count, "all of it is done at the end");
+    let early = 0;
+    for (let p = 0; p < image.region.count; p++) {
+      for (const cycle of [first, Math.round((first + end) / 2), end - 1]) assert.equal(part.pixel(p, cycle), whole.pixel(p, cycle));
+      const a = part.trail(name, p), b = whole.trail(name, p);
+      assert.deepEqual(a.steps.map((x) => x.threads), b.steps.map((x) => x.threads));
+      const th = a.steps[0].threads[0];
+      assert.equal(part.isEarly(th), th.made < first);
+      assert.ok(part.workOf(th) >= first);
+      if (part.isEarly(th)) early++; else assert.equal(part.workOf(th), Math.max(first, whole.workOf(th)));
+    }
+    if (workload === cube) assert.ok(early > 0 && early < image.region.count, `${early}`);
+    assert.deepEqual(part.watchedAt(first), whole.watchedAt(first));
+    assert.equal(whole.isEarly(whole.thread(0, 0)), false);
   }
 });

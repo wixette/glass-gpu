@@ -1,0 +1,96 @@
+// Tries what can go wrong, or is unusual, in headless Chrome: the page must say what is so, and
+// never stand still without a word.
+//
+//     node tools/try-faults.mjs [parts, such as early,address] [folder for screenshots]
+//
+// The parts run at the same time, each in a browser of its own, which takes about a quarter of a
+// minute. It exits with 1 if anything is wrong. GitHub runs it for every push.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { openBrowser, sleep } from "./headless.mjs";
+
+/** @typedef {import("./headless.mjs").Browser} Browser */
+
+const [only, out] = process.argv.slice(2);
+if (out) mkdirSync(out, { recursive: true });
+let wrong = 0;
+/** @param {string} what @param {unknown} is @param {unknown} should */
+function check(what, is, should) {
+  const ok = JSON.stringify(is) === JSON.stringify(should);
+  if (!ok) wrong++;
+  console.log(`${ok ? "ok   " : "WRONG"} ${what}${ok ? "" : `: ${JSON.stringify(is)}, not ${JSON.stringify(should)}`}`);
+}
+
+const STATE = "globalThis.glassGpu?.state";
+/** Waits until something is so in the page. @param {Browser} b @param {string} what @param {number} [seconds] */
+async function until(b, what, seconds = 30) {
+  for (let i = 0; i < seconds * 20; i++) {
+    if (await b.evaluate(`!!(${what})`).catch(() => false)) return true;
+    await sleep(50);
+  }
+  return false;
+}
+/** Opens an address, without waiting for anything. @param {Browser} b @param {string} query */
+async function open(b, query) { b.errors.length = 0; await b.send("Page.navigate", { url: b.site + query }); }
+/** @param {Browser} b @param {string} q */
+const press = (b, q) => b.evaluate(`document.querySelector(${JSON.stringify(q)}).click()`);
+/** @param {Browser} b @param {string} key @param {string} [on] */
+const key = (b, key, on = "timeline") => b.evaluate(`document.getElementById("${on}").dispatchEvent(new KeyboardEvent("keydown", { key: "${key}", bubbles: true }))`);
+/** @param {Browser} b @param {string} id @returns {Promise<string>} */
+const says = (b, id) => b.evaluate(`document.getElementById("${id}").textContent`);
+/** @param {Browser} b @param {string} name */
+const shot = async (b, name) => { if (out) writeFileSync(join(out, `${name}.png`), await b.screenshot()); };
+
+/** Each part: its browser, and what the server there says that isn't so. @type {Record<string, {answer?: Parameters<typeof openBrowser>[0]["answer"], run: (b: Browser) => Promise<void>}>} */
+const PARTS = {
+  // an address that names what there isn't
+  address: {
+    async run(b) {
+      for (const query of ["?gpu=toString", "?gpu=__proto__&cores=1e9", "?gpu=big&cores=-1&lanes=x&delay=%00", "?lang=constructor", "#view=core&picture=-3&cycle=1e99&thread=0x10", "#lesson=toString", "#view=chip&cycle=99999999&thread=99999999&stage=9"]) {
+        await open(b, `${query.startsWith("?") ? query : `?lang=en${query}`}`);
+        check(`${query}: the page runs`, [await until(b, `${STATE}?.shown && !${STATE}.freezing`), b.errors], [true, []]);
+      }
+    },
+  },
+
+  // a frame that is too long to be recorded whole (U70)
+  early: {
+    async run(b) {
+      await open(b, "?lang=en&run=cube&gpu=standard&cores=1&lanes=1&warps=1&channels=32&delay=96");
+      await until(b, `${STATE}?.shown`);
+      await press(b, "#freeze");
+      await until(b, `${STATE}.view`);
+      const { first, end } = await b.evaluate(`({ first: ${STATE}.view.first, end: ${STATE}.view.end })`), num = (/** @type {number} */ n) => n.toLocaleString("en");
+      check("a very long picture isn't recorded whole", first > end / 2, true);
+      check("at its end, every pixel is done", await says(b, "miniText"), "1,440 of 1,440 pixels done");
+      await key(b, "Home");
+      check("its time begins with the recording, and the page says so", [await b.evaluate(`${STATE}.cycle`), await says(b, "clock"), await says(b, "status")], [first, `Cycle ${num(first)} / ${num(end - 1)}`, `This picture takes too many cycles to record them all. What can be seen begins in cycle ${num(first)}.`]);
+      check("the timeline's range too", await b.evaluate(`[...["valuemin", "valuenow", "valuemax"].map((k) => +document.getElementById("timeline").getAttribute("aria-" + k))]`), [first, first, end - 1]);
+      await shot(b, "early-laptop");
+      await b.evaluate(`(() => { const c = document.getElementById("timeline"), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width / 2, clientY: r.bottom - 4, pointerId: 1, bubbles: true })); })()`).catch(() => {});
+      check("a press in the middle of the timeline goes to the middle of the recording", Math.abs(await b.evaluate(`${STATE}.cycle`) / ((first + end) / 2) - 1) < 0.01, true);
+      await press(b, ".rail [data-v=core]");
+      await key(b, "Home");
+      await until(b, `${STATE}.machine?.cycle === ${first}`);
+      check("the core shows a warp at work there", await b.evaluate(`${STATE}.view.trace.statesAt(${first})[0] > 0`), true);
+      await shot(b, "early-core");
+      await press(b, ".rail [data-v=picture]");
+      await b.evaluate(`document.getElementById("view").focus()`);
+      check("a pixel from before says who made it, but can't be watched", await b.evaluate(`(() => { const S = ${STATE}; S.pixel = 0; S.pick = null; document.getElementById("step").click(); return [document.querySelector("#trail .watch").disabled, S.view.isEarly(S.view.image.thread(0)), document.querySelectorAll("#trail .row").length > 0]; })()`), [true, true, true]);
+      await shot(b, "early-picture");
+      await key(b, "End");
+      await press(b, "#play");
+      await until(b, `${STATE}.playing`);
+      check("Play begins there too", await b.evaluate(`${STATE}.cycle >= ${first} && ${STATE}.cycle < ${end - 1}`), true);
+      check("nothing was thrown", b.errors, []);
+    },
+  },
+};
+
+const asked = only ? only.split(",") : Object.keys(PARTS);
+await Promise.all(asked.map(async (name) => {
+  const { answer, run } = PARTS[name], b = await openBrowser({ width: 1366, height: 700, answer });
+  try { await run(b); } catch (e) { wrong++; console.log(`WRONG ${name}: ${e instanceof Error ? e.message : e}`); } finally { await b.close(); }
+}));
+process.exit(wrong ? 1 : 0);

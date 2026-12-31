@@ -255,21 +255,24 @@ export function overview(view, cores, w, h) {
 
 /**
  * The timeline of a frozen frame: what each core did, where the launches begin, the
- * selected thread from its start to its result, and the moment.
+ * selected thread from its start to its result, and the moment. If the frame was too long to be
+ * recorded whole, it begins with the recording, and says so in place of how much the cores work.
  * @param {CanvasRenderingContext2D} g @param {number} w @param {number} h
  * @param {Frozen} view @param {number} cores @param {number} cycle @param {Thread | null} thread @param {string[]} names  the launches'
  * @param {number} [taken]  room at the right end that something else needs: on a phone, the clock
  * @returns {Label[]}
  */
 export function paintFrozenTimeline(g, w, h, view, cores, cycle, thread, names, taken = 0) {
-  const top = TOP, scale = view.end, X = (/** @type {number} */ c) => (c / scale) * w, rowH = (h - top) / cores;
+  const top = TOP, { first, end } = view, X = (/** @type {number} */ c) => ((Math.max(c, first) - first) / (end - first)) * w, rowH = (h - top) / cores;
   box(g, 0, top, w, h - top, 3, THEME.well);
   g.drawImage(overview(view, cores, Math.floor(w), Math.floor(h - top)), 0, top, Math.floor(w), Math.floor(h - top));
-  const starts = view.launches.map((l) => X(l.start));
-  const named = labels(g, starts, names, w - taken, w < 420 ? t("timeline.busyShort", { share: percent(view.busy) }) : t("timeline.busy", { share: percent(view.busy) }), true);
+  // a launch that was over before has no place
+  const there = view.launches.map((l, i) => ({ start: X(l.start), name: names[i], launch: i, over: l.end <= first })).filter((l) => !l.over), starts = there.map((l) => l.start);
+  const says = first ? t("timeline.early", { cycle: first }) : t(w < 420 ? "timeline.busyShort" : "timeline.busy", { share: percent(view.busy) });
+  const named = labels(g, starts, there.map((l) => l.name), w - taken, says, true).map((l) => ({ ...l, launch: there[l.launch].launch }));
   g.fillStyle = "#fff";
   for (const x of starts.slice(1)) g.fillRect(Math.round(x), top, 1, h - top);
-  if (thread && thread.begun >= 0 && thread.made >= 0) box(g, X(thread.begun), top + thread.core * rowH + 0.5, Math.max(4, X(thread.made) - X(thread.begun)), rowH - 1.5, 2, null, SELECTED, 1.5);
+  if (thread && thread.begun >= 0 && thread.made >= first) box(g, X(thread.begun), top + thread.core * rowH + 0.5, Math.max(4, X(thread.made) - X(thread.begun)), rowH - 1.5, 2, null, SELECTED, 1.5);
   paintNow(g, Math.max(1, Math.min(w - 1, X(cycle + 0.5))), top - 6, h, w);
   return named;
 }

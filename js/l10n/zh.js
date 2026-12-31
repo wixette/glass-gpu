@@ -253,6 +253,7 @@ export default {
   "timeline.freezeFirst": "定格画面，看每个核心在每个周期做什么",
   "timeline.busy": "核心有 {share} 的时间在工作",
   "timeline.busyShort": "工作 {share}",
+  "timeline.early": "从第 {cycle} 周期开始记录",
   "launch.other": "启动",
 
   "state.issued": "运行中",
@@ -292,6 +293,7 @@ export default {
   "compare.yourGuess": "你的猜测",
   "stage.compare": "两个 GPU 并排，处于同一个周期。",
   "status.freezing": "正在重新运行这幅画面，并记录每个周期…",
+  "status.early": "这幅画面用的周期太多，无法全部记录。能看到的内容从第 {cycle} 周期开始。",
   "status.thread": "{name}：线程 {thread}，核心 {core}，线程束 {warp}，运算单元 {lane}，写入于第 {cycle} 周期",
   "status.threadLater": "{name}：线程 {thread}，核心 {core}，线程束 {warp}，运算单元 {lane}，将在第 {cycle} 周期写入",
   "status.threadAlone": "{name}：线程 {thread}，写入于第 {cycle} 周期",

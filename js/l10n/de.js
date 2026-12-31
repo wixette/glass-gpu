@@ -255,6 +255,7 @@ export default {
   "timeline.freezeFirst": "Frieren Sie das Bild ein, um zu sehen, was jeder Kern in jedem Takt tut",
   "timeline.busy": "Kerne zu {share} aktiv",
   "timeline.busyShort": "{share} aktiv",
+  "timeline.early": "Aufgezeichnet ab Takt {cycle}",
   "launch.other": "Start",
 
   "state.issued": "läuft",
@@ -300,6 +301,7 @@ export default {
   "compare.yourGuess": "Ihr Tipp",
   "stage.compare": "Zwei GPUs nebeneinander, im selben Takt.",
   "status.freezing": "Dieses Bild läuft noch einmal, und jeder Takt wird aufgezeichnet …",
+  "status.early": "Dieses Bild braucht zu viele Takte, um alle aufzuzeichnen. Was zu sehen ist, beginnt in Takt {cycle}.",
   "status.thread": "{name}: Thread {thread}, Kern {core}, Warp {warp}, Spur {lane}, geschrieben in Takt {cycle}",
   "status.threadLater": "{name}: Thread {thread}, Kern {core}, Warp {warp}, Spur {lane}, wird in Takt {cycle} geschrieben",
   "status.threadAlone": "{name}: Thread {thread}, geschrieben in Takt {cycle}",

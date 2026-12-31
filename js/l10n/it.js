@@ -257,6 +257,7 @@ export default {
   "timeline.freezeFirst": "Congela l’immagine per vedere che cosa fa ogni core in ogni ciclo",
   "timeline.busy": "Core attivi per il {share}",
   "timeline.busyShort": "{share} attivi",
+  "timeline.early": "Registrato dal ciclo {cycle}",
   "launch.other": "Avvio",
 
   "state.issued": "attivo",
@@ -308,6 +309,7 @@ export default {
   "compare.yourGuess": "la tua previsione",
   "stage.compare": "Due GPU fianco a fianco, nello stesso ciclo.",
   "status.freezing": "Eseguo di nuovo questa immagine e registro ogni ciclo…",
+  "status.early": "Questa immagine richiede troppi cicli per registrarli tutti. Quello che si può vedere comincia dal ciclo {cycle}.",
   "status.thread": "{name}: thread {thread}, core {core}, warp {warp}, corsia {lane}, scritto nel ciclo {cycle}",
   "status.threadLater": "{name}: thread {thread}, core {core}, warp {warp}, corsia {lane}, sarà scritto nel ciclo {cycle}",
   "status.threadAlone": "{name}: thread {thread}, scritto nel ciclo {cycle}",

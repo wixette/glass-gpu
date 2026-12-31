@@ -257,6 +257,7 @@ export default {
   "timeline.freezeFirst": "Congele a imagem para ver o que cada núcleo faz em cada ciclo",
   "timeline.busy": "Núcleos ativos: {share}",
   "timeline.busyShort": "{share} ativos",
+  "timeline.early": "Gravado a partir do ciclo {cycle}",
   "launch.other": "Lançamento",
 
   "state.issued": "executando",
@@ -308,6 +309,7 @@ export default {
   "compare.yourGuess": "seu palpite",
   "stage.compare": "Duas GPUs lado a lado, no mesmo ciclo.",
   "status.freezing": "Executando esta imagem de novo e gravando cada ciclo…",
+  "status.early": "Esta imagem leva ciclos demais para gravar todos. O que se pode ver começa no ciclo {cycle}.",
   "status.thread": "{name}: thread {thread}, núcleo {core}, warp {warp}, pista {lane}, escrito no ciclo {cycle}",
   "status.threadLater": "{name}: thread {thread}, núcleo {core}, warp {warp}, pista {lane}, será escrito no ciclo {cycle}",
   "status.threadAlone": "{name}: thread {thread}, escrito no ciclo {cycle}",

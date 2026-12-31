@@ -250,6 +250,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const v = S.view, th = selected();
     if (!v || !th || S.other || !S.fresh || S.cycle !== v.end - 1) return false;
     S.cycle = v.workOf(th);
+    // one that was over before the recording begins isn't there: another one of its core is
+    const now = v.isEarly(th) ? v.threadIn(th.core, S.cycle) : null;
+    if (now) choose(now.launch, now.thread, false);
     return true;
   }
 
@@ -275,8 +278,10 @@ export function startPage({ client, config, params, programs, choice, reopen, re
 
   /** Where the time ends: with the slower of two GPUs, in a comparison. */
   const end = () => Math.max(S.view?.end ?? 0, S.other?.view.end ?? 0);
+  /** Where it begins: with the recording, which hasn't the beginning of a very long frame (U70). A comparison shows both from the start. */
+  const start = () => (S.other ? 0 : S.view?.first ?? 0);
   /** @param {number} c */
-  const seek = (c) => { if (S.view && !player.locked) { S.cycle = Math.max(0, Math.min(end() - 1, Math.round(c))); S.fresh = false; S.note = false; } draw(); };
+  const seek = (c) => { if (S.view && !player.locked) { S.cycle = Math.max(start(), Math.min(end() - 1, Math.round(c))); S.fresh = false; S.note = false; } draw(); };
 
   /**
    * A pixel is chosen. On the picture, if it isn't written yet, the time moves on to when it is.
@@ -320,7 +325,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
   /** Opens the core at the selected thread's last instruction before its result is written (U8). */
   function watch() {
     const v = S.view, th = selected();
-    if (!v || !th || player.locked) return;
+    if (!v || !th || player.locked || v.isEarly(th)) return;
     S.playing = false;
     S.cycle = v.workOf(th);
     go("core");
@@ -714,7 +719,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (box.hidden) return;
     // the network has its place under the way back, whether it runs or not (U30)
     const net = choice.runs === "mlp" ? `<li class="net"><b></b><canvas role="img" aria-label="${t("net.label")}"></canvas><p>${t(S.view ? "net.legend" : "net.legendLive")}</p></li>` : "";
-    const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${t("trail.watchTip")}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
+    const head = `<header><h3>${t("trail.title")}</h3></header>`, foot = (/** @type {boolean} */ on, tip = t("trail.watchTip")) => `<footer><button class="watch" ${on ? "" : "disabled"} title="${tip}">${icon("visibility")}<span class="txt">${t("trail.watch")}</span></button></footer>`;
     const set = (/** @type {string} */ html) => {
       if (html === trailHtml) { drawNetwork(); return; }
       // the row that had the focus keeps it
@@ -751,7 +756,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
       return small ? `<li class="three"><em>${t(`region.${name}.group`)}</em>${each.join("")}</li>` : each.map((x, i) => `<li class="${i ? "" : "more"}">${x}</li>`).join("");
     });
     if (none) items.push(`<li><p>${t(`region.${none}.none`)}</p></li>`);
-    set(`${head}<ol class="${net ? "withnet" : ""}">${items.join("")}${net}</ol>${foot(true)}`);
+    set(`${head}<ol class="${net ? "withnet" : ""}">${items.join("")}${net}</ol>${sel && S.view.isEarly(sel) ? foot(false, t("timeline.early", { cycle: S.view.first })) : foot(true)}`);
   }
 
   /** The network in the picture's panel, as it is in this cycle: its weights change while it learns. */
@@ -873,6 +878,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     // Play isn't full speed made slow: it goes through the frozen picture again (U60). In a lesson, the step says what is seen
     else if (S.playing && S.view && !step) says = t(`status.playing${phone() ? "Short" : ""}`);
     else if (S.note && S.view) says = t(`status.${S.note}${phone() ? "Short" : ""}`, { thread: th?.thread ?? 0, core: selectedCore() + 1 });
+    else if (S.view?.first && !S.other && !S.playing && S.cycle === S.view.first) says = t("status.early", { cycle: S.view.first });
     else if (!S.view || !th) says = t("status.running");
     else {
       const place = S.view.recordOf(th.launch, th.thread), region = place?.held.region;
@@ -888,7 +894,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     for (const id of ["timeline", "closeup"]) {
       const v = S.view, now = v ? S.cycle : 0, e = $(id);
       const says = v ? listed([stageName(v.launches[v.trace.launchAt(S.cycle)].kernel), secret() ? t("clock.secret", { cycle: num(now) }) : t("clock.frozen", { cycle: num(now), end: num(end() - 1) })]) : t("timeline.freezeFirst");
-      for (const [k, s] of [["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
+      for (const [k, s] of [["valuemin", start()], ["valuemax", secret() || !v ? now : end() - 1], ["valuenow", now], ["valuetext", says], ["disabled", !v]]) e.setAttribute(`aria-${k}`, String(s));
     }
     speak();
   }
@@ -1173,7 +1179,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const stays = runsOn(chosen) && opened.free, { pixel } = S;
     putBack();
     S.tab = tab; S.playing = false;
-    if (S.other) { S.other = null; S.cycle = Math.min(S.cycle, (S.view?.end ?? 1) - 1); }
+    if (S.other) { S.other = null; S.cycle = Math.max(start(), Math.min(S.cycle, (S.view?.end ?? 1) - 1)); }
     if (stays) { S.pixel = pixel; setupText(); drawDock(); draw(); return; }
     opening = true;
     try {
@@ -1380,7 +1386,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     if (!S.view || player.locked) return;
     S.playing = !S.playing;
     if (S.playing) {
-      if (S.cycle >= end() - 1) S.cycle = 0;
+      if (S.cycle >= end() - 1) S.cycle = start();
       before = performance.now(); carry = 0;
       requestAnimationFrame(tick);
     }
@@ -1455,9 +1461,9 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const c = canvas("timeline");
     const at = (/** @type {PointerEvent} */ e) => {
       if (!S.view) return;
-      const x = e.clientX - c.getBoundingClientRect().left, { x0, w, full } = span ?? { x0: 0, w: c.clientWidth, full: S.view.end };
+      const x = e.clientX - c.getBoundingClientRect().left, { x0, w, full } = span ?? { x0: 0, w: c.clientWidth, full: S.view.end - S.view.first };
       S.playing = false;
-      seek((Math.max(0, x - x0) / (w - x0)) * full);
+      seek(start() + (Math.max(0, x - x0) / (w - x0)) * full);
     };
     /** Goes to the start of a launch: the stages are short, and nothing slows down by itself (U13). @param {number} l */
     const toStage = (l) => { if (!S.view?.launches[l]) return; S.playing = false; seek(S.view.launches[l].start); };
@@ -1580,7 +1586,7 @@ export function startPage({ client, config, params, programs, choice, reopen, re
     const r = await client.run();
     S.freezing = false;
     if (r) shown(r);
-    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.min(cycle, S.view.end - 1); S.fresh = fresh; } });
+    if (frozen && same) await freeze(() => { if (S.view) { S.cycle = Math.max(S.view.first, Math.min(cycle, S.view.end - 1)); S.fresh = fresh; } });
     else if (STILL.matches) await freeze();
     else { S.live = true; turn(); }
   }

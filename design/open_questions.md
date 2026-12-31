@@ -144,6 +144,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U67 | What a lesson leaves behind | UI | P0 | Decided |
 | U68 | Resetting the settings of a GPU | UI | P1 | Decided |
 | U69 | Where one is in a lesson, and where Next is | UI | P0 | Decided |
+| U70 | Pictures too long to be recorded whole | UI | P0 | Decided |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2451,6 +2452,24 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - The lesson's row scrolls away only where a dock has under 200 px for its text, as on a phone, or where the card is too long.
   - On a lesson's last page, the button that names the next lesson stays, but Next is the filled one.
   - `tools/try-lessons.mjs` fails if Next moves in any step, or if "Repeat step" comes where "Do it for me" was.
+
+### U70. Pictures too long to be recorded whole
+
+- **Priority:** P0 · **Status:** Decided
+- **Context:** Found in the code review for v1.0.0. A recording is kept below 64 MB by dropping its beginning. The page didn't know: on a GPU with 1 core, 1 lane, 1 warp and 32 channels, a pixel written before the recording counted as not done even at the end (959 of 1,440), and Home showed an empty core. Of 288 small GPUs that the dialog can make, this happens on 12 with the cube and on 50 with the network.
+- **Options:**
+  - **A. The time begins with the recording, and the page says so.**
+    - Pros: honest; little to change; no more memory.
+    - Cons: what happened before can't be seen.
+  - **B. Record everything,** whatever it takes.
+    - Pros: nothing is missing.
+    - Cons: hundreds of MB for one picture, on phones too.
+  - **C. Take such GPUs out of the dialog.**
+    - Pros: simple.
+    - Cons: fewer things to try, and an address can still name them.
+- **Recommendation:** A.
+- **Decision:** A. (owner, 2026-12-31)
+- **As built:** the last store to each address stays when its cycles are dropped. So every pixel, and the thread that made it, is right in every cycle. `tools/try-faults.mjs` tries it.
 
 ---
 

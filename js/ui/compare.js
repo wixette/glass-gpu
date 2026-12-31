@@ -52,7 +52,9 @@ export function paintCompare(g, w, h, sides, { level, cycle, span, stageName, in
     const launch = view.trace.launchAt(now), { kernel } = view.launches[launch];
     g.save();
     g.translate(x, top);
-    paintChip(g, hw, h - top - 10, view.chipAt(now, span), {
+    // the picture is known from the start, but what the chip did isn't always (U70)
+    if (now < view.first) text(g, t("timeline.early", { cycle: view.first }), hw / 2, (h - top) / 2, { color: THEME.text2, align: "center", max: hw });
+    else paintChip(g, hw, h - top - 10, view.chipAt(now, span), {
       config, stage: stageName(kernel), selected: null, core: -1, done: over, fill: true, fade, side: i,
       instruction: (pc) => instruction(kernel, pc), pickCore: () => {}, pickLane: () => {},
     });
@@ -81,11 +83,12 @@ export function paintTwoTimelines(g, w, h, sides, cycle, { secret, marks, guess,
   sides.forEach(({ view, config }, i) => {
     const y = i * rowH, hidden = secret && i > 0, two = h >= 50, lw = x0 - 10;
     text(g, names[i], 0, y + (two ? rowH / 2 - 6 : rowH / 2), { size: small ? 11 : 13, weight: 600, max: lw });
-    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : listed([t("compare.cycles", { n: view.end }), t("timeline.busyShort", { share: percent(view.busy) })]), 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
+    if (two) text(g, hidden ? t("compare.unknown") : small ? t("compare.cycles", { n: view.end }) : view.first ? t("compare.cycles", { n: view.end }) : listed([t("compare.cycles", { n: view.end }), t("timeline.busyShort", { share: percent(view.busy) })]), 0, y + rowH / 2 + 6, { size: 12, color: THEME.text2, max: lw });
     g.save();
     if (hidden) { g.beginPath(); g.rect(x0, y, Math.max(0, X(Math.min(cycle + 1, view.end)) - x0), rowH); g.clip(); }
-    const bar = Math.max(1, Math.floor(X(view.end) - x0));
-    g.drawImage(overview(view, config.cores, bar, Math.floor(rowH - 4)), x0, y + 1, bar, Math.floor(rowH - 4));
+    const from = view.first ? X(view.first) : x0, bar = Math.max(1, Math.floor(X(view.end) - from)), high = Math.floor(rowH - 4);
+    if (view.first) box(g, x0, y + 1, from - x0, high, 0, THEME.well);
+    g.drawImage(overview(view, config.cores, bar, high), from, y + 1, bar, high);
     g.restore();
   });
   (marks ?? []).forEach((m, k) => {

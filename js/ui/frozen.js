@@ -92,7 +92,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
     for (let r = 0; r < region.count; r++) {
       const at = keys.map((w) => when[r * region.stride + w]);
       // what the CPU wrote is there from the start
-      appears[r] = !region.by ? first : at.includes(-1) ? -1 : Math.max(...at);
+      appears[r] = !region.by ? 0 : at.includes(-1) ? -1 : Math.max(...at);
       by[r] = writer[r * region.stride + keys[0]];
     }
     /** @type {Held} */
@@ -214,10 +214,16 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
       }
       return null;
     },
-    /** The cycle to see a thread at work in: its last store, or where it begins if it stored nothing. @param {Thread} th @returns {number} */
+    /** Was a thread over before the recording begins? Then it can't be seen at work. @param {Thread} th */
+    isEarly: (th) => th.made >= 0 && th.made < first,
+    /**
+     * The cycle to see a thread at work in: its last store, or where it begins if it stored nothing.
+     * If that is before the recording begins, the first cycle there is.
+     * @param {Thread} th @returns {number}
+     */
     workOf(th) {
       const at = this.lastStore(th);
-      return at >= 0 ? at : th.begun;
+      return Math.max(first, at >= 0 ? at : th.begun);
     },
     trace, first, end, launches: trace.launches, coreStates, held, thread, chipAt,
     /** Which core made each pixel, -1 if none did. */
@@ -243,7 +249,7 @@ export function frozenFrame(config, { recording, watched }, workload, params) {
     width: image?.region.kind === "image" ? image.region.width : 0,
     height: image?.region.kind === "image" ? image.region.count / image.region.width : 0,
     image,
-    /** How much of the time the cores issued an instruction, from 0 to 1. */
+    /** How much of the recorded time the cores issued an instruction, from 0 to 1. */
     busy: issued / Math.max(1, (end - first) * cores),
     /** A core's look in a cycle. @param {number} cycle @param {number} core */
     coreState: (cycle, core) => coreStates[(cycle - first) * cores + core],

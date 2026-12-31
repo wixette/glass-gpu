@@ -253,6 +253,7 @@ export default {
   "timeline.freezeFirst": "그림을 멈추면 코어마다 사이클별로 무엇을 하는지 보입니다",
   "timeline.busy": "코어가 일하는 시간 {share}",
   "timeline.busyShort": "{share} 가동",
+  "timeline.early": "사이클 {cycle}부터 기록됨",
   "launch.other": "실행",
 
   "state.issued": "실행 중",
@@ -292,6 +293,7 @@ export default {
   "compare.yourGuess": "내 예상",
   "stage.compare": "GPU 두 개를 나란히, 같은 사이클로 보여 줍니다.",
   "status.freezing": "이 그림을 다시 실행하면서 모든 사이클을 기록하고 있습니다…",
+  "status.early": "이 그림은 사이클이 너무 많아 모두 기록할 수 없습니다. 볼 수 있는 것은 사이클 {cycle}부터입니다.",
   "status.thread": "{name}: 스레드 {thread}, 코어 {core}, 워프 {warp}, 레인 {lane}, 사이클 {cycle}에 씀",
   "status.threadLater": "{name}: 스레드 {thread}, 코어 {core}, 워프 {warp}, 레인 {lane}, 사이클 {cycle}에 쓸 예정",
   "status.threadAlone": "{name}: 스레드 {thread}, 사이클 {cycle}에 씀",

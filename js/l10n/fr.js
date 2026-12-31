@@ -257,6 +257,7 @@ export default {
   "timeline.freezeFirst": "Figez l’image pour voir ce que fait chaque cœur à chaque cycle",
   "timeline.busy": "Cœurs actifs à {share}",
   "timeline.busyShort": "Actifs {share}",
+  "timeline.early": "Enregistré à partir du cycle {cycle}",
   "launch.other": "Lancement",
 
   "state.issued": "actif",
@@ -308,6 +309,7 @@ export default {
   "compare.yourGuess": "votre pari",
   "stage.compare": "Deux GPU côte à côte, au même cycle.",
   "status.freezing": "Cette image s’exécute à nouveau, et chaque cycle est enregistré…",
+  "status.early": "Cette image prend trop de cycles pour tous les enregistrer. Ce qu’on peut voir commence au cycle {cycle}.",
   "status.thread": "{name} : thread {thread}, cœur {core}, warp {warp}, voie {lane}, écrit au cycle {cycle}",
   "status.threadLater": "{name} : thread {thread}, cœur {core}, warp {warp}, voie {lane}, sera écrit au cycle {cycle}",
   "status.threadAlone": "{name} : thread {thread}, écrit au cycle {cycle}",
