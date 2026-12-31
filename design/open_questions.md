@@ -64,7 +64,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | C21 | Coalescing: do a warp's lanes share memory requests? | Machine | P0 | Decided |
 | C22 | Registers read before they are written | Machine | P2 | Decided |
 | C25 | A learner's own programs and workloads: their form, and their links | Machine | P1 | Decided |
-| C26 | Atomic additions, for the lessons of v1.4? | Machine | P2 | Proposed |
+| C26 | Atomic additions, for the lessons of v1.4? | Machine | P2 | Decided |
 | D15 | One engine or two? Engine performance target | Engine | P0 | Decided |
 | D16 | Trace storage | Engine | P1 | Decided |
 | D17 | Depth of click-to-trace provenance | Engine | P1 | Decided |
@@ -676,7 +676,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 
 ### C26. Atomic additions, for the lessons of v1.4?
 
-- **Priority:** P2 · **Status:** Proposed
+- **Priority:** P2 · **Status:** Decided
 - **Context:** R8 puts the lessons on races and on determinism in v1.4, and shared memory with barriers in v1.5. Measured on the engine: 1,440 threads that each load a counter, add 1 and store it leave 180 on Tiny, 12 on Standard and 2 on Big. The lesson on races should end with a way that works, and the one on determinism wants a sum whose last digits depend on the order of the threads. Codes for atomic operations are reserved (group 9), and C13 put them off until a lesson needs them.
 - **Options:**
   - **A. Atomic additions in v1.4,** for whole numbers and fractions, as CUDA's `atomicAdd`.
@@ -689,7 +689,7 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
     - Pros: all ways of working together in one release.
     - Cons: the race detector comes without its lesson.
 - **Recommendation:** A.
-- **Decision:** —
+- **Decision:** A. (owner, 2026-12-31)
 
 ## D. Engine and tools
 
