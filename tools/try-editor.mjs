@@ -45,6 +45,13 @@ const PARTS = {
     try {
       await p.act(level("program"));
       say("the GPU goes on running", await b.evaluate(`${S}.live`));
+      // every line has its number, and the panel says which instruction it is (U77)
+      say("the lines are numbered from 1", await b.evaluate(`(() => { const n = [...document.querySelectorAll("#program .ink .n")].map((e) => +e.textContent); return n.length === ${AREA}.value.split("\\n").length && n.every((x, i) => x === i + 1); })()`));
+      await p.after("GET   r1");
+      await sleep(100);
+      const at = await b.evaluate(`(() => { const a = ${AREA}; return a.value.slice(0, a.selectionStart).split("\\n").length; })()`);
+      say("the panel says which line and which instruction it is", (await p.aid()).includes(`Line ${at} · instruction 0`));
+      say("one line has the cursor's band", await b.evaluate(`[...document.querySelectorAll("#program .ink .cur .n")].map((e) => +e.textContent)`), [at]);
       say("there is nothing to run yet", await p.ready(), false);
       const original = await p.text();
       await b.evaluate(`document.querySelector("#program .field").focus()`);
@@ -82,6 +89,8 @@ const PARTS = {
       say("the frame has stayed", [frame, base].length, 2);
       await p.act(level("core"));
       say("the core runs the new program", await b.evaluate(`document.getElementById("code").textContent.includes("REM")`));
+      say("its labels are there, without a number", await b.evaluate(`[...document.querySelectorAll("#code .label")].map((e) => [e.textContent, e.closest("li").querySelectorAll(".n").length])`), [["next_triangle:", 1], ["skip:", 1]]);
+      await p.shot("core");
       await p.act(click("#code .edit"));
       say("Edit leads back to it", await b.evaluate(`${S}.level`), "program");
       // the clipboard

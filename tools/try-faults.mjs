@@ -44,8 +44,8 @@ const shot = async (b, name) => { if (out) writeFileSync(join(out, `${name}.png`
 
 /** Faults in the pixels' program: what it begins with, and what the page then says. @type {Record<string, [string, string]>} */
 const FAULTS = {
-  memory: ["LI r20, 70000\nLD r21, [r20+1] ; too far", "The GPU stopped: in line 2 of the program raster (LD r21, [r20+1]), thread 0 asked for address 70,001, which is outside the memory."],
-  end: ["BRA after_all", "The GPU stopped: thread 0 ran past the last line of the program raster."],
+  memory: ["LI r20, 70000\nLD r21, [r20+1] ; too far", "The GPU stopped at instruction 2 of the program raster (line 7: LD r21, [r20+1]): thread 0 asked for address 70,001, which is outside the memory."],
+  end: ["BRA after_all", "The GPU stopped: thread 0 ran past the last instruction of the program raster."],
   loop: ["again: BRA again", "The GPU stopped: after 20,000,000 cycles, the program raster still hadn’t ended."],
 };
 /** Each part: its browser, and what the server there says that isn't so. @type {Record<string, {answer?: Parameters<typeof openBrowser>[0]["answer"], run: (b: Browser) => Promise<void>}>} */

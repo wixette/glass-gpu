@@ -19,7 +19,7 @@ export function programPart(page) {
     go: (dir) => goMarked(dir),
     fold: (part, folded) => { foldPart(page.markKernel, part + 1, folded); hideMark(); page.drawView(); },
     foldAll: (folded) => { foldAll(folded); page.keepOutside({ code: folded ? "plain" : undefined }); page.drawView(); },
-  }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right") });
+  }, { open: icon("keyboard_arrow_down"), folded: icon("chevron_right"), foldAll: icon("unfold_less"), unfoldAll: icon("unfold_more") });
   /** The comments of a kernel's parts, if it has them. @param {string} kernel */
   const partsOf = (kernel) => { const p = programs[kernel]?.plain; return p && !p.errors.length ? p : null; };
   /** A number for each program that was ever shown: after a change, the lines are others. @type {WeakMap<object, number>} */ const versions = new WeakMap();
@@ -73,7 +73,7 @@ export function programPart(page) {
     page.markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
-      key: `${kernel} ${locale()} ${page.config.warps} ${versionOf(p)}`, alone: page.alone(), title: t("core.program", { name: kernel }), rows: p.code,
+      key: `${kernel} ${locale()} ${page.config.warps} ${versionOf(p)}`, alone: page.alone(), title: kernel, rows: p.code, labels: p.labels,
       parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: parts?.texts?.[i] ?? t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
       warps: warps.map((w) => ({ row: w.who ? w.pc : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });

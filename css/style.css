@@ -25,7 +25,7 @@
   /* the comments over a program's parts: the green of code editors, light enough to be read on a control */
   --comment: #86ad73;
   /* a mistake in a program that one writes, and its line */
-  --mistake: #ff9d8f; --mistake-wash: rgba(255, 118, 100, .13);
+  --mistake: #ff9d8f; /* inside a line of a program: numbers, and names that somebody gave */ --number: #dcc49a; --name: #c6bcec; --mistake-wash: rgba(255, 118, 100, .13);
   /* corners: a mark, a control, a card, a frame */
   --r1: 4px; --r2: 8px; --r3: 10px; --r4: 14px;
   /* a control's height; the same everywhere but on a finger's screen */
@@ -243,12 +243,12 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code .nums span { flex: 1; text-align: center; }
 .code .nums .on { color: #fff; font-weight: 600; }
 .code h3 { flex: 1 1 6em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.code .all { height: 28px; padding: 0 10px; font-size: var(--t2); }
+.code .all { height: 28px; width: 28px; padding: 0; } .code .all .icon { width: 18px; height: 18px; }
 /* the list, as in a code editor: a margin with the warps, the numbers and the arrows, then the code */
-.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font: var(--t1)/20px var(--code); background: var(--well); border-block: 1px solid var(--line); }
+.code ol { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 4px 4px 6px; list-style: none; font: var(--t1)/20px var(--code); border-block: 1px solid var(--line); }
 .code ol:focus-visible { outline-offset: -2px; }
 .code li { display: flex; align-items: flex-start; min-height: 20px; padding: 0 4px; border-radius: var(--r1); color: var(--text2); white-space: nowrap; cursor: pointer; }
-.code li:hover { background: var(--panel); }
+.code li:hover { background: var(--raised); }
 .code li .w { flex: none; display: flex; margin-top: 4px; }
 .code li .n { flex: none; width: 3.2ch; text-align: right; color: var(--text3); }
 .code li .f { flex: none; width: 18px; height: 20px; display: grid; place-items: center; color: var(--text3); }
@@ -279,7 +279,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code li.note:hover .f { color: var(--text); }
 .code li.note b { display: none; margin-left: 1ch; padding: 0 5px; border-radius: 3px; background: var(--control); color: var(--text2); font-weight: 400; line-height: 14px; }
 .code li.note[aria-expanded=true] .f .icon + .icon, .code li.note[aria-expanded=false] .f .icon:first-child { display: none; }
-.code li.note[aria-expanded=false] { background: var(--panel); }
+.code li.note[aria-expanded=false] { background: var(--raised); }
 .code li.note[aria-expanded=false] b { display: inline-block; }
 .code li.now { background: linear-gradient(var(--control), var(--control)) bottom / 100% 20px no-repeat; }
 .code li.note.now { background: var(--control); }
@@ -290,22 +290,28 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 .code .when > span { flex: 1 1 8em; min-width: 0; }
 .code .when button { height: 28px; padding: 0 10px; font-size: var(--t2); }
 
-.code .edit { height: 28px; width: 28px; padding: 0; } .code .edit .icon { width: 18px; height: 18px; } .code .edit span { display: none; }
+.code .edit { height: 28px; padding: 0 10px 0 7px; gap: 5px; font-size: var(--t2); } .code .edit .icon { width: 18px; height: 18px; }
+/* a label is over its instruction: the line wraps upward */
+.code li .label { flex: 0 0 100%; font-weight: 400; }
+/* the colors inside a line, in the core view's list and in the Program view (U77) */
+:is(.code, .ink) .op { color: var(--text); font-weight: 600; } :is(.code, .ink) .reg { color: var(--text2); } :is(.code, .ink) .num { color: var(--number); } :is(.code, .ink) .name { color: var(--name); } .code li.now :is(.op, .reg) { color: #fff; }
 
 /* ---- the Program view (U76): the program in the well, as a text field with its colors behind it ---- */
 #program { grid-area: view; z-index: 1; display: grid; min-width: 0; min-height: 0; background: var(--well); }
 .inprogram #view { visibility: hidden; }
 /* a line's height is a whole number of pixels, so that the field and the ink stay together */
-.field { --digits: 3ch; --gutter: calc(var(--digits) + 28px); overflow: auto; contain: size; font: 13px/21px var(--code); color: var(--text); padding: 6px 0; cursor: text; scroll-padding: 24px; }
+/* the numbers have a margin of their own, down to the end of the view */
+.field { --digits: 3ch; --gutter: calc(var(--digits) + 36px); background: linear-gradient(var(--edge), var(--edge)) calc(var(--gutter) - 9px) 0 / 1px 100% no-repeat, linear-gradient(var(--panel), var(--panel)) 0 0 / calc(var(--gutter) - 9px) 100% no-repeat; overflow: auto; contain: size; font: 13px/21px var(--code); color: var(--text); padding: 6px 0; cursor: text; scroll-padding: 24px; }
 .field:focus-visible { outline: none; } /* over the numbers, which lie on the text */
 #program { position: relative; } #program:has(.field:focus-visible)::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 2px solid var(--amber); pointer-events: none; }
 .paper { position: relative; width: max-content; min-width: 100%; min-height: 100%; }
 .ink { white-space: pre; tab-size: 8; }
 .ink > div { height: 21px; padding-right: 48px; }
-.ink .n { position: sticky; left: 0; z-index: 2; display: inline-block; width: var(--gutter); height: 21px; padding-right: 16px; text-align: right; color: var(--text3); background: var(--well); pointer-events: none; -webkit-user-select: none; user-select: none; vertical-align: top; }
+.ink .n { position: sticky; left: 0; z-index: 2; display: inline-block; width: calc(var(--gutter) - 8px); height: 21px; margin-right: 8px; padding-right: 11px; border-right: 1px solid var(--edge); text-align: right; color: var(--text3); background: var(--panel); pointer-events: none; -webkit-user-select: none; user-select: none; vertical-align: top; }
 .ink b { font-weight: 400; color: var(--comment); } .ink i { font-style: normal; color: var(--text3); }
 .ink u { text-decoration: underline wavy var(--text3) 1px; text-underline-offset: 3px; text-decoration-skip-ink: none; } .ink u.bad { text-decoration-color: var(--mistake); }
-.ink .now, .ink .now .n { background: var(--control); } .ink .now i { color: var(--text2); }
+/* the line of the cursor, as in any editor; what the threads do is in the core view */
+.ink .cur { background: var(--panel); } .ink .cur .n { background: var(--control); color: var(--text); }
 .ink .bad { background: var(--mistake-wash); } .ink .bad .n { color: var(--mistake); } .ink u.bad { background: none; }
 .field textarea { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 0 0 var(--gutter); border: 0; border-radius: 0; outline: 0; resize: none; overflow: hidden; background: none; font: inherit; letter-spacing: inherit; tab-size: 8; white-space: pre; overflow-wrap: normal; color: transparent; caret-color: var(--amber); -webkit-text-size-adjust: none; }
 .field textarea::selection { background: rgba(255, 178, 36, .3); color: transparent; }
@@ -317,6 +323,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #aid .draws { padding: 12px 16px 0; } #aid canvas { height: clamp(96px, 34cqh, 62cqw); border-radius: var(--r1); background: var(--well); }
 #aid table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--t2); color: var(--text2); } #aid caption, #aid th { text-align: left; font-weight: 400; } #aid caption { color: var(--text3); } #aid td { text-align: right; color: var(--text); }
 #aid .says { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding: 16px; } #aid p { margin: 0 0 8px; color: var(--text2); } #aid .notice { color: var(--text); }
+#aid .where { margin-bottom: 4px; font-size: var(--t2); color: var(--text3); }
 #aid .syntax, #aid .sum { font-family: var(--code); font-stretch: normal; } #aid .sum { color: var(--text); }
 #aid .says button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; width: calc(100% + 16px); height: auto; margin: 0 -8px 4px; padding: 6px 8px; text-align: left; white-space: normal; background: none; color: var(--text2); align-items: start; }
 #aid .says button:hover { background: var(--raised); } #aid .says button b { min-width: 2ch; text-align: right; font: 400 var(--t2)/20px var(--code); color: var(--text3); }
@@ -327,7 +334,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 /* a narrow view: the panel is a line or two under the program */
 .hasfoot .stage { grid: "bar" var(--bar-h) "view" minmax(0, 1fr) "side" auto / minmax(0, 1fr); }
 .hasfoot #aid { container-type: normal; border-left: 0; border-top: 1px solid var(--line); height: 58px; font-size: var(--t2); }
-.hasfoot #aid :is(.draws, footer) { display: none; } .hasfoot #aid .says { padding: 6px 12px; line-height: 18px; } .hasfoot #aid h3, .hasfoot #aid .sum { display: inline; margin-right: 12px; font-size: var(--t2); } .hasfoot #aid p { margin: 0; }
+.hasfoot #aid :is(.draws, footer, .where) { display: none; } .hasfoot #aid .says { padding: 6px 12px; line-height: 18px; } .hasfoot #aid h3, .hasfoot #aid .sum { display: inline; margin-right: 12px; font-size: var(--t2); } .hasfoot #aid p { margin: 0; }
 .hasfoot #aid .says button { padding-block: 4px; margin-block: -4px 0; } .hasfoot #aid .says button b { line-height: 18px; }
 
 /* ---- the player: the machine's foot, with the same height at every level ---- */

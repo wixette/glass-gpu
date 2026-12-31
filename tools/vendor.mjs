@@ -58,6 +58,8 @@ export const ICONS = [
   "open_in_new",
   "pause-fill",
   "play_arrow-fill",
+  "unfold_less",
+  "unfold_more",
   "school",
   "share",
   "translate",

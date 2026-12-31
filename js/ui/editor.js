@@ -1,37 +1,33 @@
 // The editor of the Program view (U76): the browser's own text field, so that undo, copying, a
 // phone's keyboard and screen readers work by themselves, with the same text drawn behind it in
-// colors, with the instructions' numbers beside it and mistakes underlined.
+// colors, with the lines' numbers beside it and mistakes underlined.
 //
 // The field is as large as its text, and lies on it, line for line; what scrolls is the box around
-// both. So the two can't come apart. A line has the number of its instruction, as in the core view,
-// and none if it has no instruction.
+// both. So the two can't come apart. Every line of the text has its number, from 1, as in any editor;
+// the instructions' numbers belong to the core view (U77).
 //
 // Keys (U17, K4): Enter or a click begins writing. Then every key is the text's, also Tab, which goes
 // to the next column of the kernels; Escape leads back to the box, from where Tab goes on.
+import { colored, esc } from "./ink.js";
 import { spotOf, stopFrom } from "./source.js";
 
 /** @typedef {{line: number, text: string, bad: boolean}} Mark  something underlined: a mistake, or only a warning */
 /**
  * What is drawn with the text.
  * @typedef {object} Marks
- * @property {Map<number, number>} numbers  for each line from 1 that has one, its instruction's number
  * @property {Mark[]} marks
- * @property {number} now     the line that the selected thread is at, or 0
  * @property {number} failed  the line in which the GPU stopped, or 0
  */
-
-/** @param {string} s */
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** A line in colors: its code, its remark after `;`, or a comment over a part, `;;`. @param {string} line @param {Mark | undefined} mark */
 export function inked(line, mark) {
   if (/^\s*;;/.test(line)) return `<b>${esc(line)}</b>`;
   const at = line.indexOf(";"), code = at < 0 ? line : line.slice(0, at), note = at < 0 ? "" : `<i>${esc(line.slice(at))}</i>`;
-  if (!mark) return esc(code) + note;
+  if (!mark) return colored(code) + note;
   const { column, length } = spotOf(line, mark.text);
   // where nothing is written, there is still something to see
-  const piece = code.slice(column, column + length) || " ";
-  return `${esc(code.slice(0, column))}<u${mark.bad ? ' class="bad"' : ""}>${esc(piece)}</u>${esc(code.slice(column + length))}${note}`;
+  const piece = colored(code, column, column + length) || " ";
+  return `${colored(code, 0, column)}<u${mark.bad ? ' class="bad"' : ""}>${piece}</u>${colored(code, column + length)}${note}`;
 }
 
 /**
@@ -41,7 +37,7 @@ export function inked(line, mark) {
 export function createEditor(box, acts) {
   const ink = /** @type {HTMLElement} */ (box.querySelector(".ink")), area = /** @type {HTMLTextAreaElement} */ (box.querySelector("textarea"));
   /** What each line of the ink says now. @type {string[]} */ let drawn = [];
-  /** @type {Marks} */ let marks = { numbers: new Map(), marks: [], now: 0, failed: 0 };
+  /** @type {Marks} */ let marks = { marks: [], failed: 0 };
   let last = 0;
 
   /** The line that the cursor is on, from 1. */
@@ -50,12 +46,12 @@ export function createEditor(box, acts) {
   const startOf = (line) => { let at = 0; for (let i = 1; i < line; i++) { const next = area.value.indexOf("\n", at); if (next < 0) break; at = next + 1; } return at; };
 
   function draw() {
-    const rows = area.value.split("\n"), by = new Map(marks.marks.filter((m) => !m.bad).concat(marks.marks.filter((m) => m.bad).reverse()).map((m) => [m.line, m]));
-    const wide = `${Math.max(3, String(marks.numbers.size).length)}ch`;
+    const rows = area.value.split("\n"), on = lineNow(), by = new Map(marks.marks.filter((m) => !m.bad).concat(marks.marks.filter((m) => m.bad).reverse()).map((m) => [m.line, m]));
+    const wide = `${Math.max(3, String(rows.length).length)}ch`;
     if (box.style.getPropertyValue("--digits") !== wide) box.style.setProperty("--digits", wide);
     rows.forEach((row, i) => {
-      const n = i + 1, mark = by.get(n), kind = mark?.bad || marks.failed === n ? "bad" : marks.now === n ? "now" : "";
-      const html = `<span class="n">${marks.numbers.get(n) ?? ""}</span><span class="s">${inked(row, mark)}\n</span>`, key = kind + html;
+      const n = i + 1, mark = by.get(n), kind = `${mark?.bad || marks.failed === n ? "bad" : ""}${on === n ? " cur" : ""}`;
+      const html = `<span class="n">${n}</span><span class="s">${inked(row, mark)}\n</span>`, key = kind + html;
       if (drawn[i] === key) return;
       drawn[i] = key;
       const e = ink.children[i] ?? ink.appendChild(document.createElement("div"));
@@ -142,7 +138,7 @@ export function createEditor(box, acts) {
     get line() { return lineNow(); },
     get writing() { return document.activeElement === area; },
     /** Another text: what was typed before can't be undone in it. @param {string} text */
-    set(text) { area.value = text; area.setSelectionRange(0, 0); last = 1; box.scrollTop = box.scrollLeft = 0; },
+    set(text) { area.value = text; area.setSelectionRange(0, 0); last = 1; draw(); box.scrollTop = box.scrollLeft = 0; },
     /** All of the text becomes another one, as if one had typed it: undo brings the old one back. @param {string} text @param {boolean} quiet  without the focus, which would open a phone's keyboard; then it can't be undone */
     replace(text, quiet) {
       if (quiet) { area.value = text; area.setSelectionRange(0, 0); acts.changed(); draw(); box.scrollTop = 0; return; }

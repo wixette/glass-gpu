@@ -27,6 +27,11 @@ export const THEME = /** @type {const} */ ({
   text3: "#8fa2a6",
   /** The comments over a program's parts. */
   comment: "#86ad73",
+  /** Inside a line of a program: numbers, and names that somebody gave (U77). */
+  number: "#dcc49a",
+  name: "#c6bcec",
+  /** A mistake in a program that one writes. */
+  mistake: "#ff9d8f",
   /** The page's own color: act here, and now (U19). */
   amber: "#ffb224",
   amberText: "#ffc766",

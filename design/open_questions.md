@@ -153,7 +153,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U74 | The textbook's names for what the lessons show | UI | P2 | Decided |
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
-| U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Proposed |
+| U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2697,7 +2697,9 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U77. The core's instructions and the program's text
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided (2026-12-31)
+- **Decision:** A in all three, and the core view's two faults are mended: labels are shown, and "line" no longer means an instruction.
+- **As built:** `js/ui/ink.js` has the colors for both views. A label stands over its instruction, in the same item of the list, so that arrow keys and screen readers still go from instruction to instruction. A line that becomes several instructions, such as `LI` with a large number, already says "Line 6 · instructions 0 to 1".
 - **Context:** The owner's review of the Program view (2026-12-31): the code panel in the core view and the editor look too much alike, though one is only read and stepped through and the other is written in. The editor has no line between numbers and text. Its numbers are those of the instructions, so a comment or a label has none and can't be named, and in v1.3 a line of CUDA C ([E22](#e22-the-c-like-language-a-subset-of-a-real-one)) will be several instructions. And should the parts of an instruction have colors, as in other editors?
 - **Also found:**
   - The core view never shows labels. `BNZ r6, next_triangle` jumps to a name that is nowhere to be seen.

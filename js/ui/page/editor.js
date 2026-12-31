@@ -9,6 +9,7 @@ import { RUNS, searchOf } from "../../run/gpu.js";
 import { createSelect } from "../dropdown.js";
 import { createEditor } from "../editor.js";
 import { helpOf } from "../help.js";
+import { esc } from "../ink.js";
 import { surface } from "../paint.js";
 import { LONGEST, check, nameIn, readOwn, spotOf, textOf, tidy, writtenAs } from "../source.js";
 import { paintPicture, widthIn } from "../views.js";
@@ -22,9 +23,6 @@ import { STORE, keyOf } from "./state.js";
 const PATIENCE = 50;
 /** A phone or a tablet: the focus in a text opens its keyboard. */
 const TOUCH = matchMedia("(pointer: coarse)");
-
-/** @param {string} s */
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
  * @param {Page} page
@@ -159,8 +157,9 @@ export function editorPart(page) {
 
   /** @param {NonNullable<import("../frozen.js").Frozen["failure"]>} f */
   function failureText(f) {
-    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "";
-    return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, line: f.pc, thread: f.thread, address: f.address, cycles: f.cycle });
+    // the instruction, and its line in the text that runs, as the Program view shows it (U77)
+    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "", line = checked(kernel, running[kernel] ?? original(kernel)).lines[f.pc] ?? 0;
+    return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, n: f.pc, line, thread: f.thread, address: f.address, cycles: f.cycle });
   }
 
   /** What is wrong, in words. @param {import("../source.js").Message} m @param {string} kernel */
@@ -198,14 +197,14 @@ export function editorPart(page) {
       inField = kernel;
       editor.set(text);
       const at = was === kernel ? undefined : places.get(kernel);
-      if (at) { editor.mark({ numbers: numbersOf(p), marks: [], now: 0, failed: 0 }); editor.goTo(at.line); box.scrollTop = at.top; }
+      if (at) { editor.goTo(at.line); box.scrollTop = at.top; }
     }
 
-    // where the selected thread is, and where the GPU stopped, as long as the text is what runs
-    const v = S.view, th = page.selected(), at = v && Math.min(S.cycle, v.end - 1), row = v && same && th && at !== null && v.launches[th.launch]?.kernel === kernel && v.isIn(th, at) ? v.lastPc(th.core * page.config.warps + th.warp, at) : -1;
+    // where the GPU stopped, as long as the text is what runs
+    const v = S.view;
     const stopped = v?.failure && same && v.failure.kernel === kernel ? v.failure : null;
     editor.mark({
-      numbers: numbersOf(p), now: row >= 0 ? p.lines[row] ?? 0 : 0, failed: stopped && stopped.pc >= 0 ? p.lines[stopped.pc] ?? 0 : 0,
+      failed: stopped && stopped.pc >= 0 ? p.lines[stopped.pc] ?? 0 : 0,
       marks: [...p.errors.map((m) => ({ line: m.line, text: m.text, bad: true })), ...p.warnings.map((m) => ({ line: m.line, text: m.text, bad: false }))],
     });
 
@@ -233,29 +232,25 @@ export function editorPart(page) {
     if (page.took === mine) drawEditor();
   }
 
-  /** Each line's number: that of its first instruction. @param {Checked} p */
-  function numbersOf(p) {
-    /** @type {Map<number, number>} */ const out = new Map();
-    p.lines.forEach((l, pc) => { if (!out.has(l)) out.set(l, pc); });
-    return out;
-  }
-
   /** The panel: the picture that the programs draw, and what is wrong, or else what the instruction at the cursor does. @param {Checked} p @param {string} kernel @param {import("../frozen.js").Frozen["failure"]} stopped @param {boolean} wide @param {string | undefined} elsewhere */
   function drawAid(p, kernel, stopped, wide, elsewhere) {
-    const box = $("aid"), numbers = numbersOf(p), line = editor.line, row = editor.text.split("\n")[line - 1] ?? "";
+    const box = $("aid"), line = editor.line, row = editor.text.split("\n")[line - 1] ?? "";
     /** @param {import("../source.js").Message} m @param {boolean} bad */
-    const one = (m, bad) => `<button class="${bad ? "bad" : ""}" data-line="${m.line}" data-text="${esc(m.text)}"><b>${numbers.has(m.line) ? num(numbers.get(m.line) ?? 0) : ""}</b><span>${esc(told(m, kernel))}</span></button>`;
+    const one = (m, bad) => `<button class="${bad ? "bad" : ""}" data-line="${m.line}" data-text="${esc(m.text)}"><b>${m.line}</b><span>${esc(told(m, kernel))}</span></button>`;
     const all = [...p.errors.map((m) => ({ m, bad: true })), ...p.warnings.map((m) => ({ m, bad: false }))];
     // a narrow view has room for one: that of the cursor's line, or the first
     const some = wide ? all.slice(0, 12) : all.filter((x) => x.m.line === line).concat(all).slice(0, 1);
     const help = helpOf(nameIn(row));
+    // which instructions of the machine the line stands for; with mistakes there are none yet
+    const made = p.errors.length ? [] : Array.from(p.lines.keys()).filter((pc) => p.lines[pc] === line), [from] = made, to = made[made.length - 1];
+    const where = made.length > 1 ? t("edit.lineMany", { line, from, to }) : made.length ? t("edit.lineOne", { line, n: from }) : t("edit.line", { line });
     const says = [
       notice && `<p class="notice">${esc(notice)}</p>`,
       stopped && `<p class="notice bad">${esc(failureText(stopped))}</p>`,
       p.errors.length && wide ? `<h3>${tn("edit.mistakes", p.errors.length)}</h3>` : "",
       some.map(({ m, bad }) => one(m, bad)).join(""),
       elsewhere && `<button class="bad" data-kernel="${elsewhere}"><b></b><span>${esc(t("edit.elsewhere", { kernel: elsewhere }))}</span></button>`,
-      help && (wide || !(notice || stopped || some.length)) ? `<h3 class="syntax">${esc(help.syntax)}</h3>${help.sum ? `<p class="sum">${esc(help.sum)}</p>` : ""}<p>${esc(help.says)}</p>` : "",
+      help && (wide || !(notice || stopped || some.length)) ? `<p class="where">${esc(where)}</p><h3 class="syntax">${esc(help.syntax)}</h3>${help.sum ? `<p class="sum">${esc(help.sum)}</p>` : ""}<p>${esc(help.says)}</p>` : "",
     ].filter(Boolean).join("") || `<p>${t("edit.hint")}</p>`;
     const took = page.opened.changed && page.took.is ? `<table><caption>${t("edit.cycles")}</caption><tr><th scope="row">${t("edit.yours")}</th><td>${num(page.took.is)}</td></tr><tr><th scope="row">${t("edit.originals")}</th><td>${page.took.was ? num(page.took.was) : "…"}</td></tr></table>` : "";
     const html = `<div class="draws"><h3>${t("edit.draws")}</h3><canvas role="img" aria-label="${t("edit.draws")}"></canvas>${took}</div><div class="says">${says}</div><footer><button class="quiet" data-all>${t("refs.isa", { n: INSTRUCTIONS.length })}</button></footer>`;
@@ -272,7 +267,7 @@ export function editorPart(page) {
   const v0 = () => (S.view && !S.pick ? { pixel: S.pixel } : {});
 
   /** For screen readers, once one stops typing. */
-  const editorSays = () => { const { errors } = checked(shown(), textNow(shown())); return notice || (errors.length ? `${tn("edit.mistakes", errors.length)}. ${told(errors[0], shown())}` : ""); };
+  const editorSays = () => { const { errors } = checked(shown(), textNow(shown())); return notice || (errors.length ? `${tn("edit.mistakes", errors.length)}. ${t("edit.line", { line: errors[0].line })}: ${told(errors[0], shown())}` : ""); };
 
   $("aid").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");

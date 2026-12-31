@@ -13,6 +13,7 @@ import { INSTRUCTIONS } from "../gpu/isa.js";
  * @property {Int32Array} words
  * @property {string[]} args
  * @property {string[]} code       each instruction's line of source
+ * @property {Record<string, number>} labels  the names of places to jump to, each with the instruction that it stands before
  * @property {{of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}} plain  the part that each
  *   instruction belongs to, from 1, or 0 if it stands before the first; and the parts' comments, where the program brings its own
  */
@@ -89,7 +90,7 @@ export function check(text, name, args) {
   // an argument that is gone is wrong once, not again at each place that reads it
   const gone = new Set(errors.filter((e) => e.code === "missing-argument").map((e) => e.text));
   const told = errors.filter((e) => !(e.code === "bad-argument" && gone.has(/\[\s*(\w+)\s*\]/.exec(e.text)?.[1] ?? ""))).sort((a, b) => a.line - b.line);
-  return { words: p.words, args: p.args, lines: p.lines, code: Array.from(p.lines, (n) => rows[n - 1].trim()), plain: partsIn(rows, p.lines), errors: told, warnings: p.warnings };
+  return { words: p.words, args: p.args, labels: p.labels, lines: p.lines, code: Array.from(p.lines, (n) => rows[n - 1].trim()), plain: partsIn(rows, p.lines), errors: told, warnings: p.warnings };
 }
 
 /** @typedef {{line: number, column: number, length: number}} Place  a line from 1, a column from 0 */

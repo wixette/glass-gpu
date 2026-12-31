@@ -88,7 +88,7 @@ A term is the same in every text of a language. Where a word looks odd, the reas
 | `core.if`, `core.then`, `core.else` | Before the three numbers of an instruction that chooses: "if r9, then r7, else r8" |
 | `core.jumps` | Does the program jump to another line? The answer is `core.yes` or `core.no` |
 | `chip.waiting` | `{stage}` is what the threads are for: "Pixels: 576 threads wait" |
-| `code.*`, `{what}` | "Line 5" |
+| `code.*`, `{what}` | "Instruction 5". An instruction is the machine's, numbered from 0; a line is one of the text in the Program view, numbered from 1. Never use one word for the other |
 | `setup.what*` | The button in the top bar. `{program}` is a `program.*.short`, `{gpu}` is Tiny, Standard or Big. Both are put in as they are, so write the sentence so that no ending has to change. `setup.whatShort` is for a phone |
 | `launch.other` | The name of a stage that has none |
 | `region.triangles.trail` | The triangle that covers the selected pixel. Lesson 4 tells the reader to select these words |

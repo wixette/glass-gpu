@@ -65,6 +65,7 @@ const FILES = [
   "js/ui/fade.js",
   "js/ui/frozen.js",
   "js/ui/help.js",
+  "js/ui/ink.js",
   "js/ui/laptop.js",
   "js/ui/lessons.js",
   "js/ui/link.js",

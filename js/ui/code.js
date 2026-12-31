@@ -18,6 +18,7 @@
 // or unfolds; on an instruction it goes later, Shift+Enter earlier; Escape takes the mark away.
 
 import { t } from "../l10n/l10n.js";
+import { colored, esc } from "./ink.js";
 import { paintState } from "./paint.js";
 
 /**
@@ -26,6 +27,7 @@ import { paintState } from "./paint.js";
  * @property {string} title
  * @property {boolean} [alone]   the core has room for one thread only, so there is no need to say which warp
  * @property {string[]} rows     the instructions
+ * @property {Record<string, number>} labels  the names of places to jump to, each with the instruction that it stands before
  * @property {{text: string, from: number, to: number, folded: boolean}[]} parts  their comments, each with its first and last instruction; none if the kernel has no comments
  * @property {{row: number, state: number}[]} warps  each warp of the core: the row it is at (-1 if none) and its state
  * @property {number} selected   the selected warp, inside the core
@@ -45,13 +47,10 @@ import { paintState } from "./paint.js";
 /** The width of a warp's mark. Eight of them stand closer, to leave room for the code. @param {number} warps */
 const markOf = (warps) => (warps > 4 ? 9 : 12);
 
-/** @param {string} s */
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 /**
  * @param {HTMLElement} root  the panel: a header with the title and the button that folds all, the list, and the line under it
  * @param {CodeActs} acts
- * @param {{open: string, folded: string}} arrows  the icons beside a comment
+ * @param {{open: string, folded: string, foldAll: string, unfoldAll: string}} arrows  the icons beside a comment, and on the button for all of them
  */
 export function codePanel(root, acts, arrows) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (root.querySelector(s));
@@ -77,6 +76,9 @@ export function codePanel(root, acts, arrows) {
     if (top < list.scrollTop + pad) list.scrollTop = Math.max(0, top - pad);
     else if (bottom > list.scrollTop + list.clientHeight - pad) list.scrollTop = bottom - list.clientHeight + pad;
   }
+  // while the panel is hidden, nothing can be scrolled: the selected warp's line comes into view when it is shown
+  let height = 0;
+  new ResizeObserver(() => { if (!height && list.clientHeight && lastLine >= 0) keep(lastLine); height = list.clientHeight; }).observe(list);
 
   /** @param {number} part @param {boolean} folded */
   function fold(part, folded) { cursor = part; acts.fold(part, folded); }
@@ -127,12 +129,15 @@ export function codePanel(root, acts, arrows) {
   function write(m) {
     const margin = `<span class="w" style="width:${m.warps.length * markOf(m.warps.length)}px"></span>`;
     list.classList.toggle("tight", m.warps.length > 4);
+    // a label stands over its instruction, and has no number, since it is none
+    /** @type {Map<number, string[]>} */ const labels = new Map();
+    for (const [name, r] of Object.entries(m.labels)) labels.set(r, [...(labels.get(r) ?? []), name]);
     const html = m.rows.map((s, r) => {
-      const [ins, note] = s.split(/\s*;\s*/, 2), n = m.parts.findIndex((p) => p.from === r), p = m.parts[n];
+      const [line, note] = s.split(/\s*;\s*/, 2), ins = line.replace(/^\s*[A-Za-z_]\w*\s*:\s*/, ""), over = (labels.get(r) ?? []).map((name) => `<b class="label name">${esc(name)}:</b>`).reverse().join(""), n = m.parts.findIndex((p) => p.from === r), p = m.parts[n];
       // "⋯" stays on the line of the last word, or of the last signs where words have no space between them
       const start = p ? p.text.replace(/(?:[^\s\u2e80-\u9fff\uff00-\uffef]+|\S{2})$/, "") : "";
       const comment = p ? `<li role="treeitem" aria-level="1" id="code-part-${n}" class="note" data-part="${n}">${margin}<span class="n"></span><span class="f">${arrows.open}${arrows.folded}</span><span class="s">${esc(start)}<span class="last">${esc(p.text.slice(start.length))}<b title="${esc(p.from === p.to ? t("code.line", { n: p.from }) : t("code.lines", { from: p.from, to: p.to }))}">⋯</b></span></span></li>` : "";
-      return `${comment}<li role="treeitem" aria-level="${m.parts.length ? 2 : 1}" id="code-${r}" data-row="${r}">${margin}<span class="n">${r}</span><span class="f"></span><span class="s"><code>${esc(ins)}</code>${note ? `<em>${esc(note)}</em>` : ""}</span></li>`;
+      return `${comment}<li role="treeitem" aria-level="${m.parts.length ? 2 : 1}" id="code-${r}" data-row="${r}">${margin}<span class="n">${r}</span><span class="f"></span><span class="s"><code>${colored(ins)}</code>${note ? `<em>${esc(note)}</em>` : ""}${over}</span></li>`;
     });
     list.innerHTML = html.join("");
     lines = /** @type {HTMLElement[]} */ ([...list.children]);
@@ -155,7 +160,8 @@ export function codePanel(root, acts, arrows) {
     });
     title.textContent = m.title;
     all.hidden = !m.parts.length;
-    all.textContent = t(m.parts.every((p) => p.folded) ? "code.unfold" : "code.fold");
+    const allFolded = m.parts.every((p) => p.folded), does = t(allFolded ? "code.unfold" : "code.fold");
+    if (all.title !== does) { all.innerHTML = allFolded ? arrows.unfoldAll : arrows.foldAll; all.title = does; all.setAttribute("aria-label", does); }
     if (warpCount !== m.warps.length) {
       warpCount = m.warps.length;
       nums.style.width = `${warpCount * markOf(warpCount)}px`;

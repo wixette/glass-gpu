@@ -35,7 +35,7 @@ async function main() {
     // each instruction's line of source, for the core view
     const lines = source.split(/\r?\n/);
     sources[name] = source;
-    return [name, { words: p.words, args: p.args, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
+    return [name, { words: p.words, args: p.args, labels: p.labels, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
   })));
   const client = createClient(await startWorker(pkg.version));
   // what runs on which GPU, as the address names it (U14)
