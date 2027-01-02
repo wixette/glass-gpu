@@ -11,7 +11,7 @@ import { openBrowser, sleep } from "./headless.mjs";
 /** What a link has to bring back. */
 const STATE = `(() => {
   const S = glassGpu.state, r = document.documentElement.style, live = S.live;
-  return { what: document.querySelector("#setup .txt").textContent, level: S.level, live, tab: S.tab, tall: S.tall, more: S.more, folded: S.folds.all, pane: S.pane, speed: S.speed, mark: S.mark, dockw: r.getPropertyValue("--dock-w"), dockh: r.getPropertyValue("--dock-h"),
+  return { what: ["pick", "setup"].map((id) => [...document.querySelectorAll("#" + id + " .txt")].map((e) => e.textContent).join("").trim()).join(" · "), level: S.level, live, tab: S.tab, tall: S.tall, more: S.more, folded: S.folds.all, pane: S.pane, speed: S.speed, mark: S.mark, dockw: r.getPropertyValue("--dock-w"), dockh: r.getPropertyValue("--dock-h"),
     cycle: live ? 0 : S.cycle, end: live ? 0 : S.view.end, clock: live ? "" : document.getElementById("clock").textContent, lesson: document.querySelector("#sheet .lesson .which")?.textContent ?? "" };
 })()`;
 const click = (/** @type {string} */ q) => `document.querySelector(${JSON.stringify(q)}).click()`;
@@ -28,8 +28,8 @@ const CASES = [
   ["a core, its program folded", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#code .all")]],
   ["the largest GPU, the cube", [1366, 700], `?${BIG}`, [freeze, level("chip"), seek(0.5), key("edge", "ArrowLeft")]],
   ["the largest GPU, the network", [1366, 700], `?run=network&${BIG}`, [freeze, level("core"), seek(0.7)]],
-  ["a picture of one's own, in the core", [1366, 700], "?run=own&example=ball&gpu=standard", [freeze, level("core"), seek(0.4)]],
-  ["a picture of one's own, its program", [1366, 700], "?run=own&example=ripples&gpu=tiny", [level("program")]],
+  ["a program with one kernel, in the core", [1366, 700], "?run=ball&gpu=standard", [freeze, level("core"), seek(0.4)]],
+  ["a program with one kernel, its text", [1366, 700], "?run=ripples&gpu=tiny", [level("program")]],
   ["the slowest GPU, the network", [1366, 700], `?run=network&${SLOW}`, [freeze, level("core"), seek(0.9), click("#more")]],
   ["a phone, the dock lifted, a core's program", [390, 664], "", [freeze, level("core"), click("#panes [data-v=code]"), key("edge", "Enter")]],
   ["a small window, the dock lower", [768, 950], "?run=network", [freeze, level("picture"), key("edge", "ArrowDown"), key("edge", "ArrowDown")]],
@@ -215,7 +215,7 @@ async function lessons(own, more) {
   try {
     await b.load("");
     const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await calm(); };
-    const mine = `(() => { const S = glassGpu.state; return [document.querySelector("#setup .txt").textContent, location.search, S.speed, S.folds.all, S.pane, S.more]; })()`, runs = async () => (await b.evaluate(mine)).slice(0, 2);
+    const mine = `(() => { const S = glassGpu.state; return [["pick", "setup"].map((id) => [...document.querySelectorAll("#" + id + " .txt")].map((e) => e.textContent).join("").trim()).join(" · "), location.search, S.speed, S.folds.all, S.pane, S.more]; })()`, runs = async () => (await b.evaluate(mine)).slice(0, 2);
     const enter = (/** @type {number} */ n) => [tab("lessons"), click(`#sheet [data-do=lesson][data-n='${n}']`)], out = click("#sheet [data-do=list]");
     await open(own);
     await act(speed);
@@ -232,15 +232,15 @@ async function lessons(own, more) {
     if (b.errors.length) say("no errors", b.errors, []);
     if (!more) return;
     await act(...enter(1));
-    say("in the lesson its own GPU is named", await runs(), ["Cube on a simple processor", "?run=network&gpu=big&warps=2"]);
+    say("in the lesson its own GPU is named", await runs(), ["Turning cube · Simple processor", "?run=network&gpu=big&warps=2"]);
     await act(tab("start"));
     say("and can't be changed from Get started", await b.evaluate(`document.querySelector("#sheet [data-do=choose]").disabled`), true);
     await b.send("Page.reload"); await sleep(300); await calm();
-    say("a refresh in a lesson brings the reader's own GPU", await runs(), ["Network on the Big GPU, changed", "?run=network&gpu=big&warps=2"]);
+    say("a refresh in a lesson brings the reader's own GPU", await runs(), ["Neural network · Big GPU, changed", "?run=network&gpu=big&warps=2"]);
     await act(...enter(1), `location.hash = "#view=core&picture=1&cycle=900&thread=7&speed=30"`);
-    say("a link followed in a lesson opens on the reader's own GPU too", [...(await runs()), ...(await b.evaluate(`[${S}.level, ${S}.cycle, ${S}.speed]`))], ["Network on the Big GPU, changed", "?run=network&gpu=big&warps=2", "core", 900, 30]);
+    say("a link followed in a lesson opens on the reader's own GPU too", [...(await runs()), ...(await b.evaluate(`[${S}.level, ${S}.cycle, ${S}.speed]`))], ["Neural network · Big GPU, changed", "?run=network&gpu=big&warps=2", "core", 900, 30]);
     await open("?run=cube&gpu=standard&cores=1&lanes=1&warps=1");
-    say("the same GPU chosen by hand is named as in the dialog", (await runs())[0], "Cube on the Standard GPU, changed");
+    say("the same GPU chosen by hand is named as in the dialog", (await runs())[0], "Turning cube · Standard GPU, changed");
     if (b.errors.length) say("no errors", b.errors, []);
   } finally { await b.close(); }
 }
@@ -259,7 +259,7 @@ async function reset() {
     await act(click("#gpuDialog [value=cancel]"));
     say("Cancel leaves the GPU as it was", await b.evaluate(query), own);
     await act(dialog, click("#set-lanes"), click("#set-lanes-list [data-value='16']"), press, click("#gpuDialog .go")); await sleep(800);
-    say("Run applies it", [await b.evaluate(query), await b.evaluate(`document.querySelector("#setup .txt").textContent`)], ["?run=cube&gpu=standard", "Cube on the Standard GPU"]);
+    say("Run applies it", [await b.evaluate(query), await b.evaluate(`document.querySelector("#setup .txt").textContent`)], ["?run=cube&gpu=standard", "Standard GPU"]);
     await act(dialog);
     say("a GPU as it is has nothing to reset", await b.evaluate(button), ["Reset to Standard", true]);
     await act(click("#gpuDialog [value=big]"), click("#set-cores"), click("#set-cores-list [data-value='1']"));

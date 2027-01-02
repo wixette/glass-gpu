@@ -103,7 +103,7 @@ export function runPart(page) {
     S.freezing = false;
     if (!result) return;
     shown(result);
-    S.view = frozenFrame(page.config, result, page.workload, page.params);
+    S.view = frozenFrame(page.config, result, page.workload, page.params, page.opened.changed);
     timings.freeze.push(performance.now() - began);
     S.cycle = S.view.end - 1; S.fresh = true;
     const { failure } = S.view;
@@ -149,6 +149,9 @@ export function runPart(page) {
     else page.drawView();
   }
 
+  /** Is it the program that runs already, on whatever GPU? @param {import("../../run/gpu.js").Choice} c */
+  const sameProgram = (c) => c.runs === page.choice.runs && c.mine === page.choice.mine;
+
   /** What the page shows by itself, but beginning with a later picture: what differs, and what it is then opened as. @param {number} n */
   function from(n) {
     const { workload: own, params: its } = RUNS[page.chosen.runs ?? "cube"], /** @type {import("../frozen.js").Described} */ w = own;
@@ -165,9 +168,9 @@ export function runPart(page) {
    */
   async function change(next, again = false) {
     if (S.freezing || page.opening) return;
-    const same = next.runs === page.choice.runs, frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
+    const same = sameProgram(next), frozen = !S.live, frame = S.shown?.frame ?? 0, { cycle, fresh } = S;
     const on = again && page.workload.watch ? from(0) : page.opened.free ? from(page.opened.base + frame) : { p: page.workload.from ? page.workload.from(frame, page.params) : {}, as: { ...page.opened, key: `${page.opened.key} from ${frame}` } };
-    await openOn(next, same ? on.p : {}, same ? { ...on.as, original: page.opened.original } : undefined);
+    await openOn(next, same ? on.p : {}, same ? on.as : undefined);
     if (!same && (S.level === "chip" || S.level === "core")) S.level = "laptop";
     const r = await client.run();
     S.freezing = false;
@@ -181,19 +184,20 @@ export function runPart(page) {
   async function openOn(next, p = {}, as) {
     page.wanted = null;
     await page.setting;
+    page.keepMine();
     S.live = false; S.playing = false; S.view = null; S.machine = null; S.pick = null; S.other = null; S.mark = null; S.freezing = true; S.note = false;
     client.stop();
     $("status").textContent = t("status.changing");
-    // the learner's own programs, but not in a lesson, nor for a link to a moment
-    const changed = page.useOwn(next, !page.player.step && !as?.original), { was, limit } = changed ? await page.limitOf(next, p) : { was: 0, limit: undefined };
+    // the kernels that the learner has changed, if it is a program of their own: a lesson's choice never is
+    const changed = page.useOwn(next), { was, limit } = changed.length ? await page.limitOf(next, p) : { was: 0, limit: undefined };
     page.took = { frame: 0, is: 0, was };
     const now = await reopen(next, p, limit);
     // the picture and the network of what ran before are over
     S.learned = null;
-    if (next.runs !== page.choice.runs) S.shown = null;
+    if (!sameProgram(next)) S.shown = null;
     page.config = now.config; page.params = now.params; page.choice = next;
     page.workload = RUNS[page.choice.runs ?? "cube"].workload;
-    page.opened = { ...(as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 }), changed };
+    page.opened = { ...(as ?? { key: keyOf(next, p), free: !Object.keys(p).length, base: 0 }), ...(changed.length && { changed }) };
     page.given = givenPoints(page.workload, page.params);
     // the address names the reader's own choice, never a lesson's (U67)
     if (!page.player.step) {

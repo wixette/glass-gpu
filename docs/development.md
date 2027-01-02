@@ -35,11 +35,11 @@ Other languages need more room than English. The layout tools below try the page
 
 All of these start the installed Chrome without a window, through `tools/headless.mjs`, each with a profile of its own in the temporary folder. It goes away with the script, also when that fails or is stopped: a Chrome left behind can keep one's own from opening. If a script is killed outright, a small watcher process does it. `pgrep -fl glass-gpu-headless-` lists any that run.
 
-`node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level, in every language and with long words, with the cube, with the neural network and with a picture of one's own, in about a minute for two languages. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
+`node tools/try-layout.mjs [folder]` resizes the page through 30 windows, from a small phone to a wide screen, at every level, in every language and with long words, with the cube, with the neural network and with a program of one's own that has the longest name, in about a minute for two languages. It checks what [principle P13](ui-design.md#p13-everything-stands-on-an-edge) asks: that no part moves between levels, that the panel stands on its edge, and that nothing is cut off. It saves a screenshot of each window that fails. Run it after every change to `css/style.css`.
 
 `node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.
 
-`node tools/try-editor.mjs [parts] [folder]` writes in the Program view as a reader would: a change, a mistake, undo, the clipboard, the original again; what stays after a refresh, a link and a lesson; strange programs, also one that never ends, in every view; the network; and a phone. It takes about 20 seconds.
+`node tools/try-editor.mjs [parts] [folder]` writes in the Program view as a reader would: a change, a mistake, undo, the clipboard, the original again; what stays after a refresh, a link and a lesson; strange programs, also one that never ends, in every view; the network; programs of one's own, their names, and the two dialogs; and a phone. It takes about 20 seconds.
 
 `node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, a picture too long to be recorded whole, programs that stop with an error, files that don't come, and an engine that fails. The page must say what is so, and never stand still without a word. It takes about 20 seconds, and GitHub runs it too.
 
@@ -54,7 +54,7 @@ Playing every lesson at every size takes minutes, so not every change gets every
 | Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
 | The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
 | What is recorded, what the page asks the Worker, or how it starts | `try-faults.mjs` |
-| The Program view, or the assembler | `try-editor.mjs` |
+| The Program view, the dialog of the programs, or the assembler | `try-editor.mjs` |
 | The lanes' colors or the playing changed | `try-flashes.mjs` |
 | Links, what the browser keeps, Back and Forward, what a lesson leaves behind, or the GPU dialog | `try-links.mjs` |
 | The list of files or `sw.js` changed | `try-offline.mjs` |

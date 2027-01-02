@@ -1,4 +1,4 @@
-; Your own picture: one thread per pixel.
+; A ball that goes around: one thread per pixel.
 .args width, height, image, time
 ;@ 1
         GET   r1, %index

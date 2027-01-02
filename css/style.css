@@ -95,10 +95,13 @@ button.invite:hover:enabled { background: rgba(255, 178, 36, .2); }
 /* ---- top bar and status line ---- */
 .top { display: flex; align-items: center; gap: 8px; padding: 0 var(--gap) 0 16px; min-width: 0; }
 .name { flex: none; } .name img { display: block; height: 28px; } .name .mark { display: none; }
-#setup { min-width: 0; flex: 0 1 auto; border-color: var(--line); background: var(--panel); }
-#setup:hover:enabled { background: var(--control); border-color: var(--edge); }
-#setup .icon { width: 18px; height: 18px; color: var(--text2); }
-#setup .txt { overflow: hidden; text-overflow: ellipsis; }
+/* two buttons beside it need the room more than its letters do */
+@media (max-width: 899px) { .name .full { display: none; } .name .mark { display: block; } }
+/* which program runs, and on which GPU (U81): where there is little room, the program's name is cut off, and never whose it is */
+.opens { min-width: 0; flex: 0 1 auto; border-color: var(--line); background: var(--panel); gap: 4px; }
+.opens:hover:enabled { background: var(--control); border-color: var(--edge); }
+.opens .icon { width: 18px; height: 18px; color: var(--text2); } .opens i { flex: none; margin-right: -4px; }
+.opens .txt { overflow: hidden; text-overflow: ellipsis; white-space: pre; } .opens .whose { flex: none; margin-left: -4px; } #setup { flex: none; } /* a long name gives way, and the GPU doesn't */
 /* Share, the language and About stand side by side, or fold into a menu in a narrow window (U50) */
 .menu-box { position: relative; flex: none; }
 .menu { display: flex; align-items: center; gap: 4px; }
@@ -320,7 +323,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #edits { display: flex; gap: 4px; flex: none; } #edits .icon { width: 18px; height: 18px; } #edits i + i, #edits .done i:first-child { display: none; } #edits .done i + i { display: inline-flex; }
 /* the panel: the picture, and what is wrong or what an instruction does */
 #aid { overflow: hidden; } #aid :is(.draws, footer) { flex: none; } #aid h3 { margin: 0 0 8px; }
-#aid .draws { padding: 12px 16px 0; } #aid canvas { height: clamp(96px, 34cqh, 62cqw); border-radius: var(--r1); background: var(--well); }
+#aid .draws { padding: 12px 16px 0; } #aid .whose { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; margin-bottom: 8px; } #aid .whose h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #aid .whose p { grid-column: 1 / -1; margin: 0; font-size: var(--t2); } #aid .whose button { width: 28px; height: 28px; padding: 0; } #aid .whose button:last-of-type { margin-right: -6px; } #aid .whose .icon { width: 18px; height: 18px; } #aid canvas { height: clamp(96px, 34cqh, 62cqw); border-radius: var(--r1); background: var(--well); }
 #aid table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--t2); color: var(--text2); } #aid caption, #aid th { text-align: left; font-weight: 400; } #aid caption { color: var(--text3); } #aid td { text-align: right; color: var(--text); }
 #aid .says { flex: 1 1 0; min-height: 0; overflow: hidden auto; padding: 16px; } #aid p { margin: 0 0 8px; color: var(--text2); } #aid .notice { color: var(--text); }
 #aid .where { margin-bottom: 4px; font-size: var(--t2); color: var(--text3); }
@@ -330,7 +333,7 @@ main > *, .machine > * { min-width: 0; min-height: 0; }
 #aid .bad, #aid .bad b { color: var(--mistake); } #aid .bad span { color: var(--text); } #aid p.bad { color: var(--text); padding-left: 10px; border-left: 2px solid var(--mistake); }
 #aid footer { padding: 0 8px 12px; } #aid footer button { color: var(--amber-text); }
 #aid button + .syntax { margin-top: 16px; }
-@container side (max-height: 339px) { #aid .draws :is(h3, canvas) { display: none; } #aid .draws table { margin-top: 0; } } /* the rail has the picture too */
+@container side (max-height: 339px) { #aid .draws canvas { display: none; } #aid .draws table { margin-top: 0; } } /* the rail has the picture too */
 /* a narrow view: the panel is a line or two under the program */
 .hasfoot .stage { grid: "bar" var(--bar-h) "view" minmax(0, 1fr) "side" auto / minmax(0, 1fr); }
 .hasfoot #aid { container-type: normal; border-left: 0; border-top: 1px solid var(--line); height: 58px; font-size: var(--t2); }
@@ -526,6 +529,17 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .choice:has(:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px; }
 .choice input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--text3); border-radius: 50%; outline: none; cursor: inherit; }
 .choice input:checked { border: 5px solid #fff; }
+/* a picture for each program (U81); on a phone, a row for each */
+#pickDialog { width: min(680px, calc(100vw - 24px)); } #pickDialog form { padding-bottom: 20px; } #pickDialog h3 { margin: 16px 0 8px; font-size: var(--t2); color: var(--text2); } #pickDialog .dhead + h3 { margin-top: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.tile { display: block; height: auto; min-width: 0; padding: 0 0 7px; border: 1px solid var(--line); background: none; text-align: left; overflow: hidden; }
+.tile :is(b, span) { display: block; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; } .tile b { padding-top: 7px; font-weight: 600; font-size: var(--t2); line-height: 18px; } .tile span { color: var(--text2); font-size: var(--t1); line-height: 16px; }
+.tile i { display: grid; place-items: center; aspect-ratio: 48 / 30; background: var(--well); } .tile canvas { image-rendering: pixelated; } .tile .icon { width: 28px; height: 28px; color: var(--text3); }
+.tile[aria-current] { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+@media (max-width: 519px) { .tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; } .tile { display: grid; grid-template: 1fr 1fr / 77px minmax(0, 1fr); padding: 0; } .tile i { grid-row: 1 / 3; } .tile b { align-self: end; padding-top: 0; } .tile span { align-self: start; } }
+#gpuDialog { width: min(620px, calc(100vw - 24px)); } #gpuDialog .choice { align-content: start; } #gpuDialog .three { padding-top: 4px; }
+input.text { width: 100%; height: 40px; margin: 4px 0 16px; padding: 0 12px; font: inherit; color: var(--text); background: var(--well); border: 1px solid var(--edge); border-radius: var(--r2); -webkit-user-select: text; user-select: text; }
+.danger { background: var(--mistake); color: #16100f; font-weight: 600; } .danger:hover:enabled { background: var(--mistake); filter: brightness(1.1); } dialog .buttons .away { margin-right: auto; }
 @media (min-width: 520px) { dialog .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; } dialog .three .choice { margin: 0; } }
 /* a text with a button beside it, or under it where the text would become narrow */
 .beside { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-bottom: 12px; }
@@ -594,7 +608,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (max-width: 599px) and (orientation: portrait), (max-width: 599px) and (min-height: 521px) {
   :root { --h: 36px; --top-h: 46px; --bar-h: 38px; --gap: 6px; --dock-h: 222px; --stage-min: 186px; --side: 50%; --timeline-h: 38px; --t5: 18px; --rail-h: 61px; --player-h: calc(var(--h) + var(--timeline-h) + 25px); }
   .more { --player-h: calc(var(--h) + var(--timeline-h) + var(--closeup-h, 74px) + 33px); }
-  .viewbar { --h: 32px; } #setup .icon { display: none; }
+  .viewbar { --h: 32px; } .opens { padding: 0 8px 0 10px; }
   .top { padding: 0 4px 0 12px; gap: 6px; } .name .full { display: none; } .name .mark { display: block; }
   .machine { grid: "rail" auto "stage" minmax(0, 1fr) "player" auto / minmax(0, 1fr); }
   .rail { container-type: normal; flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
@@ -615,7 +629,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .turn { padding: 8px 10px; } .act, .options { margin-top: 6px; gap: 6px; } .turn .options button { padding: 6px 12px; } .points { gap: 6px; margin-bottom: 8px; }
 }
 
-@media (max-width: 389px) and (orientation: portrait) { #lower { padding: 0 8px; } #lower .short { display: none; } #setup { font-size: var(--t2); padding: 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
+@media (max-width: 389px) and (orientation: portrait) { #lower { padding: 0 8px; } #lower .short { display: none; } .opens { font-size: var(--t2); padding: 0 6px 0 8px; } .viewbar .switch button { padding: 0 6px; } #steps button { padding: 0 8px; } }
 
 /* a phone on its side: everything stays, each part as low as it can be */
 @media (max-height: 520px) and (orientation: landscape) {

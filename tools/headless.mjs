@@ -150,7 +150,8 @@ export async function openBrowser({ width, height, answer, keep }) {
       chrome.kill();
       await gone;
       server.close();
-      rmSync(profile, { recursive: true, force: true });
+      // Chrome's helpers may write there a moment longer than Chrome itself
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       watcher.stdin.end();
     },
   };

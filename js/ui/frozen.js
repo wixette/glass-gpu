@@ -53,8 +53,9 @@ export const NEAREST = [STATE.issued, STATE.full, STATE.ready, STATE.result, STA
  * @param {{cycles: number, recording: Recording, watched?: {before: Int32Array, after: Int32Array} | null, failure?: import("../run/session.js").FrameResult["failure"]}} result  from the session's `freeze`
  * @param {Described} workload
  * @param {object} params  the workload's
+ * @param {readonly string[]} [rewritten]  the kernels that somebody has changed: what their threads were made from is what they really read (U80)
  */
-export function frozenFrame(config, { recording, watched, failure = null }, workload, params) {
+export function frozenFrame(config, { recording, watched, failure = null }, workload, params, rewritten = []) {
   const trace = createTrace(config, recording), { first, end } = trace, { cores, warps } = config;
   const threads = trace.launches.map((_, l) => trace.threadsOf(l));
   const stores = trace.launches.map((_, l) => trace.storesOf(l));
@@ -108,6 +109,20 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
   const image = [...held.values()].find((h) => h.region.kind === "image");
   /** For each region that says what its records are made from, which record. */
   const from = new Map([...held.values()].map((h) => [h.region.name, workload.madeFrom?.(h.region.name, read, params) ?? null]));
+
+  /** The addresses that a thread read, as far as they were recorded. @type {{of: string, addresses: Set<number>}} */ let reads = { of: "", addresses: new Set() };
+  /** @param {Thread} th */
+  function readBy({ launch, thread: who }) {
+    const of = `${launch} ${who}`;
+    if (reads.of === of) return reads.addresses;
+    const { requests: q, accesses } = recording, { start, end: over } = trace.launches[launch], addresses = new Set();
+    for (let r = lowerBound(q.queued, start); r < q.queued.length && q.queued[r] < over; r++) {
+      if (q.store[r]) continue;
+      for (let a = q.access[r], to = r + 1 < q.access.length ? q.access[r + 1] : accesses.thread.length; a < to; a++) if (accesses.thread[a] === who) addresses.add(accesses.address[a]);
+    }
+    reads = { of, addresses };
+    return addresses;
+  }
 
   // what each core did in each cycle
   const coreStates = new Uint8Array((end - first) * cores);
@@ -324,12 +339,23 @@ export function frozenFrame(config, { recording, watched, failure = null }, work
         steps.push({ held: now, records, threads: /** @type {Thread[]} */ (records.map((r) => now.thread(r)).filter(Boolean)) });
         const { region } = now;
         if (region.kind === "image" && region.from) {
-          const made = from.get(region.name), r = made ? made[records[0]] : -1;
+          const made = from.get(region.name), r = made ? made[records[0]] : -1, source = held.get(region.from);
+          if (source && rewritten.includes(region.by)) {
+            // what the original would have made it from says nothing here, unless this thread read it too
+            const { address, count, stride } = source.region, th = now.thread(records[0]), read = th ? readBy(th) : new Set();
+            if (r < 0 ? ![...read].some((a) => a >= address && a < address + count * stride) : !read.has(address + r * stride + (region.uses ?? 0))) break;
+          }
           if (r < 0) { none = region.from; break; }
-          h = held.get(region.from); records = [r];
+          h = source; records = [r];
         } else if (region.kind === "triangles" && records.length === 1) {
+          const source = held.get(region.corners), th = now.thread(records[0]);
           records = cornersOf(now, records[0]);
-          h = held.get(region.corners);
+          if (source && rewritten.includes(region.by)) {
+            const { address, stride } = source.region, read = th ? readBy(th) : new Set();
+            records = records.filter((c) => Array.from({ length: stride }, (_, w) => address + c * stride + w).some((a) => read.has(a)));
+            if (!records.length) break;
+          }
+          h = source;
         } else break;
       }
       return { steps, none };

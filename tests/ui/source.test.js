@@ -74,6 +74,6 @@ test("a text from another editor gets the page's line ends and blanks", () => {
 
 test("what the browser kept is read as far as it makes sense", () => {
   const kept = { raster: { text: "a", ran: "b" }, vertex: { text: 3 }, triangle: { text: "c", ran: 5 }, other: { text: "d" } };
-  assert.deepEqual(readOwn(JSON.stringify(kept), ["raster", "vertex", "triangle"]), { raster: { text: "a", ran: "b" }, triangle: { text: "c" } });
-  for (const s of [null, "", "{", "null", "[]", '"x"', JSON.stringify({ raster: { text: "x".repeat(LONGEST + 1) } })]) assert.deepEqual(readOwn(s, ["raster"]), {});
+  assert.deepEqual(readOwn(kept, ["raster", "vertex", "triangle"]), { raster: { text: "a", ran: "b" }, triangle: { text: "c" } });
+  for (const s of [null, undefined, "", [], "x", 5, { raster: 5 }, { raster: { text: "x".repeat(LONGEST + 1) } }]) assert.deepEqual(readOwn(s, ["raster"]), {});
 });

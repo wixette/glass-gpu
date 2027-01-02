@@ -137,11 +137,9 @@ export const LONGEST = 200_000;
  * `ran`, the original is what runs.
  * @typedef {{text: string, ran?: string}} Own
  */
-/** What the browser kept, as far as it can be read. @param {string | null} kept @param {readonly string[]} kernels @returns {Record<string, Own>} */
-export function readOwn(kept, kernels) {
+/** The changed kernels of a program that the browser kept, as far as they can be read. @param {any} all @param {readonly string[]} kernels @returns {Record<string, Own>} */
+export function readOwn(all, kernels) {
   /** @type {Record<string, Own>} */ const out = {};
-  let all;
-  try { all = JSON.parse(kept ?? "{}"); } catch { return out; }
   if (!all || typeof all !== "object") return out;
   for (const k of kernels) {
     const o = Object.hasOwn(all, k) ? all[k] : null, fits = (/** @type {unknown} */ s) => typeof s === "string" && s.length <= LONGEST;

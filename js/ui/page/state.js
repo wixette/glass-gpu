@@ -88,13 +88,14 @@ export const createState = (middle) => ({
  * @property {import("../../run/client.js").Client} client  with the workload open
  * @property {Config} config  of the GPU that runs
  * @property {{width: number, height: number}} params  of what runs; the picture's size among them
- * @property {Record<string, {words: Int32Array, code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} programs
- *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
+ * @property {Record<string, {words: Int32Array, code: string[], labels: Record<string, number>, file?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} programs
+ *   the kernels of what runs, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
  *   What the learner has changed and run takes a kernel's place (U76): then its parts' comments are in it too
- * @property {Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} originals  the kernels as they are in the files
- * @property {Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} examples  what the kernel of one's own picture can begin with (U78); `originals` has the one that runs
+ * @property {(runs: Choice["runs"]) => Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, file?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} originals  the kernels of a built-in program as they are in the files
  * @property {Record<string, string>} sources  and the source of each file
  * @property {Choice} choice  what runs, and on which GPU; in a lesson, the step's own
+ * @property {boolean} lost  the address names a program of the reader's own that isn't in this browser
+ * @property {import("../mine.js").Programs} mine  the reader's own programs (U80)
  * @property {(choice: Choice, params: object, cycleLimit?: number) => Promise<{config: Config, params: any}>} reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
  * @property {(choice: Choice, params: object) => Promise<{config: Config, result: FrameResult & {recording: import("../../gpu/trace.js").Recording}} | null>} record  records its first frame, for a comparison
  * @property {(choice: Choice, params: object) => Promise<FrameResult | null>} measure  runs its first frame with the original programs, only to see how long it takes
@@ -111,7 +112,7 @@ export const createState = (middle) => ({
  * @property {number} MIDDLE  the pixel in its middle
  * @property {{pictures: number[], freeze: number[]}} timings  measured, for the checks of design/mvp-plan.md: pictures shown while running, and how long freezing took
  * @property {import("../frozen.js").Described} workload
- * @property {{key: string, free: boolean, base: number, original?: boolean, changed?: boolean}} opened  what the session was opened with: from the start, or going on from another GPU. It is `free` if it is what the page shows by itself; a lesson may ask for something else. `base` is how many pictures came before its first. `original` asks for the original programs, for a link to a moment (U76), and `changed` says that one of the learner's runs
+ * @property {{key: string, free: boolean, base: number, changed?: string[]}} opened  what the session was opened with: from the start, or going on from another GPU. It is `free` if it is what the page shows by itself; a lesson may ask for something else. `base` is how many pictures came before its first. `changed` names the kernels that the learner has changed, if there are any
  * @property {{frame: number, is: number, was: number}} took  how many cycles a picture took with the learner's programs, and how many it takes with the originals; 0 if that isn't known: the first picture after Run, or the frozen one
  * @property {Choice} chosen  what the reader chose to run, and on which GPU: the address names it. Leaving a lesson brings it back (U67)
  * @property {ReturnType<typeof import("../frozen.js").givenPoints>} given  the points that are on the picture from the start: what the CPU wrote
@@ -170,10 +171,12 @@ export const createState = (middle) => ({
  * @property {(dir: -1 | 1) => void} stepCycle
  *
  * editor.js
- * @property {(c: Choice, mine: boolean) => boolean} useOwn
+ * @property {(c: Choice) => string[]} useOwn  puts in `programs` what is to run, and says which kernels aren't the originals
  * @property {(c: Choice, p: object) => Promise<{was: number, limit: number | undefined}>} limitOf
- * @property {(c: Choice) => boolean} hasOwn
- * @property {() => import("../../workloads/own.js").Example} ownExample  the example that the learner's own picture began with, as it ran last (U78)
+ * @property {(c: Choice) => boolean} hasOwn  has the learner changed, and run, a kernel of what is chosen?
+ * @property {() => void} keepMine  keeps what was typed, and the picture of the program that runs
+ * @property {(c: Choice) => string} nameOf  what is chosen, by its name
+ * @property {(c: Choice) => string} whoseOf  and whose it is
  * @property {() => {changed: boolean, waiting: boolean}} textState
  * @property {(from: Level) => void} enterProgram
  * @property {(kernel: string, row: number) => void} openProgram
@@ -219,9 +222,14 @@ export const createState = (middle) => ({
  * @property {() => void} texts
  * @property {() => void} setupText
  * @property {() => void} speeds
- * @property {() => void} setup
+ * @property {() => void} pick  the dialog in which one chooses a program (U81)
+ * @property {() => void} setup  and that for the GPU
+ * @property {(m: import("../mine.js").Mine) => void} rename
+ * @property {(m: import("../mine.js").Mine) => void} remove
+ * @property {(name: string) => void} renamed  editor.js: the program that is open has another name now
+ * @property {() => Promise<void>} removed  and it is deleted
  * @property {() => void} share
- * @property {() => void} strange
+ * @property {(what?: "strange" | "gone") => void} strange
  * @property {() => void} about
  *
  * place.js

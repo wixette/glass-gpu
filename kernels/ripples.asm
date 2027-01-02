@@ -1,4 +1,4 @@
-; Your own picture: one thread per pixel.
+; Ripples that go out from the middle: one thread per pixel.
 .args width, height, image, time
 ;@ 1
         GET   r1, %index

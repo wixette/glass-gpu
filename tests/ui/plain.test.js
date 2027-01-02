@@ -6,12 +6,10 @@ import { test } from "node:test";
 import { assemble } from "../../js/gpu/asm.js";
 import en from "../../js/l10n/en.js";
 import { sentencesOf } from "../../js/ui/plain.js";
-import { mlp } from "../../js/workloads/mlp.js";
-import { EXAMPLES } from "../../js/workloads/own.js";
-import { cube } from "../../js/workloads/cube.js";
+import { RUNS, fileOf } from "../../js/run/gpu.js";
 
 test("every instruction of the kernels is in exactly one sentence, and every sentence has words", () => {
-  for (const name of [...cube.kernels, ...mlp.kernels, ...EXAMPLES]) {
+  for (const name of Object.keys(RUNS).flatMap((r) => RUNS[/** @type {import("../../js/run/gpu.js").Runs} */ (r)].workload.kernels.map((k) => fileOf(/** @type {any} */ (r), k)))) {
     const source = readFileSync(new URL(`../../kernels/${name}.asm`, import.meta.url), "utf8"), p = assemble(source, name);
     const { of, count, errors } = sentencesOf(source, p.lines);
     assert.deepEqual(errors, [], name);

@@ -78,6 +78,7 @@
         "./js/ui/laptop.js": "./js/ui/laptop.js?v=1.1.0",
         "./js/ui/lessons.js": "./js/ui/lessons.js?v=1.1.0",
         "./js/ui/link.js": "./js/ui/link.js?v=1.1.0",
+        "./js/ui/mine.js": "./js/ui/mine.js?v=1.1.0",
         "./js/ui/network.js": "./js/ui/network.js?v=1.1.0",
         "./js/ui/page.js": "./js/ui/page.js?v=1.1.0",
         "./js/ui/page/controls.js": "./js/ui/page/controls.js?v=1.1.0",
@@ -105,7 +106,7 @@
         "./js/ui/views.js": "./js/ui/views.js?v=1.1.0",
         "./js/workloads/cube.js": "./js/workloads/cube.js?v=1.1.0",
         "./js/workloads/mlp.js": "./js/workloads/mlp.js?v=1.1.0",
-        "./js/workloads/own.js": "./js/workloads/own.js?v=1.1.0",
+        "./js/workloads/picture.js": "./js/workloads/picture.js?v=1.1.0",
         "./js/workloads/regions.js": "./js/workloads/regions.js?v=1.1.0",
         "./js/workloads/screen.js": "./js/workloads/screen.js?v=1.1.0",
         "./package.json": "./package.json?v=1.1.0",
@@ -131,7 +132,8 @@
       <h1 class="name"><img class="full" src="images/logo-text.svg?v=1.1.0" alt="Glass GPU" draggable="false" /><img class="mark" src="images/logo.svg?v=1.1.0" alt="Glass GPU" draggable="false" /></h1>
       <!-- What acts on the machine is on the left, and what acts on the app on the right, as in
            the other simulators (U50). A narrow window folds the right side into a menu. -->
-      <button id="setup" aria-haspopup="dialog"><i data-icon="tune"></i><span class="txt"></span></button>
+      <button id="pick" class="opens" aria-haspopup="dialog"><span class="txt"></span><span class="txt whose"></span><i data-icon="keyboard_arrow_down"></i></button>
+      <button id="setup" class="opens" aria-haspopup="dialog"><span class="txt"></span><i data-icon="keyboard_arrow_down"></i></button>
       <span class="grow"></span>
       <div class="menu-box">
         <button class="quiet" id="menuButton" data-l10n-tip="menu" aria-expanded="false" aria-controls="menu"><i data-icon="menu"></i></button>
@@ -165,7 +167,7 @@
           <!-- every level has the same three places: this bar, the view, and a panel at its right -->
           <div class="viewbar" id="viewbar">
             <h2 id="viewTitle"></h2>
-            <!-- which program the Program view shows (U76) -->
+            <!-- which kernel the Program view shows (U76) -->
             <button id="which" class="select" aria-haspopup="listbox" aria-expanded="false" aria-controls="whiches" hidden></button>
             <ul id="whiches" class="droplist" role="listbox" popover="manual" data-l10n-label="edit.which"></ul>
             <p id="viewText"></p>
@@ -188,6 +190,7 @@
               <button data-v="registers" aria-pressed="false" data-l10n="pane.registers">Registers</button>
             </div>
             <div id="edits" role="group" data-l10n-label="edit.name" hidden>
+              <button id="rename" data-l10n-tip="mine.rename" hidden><i data-icon="edit"></i></button>
               <button id="copy" data-l10n-tip="edit.copyTip" data-l10n-label="edit.copy"><i data-icon="content_copy"></i><i data-icon="check"></i><span class="txt" data-l10n="edit.copy">Copy</span></button>
               <button id="paste" data-l10n-tip="edit.pasteTip" data-l10n-label="edit.paste"><i data-icon="content_paste"></i><span class="txt" data-l10n="edit.paste">Paste</span></button>
               <button id="original" data-l10n-tip="edit.originalTip" data-l10n-label="edit.original"><i data-icon="history"></i><span class="txt" data-l10n="edit.original">Original</span></button>
@@ -255,7 +258,9 @@
     <footer class="status"><span id="status" role="status">Starting the GPU…</span></footer>
     <dialog id="about" aria-labelledby="aboutTitle"></dialog>
     <dialog id="shareDialog" aria-labelledby="shareTitle"></dialog>
+    <dialog id="pickDialog" aria-labelledby="pickTitle"></dialog>
     <dialog id="gpuDialog" aria-labelledby="gpuTitle"></dialog>
+    <dialog id="mineDialog" aria-labelledby="mineTitle"></dialog>
     <dialog id="linkDialog" aria-labelledby="linkTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
     <!-- A file of the page that can't be loaded: no script runs then that could say so. -->

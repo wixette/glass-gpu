@@ -4,6 +4,7 @@ import { dec, num, t, tn } from "../../l10n/l10n.js";
 import { BUDGET, RUNS, costOf, costsOf } from "../../run/gpu.js";
 import { GOALS, LESSONS } from "../../teach/lessons.js";
 import { POINTS, WEIGHTS } from "../../workloads/mlp.js";
+import { esc } from "../ink.js";
 import { PARTS, cardOf, listOf, wayIn } from "../lessons.js";
 import { refsOf } from "../refs.js";
 import { paintSample } from "../views.js";
@@ -25,9 +26,10 @@ export function dockPart(page) {
   function drawDock() {
     const sheet = $("sheet");
     if (S.tab === "start") {
-      // the page says the same whatever runs; what a program does is its own to say (U56)
-      const runs = `program.${page.choice.runs ?? "cube"}`;
-      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, page.player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", page.config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${t(`${runs}.name`)}</b><br>${t(`${runs}.text`)}</p><p><button data-do="choose" aria-haspopup="dialog" ${page.player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p></div></div>`;
+      // the page says the same whatever runs; what a built-in program does is its own to say (U56), and what the
+      // reader's own does, the page can't know (U80)
+      const own = !!page.choice.mine, what = own ? t("program.yours.text") : t(`program.${page.choice.runs ?? "cube"}.text`);
+      sheet.innerHTML = `<div class="halves"><div><h2>${t("start.title")}</h2><p>${t("start.text", { pixels: PIXELS })}</p>${wayIn(LESSONS, page.player)}</div><div><h3>${t("start.try")}</h3><ol class="steps"><li>${tn("start.step1", page.config.cores)}</li><li>${t("start.step2")}</li><li>${t("start.step3")}</li><li>${t("start.step4")}</li></ol><h3>${t("start.now")}</h3><p><b>${esc(page.nameOf(page.choice))}</b><br>${own ? `${esc(page.whoseOf(page.choice))}<br>` : ""}${what}</p><p><button data-do="choose" aria-haspopup="dialog" ${page.player.step ? `disabled title="${t("lesson.gpuFixed")}"` : ""}>${t("start.choose")}</button></p></div></div>`;
     } else if (S.tab === "lessons") {
       page.cardHtml = "";
       if (page.player.step) { drawCard(); return; }

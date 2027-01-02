@@ -102,7 +102,7 @@ export const cube = {
   regions: (p) => [
     { name: "corners", kind: "points", by: "vertex", address: CUBE.screen, count: CORNERS.length, stride: 8, x: 0, y: 1 },
     { name: "triangles", kind: "triangles", by: "triangle", address: CUBE.triangles, count: TRIANGLES, stride: 16, corners: "corners", indices: CUBE.indices, shown: 0 },
-    { name: "pixels", kind: "image", by: "raster", address: CUBE.image, count: p.width * p.height, stride: 1, width: p.width, from: "triangles" },
+    { name: "pixels", kind: "image", by: "raster", address: CUBE.image, count: p.width * p.height, stride: 1, width: p.width, from: "triangles", uses: 1 },
   ],
 
   /**

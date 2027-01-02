@@ -129,7 +129,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U50 | The top bar, and what a link brings back | UI | P1 | Decided |
 | U51 | What the browser keeps | UI | P1 | Decided |
 | U52 | The browser's Back and Forward | UI | P1 | Decided |
-| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Decided |
+| U53 | The dialog for what runs, with more than two workloads | UI | P2 | Replaced by U81 |
 | U54 | Finding the way back from a dock that covers the stage | UI | P1 | Decided |
 | U55 | English that can be translated: texts that say what they are about | UI | P1 | Decided |
 | U56 | What Get started says when there are more workloads | UI | P1 | Decided |
@@ -157,7 +157,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Decided (2027-01-02): 1B, 2A, 3A |
 | U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Decided (2027-01-02): 2A; its first choice is part of U80 |
 | U80 | Whose program it is, and what it is called | UI | P1 | Decided (2027-01-02): 1A, 2A, 3A, 4B |
-| U81 | Choosing a program, and choosing a GPU | UI | P1 | Proposed; takes the place of U53 |
+| U81 | Choosing a program, and choosing a GPU | UI | P1 | Decided (2027-01-02): 1A, 2A; takes the place of U53 |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -1985,7 +1985,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U53. The dialog for what runs, with more than two workloads
 
-- **Priority:** P2 · **Status:** Decided
+- **Priority:** P2 · **Status:** Replaced by [U81](#u81-choosing-a-program-and-choosing-a-gpu) (2027-01-02), before it was built
 - **Context:** Asked by the owner (2026-12-24). The dialog has two workloads as cards, then three GPUs, then five settings. It already scrolls at 1366 × 700 and on a phone. Measured with six cards: "Which GPU" moves from 177 to 310 pixels below the dialog's top on a laptop, and from 226 to 478 of the 638 that a phone shows.
 - **Options:**
   - **A. More cards of the same kind.**
@@ -2750,7 +2750,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 - **Priority:** P1 · **Status:** Decided (2027-01-02)
 - **Decision:** 1B, 2A and 3A, as recommended.
-- **As built:**
+- **Changed by [U80](#u80-whose-program-it-is-and-what-it-is-called) and [U81](#u81-choosing-a-program-and-choosing-a-gpu)** before any release: there is no "Your own picture" any more. Ripples, A ball and Cylinder are programs of their own, and whoever changes one gets a copy. The kernel, its arguments and its limit are as decided here.
+- **As first built:**
   - The example is part of what runs, so the address names it beside the workload: `?run=own&example=ripples`.
   - The numbers in the examples were chosen so that each line is one instruction (0.125 in place of 0.1). "Ripples" has 36 instructions now and "A ball" 41, in place of the 41 and 43 below.
   - A changed program is stopped after 50 times the cycles of its original (U76). For an example that would be 63,000 cycles, too few for a Mandelbrot set, say; so it is never stopped before a million.
@@ -2849,6 +2850,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **4B:** a program from a link opens frozen at its first picture, and runs when the reader presses "Full speed".
   - **Other examples:** "Colors that slide", "Ripples" and "A ball" are too much alike, all three flat. "Ripples" and "A ball" stay, and a cylinder in space takes the place of the first.
 - **About the cylinder:** the one in the mockups here is flat, with a shade that looks round. The example is a new kernel, [cylinder.asm](../experiments/program-picker/cylinder.asm), which really computes in space: one ray for each pixel meets the round side, a flat end, or nothing. 82 instructions; 32,545 to 34,230 cycles on Tiny, 3,552 to 3,833 on Standard, 640 to 699 on Big. It shows what the cube shows, a body that turns, by another way: rays in place of triangles.
+- **As built** (the links follow with [U79](#u79-a-kernel-in-a-link)):
+  - The copy is made at the first change, before Run. Who goes back to the old text has no program of their own again, unless they gave it a name.
+  - In the panel, Rename and Delete are a pencil and a bin with tips, not words as in the mockup: with a long name there is no room. In a narrow view the pencil is in the bar, and its dialog has Delete too.
+  - Each program has an entry of its own in the browser's storage, so two tabs can't overwrite each other's.
+  - The address of a program of one's own holds a random name for it (`mine=`), not the name that one gave it. In another browser it opens the built-in program, and the page says why.
+  - The trail follows what a thread really read, once a kernel was changed. Before, a pixel of any changed cube was said to come from the triangle that the original would have drawn there.
 - **Context:** The owner opened the page at another address and took a cube that they had changed there for a fault of the server. "(changed)" was on the button, and didn't say enough. They ask (2027-01-02): can a changed program have a name; how does one tell a changed cube of one's own from one in a link; what is a cube called that has become a cylinder, or a neural network; and how do the default programs, the examples, changed programs, programs of one's own and shared ones fit together?
 - **What is wrong today:**
   - One thing has several names: the default program, an example, "Your own picture", "changed". The examples stand under "Your own picture", though they are ours.
@@ -2905,7 +2912,13 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U81. Choosing a program, and choosing a GPU
 
-- **Priority:** P1 · **Status:** Proposed. It takes the place of [U53](#u53-the-dialog-for-what-runs-with-more-than-two-workloads), which was meant for v1.2.
+- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Decision:** 1A and 2A: two dialogs with a button each, and a picture for every program, one's own too. (owner, 2027-01-02)
+  - Each built-in program names the picture that stands for it: the first one isn't always the best.
+  - One's own shows the last picture that it drew, or a plain icon if it hasn't drawn any.
+  - The owner would also accept a plain list for one's own, if pictures don't suit them. That is the way out for v1.4, where a program may only compute.
+- **As built:** The pictures aren't files. The GPU draws them in the page, one after the other, when the dialog opens for the first time; until then there is an icon. A press on a tile runs it at once, so the dialog has no Run and no Cancel.
+- **Replaces:** It takes the place of [U53](#u53-the-dialog-for-what-runs-with-more-than-two-workloads), which was meant for v1.2.
 - **Context:** The owner (2027-01-02): "Choose a program and a GPU" is too complex. There will be more examples, and more than two or three programs of one's own ([U80](#u80-whose-program-it-is-and-what-it-is-called)). Should it be split? Should only the cube and the network be cards, and the rest be in lists?
 - **What is wrong with it:**
   - It asks two questions that have nothing to do with each other. Who wants another GPU scrolls past the programs, and the other way round.

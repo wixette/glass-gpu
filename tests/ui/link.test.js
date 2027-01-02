@@ -8,7 +8,7 @@ import { LESSONS } from "../../js/teach/lessons.js";
 import { createPlayer, readLog } from "../../js/teach/player.js";
 import { RUNS, choiceOf, searchOf } from "../../js/run/gpu.js";
 import { hashOf, placeOf, setupOf } from "../../js/ui/link.js";
-import { PROGRAMS } from "../kernels.js";
+import { programsOf } from "../kernels.js";
 
 test("a link names a lesson, or a moment", () => {
   assert.deepEqual(placeOf("#lesson=wait"), { lesson: "wait" });
@@ -84,8 +84,8 @@ test("a link to a lesson opens it where the learner left off", () => {
 });
 
 test("a picture is the same, cycle by cycle, whether the GPU came to it or began with it", () => {
-  for (const { workload, params } of Object.values(RUNS)) {
-    const all = /** @type {any} */ ({ ...workload.defaults, ...params }), open = (/** @type {object} */ p) => openSession({ config: PRESETS.standard, workload: /** @type {any} */ (workload), params: p, programs: PROGRAMS });
+  for (const [r, { workload, params }] of Object.entries(RUNS)) {
+    const all = /** @type {any} */ ({ ...workload.defaults, ...params }), open = (/** @type {object} */ p) => openSession({ config: PRESETS.standard, workload: /** @type {any} */ (workload), params: p, programs: programsOf(/** @type {any} */ (r)) });
     const came = open(all);
     for (let i = 0; i < 7; i++) finish(came.run());
     const a = finish(came.freeze(7)), b = finish(open(/** @type {any} */ (workload).from(7, all)).freeze(0));
@@ -115,6 +115,6 @@ test("a link names the Program view, and one of the programs (U76)", () => {
   assert.deepEqual(setupOf("#view=program&program=vertex"), { program: "vertex" });
   assert.deepEqual(setupOf("#view=program&program=moon"), {});
   assert.equal(hashOf({ view: "program" }, { program: "raster" }), "#view=program&program=raster");
-  const all = Object.values(RUNS).flatMap((r) => r.workload.kernels);
+  const all = [...new Set(Object.values(RUNS).map((r) => r.workload))].flatMap((w) => w.kernels);
   assert.equal(new Set(all).size, all.length, "a program's name is its own, whatever runs");
 });

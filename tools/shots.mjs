@@ -49,6 +49,9 @@ const CARD = `
   document.body.append(card);
   await card.querySelector("img").decode();`;
 
+/** The dialog with the programs, once the GPU has drawn a picture for each. */
+const PICK = `await press("#pick"); while (document.querySelectorAll("#pickDialog canvas").length < 5) await pass(20);`;
+
 /** @type {Shot[]} */
 const SHOTS = [
   // the whole page
@@ -73,6 +76,7 @@ const SHOTS = [
   // the player, while the GPU runs and once it is frozen, and the choice of what runs
   { name: "player-running", at: `#${DOCK}`, size: "near", part: ".player", readme: "player-running", frame: 33 },
   { name: "player-frozen", at: `#view=picture&${CUBE}&${WORK}&closeup=open&${DOCK}`, size: "near", part: ".player", marks: ["#freeze", "#play", "#back, #step", "#speed", "#timeline", "#more, #closeup"], readme: "player-frozen" },
+  { name: "pick", size: "high", part: "#pickDialog", setup: PICK, frame: 93, readme: "pick" },
   { name: "setup", size: "high", part: "#gpuDialog", setup: `await press("#setup");`, frame: 93, readme: "setup" },
   // the network
   { name: "network", at: `run=network#view=picture&${DOCK}`, size: "near", part: MACHINE, readme: "network", frame: 320 },

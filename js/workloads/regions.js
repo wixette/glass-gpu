@@ -25,8 +25,9 @@
  *   each record a triangle whose three corners are records of the region `corners`, their
  *   numbers in a list of 3 words per triangle at `indices`. Word `shown` is 0 for a
  *   triangle that isn't drawn
- * @typedef {Records & {kind: "image", width: number, from?: string}} Image
- *   one word per pixel, 0xRRGGBB, row by row; `from` names the region its pixels are made from
+ * @typedef {Records & {kind: "image", width: number, from?: string, uses?: number}} Image
+ *   one word per pixel, 0xRRGGBB, row by row; `from` names the region its pixels are made from,
+ *   and `uses` the word that only the record a pixel is made from is read for: the first, if it isn't said
  * @typedef {Records & {kind: "map", width: number}} Map
  *   one float per pixel, row by row: not a color yet
  * @typedef {Records & {kind: "numbers"}} Numbers

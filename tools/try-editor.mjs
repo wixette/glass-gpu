@@ -1,8 +1,9 @@
 // Writes in the Program view (U76) in headless Chrome, as a reader would: a change, a mistake, Run,
-// undo, copy and paste, the original again; what the browser keeps; that lessons and links to a
-// moment run the originals; programs that are strange, or never end, in every view; the network; a picture of one's own; a phone.
+// undo, copy and paste, the original again; what the browser keeps; that lessons and links run what
+// they name; programs that are strange, or never end, in every view; the network; programs of one's
+// own, their names and the two dialogs (U80, U81); a phone.
 //
-//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, own, phone] [folder for screenshots]
+//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, mine, phone] [folder for screenshots]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
@@ -27,7 +28,9 @@ async function page(part, width, height, query) {
   /** Puts the cursor after the first place of some text. */
   const after = (/** @type {string} */ text) => b.evaluate(`(() => { const a = ${AREA}; a.focus(); const at = a.value.indexOf(${JSON.stringify(text)}) + ${text.length}; a.setSelectionRange(at, at); return at; })()`);
   const text = () => b.evaluate(`${AREA}.value`), aid = () => b.evaluate(`document.getElementById("aid").innerText.replace(/\\s+/g, " ")`), ready = () => b.evaluate(`!document.getElementById("run").disabled`);
-  const run = async () => { await act(click("#run")); }, kept = () => b.evaluate(`JSON.parse(localStorage.getItem("glass-gpu.programs") ?? "{}")`);
+  const run = async () => { await act(click("#run")); }, kept = () => b.evaluate(`Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("glass-gpu.program.")).map((k) => JSON.parse(localStorage.getItem(k))).map((m) => [m.name, Object.keys(m.kernels)]))`);
+  /** The two buttons at the top: which program, and which GPU. */
+  const top = () => b.evaluate(`["pick", "setup"].map((id) => [...document.querySelectorAll("#" + id + " .txt")].map((e) => e.textContent).join("").trim())`);
   const shot = async (/** @type {string} */ name) => { if (out) writeFileSync(join(out, `${part}-${name}.png`), await b.screenshot()); };
   const open = async (/** @type {string} */ to) => { await b.send("Page.navigate", { url: "about:blank" }); await b.load(to); await calm(); };
   /** The picture as numbers, to compare. */
@@ -35,7 +38,7 @@ async function page(part, width, height, query) {
   const end = async () => { if (b.errors.length) say("no errors", b.errors, []); await b.close(); };
   await b.load(query);
   await calm();
-  return { b, say, until, calm, act, key, type, write, after, text, aid, ready, run, kept, shot, open, picture, end };
+  return { b, say, until, calm, act, key, type, write, after, text, aid, ready, run, kept, top, shot, open, picture, end };
 }
 
 const PARTS = {
@@ -82,9 +85,9 @@ const PARTS = {
       await p.calm();
       const now = await p.picture();
       say("Ctrl+Enter runs it, and the picture is another", [now !== was, await b.evaluate(`[${S}.live, ${S}.level]`)], [true, [false, "program"]]);
-      say("the bar says so, and so does the button at the top", await b.evaluate(`[document.getElementById("viewText").textContent, document.getElementById("setup").textContent.trim()]`), ["changed", "Cube (changed) on the Standard GPU"]);
+      say("the bar says so, and the button at the top names the copy", [await b.evaluate(`document.getElementById("viewText").textContent`), await p.top()], ["changed", ["Turning cube 2 (yours)", "Standard GPU"]]);
       await p.until(`!document.getElementById("aid").textContent.includes("…")`);
-      say("its cycles stand beside the original's", /Cycles for one picture With your changes [\d,]+ Original [\d,]+/.test(await p.aid()));
+      say("its cycles stand beside the built-in program's", /Cycles for one picture Turning cube 2 [\d,]+ Turning cube [\d,]+/.test(await p.aid()));
       await p.shot("changed");
       say("the frame has stayed", [frame, base].length, 2);
       await p.act(level("core"));
@@ -109,7 +112,7 @@ const PARTS = {
       await p.act(click("#paste"));
       say("an empty clipboard changes nothing", [(await p.text()) === mine, /no text on the clipboard/.test(await p.aid())], [true, true]);
       await p.act(click("#original"));
-      say("Original brings back the text and the picture", [(await p.text()) === original, (await p.picture()) === was, await p.kept()], [true, true, {}]);
+      say("Original brings back the text and the picture, and the copy is gone", [(await p.text()) === original, (await p.picture()) === was, await p.kept(), (await p.top())[0]], [true, true, {}, "Turning cube"]);
     } finally { await p.end(); }
   },
   /** What stays, and what goes its own way: a refresh, links, lessons. */
@@ -128,23 +131,29 @@ const PARTS = {
       say("a refresh stays in the view", await b.evaluate(`${S}.level`), "program");
       say("with the text as it was left, also what isn't run", (await p.text()).includes("0x00ff000"));
       say("and the program that ran last runs", await b.evaluate(`${EDGE} === 0x00ff00 && !document.getElementById("run").disabled`));
+      const address = await b.evaluate("location.search"), id = /mine=(\w+)/.exec(address)?.[1];
+      say("the address says which program runs", address, `?lang=en&run=cube&mine=${id}&gpu=standard`);
       await p.act(level("laptop"), click("#tabs [data-v=lessons]"), click("#sheet [data-do=lesson][data-n='0']"));
-      say("a lesson runs the original", await b.evaluate(EDGE), first);
+      say("a lesson runs the built-in program", await b.evaluate(EDGE), first);
       say("and its views end with the core", await b.evaluate(`document.querySelector(".rail [data-v=program]").disabled`));
       await p.act(click("#sheet [data-do=list]"));
       say("after it the learner's runs again", await b.evaluate(EDGE), 0x00ff00);
       await p.open("?run=cube&gpu=standard&lang=en#view=picture&picture=3&cycle=9000&thread=700");
-      say("a link to a moment shows the original", await b.evaluate(`[${EDGE}, ${S}.cycle, document.getElementById("setup").textContent.includes("changed")]`), [first, 9000, false]);
-      await p.act(level("program"));
-      say("where the learner's text can be run", [(await p.text()).includes("0x00ff000"), await p.ready()], [true, true]);
+      say("a link to a moment shows the built-in program", [await b.evaluate(`[${EDGE}, ${S}.cycle]`), (await p.top())[0]], [[first, 9000], "Turning cube"]);
+      await p.open("?lang=en");
+      say("and so does the bare address", [await b.evaluate(EDGE), (await p.top())[0]], [first, "Turning cube"]);
       await p.open("?run=cube&gpu=standard&lang=en#view=program&program=vertex");
-      say("a link opens a program", await b.evaluate(`[${S}.level, document.getElementById("which").textContent.includes("vertex"), ${AREA}.value.includes(".args")]`), ["program", true, true]);
+      say("a link opens a kernel", await b.evaluate(`[${S}.level, document.getElementById("which").textContent.includes("vertex"), ${AREA}.value.includes(".args")]`), ["program", true, true]);
       // another GPU has the same programs
-      await p.open("?run=cube&gpu=tiny&lang=en#view=program");
-      say("another GPU runs the changed program too", await b.evaluate(EDGE), 0x00ff00);
-      await b.evaluate(`localStorage.setItem("glass-gpu.programs", '{"raster":{"text":5},"moon":{"text":"EXIT"},"vertex":"x"}')`);
-      await b.send("Page.reload"); await sleep(300); await p.calm();
-      say("what the browser keeps wrongly is left out", await b.evaluate(EDGE), first);
+      await p.open(`?run=cube&mine=${id}&gpu=tiny&lang=en#view=program`);
+      say("another GPU runs the learner's program too", [await b.evaluate(EDGE), await p.top()], [0x00ff00, ["Turning cube 2 (yours)", "Tiny GPU"]]);
+      // another tab changes it, and this one goes: neither loses anything
+      await b.evaluate(`localStorage.setItem("glass-gpu.program.${id}", '{"name":"Odd","from":"cube","kernels":{"raster":{"text":5},"moon":{"text":"EXIT"},"vertex":"x"},"picture":"AA"}')`);
+      await p.open(`?run=cube&mine=${id}&gpu=standard&lang=en`);
+      say("what the browser keeps wrongly is left out", [await b.evaluate(EDGE), (await p.top())[0]], [first, "Odd (yours)"]);
+      await p.open("?run=ripples&mine=nobody&gpu=standard&lang=en#view=program");
+      say("an address with a program that isn't here says so, and runs the built-in one", [await b.evaluate(`document.querySelector("#linkDialog[open] h2")?.textContent`), (await p.top())[0], await b.evaluate("location.search")], ["This program isn’t in this browser", "Ripples", "?lang=en&run=ripples&gpu=standard"]);
+      await p.shot("gone");
     } finally { await p.end(); }
   },
   /** Strange programs in every view, frozen and running. */
@@ -184,70 +193,89 @@ const PARTS = {
         await p.shot(what.replace(/\W+/g, "-"));
       }
       await p.act(click("#original"));
-      say("the original runs again", await b.evaluate(`!${S}.view?.failure && !document.getElementById("setup").textContent.includes("changed")`));
+      say("the original runs again", await b.evaluate(`!${S}.view?.failure `) && (await p.top())[0] === "Turning cube");
     } finally { await p.end(); }
   },
-  /** A picture of one's own (U78): the card, the examples, and what an address with one of them opens. */
-  async own() {
-    const p = await page("own", 1366, 680, "?lang=en"), { b, say } = p;
-    const setup = () => b.evaluate(`document.getElementById("setup").textContent.trim()`), chosen = () => b.evaluate(`document.querySelector("#whiches [aria-selected=true]").textContent.trim()`), search = () => b.evaluate("location.search");
+  /** Programs of one's own (U80), and the two dialogs (U81). */
+  async mine() {
+    const p = await page("mine", 1366, 680, "?lang=en"), { b, say } = p;
+    const search = () => b.evaluate("location.search.replace(/mine=\\w+/, 'mine=…')"), kernels = () => b.evaluate(`!document.getElementById("which").hidden`);
     const instead = async (/** @type {string} */ was, /** @type {string} */ now) => { await p.after(was); await b.evaluate(`${AREA}.setSelectionRange(${AREA}.selectionStart - ${was.length}, ${AREA}.selectionStart)`); await p.type(now); };
-    const choose = async (/** @type {string} */ e) => { await p.act(click("#which"), click(`#whiches [data-value=${e}]`)); };
+    /** The tiles in the dialog: what each says, and whether it has a picture. */
+    const tiles = () => b.evaluate(`[...document.querySelectorAll("#pickDialog .tile")].map((e) => [e.querySelector("b").textContent, e.querySelector("span").textContent, !!e.querySelector("canvas"), e.hasAttribute("aria-current")])`);
+    const pick = async (/** @type {string} */ q) => { await p.act(click("#pick"), click(`#pickDialog ${q}`)); await p.calm(); };
+    const name = async (/** @type {string} */ text) => { await p.act(click("#aid [data-do=rename]")); await p.type(text); await p.key("Enter"); await p.calm(); };
     try {
-      await p.act(click("#setup"), click("#gpuDialog [name=runs][value=own]"));
-      await p.shot("dialog");
-      await p.act(click("#gpuDialog .go"));
-      await p.until(`${S}.level === "program"`); await p.calm();
-      say("the card opens the Program view", [await b.evaluate(`${S}.level`), await setup(), await chosen(), await search()], ["program", "Your own picture on the Standard GPU", "Colors that slide", "?lang=en&run=own&example=slide&gpu=standard"]);
-      await p.shot("slide");
+      await p.act(click("#pick"));
+      say("the dialog says that there are none yet", await b.evaluate(`document.querySelector("#pickDialog .small").textContent.includes("none yet")`));
+      await p.until(`document.querySelectorAll("#pickDialog canvas").length === 5`);
+      say("each built-in program has a picture", await tiles(), [["Turning cube", "3 kernels", true, true], ["Neural network", "4 kernels", true, false], ["Ripples", "1 kernel", true, false], ["A ball", "1 kernel", true, false], ["Cylinder", "1 kernel", true, false]]);
+      say("the one that runs has the focus", await b.evaluate(`document.activeElement.querySelector("b")?.textContent`), "Turning cube");
+      await p.shot("none");
+      await p.act(click("#pickDialog [data-runs=ripples]"));
+      say("a press runs it, in the same view", [await p.top(), await b.evaluate(`${S}.level`), await search()], [["Ripples", "Standard GPU"], "laptop", "?lang=en&run=ripples&gpu=standard"]);
       const was = await b.evaluate(`${S}.shown.frame`);
       say("it is live", await p.until(`${S}.shown.frame > ${was} + 3`));
-      await p.act(click("#freeze"));
-      say("the time is the picture's number", await b.evaluate(`(${S}.shown.output[0] >> 16) === ((${S}.shown.frame) & 255)`));
-      await instead("LI    r9, 96", "LI    r9, 0");
-      const mine = await p.text();
-      await p.run();
-      say("without blue", await b.evaluate(`${S}.shown.output.every((v) => (v & 255) === 0)`));
-      say("it is changed", [await setup(), await p.ready()], ["Your own picture (changed) on the Standard GPU", false]);
-      for (const l of ["laptop", "picture", "chip", "core"]) { await p.act(level(l)); await p.shot(l); }
-      say("the core shows it, with its comments", await b.evaluate(`[document.querySelector("#code h3").textContent, document.querySelectorAll("#code .note").length]`), ["picture", 4]);
       await p.act(level("program"));
-      const now = await p.picture();
-      await choose("ripples");
-      say("another example takes the text's place, and waits for Run", [(await p.text()).includes("SIN"), (await p.picture()) === now, await p.ready(), await chosen()], [true, true, true, "Ripples"]);
-      await p.key("z", 2, ["undo"]);
-      say("that can be undone, and the list knows it", [(await p.text()) === mine, await chosen()], [true, "Colors that slide"]);
-      await choose("ripples");
-      await p.run();
-      say("it runs, and the address names it", [await setup(), await search(), (await p.picture()) !== now], ["Your own picture on the Standard GPU", "?lang=en&run=own&example=ripples&gpu=standard", true]);
-      await p.shot("ripples");
-      await p.act(level("core"));
-      say("the core has its comments", await b.evaluate(`document.querySelector("#code .note").textContent.includes("Which pixel is mine") && document.querySelectorAll("#code .note").length`), 5);
-      await p.act(level("program"));
+      say("with one kernel there is nothing to choose", await kernels(), false);
+      say("the panel says whose it is", /^Ripples Built in\. If you change it, you get a copy that is yours\./.test(await p.aid()));
+      await p.shot("built-in");
+      const original = await p.text();
       await instead("LI    r9, 100.0", "LI    r9, 50.0");
+      say("the first change makes a copy, which waits for Run", [await p.top(), await p.ready(), await search()], [["Ripples 2 (yours)", "Standard GPU"], true, "?lang=en&run=ripples&mine=…&gpu=standard"]);
       await p.run();
-      const weak = await p.text();
       await p.until(`!document.getElementById("aid").textContent.includes("…")`);
-      say("its cycles stand beside the example's", /With your changes ([\d,]+) Original \1/.test(await p.aid()));
-      await b.send("Page.reload"); await sleep(300); await p.calm();
-      say("a refresh brings it back", [(await p.text()) === weak, await setup(), await chosen()], [true, "Your own picture (changed) on the Standard GPU", "Ripples"]);
-      await p.open("?run=own&example=ball&gpu=standard&lang=en#view=program");
-      say("a link to another example shows that one, and keeps the text", [await setup(), (await p.text()) === weak, await p.ready(), await b.evaluate(`${S}.shown.output[0]`)], ["Your own picture on the Standard GPU", true, true, 0x1820]);
+      say("its cycles stand beside those of the one it is made from", /Ripples 2 Yours, made from Ripples .*Ripples 2 ([\d,]+) Ripples [\d,]+/.test(await p.aid()));
+      await p.shot("yours");
+      await instead("LI    r9, 50.0", "LI    r9, 100.0");
+      say("the old text again is no program of one's own, but the changed one still runs", [(await p.top())[0], await p.ready()], ["Ripples 2 (yours)", true]);
       await p.run();
-      say("where it can be run", [await setup(), await search()], ["Your own picture (changed) on the Standard GPU", "?lang=en&run=own&example=ripples&gpu=standard"]);
+      say("once it runs, the copy is gone", [(await p.top())[0], await p.kept(), (await p.text()) === original], ["Ripples", {}, true]);
+      await instead("LI    r9, 100.0", "LI    r9, 50.0"); await p.run();
+      await name("  My <b>sunset</b>  ");
+      say("it can have any name", [(await p.top())[0], await b.evaluate(`document.querySelector("#aid .whose b, #aid .whose h3")?.textContent ?? document.querySelector("#aid .whose").textContent`), await p.kept()], ["My <b>sunset</b> (yours)", "My <b>sunset</b>", { "My <b>sunset</b>": ["picture"] }]);
+      const weak = await p.text();
+      await b.send("Page.reload"); await sleep(300); await p.calm();
+      say("a refresh brings it back", [(await p.text()) === weak, (await p.top())[0]], [true, "My <b>sunset</b> (yours)"]);
       await p.act(click("#original"));
-      say("Original brings back the example", [await setup(), await chosen(), await p.kept()], ["Your own picture on the Standard GPU", "Ripples", {}]);
-      await p.act(level("laptop"), click("#tabs [data-v=lessons]"), click("#sheet [data-do=lesson][data-n='0']"));
-      say("a lesson has its own program", [/^Cube/.test(await setup()), await b.evaluate(`${S}.trouble`)], [true, ""]);
-      await p.act(click("#sheet [data-do=list]"));
-      say("after it the picture is there again", [await setup(), await b.evaluate(`${S}.shown.output[0] & 255`)], ["Your own picture on the Standard GPU", 200]);
-      await p.act(click("#setup"), click("#gpuDialog [name=gpu][value=tiny]"), click("#gpuDialog .go"));
-      say("another GPU draws it too", [await setup(), await search()], ["Your own picture on the Tiny GPU", "?lang=en&run=own&example=ripples&gpu=tiny"]);
-      await p.open("?lang=en&run=own&example=ball&gpu=standard#view=core&picture=33&cycle=700&thread=900");
-      say("a link opens a moment in the ball", await b.evaluate(`[${S}.level, ${S}.cycle, ${S}.view.launches.length]`), ["core", 700, 1]);
-      await p.shot("ball-core");
-      await p.open("?lang=en&run=own");
-      say("without a name it is the first", [await setup(), await b.evaluate(`${S}.shown.output[0] & 255`)], ["Your own picture on the Standard GPU", 96]);
+      say("with a name it stays, also when nothing in it is changed", [(await p.top())[0], await p.kept(), (await p.text()) === original], ["My <b>sunset</b> (yours)", { "My <b>sunset</b>": [] }, true]);
+      await instead("LI    r9, 100.0", "LI    r9, 50.0"); await p.run();
+      for (const l of ["laptop", "picture", "chip", "core"]) { await p.act(level(l)); await p.shot(l); }
+      say("the core shows its kernel, with its comments", await b.evaluate(`[document.querySelector("#code h3").textContent, document.querySelectorAll("#code .note").length]`), ["picture", 5]);
+      await p.act(click("#freeze"), level("program"));
+      // the time is the picture's number, and a shape in 3D
+      await pick("[data-runs=cylinder]");
+      const mine = [await p.top(), await search()];
+      say("a built-in program is as it always was", mine, [["Cylinder", "Standard GPU"], "?lang=en&run=cylinder&gpu=standard"]);
+      await instead("0x0101", "0x010100"); await p.run();
+      await p.act(click("#pick"));
+      await p.until(`document.querySelectorAll("#pickDialog canvas").length === 7`);
+      say("one's own stand under the built-in ones, the last one first", (await tiles()).slice(5), [["Cylinder 2", "from Cylinder", true, true], ["My <b>sunset</b>", "from Ripples", true, false]]);
+      await p.shot("dialog");
+      await p.act(click("#pickDialog [data-mine='1']"));
+      say("a press brings one back, with its text", [(await p.top())[0], (await p.text()) === weak], ["My <b>sunset</b> (yours)", true]);
+      // the GPU is another question
+      await p.act(click("#setup")); await p.shot("gpu");
+      await p.act(click("#gpuDialog [name=gpu][value=tiny]"), click("#gpuDialog .go"));
+      say("another GPU draws the same program", [await p.top(), await search()], [["My <b>sunset</b> (yours)", "Tiny GPU"], "?lang=en&run=ripples&mine=…&gpu=tiny"]);
+      await p.act(click("#aid [data-do=rename]")); await p.shot("rename");
+      await p.act(click("#mineDialog .away")); await p.shot("delete");
+      say("the page asks before it deletes one", await b.evaluate(`document.querySelector("#mineDialog h2").textContent`), "Delete “My <b>sunset</b>”?");
+      await p.act(click("#mineDialog [data-close]"));
+      say("and it can be left", Object.keys(await p.kept()).length, 2);
+      await p.act(click("#aid [data-do=remove]"), click("#mineDialog .danger")); await p.calm();
+      say("a deleted one is gone, and the one it was made from runs", [await p.top(), await p.kept(), await search(), (await p.text()) === original], [["Ripples", "Tiny GPU"], { "Cylinder 2": ["picture"] }, "?lang=en&run=ripples&gpu=tiny", true]);
+      // the cube's pixels, made by a kernel that knows no triangles
+      await pick("[data-runs=cube]");
+      await p.act(click("#which"), click("#whiches [data-value=raster]"));
+      await p.write(".args triangles, count, width, image, background\nGET r1, %index\nLDC r2, c[image]\nADD r2, r2, r1\nST r1, [r2]\nEXIT"); await p.run();
+      await p.act(click("#freeze"), level("picture"), `document.getElementById("timeline").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }))`);
+      say("a pixel is made from nothing that its thread didn't read", await b.evaluate(`document.querySelectorAll("#trail .row").length`), 1);
+      await p.shot("trail");
+      await p.act(click("#tabs [data-v=start]"));
+      say("and Running now doesn't say that it is a cube", await b.evaluate(`[/Turning cube 2 \\(yours\\)|Turning cube 2/.test(document.getElementById("sheet").textContent), /8 corners/.test(document.getElementById("sheet").textContent)]`), [true, false]);
+      await p.act(click("#sheet [data-do=choose]"));
+      say("where another program can be chosen", await b.evaluate(`document.getElementById("pickDialog").open`));
     } finally { await p.end(); }
   },
   /** The network: learning begins anew with a changed program. */
@@ -265,8 +293,8 @@ const PARTS = {
       await p.calm();
       await p.act(click("#freeze"));
       await p.until(`!document.getElementById("aid").textContent.includes("…")`);
-      const [mine, was] = [...(await p.aid()).matchAll(/([\d,]{4,})/g)].map((m) => m[1]);
-      say("a remark costs no cycles", mine, was);
+      const [, mine, was] = /Neural network 2 ([\d,]+) Neural network ([\d,]+)/.exec(await p.aid()) ?? [];
+      say("a remark costs no cycles", [!!mine, mine], [true, was]);
       for (const l of ["picture", "chip", "core", "program"]) await p.act(level(l));
       await p.act(click("#original"));
       say("and back", await p.kept(), {});
@@ -288,12 +316,12 @@ const PARTS = {
       say("writing makes the program larger", (await b.evaluate(high)) > 2 * before);
       await p.type("        LI    r9, 2\n");
       await p.shot("writing");
-      say("Run and the clipboard are there", await b.evaluate(`["run", "copy", "paste", "original"].every((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width >= 30 && r.right <= innerWidth && r.top >= 0; })`));
+      say("Run and the clipboard are there", await b.evaluate(`["run", "rename", "copy", "paste", "original"].every((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width >= 30 && r.right <= innerWidth && r.top >= 0; })`));
       const at = await b.evaluate(`(() => { const r = document.getElementById("run").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
       await b.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: at[0], y: at[1] }] });
       await b.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await sleep(400); await p.calm();
-      say("Run brings the rest back", [(await b.evaluate(high)) === before, await b.evaluate(`document.getElementById("setup").textContent.includes("changed")`)], [true, true]);
+      say("Run brings the rest back", [(await b.evaluate(high)) === before, (await p.top())[0]], [true, "Turning cube 2 (yours)"]);
       await p.shot("run");
     } finally { await p.end(); }
   },

@@ -81,8 +81,8 @@ export function lessonPart(page) {
       const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
       /** @type {import("../../run/gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
       if (!player.step) outside = { speed: S.speed, pane: S.pane, more: S.more, folds: { all: S.folds.all, other: new Set(S.folds.other) }, pixel: S.pixel };
-      // what is there already will do, if the original programs run
-      const here = () => runsOn(gpu) && !page.opened.changed;
+      // what is there already will do
+      const here = () => runsOn(gpu);
       const open = async () => { await page.openOn(gpu, p); S.freezing = false; };
       player.open(lesson, n);
       S.tab = "lessons"; S.tall = false; S.playing = false; S.note = false; S.pick = null; S.trying = false; S.word = "";
@@ -162,7 +162,7 @@ export function lessonPart(page) {
    * @param {typeof S.tab} tab
    */
   async function leave(tab) {
-    const stays = runsOn(page.chosen) && page.opened.free && !page.hasOwn(page.chosen), { pixel } = S;
+    const stays = runsOn(page.chosen) && page.opened.free, { pixel } = S;
     putBack();
     S.tab = tab; S.playing = false;
     if (S.other) { S.other = null; S.cycle = Math.max(page.start(), Math.min(S.cycle, (S.view?.end ?? 1) - 1)); }
@@ -202,7 +202,7 @@ export function lessonPart(page) {
         break;
       }
       case "build": S.tall = false; build(); break;
-      case "choose": page.setup(); break;
+      case "choose": page.pick(); break;
       case "jump": { const h = /** @type {HTMLElement} */ ($("sheet").querySelectorAll("section > h2")[n]); h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); break; }
     }
   });

@@ -1,10 +1,10 @@
-// What runs, and on which GPU (U14): the cube, the neural network, or a picture of one's own (U78); a preset, and the
+// What runs, and on which GPU (U14): one of the built-in programs, or one of the reader's own (U80); a preset, and the
 // settings that lessons turn, each from a short list (cores and lanes came with U33 and U36). The choice is kept in the page's
 // address, so that a link or a lesson can name it.
 import { PRESETS, configure } from "../gpu/config.js";
 import { cube } from "../workloads/cube.js";
 import { mlp } from "../workloads/mlp.js";
-import { EXAMPLES, isExample, own } from "../workloads/own.js";
+import { picture } from "../workloads/picture.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {keyof typeof PRESETS} Preset */
@@ -18,33 +18,59 @@ export const SETTINGS = /** @type {const} */ ([
   { knob: "latency", key: "delay", values: [6, 24, 96] },
 ]);
 
+/** One kernel that draws by itself. @param {string} file  in kernels/ @param {number} card */
+const drawn = (file, card) => ({ workload: picture, engine: /** @type {const} */ ("picture"), params: {}, files: /** @type {Record<string, string>} */ ({ picture: file }), card });
 /**
- * What can run, and the parameters it has on the page: the network trains and draws its
- * picture in every frame (U28).
+ * The built-in programs (U80), in the order in which the page lists them. Each has its workload, and
+ * the Worker's name for it; the parameters it has on the page: the network trains and draws its
+ * picture in every frame (U28); the file of a kernel, where it has another name than the kernel; and
+ * the picture that stands for it in the dialog, counted from 0 (U81).
  */
-export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp, params: { picture: true } }, own: { workload: own, params: {} } };
-/** Their names in the address: ?run=network. @type {Record<string, keyof typeof RUNS>} */
-const NAMES = { cube: "cube", network: "mlp", own: "own" };
+export const RUNS = {
+  cube: { workload: cube, engine: /** @type {const} */ ("cube"), params: {}, files: /** @type {Record<string, string>} */ ({}), card: 33 },
+  mlp: { workload: mlp, engine: /** @type {const} */ ("mlp"), params: { picture: true }, files: /** @type {Record<string, string>} */ ({}), card: 40 },
+  ripples: drawn("ripples", 6),
+  ball: drawn("ball", 50),
+  cylinder: drawn("cylinder", 12),
+};
+/** @typedef {keyof typeof RUNS} Runs */
+/** What the Worker calls a workload. @typedef {(typeof RUNS)[Runs]["engine"]} Engine */
+/** Their names in the address, and in what the browser keeps: ?run=network. @type {Record<string, Runs>} */
+const NAMES = { cube: "cube", network: "mlp", ripples: "ripples", ball: "ball", cylinder: "cylinder" };
+/** @param {unknown} name @returns {Runs | null} */
+export const runsOf = (name) => (typeof name === "string" && Object.hasOwn(NAMES, name) ? NAMES[name] : null);
+/** @param {Runs} runs */
+export const nameOf = (runs) => Object.keys(NAMES).find((n) => NAMES[n] === runs) ?? "cube";
+/** The file in kernels/ that one of its kernels is in. @param {Runs} runs @param {string} kernel */
+export const fileOf = (runs, kernel) => RUNS[runs].files[kernel] ?? kernel;
 
-/** `runs` is there only if it isn't the cube; `example`, with a picture of one's own, is what it began with. @typedef {{runs?: "mlp" | "own", example?: import("../workloads/own.js").Example, preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice */
+/**
+ * What runs, and on which GPU. `runs` is there only if it isn't the cube. `mine` names one of the
+ * reader's own programs, which was made from that one (U80, js/ui/mine.js).
+ * @typedef {{runs?: Exclude<Runs, "cube">, mine?: string, preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice
+ */
+/** What the page calls a program of the reader's own in an address. */
+const MINE = /^[a-z0-9]{1,16}$/;
+
+/** What is chosen to run: for the cube, nothing is said. @param {Runs} runs @returns {Pick<Choice, "runs">} */
+export const ofRuns = (runs) => (runs === "cube" ? {} : { runs });
 
 /** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
 export function choiceOf(search) {
-  const q = new URLSearchParams(search), asked = q.get("gpu") ?? "";
+  const q = new URLSearchParams(search), asked = q.get("gpu") ?? "", mine = q.get("mine") ?? "";
   const preset = /** @type {Preset} */ (Object.hasOwn(PRESETS, asked) ? asked : "standard");
   /** @type {Choice["changes"]} */ const changes = {};
   for (const s of SETTINGS) {
     const v = Number(q.get(s.key));
     if (/** @type {readonly number[]} */ (s.values).includes(v) && v !== PRESETS[preset][s.knob]) changes[s.knob] = v;
   }
-  const run = q.get("run") ?? "", runs = Object.hasOwn(NAMES, run) ? NAMES[run] : "cube", example = q.get("example");
-  return { ...(runs !== "cube" && { runs: /** @type {"mlp" | "own"} */ (runs) }), ...(runs === "own" && { example: isExample(example) ? example : EXAMPLES[0] }), preset, changes };
+  return { ...ofRuns(runsOf(q.get("run")) ?? "cube"), ...(MINE.test(mine) && { mine }), preset, changes };
 }
 
 /** Is what an address asks to run something that there is, or doesn't it say? A later version may have more. @param {string} search */
 export function knownRun(search) {
   const run = new URLSearchParams(search).get("run");
-  return run === null || Object.hasOwn(NAMES, run);
+  return run === null || runsOf(run) !== null;
 }
 
 /**
@@ -52,14 +78,11 @@ export function knownRun(search) {
  * It always names the first two: what the page shows by itself may change one day, and a link may not (U50).
  * @param {string} search @param {Choice} c
  */
-export function searchOf(search, { runs, example, preset, changes }) {
+export function searchOf(search, { runs, mine, preset, changes }) {
   const q = new URLSearchParams(search);
-  q.delete("run");
-  q.delete("example");
-  q.delete("gpu");
-  q.set("run", Object.keys(NAMES).find((n) => NAMES[n] === (runs ?? "cube")) ?? "cube");
-  if (runs === "own") q.set("example", example ?? EXAMPLES[0]);
-  for (const s of SETTINGS) q.delete(s.key);
+  for (const k of ["run", "mine", "gpu", ...SETTINGS.map((s) => s.key)]) q.delete(k);
+  q.set("run", nameOf(runs ?? "cube"));
+  if (mine) q.set("mine", mine);
   q.set("gpu", preset);
   for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));
   return `?${q}`;

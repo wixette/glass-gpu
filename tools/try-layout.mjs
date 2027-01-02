@@ -57,7 +57,7 @@ const LOOK = `(() => {
     return all.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth) + 0.05;
   };
   const cut = [...document.querySelectorAll(".top button .txt, .rail button > span, .viewbar button span, .viewbar button, .transport .txt, .transport output, .tabs button > span, .side footer .txt, #trail .row b, #trail .row b i:first-child")]
-    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && short(e)).map((e) => e.textContent.trim().slice(0, 24));
+    .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible" && short(e)).map((e) => e.textContent.trim().slice(0, 24)).filter((s) => !s.startsWith("Wide ")); // a name as long as that may be
   for (const e of document.querySelectorAll(".rail button")) if (e.scrollHeight > e.clientHeight + 1) wrong.push(e.textContent.trim() + " is too high for its button");
   const rail = at("#levels"), mini = at("#mini"), says = document.getElementById("miniText");
   if (mini.y < rail.b - 1 && mini.x < rail.r - 1) wrong.push("the small picture covers the levels");
@@ -87,6 +87,8 @@ async function sweep(lang, run) {
   const browser = await openBrowser({ width: 1366, height: 650, answer: longWords(() => lang === "long") });
   try {
     await browser.load(`?lang=${lang}${run && `&run=${run}`}`);
+    // a program of the reader's own, with the longest name there can be
+    if (run === "cylinder") { await browser.evaluate(`localStorage.setItem("glass-gpu.program.long", JSON.stringify({ name: "Wide ".repeat(8).trim(), named: true, from: "cylinder", kernels: { picture: { text: ".args width, height, image, time\\nEXIT" } } }))`); await browser.send("Page.navigate", { url: "about:blank" }); await browser.load(`?lang=${lang}&run=cylinder&mine=long`); }
     for (const frozen of [false, true]) {
       if (frozen) {
         await browser.evaluate(`document.getElementById("freeze").click()`);
@@ -112,7 +114,7 @@ async function sweep(lang, run) {
         }
       }
     }
-    for (const id of ["setup", "shareButton", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
+    for (const id of ["pick", "setup", "shareButton", "aboutButton"]) await browser.evaluate(`document.getElementById("${id}")?.click()`);
     for (const tab of ["start", "lessons", "refs"]) {
       await browser.evaluate(`document.querySelector("#tabs [data-v=${tab}]").click()`);
       const wrong = await browser.evaluate(HOLD);
@@ -194,7 +196,7 @@ async function sweep(lang, run) {
 }
 const langs = process.argv[3]?.split(",") ?? ["long", ...LOCALES];
 // every language with each program, in four browsers at a time
-const jobs = langs.flatMap((lang) => ["", "network", "own"].map((run) => ({ lang, run })));
+const jobs = langs.flatMap((lang) => ["", "network", "cylinder"].map((run) => ({ lang, run })));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await sweep(j.lang, j.run); }));
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube, the network and a picture of one's own: all right`);
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube, the network and a program of one's own: all right`);
 process.exit(failed ? 1 : 0);

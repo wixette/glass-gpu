@@ -99,9 +99,8 @@ export function placePart(page) {
           if (page.player.step) { page.putBack(); setUp(wish, false); }
           S.tab = wish.tab ?? "start";
           page.drawDock();
-          // a moment is one of the original programs (U76); a view alone shows the reader's own
-          const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, moment = Object.keys(to).length > 1, { p, as } = page.from(to.picture ?? 0);
-          await page.openOn(page.chosen, p, { ...as, original: moment });
+          const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, { p, as } = page.from(to.picture ?? 0);
+          await page.openOn(page.chosen, p, as);
           S.freezing = false;
           S.level = to.view;
           if (still) await page.freeze(() => {
@@ -183,6 +182,7 @@ export function placePart(page) {
     // a lesson brings what it runs; a moment of something else would be a wrong one here
     const asked = placeOf(location.hash);
     if (unknown && !(asked && "lesson" in asked)) { named = location.hash; followed = here(); waiting = false; page.strange(); }
+    else if (page.lost && !(asked && "lesson" in asked)) { page.query = searchOf(page.query, page.chosen); waiting = follow(location.hash); page.strange("gone"); }
     else waiting = follow(location.hash);
     if (waiting) { /* a link says where to begin */ }
     else (async () => {

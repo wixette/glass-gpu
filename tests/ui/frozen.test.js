@@ -12,7 +12,7 @@ import { frozenFrame } from "../../js/ui/frozen.js";
 import { BACKGROUND, CUBE, INDICES, TRIANGLES, cube, trianglesOf } from "../../js/workloads/cube.js";
 import { mlp } from "../../js/workloads/mlp.js";
 import { check, placeOf } from "../../js/workloads/regions.js";
-import { KERNELS } from "../kernels.js";
+import { KERNELS, SOURCES, program } from "../kernels.js";
 
 /** @param {import("../../js/gpu/config.js").Config} config @param {Partial<import("../../js/workloads/cube.js").CubeParams>} [params] */
 const open = (config, params) => openSession({ config, workload: cube, params, programs: KERNELS });
@@ -217,4 +217,26 @@ test("a frame in which a kernel fails can be looked at up to there", () => {
   const why = Array.from({ length: 16 }, (_, place) => warpAt({ view, config: s.config, words: program.words, before, after, place, cycle: view.end - 1 }).why[0]);
   assert.deepEqual(why.flatMap((w, place) => (w === "why.failed" ? [place] : [])), [th.core * 4 + th.warp], "its warp, and no other, says that it stopped the GPU");
   assert.equal(frozenFrame(s.config, finish(openSession({ config: PRESETS.standard, workload: cube, programs: KERNELS }).freeze(0)), cube, s.params).failure, null);
+});
+
+test("a pixel of a changed program is said to be made from a triangle only if its thread read that triangle (U80)", () => {
+  /** @param {Record<string, string>} own  the kernels in place of ours */
+  const freeze = (own) => {
+    const changed = Object.fromEntries(Object.entries(own).map(([k, source]) => [k, program(source, k)])), s = openSession({ config: PRESETS.standard, workload: cube, programs: { ...KERNELS, ...changed } }), result = finish(s.freeze(0));
+    assert.equal(result.failure, null);
+    return { was: frozenFrame(s.config, result, cube, s.params), now: frozenFrame(s.config, result, cube, s.params, Object.keys(own)) };
+  };
+  const steps = (/** @type {ReturnType<typeof frozenFrame>} */ v, /** @type {number} */ p) => { const { steps: all, none } = v.trail("pixels", p); return { all: all.map((x) => [x.held.region.name, x.records]), none }; };
+  // another shade of the same cube: nothing else is different
+  const shade = freeze({ raster: SOURCES.raster.replace("        LDC   r2, c[image]", "        ADDI  r7, r7, 1\n        LDC   r2, c[image]") });
+  for (let p = 0; p < 1440; p++) assert.deepEqual(steps(shade.now, p), steps(shade.was, p), `${p}`);
+  // a picture that has nothing to do with the cube
+  const flat = freeze({ raster: ".args triangles, count, width, image, background\nGET r1, %index\nLDC r2, c[image]\nADD r2, r2, r1\nST r1, [r2]\nEXIT" }), middle = 15 * 48 + 24;
+  assert.equal(steps(flat.was, middle).all.length, 3, "where the cube would be");
+  for (const p of [0, middle]) assert.deepEqual(steps(flat.now, p), { all: [["pixels", [p]]], none: null });
+  // triangles that cover everything, and were made from no corner
+  const args = /^\.args.*$/m.exec(SOURCES.triangle)?.[0], ones = [0, 1, 4, 7, 10, 13].map((w) => `ST r3, [r2+${w}]`).join("\n");
+  const made = freeze({ triangle: `${args}\nGET r1, %index\nLI r4, 16\nMUL r1, r1, r4\nLDC r2, c[out]\nADD r2, r2, r1\nLI r3, 1.0\n${ones}\nEXIT` });
+  assert.equal(steps(made.was, 0).all.length, 3);
+  assert.deepEqual(steps(made.now, 0), { all: [["pixels", [0]], ["triangles", [0]]], none: null });
 });

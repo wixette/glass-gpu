@@ -17,7 +17,7 @@ import { RUNS } from "../run/gpu.js";
 
 const VIEWS = /** @type {const} */ (["laptop", "picture", "chip", "core", "program"]);
 /** The programs that the Program view can show (U76): every kernel there is. */
-const PROGRAMS = Object.values(RUNS).flatMap((r) => r.workload.kernels);
+const PROGRAMS = [...new Set(Object.values(RUNS).flatMap((r) => r.workload.kernels))];
 const NUMBERS = /** @type {const} */ (["picture", "cycle", "stage", "thread"]);
 
 /** @typedef {{view: typeof VIEWS[number], picture?: number, cycle?: number, stage?: number, thread?: number}} Moment */

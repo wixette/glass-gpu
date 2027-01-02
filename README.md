@@ -177,9 +177,9 @@ All of it works with the keyboard as well; the keys are listed under
 
 ### What runs, and on which GPU
 
-The button beside the name, at the top, opens this choice:
+Two buttons at the top, beside the name, choose the program and the GPU:
 
-<img src="./screenshots/setup.jpg" width="480" alt="The dialog 'Choose a program and a GPU': the turning cube, the neural network or your own picture; the Tiny, Standard or Big GPU, each with its cores, lanes, warps and memory channels; and five settings to change one by one: cores, lanes per core, warps per core, memory channels and memory delay.">
+<img src="./screenshots/pick.jpg" width="480" alt="The dialog 'Choose a program': Turning cube, Neural network, Ripples, A ball and Cylinder, each with its picture and how many kernels it has; below, the place for programs of your own, kept in this browser.">
 
 **The turning cube** is drawn by three small programs, called kernels: one
 finds where the cube's 8 corners are, one makes its 12 triangles ready,
@@ -191,9 +191,16 @@ one asks the network about every pixel, and one turns the answers into
 colors. The machine is the same, and so are its instructions. Only the
 programs differ.
 
-**Your own picture** is one short program, with a thread for each pixel,
-and you write it. It begins with an example that works: change a number,
-press Run, and see what the GPU makes of it.
+**Ripples, A ball and Cylinder** have one kernel each, with a thread for
+each pixel. They are short, and good to begin with when you want to
+change something.
+
+**Your own programs** begin with any of these: open the view **Program**,
+change a number, press Run, and see what the GPU makes of it. The built-in
+program stays as it is. Yours gets a name, which you can change, and stays
+in your browser.
+
+<img src="./screenshots/setup.jpg" width="480" alt="The dialog 'Choose a GPU': Tiny, Standard or Big, each with its cores, lanes, warps and memory channels; and five settings to change one by one: cores, lanes per core, warps per core, memory channels and memory delay.">
 
 **The settings** change one part of the GPU at a time, so you can see what
 that part is good for, and **Reset** takes the changes back. Above the

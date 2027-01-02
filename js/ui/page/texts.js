@@ -40,15 +40,19 @@ export function textsPart(page) {
     page.draw();
   }
 
-  /** What runs, and on which GPU, on the button that changes it; in a few words if it has no room for more. */
+  /** What runs, and on which GPU, on the two buttons that change it (U81). */
   const setupText = () => {
-    const to = /** @type {HTMLElement} */ ($("setup").querySelector(".txt")), name = t(`program.${page.choice.runs ?? "cube"}.short`), about = { program: page.opened.changed ? t("edit.programChanged", { program: name }) : name, gpu: t(`gpu.${page.choice.preset}`) };
+    const c = page.choice, pick = $("pick"), gpu = $("setup"), name = page.nameOf(c), [name0, whose] = /** @type {HTMLElement[]} */ ([...pick.querySelectorAll(".txt")]), on = /** @type {HTMLElement} */ (gpu.querySelector(".txt"));
+    // the page says whose it is, so no program can pass for a built-in one by its name; what is cut off is the name
+    const [before, after] = (c.mine ? t("program.yours", { program: "\n" }) : "\n").split("\n");
+    name0.textContent = before + name; whose.textContent = after;
+    pick.setAttribute("aria-label", said(t("pick.button"), before + name + after));
     // "a simple processor" is what the lessons call it; one's own choice is named as in the dialog (U67)
-    const worker = !!page.player.step && isWorker(page.config);
-    to.textContent = t(worker ? "setup.whatWorker" : `setup.what${Object.keys(page.choice.changes).length ? "Changed" : ""}`, about);
-    if (!worker && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
-    // on a phone, the GPU is named in the dialog
-    if (!worker && to.scrollWidth > to.clientWidth) to.textContent = about.program;
+    const worker = !!page.player.step && isWorker(page.config), its = t(`gpu.${c.preset}`), changed = Object.keys(c.changes).length > 0, all = worker ? t("setup.worker") : t(changed ? "setup.onChanged" : "setup.on", { gpu: its });
+    on.textContent = all;
+    gpu.setAttribute("aria-label", said(t("setup.button"), all));
+    // where both have no room, the GPU's gives way first
+    if (name0.scrollWidth > name0.clientWidth || on.scrollWidth > on.clientWidth) on.textContent = worker ? t("setup.workerShort") : its;
   };
 
   /** The speeds, in few words when the player is narrow. */

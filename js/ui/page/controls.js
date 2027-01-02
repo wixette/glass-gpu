@@ -100,8 +100,7 @@ export function controlsPart(page) {
     const write = S.level === "program";
     for (const [id, first] of /** @type {[string, boolean][]} */ ([["freeze", !step && !frozen], ["play", !step && frozen]])) { $(id).classList.toggle("first", first); $(id).classList.toggle("go", first && !write); }
     // what runs, and on which GPU, belongs to the lesson (U12)
-    $("setup").toggleAttribute("disabled", !!step);
-    $("setup").title = step ? t("lesson.gpuFixed") : t("setup.title");
+    for (const [id, tip] of [["pick", "pick.title"], ["setup", "setup.title"]]) { $(id).toggleAttribute("disabled", !!step); $(id).title = step ? t("lesson.gpuFixed") : t(tip); }
     $("sheet").setAttribute("aria-labelledby", `tab-${S.tab}`);
     // most of References is to be read, so the keys that scroll need the sheet itself
     if (S.tab === "refs") $("sheet").tabIndex = 0; else $("sheet").removeAttribute("tabindex");
@@ -173,6 +172,7 @@ export function controlsPart(page) {
   // the tabs are one stop, and going to a tab opens it
   arrows($("tabs"), "button", (b) => b.click());
   $("openCore").onclick = () => page.go("core");
+  $("pick").onclick = () => page.pick();
   $("setup").onclick = () => page.setup();
   $("panes").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
