@@ -155,7 +155,8 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
 | U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Decided (2027-01-02): 1B, 2A, 3A |
-| U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Proposed |
+| U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Proposed; its first choice is now part of U80 |
+| U80 | Whose program it is, and what it is called | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2799,7 +2800,7 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U79. A kernel in a link
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Proposed. The first choice below is now part of [U80](#u80-whose-program-it-is-and-what-it-is-called).
 - **Context:** The last part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)). A link names what runs, the GPU and the moment, but not a program that the learner changed. So a link to a moment runs the originals today, and a teacher can't hand out a program.
 - **Decided before:** the program is in the link itself, after `#`, deflated and in URL-safe base64. No server keeps anything. The link says from the start which language a program is in.
 - **What is clear already:**
@@ -2837,6 +2838,63 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
     - Pros: both links are at hand.
     - Cons: one more choice; without the program, a frozen moment is another one than the sender sees.
 - **Recommendation:** A in both.
+
+### U80. Whose program it is, and what it is called
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The owner opened the page at another address and took a cube that they had changed there for a fault of the server. "(changed)" was on the button, and didn't say enough. They ask (2027-01-02): can a changed program have a name; how does one tell a changed cube of one's own from one in a link; what is a cube called that has become a cylinder, or a neural network; and how do the default programs, the examples, changed programs, programs of one's own and shared ones fit together?
+- **What is wrong today:**
+  - One thing has several names: the default program, an example, "Your own picture", "changed". The examples stand under "Your own picture", though they are ours.
+  - There is room for one changed version of each. Whoever changes "Ripples" and then "A ball" loses the first, once the page is closed.
+  - The bare address opens the changed cube, so the page seems broken to somebody who has forgotten the change.
+  - "Program" means both the whole (the cube) and one of its parts (the one for the pixels).
+  - **The page says what isn't so** about a program that has become something else. Tried with one for the pixels that never reads a triangle: the trail still names a triangle and three corners that the pixel was made from, and "Running now" still describes the cube.
+- **What can be changed, and what can't:** the kernels can be rewritten entirely. What the CPU does is fixed until v1.4: the data, the launches, how many threads each has, and its arguments. Memory lasts from picture to picture (65,536 words), so the cube's pixel kernel could even train a small network. It would still be launched after 8 threads for corners and 12 for triangles. So where a program comes from goes on being worth saying, whatever it has become.
+- **Mockups:** [experiments/program-names](../experiments/program-names/): `dialog.png`, `dialog-phone.png`, `yours.png`, `link.png`. The cylinder in them is the cube with its pixel kernel rewritten, and it runs.
+- **1. Which kinds of programs there are:**
+  - **A. Three, by whose they are: built in, yours, from a link.**
+    - **Built in:** Turning cube, Neural network, Colors that slide, Ripples, A ball. They never change. The cube is the one that the page begins with, and is no other kind for that. "Your own picture" goes away as a name.
+    - **Yours:** at the first change to any other program, the page makes a copy, and that is what one changes. Nothing else is ever overwritten. One can have several; each has a name, and can be renamed and deleted. There are no versions.
+    - **From a link:** somebody else's. It is shown and run, and not kept. "Keep it as mine", or a change to it, makes it one of yours.
+    - How much was changed makes no difference: a number or everything. No line can be drawn there, so the page draws none, and nobody has to be kept from deleting everything. An empty program is a mistake that can't be run.
+    - Each says what it was made from: "Yours, made from Turning cube".
+    - Pros: one rule; no work is lost by choosing something else or by opening a link; each name says what one sees.
+    - Cons: a list to look after; the dialog gets longer.
+  - **B. One changed version of each built-in program,** as today, with a name.
+    - Pros: less to build, and no list.
+    - Cons: a second idea takes the place of the first, and a link's program that of one's own; the rules for that are what makes it hard to follow.
+- **2. How it gets its name:**
+  - **A. By itself, "Ripples 2",** and one can rename it at any time.
+    - Pros: nothing stands between a change and its picture.
+    - Cons: some will stay "Ripples 2".
+  - **B. The page asks, at the first Run.**
+    - Pros: each has a name that means something.
+    - Cons: a question at the very moment when one wants to see the picture, and before one knows what it will become.
+- **3. What the bare address opens:**
+  - **A. Always the built-in cube.** One's own are in the dialog. While one of them runs, the address says so, and a refresh keeps it.
+    - Pros: the page never looks broken because of something from last week; this is what [U51](#u51-what-the-browser-keeps) says of everything else.
+    - Cons: one more press to go on with one's own.
+  - **B. What ran last,** as today.
+- **4. Pictures that flash.** Nobody has checked a learner's program, or a stranger's. At 20 pictures a second it can flash the screen 10 times a second, and more than 3 can be dangerous for people with photosensitive epilepsy ([U46](#u46-lanes-that-flash-while-the-gpu-plays) keeps our own below that).
+  - **A. The page measures it.** When a program that isn't built in flashes more than 3 times a second, the page freezes it and says why. One can still go through its pictures.
+    - Pros: programs that don't flash aren't touched.
+    - Cons: something to build and to try; some flashes come before they are noticed.
+  - **B. A program from a link doesn't run by itself:** it opens frozen at its first picture, and runs when one presses "Full speed".
+    - Pros: simple; one can read before one runs.
+    - Cons: each link needs a press, also the harmless ones; it doesn't protect from what comes after.
+- **What follows from 1A, if it is chosen:**
+  - **Names:** "Cylinder (yours) on the Standard GPU", "Cylinder (from a link) on the Standard GPU". The page writes what is in brackets, so a link can't pass its program off as built in, whatever name it gives.
+  - **Words:** a program is what one chooses. Its parts are kernels, as in CUDA, and as v1.3 will call them.
+  - "Running now", the trail and the comparison of cycles say only what is true of the program that runs. The trail names a triangle only if the thread really read it.
+  - A link says the name, what it was made from, and the kernels. It doesn't say who sent it.
+  - Choosing an example in the Program view no longer takes the place of one's text (U78, 1B), since the text stays in a program of its own.
+- **Can a shared program do harm?** Not outside the simulator:
+  - It is never run as JavaScript. The assembler turns it into numbers, and a simulated machine with 32 registers and 65,536 words of memory carries them out, in a Worker. No instruction reaches a file, the network, the page or the browser's storage.
+  - One that never ends is stopped.
+  - The danger of such links in general is text that the page takes for HTML. Tried (2027-01-02) with a program whose comments and labels, and whose mistakes, hold scripts and images with scripts: in all five views and in Share, nothing ran and nothing was loaded.
+  - To be added with the links: the same attempts as a test that stays, with the program's name too; limits for the size of a link and for what it unpacks to; and a rule in the page (a Content Security Policy) by which the browser itself refuses scripts and addresses that aren't ours, if we ever overlook something.
+  - What remains: words. A comment or a name can say anything, as in an e-mail. It is never a link that can be pressed.
+- **Recommendation:** A in all four.
 
 ## Carried over from project direction §13
 
