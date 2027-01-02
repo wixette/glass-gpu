@@ -176,6 +176,9 @@ export const createState = (middle) => ({
  * @property {(c: Choice) => boolean} hasOwn  has the learner changed, and run, a kernel of what is chosen?
  * @property {() => void} keepMine  keeps what was typed, and the picture of the program that runs
  * @property {() => void} keepGuest  a program from a link becomes the reader's own (U80)
+ * @property {(its: import("../../run/gpu.js").Runs) => string} teach  a program for a step of a lesson (E23)
+ * @property {(make: (original: string) => string, then: {run?: boolean, show?: boolean}) => Promise<void>} rewrite  and the lesson writes in it
+ * @property {() => import("../../teach/lessons.js").Scene["program"]} inLesson  what the lesson sees of it
  * @property {(zip: string) => Promise<import("../mine.js").Mine | null>} guestOf  the program in a link (U79)
  * @property {() => Promise<{zip: string | null, waits: boolean}>} carried  what runs, for a link
  * @property {(c: Choice) => string} nameOf  what is chosen, by its name

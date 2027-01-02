@@ -31,7 +31,7 @@ nothing to install, on a desktop or a phone, in ten languages.
 </tr>
 <tr>
 <td><b>See a neural network learn</b><br>The same GPU trains it, step by step, and paints what it knows.<br><img src="./screenshots/network.jpg" alt="The neural network after 321 steps of training: the picture divided into pink and green, the network drawn beside it, and the curve of its falling error"></td>
-<td><b>Find out why a GPU is so fast</b><br>Eight lessons in which you guess, try and measure.<br><img src="./screenshots/lesson.jpg" alt="The first lesson: a GPU has drawn the whole cube while a simple processor with the same clock has made 10 of 1,440 pixels"></td>
+<td><b>Find out why a GPU is so fast</b><br>Nine lessons in which you guess, try and measure.<br><img src="./screenshots/lesson.jpg" alt="The first lesson: a GPU has drawn the whole cube while a simple processor with the same clock has made 10 of 1,440 pixels"></td>
 </tr>
 </table>
 
@@ -118,7 +118,7 @@ from the outside to the inside. The browser's Back and Forward go through them t
 | **Picture** | All 48 × 30 pixels. Select one to see its thread, and the threads whose results it used |
 | **Chip** | All cores, with a small square for each thread, and the requests on their way to memory and back. Select a core to see which pixels it makes |
 | **Core** | The threads of one core, the instruction that runs now with its numbers, the registers of the selected thread, and the program, with comments that fold as in a code editor |
-| **Program** | The program as text, to change and run. Mistakes are marked as you type, and the panel says what each instruction does. Copy and Paste take it to your own editor and back. Your changes stay in your browser, and the lessons keep the original programs |
+| **Program** | The program as text, to change and run. Mistakes are marked as you type, and the panel says what each instruction does. Copy and Paste take it to your own editor and back. Your changes stay in your browser, and the lessons keep the original programs. [Lesson 8](#the-lessons) shows how to begin |
 
 A thread's color says what it does in this cycle:
 
@@ -167,7 +167,7 @@ and you can go through it as you like:
    cycle. On top is the core, and below it are its warps, the groups of
    threads that it switches between.
 
-In this close-up, the amber frame marks cycle 6,583. Warp 3 runs an
+In this close-up, the amber frame marks cycle 6,593. Warp 3 runs an
 instruction, warp 1 waits for memory, warp 2 waits for a result, and warp 4
 could go on but it isn't its turn. So the core is busy, though two of its
 warps are waiting. That is one of the main ideas of a GPU.
@@ -245,6 +245,7 @@ few questions to check yourself.
 | 5. A neuron draws a line | What a neuron computes, by setting one yourself, and why this work suits a GPU | 9 |
 | 6. A neural network learns | What happens in a training step, and why networks learn from many examples at once | 10 |
 | 7. Build your own GPU | Put it all together: every part has its price, and you decide what is worth it | 10 |
+| 8. Change the program | Until here you changed the GPU, now what it does: change a real program, line by line, find a mistake, and see what one more instruction costs | 10 |
 
 You can leave a lesson at any time: your own program and GPU come back, and
 the page keeps your place in your own browser. It sends nothing about you

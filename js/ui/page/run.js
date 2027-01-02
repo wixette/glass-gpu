@@ -47,8 +47,9 @@ export function runPart(page) {
     let first = true, failed = false;
     try {
       while (S.live && !page.setting) {
-        // a guess about what the GPU will do comes before it goes on
-        if (!first && page.player.step?.live && page.player.locked) { await sleep(PACE); continue; }
+        // a guess about what the GPU will do comes before it goes on; a guess about a change to the
+        // program doesn't: it is made while looking at what the program draws now (E23)
+        if (!first && page.player.step?.live && page.player.locked && page.player.step.tools !== "program") { await sleep(PACE); continue; }
         first = false;
         const began = performance.now();
         const r = await client.run();

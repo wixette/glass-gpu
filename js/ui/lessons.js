@@ -125,7 +125,7 @@ export function cardOf(lessons, player, tick, icons, { word = "", meaning = () =
   else if (player.done) turn = `<div class="turn done">${verdict(true, t("lesson.done"))}${done()}</div>`;
   else if (player.away) turn = `<div class="turn"><p>${t("lesson.away")}</p>${act(button("again", t("lesson.bringBack"), 'class="go"'))}</div>`;
   else if (player.locked) turn = `<div class="turn">${told(`<b>${t("lesson.think")}</b> `, say("ask"))}${answers()}</div>`;
-  else if (step.kind === "guess") turn = `<div class="turn">${told(`<b>${t("lesson.think")}</b> `, say("ask"))}${answers()}${told(step.live ? "" : `<b>${t("lesson.yourTurn")}</b> `, say("find"))}${show}</div>`;
+  else if (step.kind === "guess") turn = `<div class="turn">${told(`<b>${t("lesson.think")}</b> `, say("ask"))}${answers()}${told(step.live && step.tools !== "program" ? "" : `<b>${t("lesson.yourTurn")}</b> `, say("find"))}${show}</div>`;
   else turn = `<div class="turn">${told(`<b>${t("lesson.yourTurn")}</b> `, say("task"))}${show}</div>`;
-  return `${top}<div class="halves"><div>${head}${told("", say("text"))}</div><div><div aria-live="polite">${turn}</div>${step.tools && !player.away ? toolsOf(step.tools, tick, goals) : ""}</div></div>${bar}`;
+  return `${top}<div class="halves"><div>${head}${told("", say("text"))}</div><div><div aria-live="polite">${turn}</div>${step.tools && step.tools !== "program" && !player.away ? toolsOf(step.tools, tick, goals) : ""}</div></div>${bar}`;
 }

@@ -47,7 +47,7 @@ test("a link always names what runs and the GPU, and the names keep their meanin
   });
 });
 
-test("the lessons' names stay", () => assert.deepEqual(LESSONS.map((l) => l.id), ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build"]));
+test("the lessons' names stay", () => assert.deepEqual(LESSONS.map((l) => l.id), ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build", "change"]));
 
 // a link names a step by its number: a new one goes to the end, or the links to those after it open another
 test("the lessons' steps keep their places", () => assert.deepEqual(Object.fromEntries(LESSONS.map((l) => [l.id, l.steps.map((s) => s.id).join(" ")])), {
@@ -59,6 +59,7 @@ test("the lessons' steps keep their places", () => assert.deepEqual(Object.fromE
   neuron: "hand undecided more sum check end",
   learning: "run errors weights batch check end",
   build: "channels yours end",
+  change: "read waves mistake cost yours end",
 }));
 
 test("a link to a step opens it, and marks nothing as done", () => {

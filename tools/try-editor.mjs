@@ -1,9 +1,9 @@
 // Writes in the Program view (U76) in headless Chrome, as a reader would: a change, a mistake, Run,
 // undo, copy and paste, the original again; what the browser keeps; that lessons and links run what
 // they name; programs that are strange, or never end, in every view; the network; programs of one's
-// own, their names and the two dialogs (U80, U81); programs in links, also hostile ones (U79); a phone.
+// own, their names and the two dialogs (U80, U81); programs in links, also hostile ones (U79); the lesson on changing a program (E23); a phone.
 //
-//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, mine, link, hostile, phone] [folder for screenshots]
+//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, mine, link, hostile, lesson, phone] [folder for screenshots]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -400,6 +400,57 @@ const PARTS = {
       for (const l of ["picture", "chip", "core", "program"]) await p.act(level(l));
       await p.act(click("#original"));
       say("and back", await p.kept(), {});
+    } finally { await p.end(); }
+  },
+  /** The lesson on changing a program (E23), written by hand: it has a program of its own, and nothing of it stays. */
+  async lesson() {
+    const p = await page("lesson", 1366, 680, "?run=ripples&gpu=standard&lang=en"), { b, say } = p;
+    const done = () => b.evaluate(`!!document.querySelector("#sheet .turn.done, #sheet .result") || !document.querySelector("#sheet [data-do=next]")?.disabled`), step = (/** @type {number} */ n) => p.open(`?run=ripples&gpu=standard&lang=en#lesson=change/${n}`);
+    const swap = async (/** @type {string} */ from, /** @type {string} */ to) => { await b.evaluate(`(() => { const a = ${AREA}, at = a.value.indexOf(${JSON.stringify(from)}); a.focus(); a.setSelectionRange(at, at + ${from.length}); })()`); await p.type(to); };
+    const share = async () => { await p.act(click("#shareButton")); const all = (await b.evaluate(`[...document.querySelectorAll("#shareDialog [name=share]")].map((r) => { r.click(); return document.getElementById("shareLink").value; }).join(" ") + " " + location.href`)); await b.evaluate(`document.getElementById("shareDialog").close()`); return all; };
+    try {
+      await p.act(level("program"));
+      const original = await p.text(), picture = `${S}.shown.output.some((c) => (c & 255) === 200)`;
+      await step(1);
+      say("the first step is open, with the built-in text, and nothing is done", [await b.evaluate(`${S}.level`), (await p.text()) === original, await done()], ["program", true, false]);
+      say("the page says that nothing of it is kept", (await p.aid()).includes("for this step only"));
+      await swap("200", "0"); await p.run();
+      say("blue is gone, and the step is done", [await b.evaluate(picture), await done()], [false, true]);
+      say("the top bar names the built-in program", await p.top(), ["Ripples", "Standard GPU"]);
+      say("the browser keeps nothing", await p.kept(), {});
+      say("Share gives the lesson, and no program", /zip=|mine=/.test(await share()), false);
+      await p.act(click("#sheet [data-do=next]"));
+      say("the next step begins with the built-in text", (await p.text()) === original);
+      say("and the waves move while one guesses", await p.until(`${S}.shown?.frame > 3`));
+      say("before the guess one can't write or paste", [await b.evaluate(`${AREA}.readOnly`), await b.evaluate(`document.getElementById("paste").disabled`), await p.ready()], [true, true, false]);
+      await p.act(click("#sheet .options button"));
+      say("after it one can", await b.evaluate(`${AREA}.readOnly`), false);
+      await swap("-0.25", "-1.0"); await p.run();
+      say("another change runs, but isn't what was asked", await done(), false);
+      await swap("0.75", "1.5"); await p.run();
+      say("the one that was asked for is", await done());
+      await p.act(click("#sheet [data-do=next]"));
+      const wrong = await p.text();
+      say("there is one mistake, and it can't be run", [wrong.includes("SINE"), (await p.aid()).includes("1 mistake"), await p.ready()], [true, true, false]);
+      await swap("SINE", "SIN"); await p.run();
+      say("corrected, it runs", await done());
+      await p.shot("corrected");
+      await p.act(click("#sheet [data-do=list]"));
+      say("after the lesson the built-in program runs again", [await b.evaluate(picture), await p.top(), await p.kept(), await b.evaluate("location.search")], [true, ["Ripples", "Standard GPU"], {}, "?lang=en&run=ripples&gpu=standard"]);
+      await p.act(level("program"));
+      say("and its text is as it was", (await p.text()) === original);
+      await step(1); await swap("200", "0"); await p.run();
+      await b.send("Page.reload"); await sleep(300); await p.calm();
+      say("a refresh keeps nothing either", [await p.kept(), await b.evaluate("/mine=|zip=/.test(location.href)")], [{}, false]);
+      // a program of the reader's own comes back as they left it
+      await p.open("?run=ripples&gpu=standard&lang=en#view=program");
+      await swap("40 ", "90 "); await p.run();
+      const own = await p.text(), name = (await p.top())[0], mine = await p.kept(), address = await b.evaluate("location.search");
+      await p.act(click("#tabs [data-v=lessons]"), click("#sheet [data-do=lesson][data-n='8']"));
+      say("the lesson doesn't begin with the reader's own", (await p.text()) === original);
+      await swap("200", "0"); await p.run();
+      await p.act(click("#sheet [data-do=list]"), level("program"));
+      say("the reader's own program comes back", [(await p.text()) === own, (await p.top())[0], await p.kept(), await b.evaluate("location.search")], [true, name, mine, address]);
     } finally { await p.end(); }
   },
   /** A phone: while one writes, the program has the screen. */

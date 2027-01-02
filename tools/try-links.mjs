@@ -192,7 +192,7 @@ async function views() {
     await open("?run=planets#lesson=wait");
     say("a lesson brings its own", [(await b.evaluate(asked))[0], await b.evaluate(`!!document.querySelector("#sheet .lesson .which")`)], [false, true]);
     const dark = [];
-    for (const id of ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build"]) { await open(`#lesson=${id}`); if (!(await b.evaluate(`!!${S}.shown && !!document.querySelector("#sheet .turn")`))) dark.push(id); }
+    for (const id of ["look", "worker", "many", "wait", "stages", "neuron", "learning", "build", "change"]) { await open(`#lesson=${id}`); if (!(await b.evaluate(`!!${S}.shown && !!document.querySelector("#sheet .turn")`))) dark.push(id); }
     say("a link to each lesson opens it, with its picture", dark, []);
     await open("?run=network&gpu=tiny");
     say("a known one opens without a word", await b.evaluate(asked), [false, "?run=network&gpu=tiny"]);
@@ -220,7 +220,7 @@ async function lessons(own, more) {
     await open(own);
     await act(speed);
     const was = await b.evaluate(mine);
-    for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    for (let n = 0; n < LESSONS.length; n++) {
       await act(...enter(n));
       const kept = await b.evaluate("location.search");
       if (kept !== own) say(`${own}: lesson ${n} leaves the address alone`, kept, own);

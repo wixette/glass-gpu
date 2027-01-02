@@ -44,7 +44,7 @@ export function textsPart(page) {
   const setupText = () => {
     const c = page.choice, pick = $("pick"), gpu = $("setup"), name = page.nameOf(c), [name0, whose] = /** @type {HTMLElement[]} */ ([...pick.querySelectorAll(".txt")]), on = /** @type {HTMLElement} */ (gpu.querySelector(".txt"));
     // the page says whose it is, so no program can pass for a built-in one by its name; what is cut off is the name
-    const [before, after] = (c.mine ? t(page.mine.get(c.mine)?.zip ? "program.linked" : "program.yours", { program: "\n" }) : "\n").split("\n");
+    const [before, after] = (c.mine && !page.mine.get(c.mine)?.lesson ? t(page.mine.get(c.mine)?.zip ? "program.linked" : "program.yours", { program: "\n" }) : "\n").split("\n");
     name0.textContent = before + name; whose.textContent = after;
     pick.setAttribute("aria-label", said(t("pick.button"), before + name + after));
     // "a simple processor" is what the lessons call it; one's own choice is named as in the dialog (U67)

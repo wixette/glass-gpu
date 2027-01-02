@@ -13,6 +13,7 @@
 import { floatOf } from "../gpu/bits.js";
 import { STATE } from "../gpu/machine.js";
 import { BUDGET, WORKER, costOf } from "../run/gpu.js";
+import { SCREEN } from "../workloads/screen.js";
 import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../workloads/mlp.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
@@ -35,6 +36,9 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {{step: number, error: number, right: number, all: number} | null} learned  the neural network after the last frame
  * @property {number[] | null} hand  the neuron that the learner has set (U35)
  * @property {(kernel: string, pc: number) => string} code  an instruction, as text
+ * @property {{original: string, runs: string, cost?: {is: number, was: number}} | null} program  the program that the learner changes (E23): the built-in text, the one that runs, and how many cycles a picture takes with each, once that is measured
+ * @property {Int32Array | null} output  the last picture that the GPU has finished, without an error
+ * @property {(make: (original: string) => string) => void} write  writes another text, made from the built-in one, and runs it
  * @property {() => Thread | null} thread  the selected one
  * @property {() => number} core            the selected core
  * @property {(level: Level) => void} go
@@ -59,7 +63,9 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {string} [word]      the new word it explains: word.<word> has its meaning
  * @property {boolean} [folded]   the program's parts are folded away under their comments (U64), or none is
  * @property {"numbers" | "code"} [pane]  what a narrow core view shows first
- * @property {"neuron" | "gpu" | "walk"} [tools]  what the card has to turn: a neuron's weights, or the parts of a GPU; or arrows to go from pixel to pixel
+ * @property {"neuron" | "gpu" | "walk" | "program"} [tools]  what the card has to turn: a neuron's weights, or the parts of a GPU; or arrows to go from pixel to pixel; or the program itself, which one writes in beside the card (E23)
+ * @property {(original: string) => string} [text]  the text that it begins with, if that isn't what runs
+ * @property {boolean} [shows]  and the cursor is on the line that is another
  * @property {boolean} [mine]     the network is the neuron that the learner has set, if there is one
  * @property {boolean | "always"} [secret]   the clock doesn't say how long the picture takes, until the step is done or at all
  * @property {boolean} [live]     the GPU runs at full speed
@@ -74,7 +80,7 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {(s: Scene) => number} [at]  the cycle it starts at; the frame's last if it names none
  * @property {number} [speed]     cycles per second
  * @property {Level[]} [knows]    the levels shown so far; the others are grayed
- * @property {"freeze" | "play" | "next" | "timeline" | "chip"} [use]  the control the step is about
+ * @property {"freeze" | "play" | "next" | "timeline" | "chip" | "run"} [use]  the control the step is about
  * @property {(s: Scene) => Values} [facts]   numbers for the text and the question
  * @property {number} [options]   a guess: how many answers
  * @property {(s: Scene) => number} [right]   which one is
@@ -87,7 +93,35 @@ import { POINTS, SIZES, WEIGHTS, data, learned, mlp, right, stepsTo } from "../w
  * @property {boolean} [note]     an end: where this GPU is simpler than a real one
  * @property {boolean} [next]     an end: it has a question that the next lesson answers
  */
-/** `runs` is there if it isn't about the cube. @typedef {{id: string, number: number, minutes: number, runs?: "mlp", steps: Step[]}} Lesson */
+/** `runs` is there if it isn't about the cube. @typedef {{id: string, number: number, minutes: number, runs?: "mlp" | "ripples", steps: Step[]}} Lesson */
+
+// the lesson on changing a program (E23): what it writes, in the text that one sees. Numbers and
+// remarks of the kernel are the same in every language
+/** One line of the program becomes another. @param {string} from @param {string} to @returns {(text: string) => string} */
+const line = (from, to) => (text) => text.replace(from, () => to);
+const fast = line("-0.25", "-1.0 ");
+export const WRITES = {
+  blue: line("LI    r11, 200 ", "LI    r11, 0   "),
+  close: line("LI    r10, 0.75", "LI    r10, 1.5 "),
+  fast,
+  wrong: (/** @type {string} */ text) => line("SIN   r8, r8", "SINE  r8, r8")(fast(text)),
+  more: line("        SIN   r8, r8\n", "        SIN   r8, r8\n        FADD  r8, r8, r8          ; twice as strong\n"),
+  back: line("-0.25", "0.25 "),
+};
+/** The blue of each pixel, and the waves from the middle to the edge, as the built-in program draws them, and the cycles that it takes. The tests measure them. */
+export const BLUE = 200, WAVES = 3, PLAIN = 2412;
+const blue = (/** @type {number} */ color) => color & 255;
+/** Another program than the built-in one runs. @param {Scene} s */
+const anew = (s) => !!s.program && s.program.runs !== s.program.original;
+/** How many more cycles it takes. @param {Scene} s */
+const extra = (s) => (s.program?.cost ? s.program.cost.is - s.program.cost.was : 0);
+/** The waves from the middle to the right edge: how often the green goes past the middle of its range and back. @param {Scene} s */
+export function waves(s) {
+  const { width, height } = SCREEN, row = (height / 2) * width, high = (/** @type {number} */ x) => (((s.output?.[row + x] ?? 0) >> 8) & 255) > 130;
+  let n = 0;
+  for (let x = width / 2 + 1; x < width; x++) if (high(x) !== high(x - 1)) n++;
+  return Math.round(n / 2);
+}
 
 /** The launches of a cube frame. */
 const CORNERS = 0, TRIANGLES = 1, PIXELS = 2;
@@ -543,7 +577,49 @@ export const LESSONS = [
         solve: (s) => s.build(ENOUGH),
         values: (s) => ({ right: second(s).view.end, cost: costOf(second(s).config), second: GOALS[1], third: GOALS[2] }),
       },
-      { id: "end", kind: "end", level: "laptop", points: 3, note: true, facts: () => ({ all: Math.round(LADDER.worker / LADDER.warps) }) },
+      { id: "end", kind: "end", level: "laptop", points: 3, note: true, next: true, facts: () => ({ all: Math.round(LADDER.worker / LADDER.warps) }) },
+    ],
+  },
+  {
+    // until here one changed the GPU; now what it does (E23)
+    id: "change", number: 8, minutes: 10, runs: "ripples",
+    steps: [
+      {
+        id: "read", kind: "task", level: "program", live: true, tools: "program", use: "run",
+        facts: () => ({ pixels: SCREEN.width * SCREEN.height }),
+        check: (s) => anew(s) && !!s.output?.every((c) => blue(c) !== BLUE),
+        solve: (s) => s.write(WRITES.blue),
+        values: (s) => ({ blue: blue(s.output?.[0] ?? 0) }),
+      },
+      {
+        id: "waves", kind: "guess", level: "program", live: true, tools: "program", use: "run", options: 3,
+        right: () => 1,
+        check: (s) => anew(s) && waves(s) >= WAVES + 2,
+        solve: (s) => s.write(WRITES.close),
+        values: (s) => ({ now: waves(s), was: WAVES }),
+      },
+      {
+        // a mistake, and something that one sees when it is put right
+        id: "mistake", kind: "task", level: "program", live: true, tools: "program", use: "run", text: WRITES.wrong,
+        check: (s) => anew(s) && /^\s*SIN\b/m.test(s.program?.runs ?? "") && !!s.output,
+        solve: (s) => s.write(WRITES.fast),
+      },
+      {
+        id: "cost", kind: "guess", level: "program", live: true, tools: "program", use: "run", options: 3, text: WRITES.more, shows: true,
+        facts: () => ({ pixels: SCREEN.width * SCREEN.height, left: PLAIN }),
+        right: () => 1,
+        check: (s) => !!s.output && extra(s) > 0,
+        solve: (s) => s.write(WRITES.more),
+        values: (s) => ({ more: extra(s) }),
+      },
+      {
+        id: "yours", kind: "task", level: "program", live: true, tools: "program", use: "run",
+        facts: () => ({ pixels: SCREEN.width * SCREEN.height }),
+        check: (s) => anew(s) && !!s.output && !!s.program?.cost,
+        solve: (s) => s.write(WRITES.back),
+        values: (s) => ({ now: s.program?.cost?.is ?? 0 }),
+      },
+      { id: "end", kind: "end", level: "laptop", live: true, points: 3, note: true },
     ],
   },
 ];

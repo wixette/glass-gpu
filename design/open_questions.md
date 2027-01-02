@@ -933,6 +933,14 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
 - **Recommendation:** 1A, 2A, 3B.
 - **Decision:** 1A, 2A, 3A, to keep it simple: a lesson in v1.1.0, with Ripples, which leaves nothing behind, like every other. (owner, 2027-01-02)
   - So there is nothing to share at its end. Its last page says how to go on: what one changes outside a lesson is one's own, stays in the browser, and goes into a link with Share.
+- **As built:** lesson 8, "Change the program", ten minutes, six steps, all in the Program view:
+  1. Write 0 in place of 200 in the line of the blue: one line, and every pixel is another.
+  2. Guess what 1.5 in place of 0.75 does: wider waves, more waves, or faster ones. The page counts the waves in the picture, 3 before and 5 or 6 after.
+  3. A text with a mistake, `SINE`. The GPU goes on with the old program; the learner reads the message and corrects the line.
+  4. Guess what one more line costs: 144 cycles, where 1,440 threads run it. The card also says that it can cost nothing.
+  5. Anything they like, with three ideas.
+  6. What to take along, and how to keep and share a program outside the lessons.
+  - Each step has a program of its own, which goes with it ([ui-design.md](../docs/ui-design.md)). `tools/try-editor.mjs lesson` writes the steps by hand and looks for anything that stays.
 
 ## U. User interface
 

@@ -83,7 +83,7 @@ export function controlsPart(page) {
     const tip = t(S.other ? "stage.compare" : `stage.${S.level}`);
     if (tip !== page.viewTip) { page.viewTip = tip; canvas("view").setAttribute("aria-label", tip); }
     for (const b of $("levels").querySelectorAll("button")) {
-      const v = /** @type {Level} */ (b.dataset.v), own = v === "program" && !!step, later = !own && !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
+      const v = /** @type {Level} */ (b.dataset.v), own = v === "program" && !!step && step.tools !== "program", later = !own && !!step?.knows && !step.knows.includes(v), not = !!S.other && v !== "picture" && v !== "chip";
       b.classList.toggle("on", v === S.level);
       if (v === S.level) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       b.classList.toggle("asked", use === v);
@@ -94,7 +94,7 @@ export function controlsPart(page) {
     tab.classList.toggle("busy", !!step && S.tab !== "lessons");
     // in a lesson its tab says which, also when the lesson's name has scrolled away (U69)
     name.textContent = name.dataset.text = page.player.lesson ? t("lesson.number", { n: page.player.lesson.number }) : t("tab.lessons");
-    for (const id of ["freeze", "play", "next", "timeline"]) $(id).classList.toggle("asked", use === id);
+    for (const id of ["freeze", "play", "next", "timeline", "run"]) $(id).classList.toggle("asked", use === id);
     // amber is for the next thing to press (U19): in a lesson, the step or its card says what that is
     // where one writes a program, that is Run
     const write = S.level === "program";

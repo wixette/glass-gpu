@@ -24,6 +24,9 @@ export function lessonPart(page) {
   const scene = {
     get level() { return S.level; }, get live() { return S.live; }, get cycle() { return S.cycle; }, get pixel() { return S.pixel; }, get pick() { return S.pick; },
     get view() { return S.view; }, get config() { return page.config; }, get other() { return S.other; }, get learned() { return S.learned; }, get hand() { return S.hand; },
+    get program() { return page.inLesson(); },
+    get output() { return S.freezing || page.opening || S.shown?.failure ? null : S.shown?.output ?? null; },
+    write: (make) => { page.rewrite(make, { run: true, show: true }); },
     code: (kernel, pc) => { const words = programs[kernel]?.words; return words && pc >= 0 && pc < words.length ? disassemble(words[pc]) ?? "" : ""; },
     // on the way it is on, but further along: the same network, after so many steps
     run: async (trained) => {
@@ -67,7 +70,9 @@ export function lessonPart(page) {
 
   const STANDARD = /** @type {import("../../run/gpu.js").Choice} */ ({ preset: "standard", changes: {} });
   /** Is this GPU the one that runs? @param {import("../../run/gpu.js").Choice} c */
-  const runsOn = (c) => searchOf("", c) === searchOf("", page.choice);
+  const runsOn = (c) => searchOf("", c) === searchOf("", page.choice) && ofLesson(c) === ofLesson(page.choice);
+  /** A program that a step of a lesson has for itself: no address names it. @param {import("../../run/gpu.js").Choice} c */
+  const ofLesson = (c) => (page.mine.get(c.mine)?.lesson ? c.mine : undefined);
 
   /** Opens a step, and brings the stage to where it begins. @param {number} lesson @param {number} n */
   async function openStep(lesson, n) {
@@ -79,7 +84,7 @@ export function lessonPart(page) {
       page.wanted = null;
       await page.setting;
       const { runs } = LESSONS[lesson], step = LESSONS[lesson].steps[n], p = { ...step.params, ...(step.mine && S.taught && { hand: S.taught }) }, key = keyOf({ ...STANDARD, runs }, p);
-      /** @type {import("../../run/gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.gpu ?? STANDARD) };
+      /** @type {import("../../run/gpu.js").Choice} */ const gpu = { ...(runs && { runs }), ...(step.tools === "program" && { mine: page.teach(runs ?? "cube") }), ...(step.gpu ?? STANDARD) };
       if (!player.step) outside = { speed: S.speed, pane: S.pane, more: S.more, folds: { all: S.folds.all, other: new Set(S.folds.other) }, pixel: S.pixel };
       // what is there already will do
       const here = () => runsOn(gpu);
@@ -110,6 +115,8 @@ export function lessonPart(page) {
         S.cycle = step.at?.(scene) ?? page.end() - 1; S.fresh = !step.at; S.note = false;
       }
       if (step.speed) speed(step.speed); else if (S.fast) speed(SPEEDS[SPEEDS.length - 1]);
+      // a step may begin with a text that the GPU doesn't run yet
+      if (step.text) { await page.rewrite(step.text, { show: step.shows }); }
       player.begin();
       page.cardHtml = "";
       page.draw();
@@ -134,7 +141,7 @@ export function lessonPart(page) {
   let otherKey = "";
 
   /** There is nothing to do but watch: it plays, or learns by itself (U42). Freezing the picture, or setting a neuron, is something to do while the GPU runs. */
-  const waits = () => { const { step } = player; return S.playing ? step?.use === "play" || S.trying : !!step?.live && step.kind === "guess" && S.live; };
+  const waits = () => { const { step } = player; return step?.tools === "program" ? S.freezing : S.playing ? step?.use === "play" || S.trying : !!step?.live && step.kind === "guess" && S.live; };
 
   /** "Do it for me" shows where it was done: what it uses lights up for a moment (U41). What is found or set is marked on the stage anyway. */
   function light() {
@@ -172,7 +179,7 @@ export function lessonPart(page) {
       while (S.freezing) await sleep(PACE);
       await page.openOn(page.chosen);
       S.freezing = false;
-      if (S.level === "chip" || S.level === "core") S.level = "laptop";
+      if (S.level !== "picture") S.level = "laptop";
       if (STILL.matches) await page.freeze(undefined, 0); else page.fullSpeed();
     } finally { page.opening = false; page.entry(); }
   }

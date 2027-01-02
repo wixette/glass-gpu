@@ -64,7 +64,7 @@ try {
         if (here !== (corner ||= here)) fail(`${at}: Next has moved, from ${corner} to ${here}`);
         if (!tab.includes(String(lesson))) fail(`${at}: the tab says “${tab}”`);
         await shot(name);
-        if (!log.open) { if (!(await press(lesson === 7 ? "list" : lesson % 2 ? "next" : "nextLesson"))) fail(`${at}: no way on`); await sleep(300); break; }
+        if (!log.open) { if (!(await press(lesson === LESSONS.length - 1 ? "list" : lesson % 2 ? "next" : "nextLesson"))) fail(`${at}: no way on`); await sleep(300); break; }
         if (log.next || log.done) { fail(`${at}: done before it began`); break; }
         // a quiz: one question after the other, always the first answer (U72)
         const all = LESSONS[lesson].steps[step].answers?.length ?? 0;
@@ -98,7 +98,7 @@ try {
         }
         // while there is only something to watch, there is no button (U42)
         const idle = () => browser.evaluate(`(() => { const s = glassGpu.state, b = !!document.querySelector("#sheet .turn:not(.done) [data-do=show]"), waits = s.playing && !!document.querySelector("#play.asked"); return waits && b; })()`);
-        const watching = await browser.evaluate(`glassGpu.state.live && !!document.querySelector("#sheet .options .mine")`);
+        const watching = LESSONS[lesson].steps[step].tools !== "program" && await browser.evaluate(`glassGpu.state.live && !!document.querySelector("#sheet .options .mine")`);
         const was = await placeOf("show");
         if (watching === (await press("show"))) fail(`${at}: “Do it for me” is ${watching ? "there with nothing to do" : "missing"}`);
         await sleep(100);

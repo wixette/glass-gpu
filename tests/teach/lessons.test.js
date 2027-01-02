@@ -7,12 +7,12 @@ import { floatOf } from "../../js/gpu/bits.js";
 import { STATE } from "../../js/gpu/machine.js";
 import en from "../../js/l10n/en.js";
 import { marked, setLocale, t, written } from "../../js/l10n/l10n.js";
-import { GOALS, LADDER, LESSONS, PIXEL, QUICK, SET, START_PARTS, SURE, WANTED } from "../../js/teach/lessons.js";
+import { GOALS, LADDER, LESSONS, PIXEL, QUICK, SET, START_PARTS, SURE, WANTED, WAVES, WRITES, BLUE, PLAIN, waves } from "../../js/teach/lessons.js";
 import { readLog } from "../../js/teach/player.js";
 import { disassemble } from "../../js/gpu/asm.js";
 import { BUDGET, WORKER, costOf } from "../../js/run/gpu.js";
 import { SIZES, START, WEIGHTS, byHand, data, forward, right, trainReference } from "../../js/workloads/mlp.js";
-import { KERNELS } from "../kernels.js";
+import { KERNELS, SOURCES } from "../kernels.js";
 import { frozenOn, stage } from "./scene.js";
 
 const fresh = () => readLog(null);
@@ -72,6 +72,14 @@ const LEARNER = {
   "build.channels": { wrong: (s) => s.seek(3883), right: (s) => s.seek(Infinity) },
   // one that is too slow, and one that costs too much
   "build.yours": { wrong: (s) => { s.build(START_PARTS); s.build({ cores: 8, lanes: 32, warps: 8, channels: 32 }); }, right: (s) => s.build({ cores: 2, lanes: 16, warps: 4, channels: 2 }) },
+  // red in place of blue; any other blue will do
+  "change.read": { wrong: (s) => s.write((x) => x.replace("r11, 40", "r11, 0")), right: (s) => s.write((x) => x.replace("r11, 200", "r11, 90")) },
+  // wider waves, and faster ones
+  "change.waves": { wrong: (s) => { s.write((x) => x.replace("0.75", "0.3")); s.write((x) => x.replace("-0.25", "-1.0")); }, right: (s) => s.write((x) => x.replace("0.75", "1.5")) },
+  // the wrong line taken out, and the mistake still there
+  "change.mistake": { wrong: (s) => { s.write((x) => WRITES.wrong(x)); s.write((x) => WRITES.wrong(x).replace(/.*SINE.*\n/, "")); }, right: (s) => s.write((x) => WRITES.wrong(x).replace("SINE", "SIN")) },
+  "change.cost": { wrong: (s) => s.write((x) => x), right: (s) => s.write(WRITES.more) },
+  "change.yours": { wrong: (s) => s.write((x) => x), right: (s) => s.write((x) => x.replace("-24", "0")) },
 };
 
 /** Answers a quiz, whose Next stays shut until the last question. @param {Stage["player"]} player @param {number[]} all */
@@ -321,7 +329,9 @@ test("every text of the lessons is there, none is left over, and no number is ty
   const have = new Set(Object.keys(en).filter((k) => k.startsWith("step.")));
   assert.deepEqual([...needed].filter((k) => !have.has(k)), []);
   assert.deepEqual([...have].filter((k) => !needed.has(k)), []);
-  for (const k of have) assert.ok(!/\d/.test(en[k]), `${k} has a number typed in`);
+  // but those of a program that one reads and writes: they stand in it as they are here
+  const code = Object.values(WRITES).map((make) => make(SOURCES.ripples)).join("\n") + SOURCES.ripples, own = new Set(code.match(/-?\d+(\.\d+)?/g));
+  for (const k of have) for (const [n] of en[k].matchAll(/-?\d+(\.\d+)?/g)) assert.ok(k.startsWith("step.change.") && own.has(n), `${k} has a number typed in: ${n}`);
   for (const n of LESSONS.map((x) => x.number)) assert.ok(`lesson.${n}` in en);
   // every placeholder is filled
   LESSONS.forEach((x, l) => x.steps.forEach((s, i) => {
@@ -409,6 +419,27 @@ test("the timeline's line begins where one can see it, with more than half of th
     const { view } = frozenOn({ preset: "standard", changes: {} }, frame), cycle = LESSONS[0].steps[time].at?.({ ...at.scene, view }) ?? 0;
     assert.ok(cycle < view.end * 0.9 && view.done(cycle) > 720, `frame ${frame}`);
   }
+});
+
+test("what the lesson on changing a program says of Ripples is so", () => {
+  setLocale("en");
+  const at = stage(LESSONS, fresh()), l = LESSONS.findIndex((x) => x.id === "change"), before = () => { at.enter(l, 4); return /** @type {{original: string, runs: string, cost?: {is: number, was: number}}} */ (at.scene.program); };
+  const { original } = before();
+  assert.ok(at.scene.output?.every((c) => (c & 255) === BLUE));
+  assert.equal(waves(at.scene), WAVES);
+  // each of its changes is one, and does what its text says
+  for (const [name, make] of Object.entries(WRITES)) assert.notEqual(make(original), original, name);
+  assert.equal(WRITES.wrong(original).split("\n").filter((s, i) => s !== original.split("\n")[i]).length, 2, "something to see, and a mistake");
+  const cost = (/** @type {(x: string) => string} */ make) => { before(); at.scene.write(make); const c = at.scene.program?.cost; return c ? [c.was, c.is - c.was] : []; };
+  assert.equal(cost(WRITES.fast)[0], PLAIN);
+  assert.equal(cost(WRITES.close)[1], 0, "another number costs nothing");
+  const [, more] = cost(WRITES.more);
+  assert.ok(more > 0 && more < 1440 / 5, `${more}`);
+  // "one more line can even be free"
+  assert.equal(cost((x) => x.replace("        SIN   r8, r8\n", "        SIN   r8, r8\n        ADD   r20, r20, r0\n"))[1], 0);
+  // the numbers and remarks that the texts name are there, once
+  for (const s of ["200 ", "; blue", "0.75", "how close together", "-0.25", "-24", "-15", "; red"]) assert.equal(original.split(s).length, 2, s);
+  at.scene.write(WRITES.back);
 });
 
 test("steps are short, a guess comes early, and each lesson leads to the next", () => {

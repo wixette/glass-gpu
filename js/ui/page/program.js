@@ -69,7 +69,7 @@ export function programPart(page) {
     }
     const mark = S.mark && S.mark.kernel === kernel ? S.mark.row : -1, x = warps[sel];
     warpRow = x.who ? x.pc : -1;
-    edit.disabled = !!page.player.step; edit.title = t(page.player.step ? "edit.notInLesson" : "edit.openTip");
+    edit.disabled = !!page.player.step && page.player.step.tools !== "program"; edit.title = t(edit.disabled ? "edit.notInLesson" : "edit.openTip");
     page.markKernel = kernel; markPlace = x.place; markLane = Math.max(0, lane);
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
