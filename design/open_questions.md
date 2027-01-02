@@ -155,8 +155,9 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
 | U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Decided (2027-01-02): 1B, 2A, 3A |
-| U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Proposed; its first choice is now part of U80 |
-| U80 | Whose program it is, and what it is called | UI | P1 | Proposed |
+| U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Decided (2027-01-02): 2A; its first choice is part of U80 |
+| U80 | Whose program it is, and what it is called | UI | P1 | Decided (2027-01-02): 1A, 2A, 3A, 4B |
+| U81 | Choosing a program, and choosing a GPU | UI | P1 | Proposed; takes the place of U53 |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2800,7 +2801,8 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U79. A kernel in a link
 
-- **Priority:** P1 · **Status:** Proposed. The first choice below is now part of [U80](#u80-whose-program-it-is-and-what-it-is-called).
+- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Decision:** 2A: both choices in Share have the program in them. (owner, 2027-01-02) The first choice below became part of [U80](#u80-whose-program-it-is-and-what-it-is-called): 1A there, a program from a link is a guest.
 - **Context:** The last part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)). A link names what runs, the GPU and the moment, but not a program that the learner changed. So a link to a moment runs the originals today, and a teacher can't hand out a program.
 - **Decided before:** the program is in the link itself, after `#`, deflated and in URL-safe base64. No server keeps anything. The link says from the start which language a program is in.
 - **What is clear already:**
@@ -2841,7 +2843,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U80. Whose program it is, and what it is called
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Decision:** (owner, 2027-01-02)
+  - 1A: built in, yours, from a link. 2A: a name by itself, to be changed at any time. 3A: the bare address always opens the built-in cube.
+  - **4B:** a program from a link opens frozen at its first picture, and runs when the reader presses "Full speed".
+  - **Other examples:** "Colors that slide", "Ripples" and "A ball" are too much alike, all three flat. "Ripples" and "A ball" stay, and a cylinder in space takes the place of the first.
+- **About the cylinder:** the one in the mockups here is flat, with a shade that looks round. The example is a new kernel, [cylinder.asm](../experiments/program-picker/cylinder.asm), which really computes in space: one ray for each pixel meets the round side, a flat end, or nothing. 82 instructions; 32,545 to 34,230 cycles on Tiny, 3,552 to 3,833 on Standard, 640 to 699 on Big. It shows what the cube shows, a body that turns, by another way: rays in place of triangles.
 - **Context:** The owner opened the page at another address and took a cube that they had changed there for a fault of the server. "(changed)" was on the button, and didn't say enough. They ask (2027-01-02): can a changed program have a name; how does one tell a changed cube of one's own from one in a link; what is a cube called that has become a cylinder, or a neural network; and how do the default programs, the examples, changed programs, programs of one's own and shared ones fit together?
 - **What is wrong today:**
   - One thing has several names: the default program, an example, "Your own picture", "changed". The examples stand under "Your own picture", though they are ours.
@@ -2895,6 +2902,39 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - To be added with the links: the same attempts as a test that stays, with the program's name too; limits for the size of a link and for what it unpacks to; and a rule in the page (a Content Security Policy) by which the browser itself refuses scripts and addresses that aren't ours, if we ever overlook something.
   - What remains: words. A comment or a name can say anything, as in an e-mail. It is never a link that can be pressed.
 - **Recommendation:** A in all four.
+
+### U81. Choosing a program, and choosing a GPU
+
+- **Priority:** P1 · **Status:** Proposed. It takes the place of [U53](#u53-the-dialog-for-what-runs-with-more-than-two-workloads), which was meant for v1.2.
+- **Context:** The owner (2027-01-02): "Choose a program and a GPU" is too complex. There will be more examples, and more than two or three programs of one's own ([U80](#u80-whose-program-it-is-and-what-it-is-called)). Should it be split? Should only the cube and the network be cards, and the rest be in lists?
+- **What is wrong with it:**
+  - It asks two questions that have nothing to do with each other. Who wants another GPU scrolls past the programs, and the other way round.
+  - The more programs there are, the further down the GPU is. With two programs it already scrolls on a laptop.
+  - Names and words have to tell apart what one would know by its picture at once.
+  - A program needs two presses, a card and Run, though there is nothing else to set.
+- **Mockups:** [experiments/program-picker](../experiments/program-picker/): `pictures.png`, `pictures-many.png`, `pictures-phone.png` (2A), `lists.png` (2B), `gpu.png`, `gpu-phone.png` (1A). Every small picture is what the engine draws.
+- **1. One dialog or two:**
+  - **A. Two, with a button each in the top bar:** "Turning cube" and "Standard GPU".
+    - Pros: each asks one thing; the bar says both, and a press on one changes that one. The dialog for the GPU no longer scrolls on a laptop.
+    - Cons: two buttons need more room. On a phone they say "Turning cube" and "Standard"; a long name is cut off with "…".
+  - **B. One, with two tabs.**
+    - Pros: one button, as now.
+    - Cons: one more press to the second tab, and one doesn't see that it is there.
+- **2. How the programs are shown:**
+  - **A. A picture for each,** with its name, in two groups: "Built in" and "Yours". On a phone they are rows, with the picture at the left. A press runs the program at once, without Run.
+    - Pros: "Ripples 2" and "Ripples 3" are told apart without opening them; everything is in sight; it works the same for five programs and for thirty, which scroll; one press.
+    - Cons: a picture of each of one's own has to be kept (1,440 pixels).
+  - **B. Two cards, and two lists,** "Other examples" and "Yours".
+    - Pros: as small with a hundred programs as with five.
+    - Cons: what is in a list isn't seen, and the examples are there to be discovered; a list has names only; two cards and two lists beside each other each show something, and it isn't clear which of them will run.
+- **What follows from A in both:**
+  - The one that runs has a yellow edge. One's own come with the last changed first.
+  - A program from a link isn't among them until it is kept, except while it runs: then it stands first, under "From a link".
+  - Renaming and deleting stay in the Program view, where one sees what one deletes.
+  - For the GPU, "Run" and "Cancel" stay, since one may change several things before it runs. The three GPUs are in one row, with their numbers under each other.
+  - In the Program view, the list at the top has only the kernels of the cube and of the network. With one kernel there is no list, since there is one place to choose a program.
+  - v1.2 brings two more programs, and needs no new dialog for them.
+- **Recommendation:** A in both.
 
 ## Carried over from project direction §13
 
