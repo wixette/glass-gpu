@@ -6,6 +6,7 @@
 import { openSession } from "./session.js";
 import { cube } from "../workloads/cube.js";
 import { mlp } from "../workloads/mlp.js";
+import { own } from "../workloads/own.js";
 
 /** @typedef {import("./session.js").FrameResult} FrameResult */
 /** @typedef {import("../gpu/trace.js").Recording} Recording */
@@ -32,7 +33,7 @@ import { mlp } from "../workloads/mlp.js";
  *   | {id: number, type: "error", message: string}} Answer
  */
 
-const WORKLOADS = { cube, mlp };
+const WORKLOADS = { cube, mlp, own };
 
 /** How long a job runs before the Worker looks at its messages, in ms. */
 const TURN = 50;

@@ -4,6 +4,7 @@
 
 - A link can open one step of a lesson, such as `#lesson=wait/4`, also for somebody who hasn't done the steps before it. Share in a lesson offers the lesson or this step.
 - You can change the GPU's programs. The new view Program, inside the core, shows a program as text. Mistakes are marked while you type, and the panel explains the instruction you are at. Run lets the GPU draw with your program, and shows how many cycles that takes beside the original. Copy and Paste take it to a code editor of your own and back. What you wrote stays in your browser, "Original" undoes it all, and the lessons always use the original programs.
+- Your own picture: a third choice beside the cube and the neural network. You write one short program that colors each pixel, and it can move with the time. Three examples to begin with: colors that slide, ripples, and a ball.
 - The program in the core view shows its labels, so one can see where a branch goes. Instructions, numbers and names have colors there and in the Program view.
 - References has a list of all instructions.
 

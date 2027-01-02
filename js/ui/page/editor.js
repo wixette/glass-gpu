@@ -6,6 +6,7 @@
 import { INSTRUCTIONS, SPECIAL } from "../../gpu/isa.js";
 import { listed, locale, num, t, tn } from "../../l10n/l10n.js";
 import { RUNS, searchOf } from "../../run/gpu.js";
+import { EXAMPLES, PICTURE, isExample } from "../../workloads/own.js";
 import { createSelect } from "../dropdown.js";
 import { createEditor } from "../editor.js";
 import { helpOf } from "../help.js";
@@ -18,32 +19,50 @@ import { STORE, keyOf } from "./state.js";
 
 /** @typedef {import("./state.js").Page} Page */
 /** @typedef {import("../source.js").Checked} Checked */
+/** @typedef {import("../../workloads/own.js").Example} Example */
 
 /** A changed program may take so many times the cycles that the original takes. Then the GPU stops it: it may never end. */
 const PATIENCE = 50;
+/** And at least so many cycles: a picture of one's own may do much more than the example that it began with. */
+const LEAST = 1_000_000;
 /** A phone or a tablet: the focus in a text opens its keyboard. */
 const TOUCH = matchMedia("(pointer: coarse)");
 
 /**
  * @param {Page} page
- * @returns {Pick<Page, "textState" | "useOwn" | "limitOf" | "hasOwn" | "enterProgram" | "openProgram" | "drawEditor" | "editorSays" | "failureText">}
+ * @returns {Pick<Page, "textState" | "useOwn" | "limitOf" | "hasOwn" | "enterProgram" | "openProgram" | "drawEditor" | "editorSays" | "failureText" | "ownExample">}
  */
 export function editorPart(page) {
-  const { S, programs, originals, sources, H, W } = page;
+  const { S, programs, originals, examples, sources, H, W } = page;
 
   // ---- what the learner has made of the kernels
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let saving;
   let own = /** @type {Record<string, import("../source.js").Own>} */ ({});
   try { own = readOwn(localStorage.getItem(STORE + "programs"), Object.keys(originals)); } catch { /* none kept */ }
-  function keep() { clearTimeout(saving); saving = undefined; try { if (Object.keys(own).length) localStorage.setItem(STORE + "programs", JSON.stringify(own)); else localStorage.removeItem(STORE + "programs"); } catch { /* not kept */ } }
+  /**
+   * Which example the learner's own picture began with (U78): the text as it stands, and the one that
+   * ran last. `base` is the example that runs now, or that what runs now began with.
+   */
+  let began = /** @type {{now: Example, ran: Example}} */ ({ now: EXAMPLES[0], ran: EXAMPLES[0] }), base = page.choice.example ?? EXAMPLES[0];
+  try { const [now, ran] = (localStorage.getItem(STORE + "example") ?? "").split(" "); if (isExample(now) && isExample(ran)) began = { now, ran }; } catch { /* none kept */ }
+  // a link to an example shows that one, unless there is something of one's own to lose
+  if (page.choice.example && !own[PICTURE]) began = { now: page.choice.example, ran: page.choice.example };
+  function keep() {
+    clearTimeout(saving); saving = undefined;
+    try { if (began.now === EXAMPLES[0] && began.ran === EXAMPLES[0]) localStorage.removeItem(STORE + "example"); else localStorage.setItem(STORE + "example", `${began.now} ${began.ran}`); } catch { /* not kept */ }
+    try { if (Object.keys(own).length) localStorage.setItem(STORE + "programs", JSON.stringify(own)); else localStorage.removeItem(STORE + "programs"); } catch { /* not kept */ }
+  }
 
   /** The originals as texts, in the language of the page. */
   const texts = { of: "", all: /** @type {Record<string, string>} */ ({}) };
-  /** @param {string} kernel */
-  function original(kernel) {
+  /** @param {string} kernel @param {Example} [example]  for one's own picture, which one: that of the text, if it isn't said */
+  function original(kernel, example = began.now) {
     if (texts.of !== locale()) { texts.of = locale(); texts.all = {}; }
-    return (texts.all[kernel] ??= textOf(sources[kernel], (n) => t(`plain.${kernel}.${n}`)));
+    const name = kernel === PICTURE ? example : kernel;
+    return (texts.all[name] ??= textOf(sources[name], (n) => t(`plain.${name}.${n}`)));
   }
+  /** The text that runs now. @param {string} kernel */
+  const runs = (kernel) => running[kernel] ?? original(kernel, base);
   /** The text of a kernel as it stands. @param {string} kernel */
   const textNow = (kernel) => own[kernel]?.text ?? original(kernel);
   /** @type {Map<string, {text: string, checked: Checked}>} */ const known = new Map();
@@ -60,16 +79,21 @@ export function editorPart(page) {
   /** @param {import("../../run/gpu.js").Choice} c */
   const kernelsOf = (c) => RUNS[c.runs ?? "cube"].workload.kernels;
   /** Has the learner changed, and run, a program of what is chosen? @param {import("../../run/gpu.js").Choice} c */
-  const hasOwn = (c) => kernelsOf(c).some((k) => own[k]?.ran !== undefined);
+  const hasOwn = (c) => kernelsOf(c).some((k) => own[k]?.ran !== undefined && mineOf(c, k));
+  /** What the learner ran belongs to the example it began with: an address that names another one shows that (U78). @param {import("../../run/gpu.js").Choice} c @param {string} kernel */
+  const mineOf = (c, kernel) => kernel !== PICTURE || (c.example ?? EXAMPLES[0]) === began.ran;
+  const ownExample = () => page.choice.example ?? began.ran;
   /**
    * Puts in `programs` what is to run next: the learner's programs or the originals. True if one isn't the original.
    * @param {import("../../run/gpu.js").Choice} c @param {boolean} mine
    */
   function useOwn(c, mine) {
     running = {};
+    base = c.example ?? EXAMPLES[0];
+    originals[PICTURE] = examples[base];
     for (const k of Object.keys(originals)) {
       programs[k] = originals[k];
-      const ran = mine ? own[k]?.ran : undefined;
+      const ran = mine && mineOf(c, k) ? own[k]?.ran : undefined;
       if (ran === undefined) continue;
       const p = check(ran, k, originals[k].args);
       if (p.errors.length) continue; // kept by a version that took it
@@ -83,7 +107,7 @@ export function editorPart(page) {
   async function limitOf(c, p) {
     const key = searchOf("", c) + keyOf(c, p);
     if (measured.key !== key) { const r = await page.measure(c, p); measured = { key, cycles: r?.cycles ?? 0 }; }
-    return { was: measured.cycles, limit: measured.cycles ? measured.cycles * PATIENCE : undefined };
+    return { was: measured.cycles, limit: measured.cycles ? Math.max(measured.cycles * PATIENCE, LEAST) : undefined };
   }
 
   // ---- the view
@@ -98,6 +122,8 @@ export function editorPart(page) {
   const editor = createEditor(/** @type {HTMLElement} */ ($("program").querySelector(".field")), {
     changed() {
       const kernel = shown(), text = editor.text;
+      // undoing may have brought back another example, or what was there before one was chosen
+      if (kernel === PICTURE) began.now = EXAMPLES.find((e) => text === original(PICTURE, e)) ?? before.get(text) ?? began.now;
       if (text === original(kernel) && own[kernel]?.ran === undefined) delete own[kernel];
       else own[kernel] = { ...own[kernel], text };
       notice = "";
@@ -111,7 +137,15 @@ export function editorPart(page) {
   // only what waits to be kept: another tab may have kept something since
   addEventListener("pagehide", () => { if (saving) keep(); });
 
-  const which = createSelect($("which"), $("whiches"), { tick: TICK, arrow: icon("keyboard_arrow_down") }, (kernel) => { showProgram(kernel); page.draw(); });
+  const which = createSelect($("which"), $("whiches"), { tick: TICK, arrow: icon("keyboard_arrow_down") }, (name) => { if (isExample(name)) begin(name); else { showProgram(name); page.draw(); } });
+  /** Texts that an example took the place of, and what they had begun with. @type {Map<string, Example>} */ const before = new Map();
+  /** An example takes the place of the text, as Paste does: it can be undone, and doesn't run by itself. @param {Example} example */
+  function begin(example) {
+    if (example === began.now) return;
+    before.set(editor.text, began.now);
+    began.now = example;
+    editor.replace(original(PICTURE), TOUCH.matches && !editor.writing);
+  }
   /** @param {string} kernel */
   function showProgram(kernel) {
     if (kernel !== shown()) notice = "";
@@ -123,7 +157,7 @@ export function editorPart(page) {
     const kernels = kernelsNow(), wrong = kernels.find((k) => k !== shown() && checked(k, textNow(k)).errors.length);
     if (checked(shown(), textNow(shown())).errors.length) return { why: t("edit.fix") };
     if (wrong) return { why: t("edit.elsewhere", { kernel: wrong }), kernel: wrong };
-    if (kernels.every((k) => textNow(k) === (running[k] ?? original(k)))) return { why: t("edit.same") };
+    if (kernels.every((k) => textNow(k) === runs(k))) return { why: t("edit.same") };
     return null;
   }
 
@@ -134,11 +168,13 @@ export function editorPart(page) {
       if (own[k] && own[k].text !== original(k)) own[k] = { text: own[k].text, ran: own[k].text };
       else delete own[k];
     }
+    const mine = page.workload.kernels?.includes(PICTURE);
+    if (mine) began.ran = began.now;
     keep();
     // on a phone, the keyboard makes room for the picture
     if (TOUCH.matches) editor.area.blur();
     page.opened.original = false;
-    await page.change(page.choice, true);
+    await page.change(mine ? { ...page.choice, example: began.ran } : page.choice, true);
   }
 
   /** Into the view, from another one: from a core, with the program that it runs. @param {import("./state.js").Level} from */
@@ -149,7 +185,7 @@ export function editorPart(page) {
     S.program = kernel;
     page.draw();
     // what one was reading may have been changed since then
-    const { lines } = checked(kernel, textNow(kernel)), same = textNow(kernel) === (running[kernel] ?? original(kernel));
+    const { lines } = checked(kernel, textNow(kernel)), same = textNow(kernel) === runs(kernel);
     if (same && lines[row]) editor.goTo(lines[row]);
     /** @type {HTMLElement} */ ($("program").querySelector(".field")).focus({ preventScroll: true });
     page.entry();
@@ -158,7 +194,7 @@ export function editorPart(page) {
   /** @param {NonNullable<import("../frozen.js").Frozen["failure"]>} f */
   function failureText(f) {
     // the instruction, and its line in the text that runs, as the Program view shows it (U77)
-    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "", line = checked(kernel, running[kernel] ?? original(kernel)).lines[f.pc] ?? 0;
+    const kernel = f.kernel, code = programs[kernel]?.code[f.pc]?.replace(/\s*;.*/, "").replace(/\s+/g, " ") ?? "", line = checked(kernel, runs(kernel)).lines[f.pc] ?? 0;
     return t(/** @type {Record<string, string>} */ ({ "illegal-instruction": "failure.instruction", "address-out-of-range": "failure.address", "pc-out-of-program": "failure.end", "cycle-limit": "failure.cycles" })[f.code], { kernel, code, n: f.pc, line, thread: f.thread, address: f.address, cycles: f.cycle });
   }
 
@@ -189,7 +225,7 @@ export function editorPart(page) {
     document.body.classList.toggle("writing", writing && TOUCH.matches && page.lowStage());
     for (const id of ["program", "aid", "which", "edits", "run"]) $(id).hidden = !on;
     if (!on) return;
-    const kernels = kernelsNow(), kernel = shown(), text = textNow(kernel), p = checked(kernel, text), same = text === (running[kernel] ?? original(kernel));
+    const kernels = kernelsNow(), kernel = shown(), text = textNow(kernel), p = checked(kernel, text), same = text === runs(kernel);
     if (inField !== kernel || (editor.text !== text && !writing)) {
       const was = inField, box = /** @type {HTMLElement} */ (editor.area.closest(".field"));
       if (was && was !== kernel) places.set(was, { line: editor.line, top: box.scrollTop });
@@ -211,10 +247,11 @@ export function editorPart(page) {
     compare();
     // the bar
     const no = hindrance(), busy = S.freezing || page.opening, changed = text !== original(kernel);
-    const key = JSON.stringify([locale(), kernels, kernel, page.lowStage(), no, busy, changed, same, on, brief]);
+    const key = JSON.stringify([locale(), kernels, kernel, began.now, page.lowStage(), no, busy, changed, same, on, brief]);
     if (key !== barKey) {
       barKey = key;
-      which.fill(t("edit.which"), kernels.map((k) => ({ value: k, label: brief ? k : `${page.stageName(k)} · ${k}` })), kernel);
+      if (kernel === PICTURE) which.fill(t("edit.example"), EXAMPLES.map((e) => ({ value: e, label: t(brief && e === "slide" ? "example.slideShort" : `example.${e}`) })), began.now);
+      else which.fill(t("edit.which"), kernels.map((k) => ({ value: k, label: brief ? k : `${page.stageName(k)} · ${k}` })), kernel);
       $("run").toggleAttribute("disabled", !!no || busy);
       $("run").title = no?.why ?? t("edit.runTip");
       $("original").toggleAttribute("disabled", !changed || busy);
@@ -311,7 +348,7 @@ export function editorPart(page) {
   if (CSS.supports("-webkit-touch-callout", "none")) document.querySelector("meta[name=viewport]")?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
 
   /** Is the text that is shown another than the original, and another than what runs? */
-  const textState = () => { const k = shown(), text = textNow(k); return { changed: text !== original(k), waiting: text !== (running[k] ?? original(k)) }; };
+  const textState = () => { const k = shown(), text = textNow(k); return { changed: text !== original(k), waiting: text !== runs(k) }; };
 
-  return { textState, useOwn, limitOf, hasOwn, enterProgram, openProgram, drawEditor, editorSays, failureText };
+  return { textState, useOwn, limitOf, hasOwn, enterProgram, openProgram, drawEditor, editorSays, failureText, ownExample };
 }

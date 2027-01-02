@@ -9,6 +9,7 @@ import { LIMITS, PRESETS, configure } from "../js/gpu/config.js";
 import { STATUS, TOTAL, TOTALS, createMachine, prepare } from "../js/gpu/machine.js";
 import { finish, openSession } from "../js/run/session.js";
 import { RUNS } from "../js/run/gpu.js";
+import { EXAMPLES, own } from "../js/workloads/own.js";
 import en from "../js/l10n/en.js";
 import { LESSONS } from "../js/teach/lessons.js";
 import { cube } from "../js/workloads/cube.js";
@@ -91,6 +92,13 @@ test("how many instructions a thread runs, and how much longer other GPUs take, 
     }
     return { cycles: cycles / count, kernels, count };
   };
+  // the examples for a picture of one's own, each in the kernel's place
+  for (const e of EXAMPLES) {
+    const r = finish(openSession({ config: PRESETS.standard, workload: /** @type {any} */ (own), programs: { picture: KERNELS[e] } }).run()).launches[0], [many, each] = said(e);
+    let ran = 0;
+    for (let c = 0; c < PRESETS.standard.cores; c++) ran += r.totals[c * TOTALS + TOTAL.lanes];
+    assert.deepEqual([many, Math.round(ran / r.threads)], [1440, each], e);
+  }
   const cubes = measure(PRESETS.standard, "cube"), net = measure(PRESETS.standard, "mlp", 1);
   for (const { kernels, count } of [cubes, net]) for (const [name, { ran, threads }] of kernels) {
     const [many, each] = said(name);

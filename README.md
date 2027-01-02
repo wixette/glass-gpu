@@ -179,7 +179,7 @@ All of it works with the keyboard as well; the keys are listed under
 
 The button beside the name, at the top, opens this choice:
 
-<img src="./screenshots/setup.jpg" width="480" alt="The dialog 'Choose a program and a GPU': the turning cube or the neural network; the Tiny, Standard or Big GPU, each with its cores, lanes, warps and memory channels; and five settings to change one by one: cores, lanes per core, warps per core, memory channels and memory delay.">
+<img src="./screenshots/setup.jpg" width="480" alt="The dialog 'Choose a program and a GPU': the turning cube, the neural network or your own picture; the Tiny, Standard or Big GPU, each with its cores, lanes, warps and memory channels; and five settings to change one by one: cores, lanes per core, warps per core, memory channels and memory delay.">
 
 **The turning cube** is drawn by three small programs, called kernels: one
 finds where the cube's 8 corners are, one makes its 12 triangles ready,
@@ -190,6 +190,10 @@ step, one kernel finds its errors, one moves its 114 weights a little,
 one asks the network about every pixel, and one turns the answers into
 colors. The machine is the same, and so are its instructions. Only the
 programs differ.
+
+**Your own picture** is one short program, with a thread for each pixel,
+and you write it. It begins with an example that works: change a number,
+press Run, and see what the GPU makes of it.
 
 **The settings** change one part of the GPU at a time, so you can see what
 that part is good for, and **Reset** takes the changes back. Above the

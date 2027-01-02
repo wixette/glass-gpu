@@ -1,9 +1,10 @@
-// What runs, and on which GPU (U14): the cube or the neural network; a preset, and the
+// What runs, and on which GPU (U14): the cube, the neural network, or a picture of one's own (U78); a preset, and the
 // settings that lessons turn, each from a short list (cores and lanes came with U33 and U36). The choice is kept in the page's
 // address, so that a link or a lesson can name it.
 import { PRESETS, configure } from "../gpu/config.js";
 import { cube } from "../workloads/cube.js";
 import { mlp } from "../workloads/mlp.js";
+import { EXAMPLES, isExample, own } from "../workloads/own.js";
 
 /** @typedef {import("../gpu/config.js").Config} Config */
 /** @typedef {keyof typeof PRESETS} Preset */
@@ -21,11 +22,11 @@ export const SETTINGS = /** @type {const} */ ([
  * What can run, and the parameters it has on the page: the network trains and draws its
  * picture in every frame (U28).
  */
-export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp, params: { picture: true } } };
-/** Their names in the address: ?run=network. */
-const CUBE = "cube", NETWORK = "network";
+export const RUNS = { cube: { workload: cube, params: {} }, mlp: { workload: mlp, params: { picture: true } }, own: { workload: own, params: {} } };
+/** Their names in the address: ?run=network. @type {Record<string, keyof typeof RUNS>} */
+const NAMES = { cube: "cube", network: "mlp", own: "own" };
 
-/** `runs` is there only if it isn't the cube. @typedef {{runs?: "mlp", preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice */
+/** `runs` is there only if it isn't the cube; `example`, with a picture of one's own, is what it began with. @typedef {{runs?: "mlp" | "own", example?: import("../workloads/own.js").Example, preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice */
 
 /** The choice an address names; anything it doesn't name, or names wrongly, is left as the preset has it. @param {string} search @returns {Choice} */
 export function choiceOf(search) {
@@ -36,13 +37,14 @@ export function choiceOf(search) {
     const v = Number(q.get(s.key));
     if (/** @type {readonly number[]} */ (s.values).includes(v) && v !== PRESETS[preset][s.knob]) changes[s.knob] = v;
   }
-  return { ...(q.get("run") === NETWORK && { runs: /** @type {const} */ ("mlp") }), preset, changes };
+  const run = q.get("run") ?? "", runs = Object.hasOwn(NAMES, run) ? NAMES[run] : "cube", example = q.get("example");
+  return { ...(runs !== "cube" && { runs: /** @type {"mlp" | "own"} */ (runs) }), ...(runs === "own" && { example: isExample(example) ? example : EXAMPLES[0] }), preset, changes };
 }
 
 /** Is what an address asks to run something that there is, or doesn't it say? A later version may have more. @param {string} search */
 export function knownRun(search) {
   const run = new URLSearchParams(search).get("run");
-  return run === null || run === CUBE || run === NETWORK;
+  return run === null || Object.hasOwn(NAMES, run);
 }
 
 /**
@@ -50,11 +52,13 @@ export function knownRun(search) {
  * It always names the first two: what the page shows by itself may change one day, and a link may not (U50).
  * @param {string} search @param {Choice} c
  */
-export function searchOf(search, { runs, preset, changes }) {
+export function searchOf(search, { runs, example, preset, changes }) {
   const q = new URLSearchParams(search);
   q.delete("run");
+  q.delete("example");
   q.delete("gpu");
-  q.set("run", runs === "mlp" ? NETWORK : CUBE);
+  q.set("run", Object.keys(NAMES).find((n) => NAMES[n] === (runs ?? "cube")) ?? "cube");
+  if (runs === "own") q.set("example", example ?? EXAMPLES[0]);
   for (const s of SETTINGS) q.delete(s.key);
   q.set("gpu", preset);
   for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));

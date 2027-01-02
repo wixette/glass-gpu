@@ -1,8 +1,8 @@
 // Writes in the Program view (U76) in headless Chrome, as a reader would: a change, a mistake, Run,
 // undo, copy and paste, the original again; what the browser keeps; that lessons and links to a
-// moment run the originals; programs that are strange, or never end, in every view; the network; a phone.
+// moment run the originals; programs that are strange, or never end, in every view; the network; a picture of one's own; a phone.
 //
-//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, phone] [folder for screenshots]
+//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, own, phone] [folder for screenshots]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrowser, sleep } from "./headless.mjs";
@@ -185,6 +185,69 @@ const PARTS = {
       }
       await p.act(click("#original"));
       say("the original runs again", await b.evaluate(`!${S}.view?.failure && !document.getElementById("setup").textContent.includes("changed")`));
+    } finally { await p.end(); }
+  },
+  /** A picture of one's own (U78): the card, the examples, and what an address with one of them opens. */
+  async own() {
+    const p = await page("own", 1366, 680, "?lang=en"), { b, say } = p;
+    const setup = () => b.evaluate(`document.getElementById("setup").textContent.trim()`), chosen = () => b.evaluate(`document.querySelector("#whiches [aria-selected=true]").textContent.trim()`), search = () => b.evaluate("location.search");
+    const instead = async (/** @type {string} */ was, /** @type {string} */ now) => { await p.after(was); await b.evaluate(`${AREA}.setSelectionRange(${AREA}.selectionStart - ${was.length}, ${AREA}.selectionStart)`); await p.type(now); };
+    const choose = async (/** @type {string} */ e) => { await p.act(click("#which"), click(`#whiches [data-value=${e}]`)); };
+    try {
+      await p.act(click("#setup"), click("#gpuDialog [name=runs][value=own]"));
+      await p.shot("dialog");
+      await p.act(click("#gpuDialog .go"));
+      await p.until(`${S}.level === "program"`); await p.calm();
+      say("the card opens the Program view", [await b.evaluate(`${S}.level`), await setup(), await chosen(), await search()], ["program", "Your own picture on the Standard GPU", "Colors that slide", "?lang=en&run=own&example=slide&gpu=standard"]);
+      await p.shot("slide");
+      const was = await b.evaluate(`${S}.shown.frame`);
+      say("it is live", await p.until(`${S}.shown.frame > ${was} + 3`));
+      await p.act(click("#freeze"));
+      say("the time is the picture's number", await b.evaluate(`(${S}.shown.output[0] >> 16) === ((${S}.shown.frame) & 255)`));
+      await instead("LI    r9, 96", "LI    r9, 0");
+      const mine = await p.text();
+      await p.run();
+      say("without blue", await b.evaluate(`${S}.shown.output.every((v) => (v & 255) === 0)`));
+      say("it is changed", [await setup(), await p.ready()], ["Your own picture (changed) on the Standard GPU", false]);
+      for (const l of ["laptop", "picture", "chip", "core"]) { await p.act(level(l)); await p.shot(l); }
+      say("the core shows it, with its comments", await b.evaluate(`[document.querySelector("#code h3").textContent, document.querySelectorAll("#code .note").length]`), ["picture", 4]);
+      await p.act(level("program"));
+      const now = await p.picture();
+      await choose("ripples");
+      say("another example takes the text's place, and waits for Run", [(await p.text()).includes("SIN"), (await p.picture()) === now, await p.ready(), await chosen()], [true, true, true, "Ripples"]);
+      await p.key("z", 2, ["undo"]);
+      say("that can be undone, and the list knows it", [(await p.text()) === mine, await chosen()], [true, "Colors that slide"]);
+      await choose("ripples");
+      await p.run();
+      say("it runs, and the address names it", [await setup(), await search(), (await p.picture()) !== now], ["Your own picture on the Standard GPU", "?lang=en&run=own&example=ripples&gpu=standard", true]);
+      await p.shot("ripples");
+      await p.act(level("core"));
+      say("the core has its comments", await b.evaluate(`document.querySelector("#code .note").textContent.includes("Which pixel is mine") && document.querySelectorAll("#code .note").length`), 5);
+      await p.act(level("program"));
+      await instead("LI    r9, 100.0", "LI    r9, 50.0");
+      await p.run();
+      const weak = await p.text();
+      await p.until(`!document.getElementById("aid").textContent.includes("…")`);
+      say("its cycles stand beside the example's", /With your changes ([\d,]+) Original \1/.test(await p.aid()));
+      await b.send("Page.reload"); await sleep(300); await p.calm();
+      say("a refresh brings it back", [(await p.text()) === weak, await setup(), await chosen()], [true, "Your own picture (changed) on the Standard GPU", "Ripples"]);
+      await p.open("?run=own&example=ball&gpu=standard&lang=en#view=program");
+      say("a link to another example shows that one, and keeps the text", [await setup(), (await p.text()) === weak, await p.ready(), await b.evaluate(`${S}.shown.output[0]`)], ["Your own picture on the Standard GPU", true, true, 0x1820]);
+      await p.run();
+      say("where it can be run", [await setup(), await search()], ["Your own picture (changed) on the Standard GPU", "?lang=en&run=own&example=ripples&gpu=standard"]);
+      await p.act(click("#original"));
+      say("Original brings back the example", [await setup(), await chosen(), await p.kept()], ["Your own picture on the Standard GPU", "Ripples", {}]);
+      await p.act(level("laptop"), click("#tabs [data-v=lessons]"), click("#sheet [data-do=lesson][data-n='0']"));
+      say("a lesson has its own program", [/^Cube/.test(await setup()), await b.evaluate(`${S}.trouble`)], [true, ""]);
+      await p.act(click("#sheet [data-do=list]"));
+      say("after it the picture is there again", [await setup(), await b.evaluate(`${S}.shown.output[0] & 255`)], ["Your own picture on the Standard GPU", 200]);
+      await p.act(click("#setup"), click("#gpuDialog [name=gpu][value=tiny]"), click("#gpuDialog .go"));
+      say("another GPU draws it too", [await setup(), await search()], ["Your own picture on the Tiny GPU", "?lang=en&run=own&example=ripples&gpu=tiny"]);
+      await p.open("?lang=en&run=own&example=ball&gpu=standard#view=core&picture=33&cycle=700&thread=900");
+      say("a link opens a moment in the ball", await b.evaluate(`[${S}.level, ${S}.cycle, ${S}.view.launches.length]`), ["core", 700, 1]);
+      await p.shot("ball-core");
+      await p.open("?lang=en&run=own");
+      say("without a name it is the first", [await setup(), await b.evaluate(`${S}.shown.output[0] & 255`)], ["Your own picture on the Standard GPU", 96]);
     } finally { await p.end(); }
   },
   /** The network: learning begins anew with a changed program. */

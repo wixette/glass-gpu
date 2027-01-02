@@ -74,7 +74,7 @@ export function programPart(page) {
     markWhen = mark < 0 ? { earlier: -1, later: -1, now: false } : { ...runs(v, launch, x.place, S.machine?.cycle ?? S.cycle, (pc) => pc === mark), now: !!x.issued && x.pc === mark };
     code.update({
       key: `${kernel} ${locale()} ${page.config.warps} ${versionOf(p)}`, alone: page.alone(), title: kernel, rows: p.code, labels: p.labels,
-      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: parts?.texts?.[i] ?? t(`plain.${kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
+      parts: Array.from({ length: parts?.count ?? 0 }, (_, i) => ({ text: parts?.texts?.[i] ?? t(`plain.${p.example ?? kernel}.${i + 1}`), from: parts?.of.indexOf(i + 1) ?? 0, to: parts?.of.lastIndexOf(i + 1) ?? 0, folded: folded(kernel, i + 1) })),
       warps: warps.map((w) => ({ row: w.who ? w.pc : -1, state: w.state })), selected: sel, mark, when: markWhen,
     });
   }

@@ -357,8 +357,11 @@ Of eight neighboring pixels, some may lie outside and jump, while the others go 
 | [mlp_update](../kernels/mlp_update.asm) | One weight, moved a little | 114 | 26 | 467 |
 | [mlp_infer](../kernels/mlp_infer.asm) | The network's answer for one pixel | 1,440 | 98 | 357 |
 | [mlp_color](../kernels/mlp_color.asm) | The color of one answer | 1,440 | 38 | 38 |
+| [slide](../kernels/slide.asm) | A pixel of colors that slide | 1,440 | 21 | 21 |
+| [ripples](../kernels/ripples.asm) | A pixel of waves that go out from the middle | 1,440 | 36 | 36 |
+| [ball](../kernels/ball.asm) | A pixel of a ball that goes around | 1,440 | 41 | 31 |
 
-The first three draw the cube, and the others train the neural network and show what it knows. The largest uses 25 of the 32 registers. A test compares every result with plain JavaScript that does the same arithmetic, bit for bit.
+The first three draw the cube, and the next four train the neural network and show what it knows. The last three are examples to begin a picture of one's own with: whichever it is, it runs as the kernel `picture`, whose argument `time` is the number of the picture. The largest uses 25 of the 32 registers. A test compares every result with plain JavaScript that does the same arithmetic, bit for bit.
 
 ## 8. When something goes wrong
 

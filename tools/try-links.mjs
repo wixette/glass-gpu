@@ -28,6 +28,8 @@ const CASES = [
   ["a core, its program folded", [1366, 700], "?lanes=4", [freeze, level("core"), seek(0.6), click("#code .all")]],
   ["the largest GPU, the cube", [1366, 700], `?${BIG}`, [freeze, level("chip"), seek(0.5), key("edge", "ArrowLeft")]],
   ["the largest GPU, the network", [1366, 700], `?run=network&${BIG}`, [freeze, level("core"), seek(0.7)]],
+  ["a picture of one's own, in the core", [1366, 700], "?run=own&example=ball&gpu=standard", [freeze, level("core"), seek(0.4)]],
+  ["a picture of one's own, its program", [1366, 700], "?run=own&example=ripples&gpu=tiny", [level("program")]],
   ["the slowest GPU, the network", [1366, 700], `?run=network&${SLOW}`, [freeze, level("core"), seek(0.9), click("#more")]],
   ["a phone, the dock lifted, a core's program", [390, 664], "", [freeze, level("core"), click("#panes [data-v=code]"), key("edge", "Enter")]],
   ["a small window, the dock lower", [768, 950], "?run=network", [freeze, level("picture"), key("edge", "ArrowDown"), key("edge", "ArrowDown")]],

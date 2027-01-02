@@ -33,7 +33,7 @@ export function dialogsPart(page) {
       `<label class="choice"><input type="radio" name="${name}" value="${value}" ${on ? "checked" : ""} ${on && name === "gpu" ? "autofocus" : ""}><span>${title}</span><span class="small">${small}</span></label>`;
     const gpus = /** @type {(keyof typeof PRESETS)[]} */ (Object.keys(PRESETS)).map((k) => { const c = PRESETS[k]; return radio("gpu", k, t(`gpu.${k}`), tn("setup.gpuText", c.warps, { cores: c.cores, lanes: c.lanes, channels: c.channels }), k === page.choice.preset); }).join("");
     const settings = SETTINGS.map((s) => `<div class="setting"><span>${t(`setting.${s.knob}`)}</span><button class="select" type="button" id="set-${s.knob}" aria-haspopup="listbox" aria-expanded="false" aria-controls="set-${s.knob}-list"></button><ul class="droplist" id="set-${s.knob}-list" role="listbox" popover="manual" aria-label="${t(`setting.${s.knob}`)}"></ul></div>`).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="two">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !page.choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), !!page.choice.runs)}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><div class="beside"><p class="small">${t("setup.settingsText")}</p><button type="button" id="resetGpu"></button></div><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("gpuTitle", t("setup.title"))}<fieldset><legend>${t("setup.runs")}</legend><div class="three">${radio("runs", "cube", t("program.cube.name"), t("program.cube.card", { width: W, height: H }), !page.choice.runs)}${radio("runs", "mlp", t("program.mlp.name"), t("program.mlp.card", { points: POINTS, weights: WEIGHTS }), page.choice.runs === "mlp")}${radio("runs", "own", t("program.own.name"), t("program.own.card"), page.choice.runs === "own")}</div></fieldset><fieldset><legend>${t("setup.gpu")}</legend>${gpus}</fieldset><fieldset><legend>${t("setup.settings")}</legend><div class="beside"><p class="small">${t("setup.settingsText")}</p><button type="button" id="resetGpu"></button></div><div class="settings">${settings}</div></fieldset><div class="buttons"><button value="cancel" formnovalidate>${t("setup.cancel")}</button><button class="go" value="done">${t("setup.done")}</button></div></form>`;
     const form = /** @type {HTMLFormElement} */ (d.querySelector("form"));
     const lists = SETTINGS.map((s) => ({ s, list: createSelect($(`set-${s.knob}`), $(`set-${s.knob}-list`), { tick: TICK, arrow: icon("keyboard_arrow_down") }, () => differs()) }));
     const presetNow = () => /** @type {keyof typeof PRESETS} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=gpu]:checked")).value);
@@ -57,16 +57,18 @@ export function dialogsPart(page) {
     form.addEventListener("change", (e) => { if (/** @type {HTMLInputElement} */ (e.target).name === "gpu") fill(false); });
     d.onclose = () => {
       if (d.returnValue !== "done") return;
-      const preset = presetNow();
-      /** @type {import("../../run/gpu.js").Choice} */ const next = { ...(/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value === "mlp" && { runs: "mlp" }), preset, changes: {} };
+      const preset = presetNow(), WHAT = { cube: {}, mlp: { runs: /** @type {const} */ ("mlp") }, own: { runs: /** @type {const} */ ("own"), example: page.ownExample() } };
+      /** @type {import("../../run/gpu.js").Choice} */ const next = { ...WHAT[/** @type {keyof typeof WHAT} */ (/** @type {HTMLInputElement} */ (form.querySelector("[name=runs]:checked")).value)], preset, changes: {} };
       for (const { s, list } of lists) {
         const v = Number(list.value);
         if (v !== PRESETS[preset][s.knob]) next.changes[s.knob] = v;
       }
+      // who chooses a picture of one's own came to write it (U78)
+      const write = next.runs === "own" && page.choice.runs !== "own";
       if (page.runsOn(next)) return;
       S.tall = false; // to be seen
       // the dock is drawn anew: the button that opened the dialog from there is another one now (K6)
-      page.change(next).then(() => { if (document.activeElement === document.body) /** @type {HTMLElement} */ ($("sheet").querySelector("[data-do=choose]") ?? $("setup")).focus({ preventScroll: true }); });
+      page.change(next).then(() => { if (write) page.go("program"); if (document.activeElement === document.body) /** @type {HTMLElement} */ ($("sheet").querySelector("[data-do=choose]") ?? $("setup")).focus({ preventScroll: true }); });
     };
     d.returnValue = "";
     d.showModal();

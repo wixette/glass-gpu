@@ -154,7 +154,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U75 | How the page introduces itself to search engines | UI | P0 | Decided |
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
-| U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Proposed |
+| U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Decided (2027-01-02): 1B, 2A, 3A |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2745,7 +2745,12 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U78. "Your own picture"
 
-- **Priority:** P1 · **Status:** Proposed
+- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Decision:** 1B, 2A and 3A, as recommended.
+- **As built:**
+  - The example is part of what runs, so the address names it beside the workload: `?run=own&example=ripples`.
+  - The numbers in the examples were chosen so that each line is one instruction (0.125 in place of 0.1). "Ripples" has 36 instructions now and "A ball" 41, in place of the 41 and 43 below.
+  - A changed program is stopped after 50 times the cycles of its original (U76). For an example that would be 63,000 cycles, too few for a Mandelbrot set, say; so it is never stopped before a million.
 - **Context:** The third part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)): a ready-made workload with one kernel, one thread per pixel, and a number that changes with time. The learner writes only the kernel, beginning with a short one that works.
 - **What is clear already:** the picture has the laptop's 48 × 30 pixels. The kernel is called `picture`, and is given `width`, `height`, `image` and `time`. It writes one number per pixel, `0xRRGGBB`, as our kernels do. It is changed in the Program view, stays in the browser, and is stopped if it never ends, all as with the others (U76). Every other view works with it. In an address it is `?run=own`.
 - **Mockups:** [experiments/own-picture](../experiments/own-picture/): `examples.png`, `program.png`, `dialog.png`, `dialog-phone.png`. The three kernels are real, and ran on the engine:

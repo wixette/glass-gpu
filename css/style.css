@@ -526,7 +526,7 @@ dialog legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .choice:has(:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px; }
 .choice input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--text3); border-radius: 50%; outline: none; cursor: inherit; }
 .choice input:checked { border: 5px solid #fff; }
-@media (min-width: 520px) { dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; } dialog .two .choice { margin: 0; } }
+@media (min-width: 520px) { dialog .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6px; } dialog .three .choice { margin: 0; } }
 /* a text with a button beside it, or under it where the text would become narrow */
 .beside { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-bottom: 12px; }
 .beside p { flex: 1 1 260px; margin: 0; }

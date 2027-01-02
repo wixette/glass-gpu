@@ -47,6 +47,8 @@ export function textsPart(page) {
     const worker = !!page.player.step && isWorker(page.config);
     to.textContent = t(worker ? "setup.whatWorker" : `setup.what${Object.keys(page.choice.changes).length ? "Changed" : ""}`, about);
     if (!worker && to.scrollWidth > to.clientWidth) to.textContent = t("setup.whatShort", about);
+    // on a phone, the GPU is named in the dialog
+    if (!worker && to.scrollWidth > to.clientWidth) to.textContent = about.program;
   };
 
   /** The speeds, in few words when the player is narrow. */

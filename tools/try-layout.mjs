@@ -193,7 +193,8 @@ async function sweep(lang, run) {
   } finally { await browser.close(); }
 }
 const langs = process.argv[3]?.split(",") ?? ["long", ...LOCALES];
-// two languages at a time, each with both programs: four browsers
-for (let i = 0; i < langs.length; i += 2) await Promise.all(langs.slice(i, i + 2).flatMap((lang) => ["", "network"].map((run) => sweep(lang, run))));
-console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube and the network: all right`);
+// every language with each program, in four browsers at a time
+const jobs = langs.flatMap((lang) => ["", "network", "own"].map((run) => ({ lang, run })));
+await Promise.all(Array.from({ length: 4 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await sweep(j.lang, j.run); }));
+console.log(failed ? `${failed} failed` : `${WINDOWS.length} windows, in ${langs.join(", ")}, with the cube, the network and a picture of one's own: all right`);
 process.exit(failed ? 1 : 0);

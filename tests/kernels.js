@@ -12,6 +12,9 @@ export const SOURCES = Object.fromEntries(
 /** Every kernel, assembled. @type {Record<string, import("../js/gpu/asm.js").Program>} */
 export const KERNELS = Object.fromEntries(Object.entries(SOURCES).map(([name, source]) => [name, program(source, name)]));
 
+/** What can be launched: one's own picture is one of the examples, until somebody changes it (U78). */
+export const PROGRAMS = { ...KERNELS, picture: KERNELS.slide };
+
 /** Assembles a test's own program, which must have no errors. @param {string} source @param {string} [name] */
 export function program(source, name = "test") {
   const p = assemble(source, name);

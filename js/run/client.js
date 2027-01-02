@@ -54,20 +54,20 @@ export function createClient(port) {
   return {
     /**
      * `cycleLimit` ends a program that doesn't end by itself; without it, the machine's own limit does.
-     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>, cycleLimit?: number}} options
+     * @param {{config: import("../gpu/config.js").Config, workload: keyof typeof import("./gpu.js").RUNS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>, cycleLimit?: number}} options
      * @returns {Promise<{config: import("../gpu/config.js").Config, params: any, blocksize: number}>}
      */
     open: (options) => ask({ type: "open", ...options }),
     /**
      * Records the first frame of a workload on another GPU, for a comparison. The one that
      * is open stays as it is.
-     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * @param {{config: import("../gpu/config.js").Config, workload: keyof typeof import("./gpu.js").RUNS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
      * @returns {Promise<{config: import("../gpu/config.js").Config, result: FrameResult & {recording: Recording}} | null>}
      */
     record: (options) => ask({ type: "record", ...options }),
     /**
      * Runs the first frame of a workload beside the one that is open, only to see how long it takes.
-     * @param {{config: import("../gpu/config.js").Config, workload: "cube" | "mlp", params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
+     * @param {{config: import("../gpu/config.js").Config, workload: keyof typeof import("./gpu.js").RUNS, params?: object, programs: Record<string, {words: Int32Array, args: string[]}>}} options
      * @returns {Promise<FrameResult | null>}
      */
     measure: (options) => ask({ type: "measure", ...options }).then((a) => a && a.result),

@@ -5,6 +5,7 @@ import { assemble } from "./gpu/asm.js";
 import { loadLocale, pickLocale, setLocale, t } from "./l10n/l10n.js";
 import { createClient, startWorker } from "./run/client.js";
 import { RUNS, choiceOf, configOf } from "./run/gpu.js";
+import { EXAMPLES, PICTURE, isExample } from "./workloads/own.js";
 import { startPage } from "./ui/page.js";
 import { sentencesOf } from "./ui/plain.js";
 
@@ -25,8 +26,11 @@ async function language() {
 const speaks = language();
 
 async function main() {
-  /** The kernels as they are in the files, and each one's source. @type {Record<string, string>} */ const sources = {};
-  const programs = Object.fromEntries(await Promise.all(Object.values(RUNS).flatMap((r) => r.workload.kernels).map(async (name) => {
+  // what runs on which GPU, as the address names it (U14)
+  const choice = choiceOf(location.search);
+  /** Each file's source. @type {Record<string, string>} */ const sources = {};
+  /** @param {string} name  of a file in kernels/ */
+  async function load(name) {
     const file = await fetch(new URL(`../kernels/${name}.asm`, import.meta.url).href + stamp);
     if (!file.ok) throw new Error(`kernels/${name}.asm: ${file.status}`);
     const source = await file.text();
@@ -35,11 +39,13 @@ async function main() {
     // each instruction's line of source, for the core view
     const lines = source.split(/\r?\n/);
     sources[name] = source;
-    return [name, { words: p.words, args: p.args, labels: p.labels, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines) }];
-  })));
+    return { words: p.words, args: p.args, labels: p.labels, code: Array.from(p.lines, (n) => lines[n - 1].trim()), plain: sentencesOf(source, p.lines), ...(isExample(name) && { example: name }) };
+  }
+  const kernels = Object.values(RUNS).flatMap((r) => r.workload.kernels), files = [...kernels.filter((k) => k !== PICTURE), ...EXAMPLES];
+  const loaded = Object.fromEntries(await Promise.all(files.map(async (name) => /** @type {const} */ ([name, await load(name)]))));
+  // the kernel of one's own picture is one of the examples, until the reader changes it (U78)
+  const programs = Object.fromEntries(kernels.map((k) => [k, loaded[k] ?? loaded[choice.example ?? EXAMPLES[0]]])), examples = Object.fromEntries(EXAMPLES.map((e) => [e, loaded[e]]));
   const client = createClient(await startWorker(pkg.version));
-  // what runs on which GPU, as the address names it (U14)
-  const choice = choiceOf(location.search);
   /** @param {import("./run/gpu.js").Choice} c @param {object} p  what differs from how it runs on the page */
   const asked = (c, p) => { const runs = c.runs ?? /** @type {const} */ ("cube"); return { config: configOf(c), workload: runs, params: { ...RUNS[runs].params, ...p }, programs }; };
   const { config, params } = await client.open(asked(choice, {}));
@@ -52,7 +58,7 @@ async function main() {
   /** @param {import("./run/gpu.js").Choice} c @param {object} p */
   const measure = (c, p) => client.measure({ ...asked(c, p), programs: originals });
   await speaks;
-  startPage({ client, config, params, programs, originals, sources, choice, reopen, record, measure, version: pkg.version });
+  startPage({ client, config, params, programs, originals, examples, sources, choice, reopen, record, measure, version: pkg.version });
   // from the second visit on, the page works without a network (sw.js); not while one works on it
   if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").catch(() => { /* it needs the network, then */ });
 }

@@ -5,7 +5,7 @@ import { CYCLE_LIMIT, PRESETS } from "../../js/gpu/config.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { BUDGET, RUNS, SETTINGS, WORKER, builtOf, choiceOf, configOf, costOf, costsOf, isWorker, knownRun, searchOf } from "../../js/run/gpu.js";
 import { cube } from "../../js/workloads/cube.js";
-import { KERNELS } from "../kernels.js";
+import { KERNELS, PROGRAMS } from "../kernels.js";
 
 test("an address names a preset and settings; anything else is left as the preset has it", () => {
   assert.deepEqual(choiceOf(""), { preset: "standard", changes: {} });
@@ -55,8 +55,18 @@ test("a GPU of one's own: what it costs, and what it is", () => {
 test("the slowest GPU that the dialog can make gets to the end of both, within the cycle limit", () => {
   const changes = /** @type {any} */ (Object.fromEntries(SETTINGS.map((s) => [s.knob, s.knob === "latency" ? Math.max(...s.values) : Math.min(...s.values)])));
   for (const { workload, params } of Object.values(RUNS)) {
-    const { failure, launches } = finish(openSession({ config: configOf({ preset: "standard", changes }), workload: /** @type {any} */ (workload), params, programs: KERNELS }).run());
+    const { failure, launches } = finish(openSession({ config: configOf({ preset: "standard", changes }), workload: /** @type {any} */ (workload), params, programs: PROGRAMS }).run());
     assert.equal(failure, null);
     assert.ok(Math.max(...launches.map((l) => l.cycles)) < CYCLE_LIMIT * 0.8, "with room to spare");
   }
+});
+
+test("a picture of one's own names the example that it began with (U78)", () => {
+  assert.deepEqual(choiceOf("?run=own&example=ripples&gpu=tiny"), { runs: "own", example: "ripples", preset: "tiny", changes: {} });
+  for (const q of ["?run=own", "?run=own&example=toString", "?run=own&example="]) assert.deepEqual(choiceOf(q), { runs: "own", example: "slide", preset: "standard", changes: {} }, q);
+  assert.equal(searchOf("?lang=en&run=cube", choiceOf("?run=own&example=ball")), "?lang=en&run=own&example=ball&gpu=standard");
+  // nothing else has one
+  assert.deepEqual(choiceOf("?run=network&example=ball"), { runs: "mlp", preset: "standard", changes: {} });
+  assert.equal(searchOf("?run=own&example=ball", { preset: "big", changes: {} }), "?run=cube&gpu=big");
+  assert.ok(knownRun("?run=own") && !knownRun("?run=toString") && !knownRun("?run=mlp"));
 });

@@ -88,11 +88,12 @@ export const createState = (middle) => ({
  * @property {import("../../run/client.js").Client} client  with the workload open
  * @property {Config} config  of the GPU that runs
  * @property {{width: number, height: number}} params  of what runs; the picture's size among them
- * @property {Record<string, {words: Int32Array, code: string[], labels: Record<string, number>, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} programs
+ * @property {Record<string, {words: Int32Array, code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} programs
  *   every workload's kernels, assembled; each instruction's line of source; and which of the kernel's parts it belongs to (U15)
  *   What the learner has changed and run takes a kernel's place (U76): then its parts' comments are in it too
- * @property {Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} originals  the kernels as they are in the files
- * @property {Record<string, string>} sources  and the source of each
+ * @property {Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} originals  the kernels as they are in the files
+ * @property {Record<string, {words: Int32Array, args: string[], code: string[], labels: Record<string, number>, example?: string, plain?: {of: Int8Array | Int16Array, count: number, errors: string[], texts?: string[]}}>} examples  what the kernel of one's own picture can begin with (U78); `originals` has the one that runs
+ * @property {Record<string, string>} sources  and the source of each file
  * @property {Choice} choice  what runs, and on which GPU; in a lesson, the step's own
  * @property {(choice: Choice, params: object, cycleLimit?: number) => Promise<{config: Config, params: any}>} reopen  opens it again, or something else; `params` are the ones that differ from how it runs on the page
  * @property {(choice: Choice, params: object) => Promise<{config: Config, result: FrameResult & {recording: import("../../gpu/trace.js").Recording}} | null>} record  records its first frame, for a comparison
@@ -172,6 +173,7 @@ export const createState = (middle) => ({
  * @property {(c: Choice, mine: boolean) => boolean} useOwn
  * @property {(c: Choice, p: object) => Promise<{was: number, limit: number | undefined}>} limitOf
  * @property {(c: Choice) => boolean} hasOwn
+ * @property {() => import("../../workloads/own.js").Example} ownExample  the example that the learner's own picture began with, as it ran last (U78)
  * @property {() => {changed: boolean, waiting: boolean}} textState
  * @property {(from: Level) => void} enterProgram
  * @property {(kernel: string, row: number) => void} openProgram

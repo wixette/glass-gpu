@@ -7,14 +7,15 @@ import { assemble } from "../../js/gpu/asm.js";
 import en from "../../js/l10n/en.js";
 import { sentencesOf } from "../../js/ui/plain.js";
 import { mlp } from "../../js/workloads/mlp.js";
+import { EXAMPLES } from "../../js/workloads/own.js";
 import { cube } from "../../js/workloads/cube.js";
 
 test("every instruction of the kernels is in exactly one sentence, and every sentence has words", () => {
-  for (const name of [...cube.kernels, ...mlp.kernels]) {
+  for (const name of [...cube.kernels, ...mlp.kernels, ...EXAMPLES]) {
     const source = readFileSync(new URL(`../../kernels/${name}.asm`, import.meta.url), "utf8"), p = assemble(source, name);
     const { of, count, errors } = sentencesOf(source, p.lines);
     assert.deepEqual(errors, [], name);
-    assert.ok(count >= 5 && count <= 10, `${name} has ${count} sentences`);
+    assert.ok(count >= 4 && count <= 10, `${name} has ${count} sentences`);
     assert.ok([...of].every((n) => n >= 1 && n <= count));
     for (let n = 1; n <= count; n++) assert.ok(`plain.${name}.${n}` in en, `plain.${name}.${n}`);
     assert.ok(!(`plain.${name}.${count + 1}` in en), `no sentence ${count + 1} for ${name}`);
