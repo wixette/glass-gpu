@@ -188,6 +188,7 @@ export function lessonPart(page) {
       case "step": if (at && player.isOpen(at.lesson, n)) openStep(at.lesson, n); break;
       case "restart": if (at) { player.restart(at.lesson); S.hand = S.taught = null; S.parts = START_PARTS; openStep(at.lesson, 0); } break;
       case "list": leave("lessons"); break;
+      case "keep": page.keepGuest(); break;
       case "back": if (at && at.step) openStep(at.lesson, at.step - 1); break;
       case "next": if (player.ask()) { page.draw(); break; } if (at) { if (at.step + 1 < LESSONS[at.lesson].steps.length) openStep(at.lesson, at.step + 1); else openStep(at.lesson + 1, 0); } break;
       case "nextLesson": if (at) openStep(at.lesson + 1, 0); break;

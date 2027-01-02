@@ -48,7 +48,7 @@ export const createState = (middle) => ({
     /** A thread chosen in the trail or on the timeline; null when it is the pixel's. @type {{launch: number, thread: number} | null} */
     pick: null,
     freezing: false,
-    /** Until the learner selects something or moves the time, the status line says what the page did by itself (U4). @type {false | "froze" | "moved" | "other"} */
+    /** Until the learner selects something or moves the time, the status line says what the page did by itself (U4). @type {false | "froze" | "moved" | "other" | "linked"} */
     note: false,
     /** The time is where freezing left it, at the end: the learner hasn't chosen it. */
     fresh: false,
@@ -175,6 +175,9 @@ export const createState = (middle) => ({
  * @property {(c: Choice, p: object) => Promise<{was: number, limit: number | undefined}>} limitOf
  * @property {(c: Choice) => boolean} hasOwn  has the learner changed, and run, a kernel of what is chosen?
  * @property {() => void} keepMine  keeps what was typed, and the picture of the program that runs
+ * @property {() => void} keepGuest  a program from a link becomes the reader's own (U80)
+ * @property {(zip: string) => Promise<import("../mine.js").Mine | null>} guestOf  the program in a link (U79)
+ * @property {() => Promise<{zip: string | null, waits: boolean}>} carried  what runs, for a link
  * @property {(c: Choice) => string} nameOf  what is chosen, by its name
  * @property {(c: Choice) => string} whoseOf  and whose it is
  * @property {() => {changed: boolean, waiting: boolean}} textState
@@ -229,7 +232,7 @@ export const createState = (middle) => ({
  * @property {(name: string) => void} renamed  editor.js: the program that is open has another name now
  * @property {() => Promise<void>} removed  and it is deleted
  * @property {() => void} share
- * @property {(what?: "strange" | "gone") => void} strange
+ * @property {(what?: "strange" | "gone" | "broken") => void} strange
  * @property {() => void} about
  *
  * place.js

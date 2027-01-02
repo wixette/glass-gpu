@@ -39,7 +39,7 @@ All of these start the installed Chrome without a window, through `tools/headles
 
 `node tools/try-flashes.mjs [gpu] [width] [height] [network]` counts how much of the stage flashes while the GPU plays, and `node tools/try-offline.mjs` opens the page without a network after a first visit.
 
-`node tools/try-editor.mjs [parts] [folder]` writes in the Program view as a reader would: a change, a mistake, undo, the clipboard, the original again; what stays after a refresh, a link and a lesson; strange programs, also one that never ends, in every view; the network; programs of one's own, their names, and the two dialogs; and a phone. It takes about 20 seconds.
+`node tools/try-editor.mjs [parts] [folder]` writes in the Program view as a reader would: a change, a mistake, undo, the clipboard, the original again; what stays after a refresh, a link and a lesson; strange programs, also one that never ends, in every view; the network; programs of one's own, their names, and the two dialogs; programs in links, from Share to "Keep it as mine"; links that try to do harm, which must not run anything in the page; and a phone. It takes about 40 seconds.
 
 `node tools/try-faults.mjs [parts] [folder]` tries what is unusual or goes wrong: strange addresses, a picture too long to be recorded whole, programs that stop with an error, files that don't come, and an engine that fails. The page must say what is so, and never stand still without a word. It takes about 20 seconds, and GitHub runs it too.
 
@@ -54,7 +54,7 @@ Playing every lesson at every size takes minutes, so not every change gets every
 | Lessons or the player changed | `try-lessons.mjs` with `en-laptop,en-phone` |
 | The simulator, the drawing or the timing changed | `try-page.mjs`, with nothing else running |
 | What is recorded, what the page asks the Worker, or how it starts | `try-faults.mjs` |
-| The Program view, the dialog of the programs, or the assembler | `try-editor.mjs` |
+| The Program view, the dialog of the programs, programs in links, or the assembler | `try-editor.mjs` |
 | The lanes' colors or the playing changed | `try-flashes.mjs` |
 | Links, what the browser keeps, Back and Forward, what a lesson leaves behind, or the GPU dialog | `try-links.mjs` |
 | The list of files or `sw.js` changed | `try-offline.mjs` |

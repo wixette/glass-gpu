@@ -4,7 +4,7 @@ import { marked, num, t, tn, written } from "../../l10n/l10n.js";
 import { RUNS, SETTINGS, ofRuns, searchOf } from "../../run/gpu.js";
 import { createSelect } from "../dropdown.js";
 import { esc } from "../ink.js";
-import { hashOf } from "../link.js";
+import { hashOf, withZip } from "../link.js";
 import { NAME_LENGTH, cleanName } from "../mine.js";
 import { $, TICK, icon, sleep } from "./dom.js";
 
@@ -63,15 +63,16 @@ export function dialogsPart(page) {
   }
   function pick() {
     page.keepMine();
-    const d = /** @type {HTMLDialogElement} */ ($("pickDialog")), c = page.chosen, yours = page.mine.all(c.mine);
+    const d = /** @type {HTMLDialogElement} */ ($("pickDialog")), c = page.chosen, yours = page.mine.all(c.mine), guest = page.mine.guest();
     /** @param {string} at @param {boolean} on @param {string} name @param {string} small */
     const tile = (at, on, name, small) => `<button type="button" class="tile" ${at} ${on ? 'aria-current="true" autofocus' : ""}><i>${icon("description")}</i><b>${esc(name)}</b><span>${esc(small)}</span></button>`;
     const built = /** @type {Runs[]} */ (Object.keys(RUNS)).map((r) => tile(`data-runs="${r}"`, !c.mine && r === (c.runs ?? "cube"), t(`program.${r}.name`), tn("pick.kernels", RUNS[r].workload.kernels.length))).join("");
     const mine = yours.map((m, i) => tile(`data-mine="${i}"`, m.id === c.mine, m.name, t("pick.from", { program: t(`program.${m.runs}.name`) }))).join("");
-    d.innerHTML = `<form method="dialog">${dialogHead("pickTitle", t("pick.title"))}<h3>${t("pick.builtIn")}</h3><div class="tiles">${built}</div><h3>${t("pick.yours")}</h3>${mine ? `<div class="tiles">${mine}</div>` : `<p class="small">${t("pick.none")}</p>`}</form>`;
+    d.innerHTML = `<form method="dialog">${dialogHead("pickTitle", t("pick.title"))}${guest ? `<h3>${t("pick.linked")}</h3><div class="tiles">${tile("data-guest", guest.id === c.mine, guest.name, t("pick.from", { program: t(`program.${guest.runs}.name`) }))}</div>` : ""}<h3>${t("pick.builtIn")}</h3><div class="tiles">${built}</div><h3>${t("pick.yours")}</h3>${mine ? `<div class="tiles">${mine}</div>` : `<p class="small">${t("pick.none")}</p>`}</form>`;
+    if (guest?.picture) paint(/** @type {HTMLElement} */ (d.querySelector("[data-guest]")), guest.picture);
     yours.forEach((m, i) => { if (m.picture) paint(/** @type {HTMLElement} */ (d.querySelector(`[data-mine="${i}"]`)), m.picture); });
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (d.querySelectorAll(".tile"))) b.onclick = () => {
-      const m = b.dataset.mine ? yours[Number(b.dataset.mine)] : null, { preset, changes } = c;
+      const m = b.dataset.mine ? yours[Number(b.dataset.mine)] : "guest" in b.dataset ? guest : null, { preset, changes } = c;
       d.close();
       runs({ ...ofRuns(m ? m.runs : /** @type {Runs} */ (b.dataset.runs)), ...(m && { mine: m.id }), preset, changes }, "pick");
     };
@@ -148,8 +149,10 @@ export function dialogsPart(page) {
   }
 
   /** Share, as in the 8800 simulator: what the link should open, the link, and a button that copies it. */
-  function share() {
-    const d = /** @type {HTMLDialogElement} */ ($("shareDialog")), site = location.origin + location.pathname, to = page.place(), { mine: _, ...original } = page.choice, runs = searchOf("", original), setup = page.pageSetup(), hash = hashOf(to, setup), { lesson, step } = page.player;
+  async function share() {
+    // a program that isn't built in goes with the link (U79); for the others there is nothing to wait for
+    const { zip, waits } = page.choice.mine ? await page.carried() : { zip: "", waits: false };
+    const d = /** @type {HTMLDialogElement} */ ($("shareDialog")), site = location.origin + location.pathname, to = page.place(), runs = searchOf("", { ...page.choice, mine: undefined }), setup = page.pageSetup(), hash = hashOf(to, setup), { lesson, step } = page.player;
     /** @type {{title: string, text: string, link: string}[]} */ const all = [];
     // a lesson brings its own GPU
     if (lesson && step) {
@@ -157,13 +160,14 @@ export function dialogsPart(page) {
       all.push({ title: t("share.step", { title: `${lesson.steps.indexOf(step) + 1}. ${marked(t(`step.${lesson.id}.${step.id}.title`, written(page.player.facts)))}` }), text: t("share.step.text"), link: site + hash });
     }
     else {
-      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + hash } : { title: t("share.page"), text: t("share.page.text"), link: site + runs + hash });
-      all.push({ title: t("share.runs"), text: t("share.runs.text", { what: t(`setup.what${Object.keys(original.changes).length ? "Changed" : ""}`, { program: page.nameOf(original), gpu: t(`gpu.${original.preset}`) }) }), link: site + runs });
+      if (hash) all.push(to && "cycle" in to ? { title: t("share.moment"), text: t("share.moment.text", { cycle: S.cycle }), link: site + runs + withZip(hash, zip ?? "") } : { title: t("share.page"), text: t("share.page.text"), link: site + runs + withZip(hash, zip ?? "") });
+      all.push({ title: t("share.runs"), text: t("share.runs.text", { what: t(`setup.what${Object.keys(page.choice.changes).length ? "Changed" : ""}`, { program: page.nameOf(zip ? page.choice : { ...page.choice, mine: undefined }), gpu: t(`gpu.${page.choice.preset}`) }) }), link: site + runs + withZip("", zip ?? "") });
     }
     const choices = all.map((o, i) => `<label class="choice"><input type="radio" name="share" value="${i}" ${i ? "" : "checked"}><span>${o.title}</span><span class="small">${o.text}</span></label>`).join("");
     // with one link to give there is nothing to choose
     const what = all.length > 1 ? `<fieldset><legend>${t("share.question")}</legend>${choices}</fieldset>` : `<p>${all[0].text}</p>`;
-    d.innerHTML = `<form method="dialog">${dialogHead("shareTitle", t("share.title"))}${what}<input id="shareLink" readonly aria-label="${t("share.link")}" /><div class="buttons"><span class="unseen" role="status"></span><button class="go" type="button" autofocus>${t("share.copy")}</button></div></form>`;
+    const notes = [zip === null && "share.tooLong", zip && "share.long", waits && "share.waiting"].filter(Boolean).map((k) => `<p class="small">${t(/** @type {string} */ (k))}</p>`).join("");
+    d.innerHTML = `<form method="dialog">${dialogHead("shareTitle", t("share.title"))}${what}<input id="shareLink" readonly aria-label="${t("share.link")}" />${notes}<div class="buttons"><span class="unseen" role="status"></span><button class="go" type="button" autofocus>${t("share.copy")}</button></div></form>`;
     const field = /** @type {HTMLInputElement} */ ($("shareLink")), copy = /** @type {HTMLButtonElement} */ (d.querySelector(".go")), said = /** @type {HTMLElement} */ (d.querySelector("[role=status]"));
     const chosen = () => { field.value = all[Number(/** @type {HTMLInputElement | null} */ (d.querySelector("[name=share]:checked"))?.value ?? 0)].link; copy.textContent = t("share.copy"); said.textContent = ""; };
     chosen();
@@ -184,7 +188,8 @@ export function dialogsPart(page) {
    */
   function strange(what = "strange") {
     const d = /** @type {HTMLDialogElement} */ ($("linkDialog"));
-    d.innerHTML = `<form method="dialog">${dialogHead("linkTitle", t(what === "gone" ? "gone.title" : "strange.title"))}<p>${t(what === "gone" ? "gone.text" : "strange.text")}</p><p>${t(what === "gone" ? "gone.share" : "strange.newer")}</p><div class="buttons"><button class="go" autofocus>${t(what === "gone" ? "gone.done" : "strange.done")}</button></div></form>`;
+    const [title, text, hint, done] = /** @type {Record<string, string[]>} */ ({ strange: ["strange.title", "strange.text", "strange.newer", "strange.done"], gone: ["gone.title", "gone.text", "gone.share", "gone.done"], broken: ["broken.title", "broken.text", "broken.ask", "gone.done"] })[what];
+    d.innerHTML = `<form method="dialog">${dialogHead("linkTitle", t(title))}<p>${t(text)}</p><p>${t(hint)}</p><div class="buttons"><button class="go" autofocus>${t(done)}</button></div></form>`;
     d.showModal();
   }
 

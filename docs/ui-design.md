@@ -329,7 +329,8 @@ Decided in [U43](../design/open_questions.md#u43-links-to-a-lesson-or-a-cycle) a
 | `#view=core&picture=37&cycle=8249&thread=744` | A moment: a view, the picture by its number from 0, the cycle, and the selected thread |
 | `#view=chip&picture=0&cycle=80&stage=1&thread=3` | The same, with a thread of another stage than the one that writes the picture |
 | `#view=picture` | A view, while the GPU runs |
-| `#view=program&program=vertex` | The Program view, with one of the programs. A link doesn't hold what the sender wrote in it |
+| `#view=program&program=vertex` | The Program view, with one of the kernels |
+| `#…&zip=…` | Any of these, or nothing more, with a program that isn't built in ([U79](../design/open_questions.md#u79-a-kernel-in-a-link), `js/ui/carried.js`): its name and its changed kernels with their comments, packed. `run` says what it was made from. It opens [as a guest](#programs) |
 
 After the place comes how the page is set up, and only what the sender changed:
 
@@ -340,14 +341,14 @@ After the place comes how the page is set up, and only what the sender changed:
 | `closeup` | `open` |
 | `pane` | `code`, `registers`: what a narrow core view shows |
 | `code`, `line` | `plain`: the whole program is folded; the marked line, from 1. With both, as v0.1.0 wrote them, `line` is one of the comments, and the page marks the first line of its part |
-| `program` | The program that the Program view shows, by its kernel's name |
+| `program` | The kernel that the Program view shows |
 | `dockwidth`, `dockheight` | The dock's size in pixels, beside the machine and below it; `full`: lifted over the stage. A smaller window gives it what it has room for |
 
-- **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands.
+- **A link is short for every GPU and every workload.** It names what to compute, and the page computes it again: a run is always the same (C13). It never holds memory or a recording. With every field it is about 250 characters, and browsers take thousands. Only a program that somebody has changed has to be in it, whole: that is about 900 characters for a short one and 4,400 for all four kernels of the network, and Share says why the link is long.
 - **Not in a link:** the language, which is the reader's own choice; the way the laptop is turned; how far a text is scrolled; and which steps of the lessons are done.
 - **In a lesson** the address goes on naming the reader's own program and GPU, not the step's ([U67](../design/open_questions.md#u67-what-a-lesson-leaves-behind)). Share gives the link to the lesson, or to the step.
 
-A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
+A field that is missing or wrong is left as the page has it. If a link asks for a workload that there isn't, which a newer version may have, a dialog says so, and the cube runs from the beginning. The address keeps what it asked for until the reader goes on. The same happens if a program in a link can't be read, most often because the link was cut off on its way. From v1.0.0 on the fields keep their meaning for good, but a later release may time a program differently, and then a cycle is another moment. The address bar doesn't follow the learner; it keeps a link's place only until they go on from it.
 
 ### Back and Forward
 
@@ -470,6 +471,7 @@ Decided on 2027-01-02 ([U80](../design/open_questions.md#u80-whose-program-it-is
 
 - **Whose it is, is always said.** A built-in program has its bare name. One of the reader's own has "(yours)" after it in the top bar, and the Program view says what it was made from. The page writes the bracket; it is no part of the name.
 - **Built-in programs never change.** The first change to one makes a copy, and that is what one changes: "Ripples 2". Going back to the old text before anything else has run takes the copy away again, so nobody collects programs by accident.
+- **A program from a link is a guest** ([U79](../design/open_questions.md#u79-a-kernel-in-a-link)). It has "(from a link)" after its name, opens frozen at its first picture or at the moment that the link names, and runs on when the reader presses "Full speed". It touches nothing that they have. The page doesn't keep it, but "Keep it as mine" does, and so does the first change to it. As long as the page is open, it stands first in the dialog.
 - **A name comes by itself,** and can be changed at any time, up to 40 characters. A program that was given a name stays, also when nothing in it is changed.
 - **The bare address always opens the built-in cube.** While a program of one's own runs, the address names it (`?run=ripples&mine=…`), so a refresh keeps it. In another browser that address opens the built-in program and says why.
 - **The page says only what is true of a changed program.** The trail of a pixel names a triangle or a corner only if the pixel's thread really read it, and "Running now" doesn't say that a changed cube is a cube.

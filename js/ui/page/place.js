@@ -2,7 +2,7 @@
 // visit (U51), Back and Forward (U52). And where the page begins.
 import { knownRun, searchOf } from "../../run/gpu.js";
 import { LESSONS } from "../../teach/lessons.js";
-import { hashOf, placeOf, setupOf } from "../link.js";
+import { hashOf, placeOf, setupOf, withZip, zipOf } from "../link.js";
 import { $, STILL, below, root, sleep } from "./dom.js";
 import { PACE, SPEEDS, STORE } from "./state.js";
 
@@ -83,9 +83,28 @@ export function placePart(page) {
     return parts.of.indexOf(part);
   }
 
-  /** Goes where a link says. False if it names no place that there is. @param {string} hash */
-  function follow(hash) {
-    const to = placeOf(hash), lesson = to && "lesson" in to ? LESSONS.findIndex((l) => l.id === to.lesson) : -1;
+  /** The program in the address that couldn't be read: it stays there until the reader goes on, since a newer version may know it. */ let broken = "";
+  /**
+   * A link with a program in it (U79). That becomes what is chosen to run, as a guest: what the reader
+   * has of their own isn't touched. If it can't be read, the built-in one runs, and the page says so.
+   * @param {string} hash
+   */
+  async function arrive(hash) {
+    const zip = zipOf(hash), { mine, ...rest } = page.chosen;
+    if (page.mine.get(mine)?.zip !== zip) {
+      page.chosen = rest;
+      const guest = await page.guestOf(zip);
+      if (guest) { page.mine.hold(guest); page.chosen = { ...rest, mine: guest.id }; }
+      broken = guest ? "" : zip;
+    }
+    follow(hash, true);
+    if (broken) page.strange("broken");
+  }
+
+  /** Goes where a link says. False if it names no place that there is. @param {string} hash @param {boolean} [always]  then it is the laptop: there is something else to run */
+  function follow(hash, always = false) {
+    const named0 = placeOf(hash), lesson = named0 && "lesson" in named0 ? LESSONS.findIndex((l) => l.id === named0.lesson) : -1, guest = !!page.mine.get(page.chosen.mine)?.zip;
+    /** @type {import("../link.js").Place | null} */ const to = always && (!named0 || ("lesson" in named0 && lesson < 0)) ? { view: "laptop" } : named0;
     const wish = setupOf(hash), known = !!to && !("lesson" in to && lesson < 0);
     if (known || Object.keys(wish).length) setUp(wish, lesson >= 0);
     if (!to || !known) { if (hashOf(null, wish)) { named = hash; followed = here(); page.drawDock(); page.draw(); } return false; }
@@ -99,7 +118,7 @@ export function placePart(page) {
           if (page.player.step) { page.putBack(); setUp(wish, false); }
           S.tab = wish.tab ?? "start";
           page.drawDock();
-          const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || Object.keys(to).length > 1, { p, as } = page.from(to.picture ?? 0);
+          const inside = to.view === "chip" || to.view === "core", still = inside || STILL.matches || guest || Object.keys(to).length > 1, { p, as } = page.from(to.picture ?? 0);
           await page.openOn(page.chosen, p, as);
           S.freezing = false;
           S.level = to.view;
@@ -110,6 +129,8 @@ export function placePart(page) {
             // the line is one of the program that the view opens on
             const th = page.selected(), kernel = v && th ? v.launches[th.launch].kernel : "", row = wish.line ? lineIn(kernel, wish.line, !!wish.code) : -1;
             if (row >= 0) S.mark = { kernel, row };
+            // what somebody else wrote runs on when the reader wants it to (U80)
+            if (guest && !v?.failure) S.note = "linked";
           }, 0);
           else page.fullSpeed();
         } finally { page.opening = false; }
@@ -142,7 +163,7 @@ export function placePart(page) {
   function address() {
     if (followed !== null && here() !== followed) followed = null;
     if (unknown && followed === null) { unknown = false; page.query = searchOf(page.query, page.chosen); }
-    return (page.query || location.pathname) + (followed !== null ? named : page.player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }, S.level === "program" && S.program ? { program: S.program } : {}));
+    return (page.query || location.pathname) + withZip(followed !== null ? named : page.player.lesson || S.level === "laptop" ? "" : hashOf({ view: S.level }, S.level === "program" && S.program ? { program: S.program } : {}), page.mine.get(page.chosen.mine)?.zip ?? (followed !== null ? broken : ""));
   }
   /** Keeps the browser's entry true to the page; or adds one, for a view that the reader went to. */
   function entry(add = false) {
@@ -172,6 +193,7 @@ export function placePart(page) {
   addEventListener("hashchange", () => {
     if (history.state?.view) return; // Back or Forward
     followed = null;
+    if (zipOf(location.hash)) { arrive(location.hash); return; }
     if (!follow(location.hash)) { waiting = false; entry(); }
   });
 
@@ -182,6 +204,7 @@ export function placePart(page) {
     // a lesson brings what it runs; a moment of something else would be a wrong one here
     const asked = placeOf(location.hash);
     if (unknown && !(asked && "lesson" in asked)) { named = location.hash; followed = here(); waiting = false; page.strange(); }
+    else if (zipOf(location.hash)) { waiting = true; arrive(location.hash); }
     else if (page.lost && !(asked && "lesson" in asked)) { page.query = searchOf(page.query, page.chosen); waiting = follow(location.hash); page.strange("gone"); }
     else waiting = follow(location.hash);
     if (waiting) { /* a link says where to begin */ }

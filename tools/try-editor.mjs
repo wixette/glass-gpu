@@ -1,11 +1,13 @@
 // Writes in the Program view (U76) in headless Chrome, as a reader would: a change, a mistake, Run,
 // undo, copy and paste, the original again; what the browser keeps; that lessons and links run what
 // they name; programs that are strange, or never end, in every view; the network; programs of one's
-// own, their names and the two dialogs (U80, U81); a phone.
+// own, their names and the two dialogs (U80, U81); programs in links, also hostile ones (U79); a phone.
 //
-//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, mine, phone] [folder for screenshots]
+//     node tools/try-editor.mjs [parts, such as write,odd: write, kept, odd, network, mine, link, hostile, phone] [folder for screenshots]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { deflateRawSync } from "node:zlib";
+import { packProgram } from "../js/ui/carried.js";
 import { openBrowser, sleep } from "./headless.mjs";
 
 const S = "glassGpu.state", AREA = `document.querySelector("#program textarea")`;
@@ -276,6 +278,101 @@ const PARTS = {
       say("and Running now doesn't say that it is a cube", await b.evaluate(`[/Turning cube 2 \\(yours\\)|Turning cube 2/.test(document.getElementById("sheet").textContent), /8 corners/.test(document.getElementById("sheet").textContent)]`), [true, false]);
       await p.act(click("#sheet [data-do=choose]"));
       say("where another program can be chosen", await b.evaluate(`document.getElementById("pickDialog").open`));
+    } finally { await p.end(); }
+  },
+  /** A program in a link (U79): what the reader of it sees, and how it becomes theirs. */
+  async link() {
+    const p = await page("link", 1366, 680, "?lang=en&run=ripples&gpu=tiny"), { b, say } = p;
+    const shared = async () => { await p.act(click("#shareButton")); await p.until(`document.getElementById("shareDialog").open`); const all = await b.evaluate(`[...document.querySelectorAll("#shareDialog [name=share]")].map((r) => { r.click(); return document.getElementById("shareLink").value; }).concat(document.querySelector("#shareDialog").innerText.replace(/\\s+/g, " "))`); await p.shot("share"); await b.evaluate(click("#shareDialog [data-close]")); return all; };
+    const open = async (/** @type {string} */ to) => { await p.open(to.slice(b.site.length)); await p.until(`!!(${S}.view || document.querySelector("dialog[open]"))`); await p.calm(); };
+    const note = () => b.evaluate(`document.getElementById("status").textContent`), zip = () => b.evaluate(`/zip=/.test(location.hash)`), strange = () => b.evaluate(`document.querySelector("#linkDialog[open] h2")?.textContent ?? ""`);
+    try {
+      await p.act(level("program"));
+      await p.after("LI    r9, 100.0"); await p.type("\n; my own remark");
+      say("before Run, the link opens the built-in one, and says so", [/zip=/.test((await shared())[0]), /changed since the last Run isn’t in it/.test((await shared()).at(-1))], [false, true]);
+      await p.after("LI    r9, 100.0"); await b.evaluate(`${AREA}.setSelectionRange(${AREA}.selectionStart - 5, ${AREA}.selectionStart)`); await p.type("50.0"); await p.run();
+      await p.act(click("#aid [data-do=rename]")); await p.type("Søft 波"); await p.key("Enter"); await p.calm();
+      const text = await p.text(), [live, bare, says] = await shared();
+      say("both links have the program in them, and Share says why they are long", [/&zip=[\w-]+$/.test(live), /#zip=[\w-]+$/.test(bare), /whole program is in it/.test(says), /Søft 波 on the Tiny GPU/.test(says), /mine=/.test(live + bare)], [true, true, true, true, false]);
+      console.log(`       ${live.length - b.site.length} characters`);
+      await p.act(click("#freeze"), level("core"));
+      const [moment] = await shared(), at = await b.evaluate(`[${S}.shown.frame, ${S}.cycle, ${S}.level]`), picture = await p.picture();
+      // somebody else, who has one of their own by that name
+      await b.evaluate(`{ const k = Object.keys(localStorage).find((k) => k.startsWith("glass-gpu.program.")), v = localStorage.getItem(k); localStorage.clear(); localStorage.setItem("glass-gpu.program.theirs", v); }`);
+      await open(moment);
+      say("a moment in it is the same", [await b.evaluate(`[${S}.shown.frame + 0, ${S}.cycle, ${S}.level]`).then((x) => x.slice(1)), await p.picture()], [at.slice(1), picture]);
+      await open(bare);
+      say("it opens frozen, at its first picture", await b.evaluate(`[${S}.live, ${S}.shown.frame, ${S}.level]`), [false, 0, "laptop"]);
+      say("the page says where it is from, and what to press", [await p.top(), /came with the link/.test(await note())], [["Søft 波 (from a link)", "Tiny GPU"], true]);
+      await p.shot("opened");
+      say("nothing of it is kept", Object.keys(await p.kept()), ["Søft 波"]);
+      await p.act(click("#freeze"));
+      say("Full speed runs it", await b.evaluate(`${S}.live`));
+      await p.act(level("program"));
+      say("the text is the sender's", [(await p.text()) === text, /From a link, made from Ripples/.test(await p.aid()), await zip()], [true, true, true]);
+      await p.shot("program");
+      await b.send("Page.reload"); await sleep(300); await p.calm();
+      say("a refresh opens it again", [(await p.top())[0], await b.evaluate(`[${S}.live, ${S}.level]`)], ["Søft 波 (from a link)", [false, "program"]]);
+      await p.act(click("#pick")); await p.until(`document.querySelectorAll("#pickDialog canvas").length >= 5`); await p.shot("pick");
+      await p.act(click("#pickDialog [data-runs=ball]"));
+      say("another program runs, and the address is its own", [(await p.top())[0], await zip()], ["A ball", false]);
+      await p.act(click("#pick"), click("#pickDialog [data-guest]"));
+      say("the one from the link is still there", [(await p.top())[0], await zip()], ["Søft 波 (from a link)", true]);
+      await p.act(click("#tabs [data-v=lessons]"), click("#sheet [data-do=lesson][data-n='0']"));
+      say("a lesson runs the built-in program", [(await p.top())[0], await zip()], ["Turning cube", true]);
+      await p.act(click("#sheet [data-do=list]"), level("program"));
+      say("and leaves the guest", (await p.top())[0], "Søft 波 (from a link)");
+      await p.act(click("#aid [data-do=keep]"));
+      say("it can be kept, beside the one of that name", [(await p.top())[0], Object.keys(await p.kept()).sort(), await zip(), (await p.text()) === text], ["Søft 波 2 (yours)", ["Søft 波", "Søft 波 2"], false, true]);
+      await open(live);
+      await p.act(level("program")); await p.after("50.0"); await p.type(" ; mine now");
+      say("a change makes it the reader's own too", [(await p.top())[0], await zip(), await p.ready()], ["Søft 波 3 (yours)", false, true]);
+      await p.act(click("#pick"), click("#pickDialog [data-runs=ripples]"));
+      await b.evaluate(`location.hash = ${JSON.stringify(new URL(bare).hash)}`); await p.until(`/from a link/.test(document.getElementById("pick").textContent) && !!${S}.view`); await p.calm();
+      say("a link can be followed on the open page", [(await p.top())[0], await b.evaluate(`${S}.live`)], ["Søft 波 (from a link)", false]);
+      // on its way, a link may lose its end
+      await open(live.slice(0, -40));
+      say("one that is cut off says so, and the built-in one runs", [await strange(), (await p.top())[0], await b.evaluate(`${S}.live`)], ["The program in this link can’t be read", "Ripples", true]);
+      await p.shot("broken");
+      await p.act(click("#linkDialog .go"), level("chip"), level("laptop"));
+      say("and then the address is a true one", await zip(), false);
+      await open(live.replace("run=ripples", "run=cube"));
+      say("so does one for another program", await strange(), "The program in this link can’t be read");
+    } finally { await p.end(); }
+  },
+  /** What a link could bring to do harm (U79): nothing of it may run but in the simulated GPU. */
+  async hostile() {
+    const p = await page("hostile", 1366, 680, "?lang=en"), { b, say } = p, HIT = "globalThis.hit = (globalThis.hit ?? 0) + 1", TAG = `"'><img src=x onerror="${HIT}"><script>${HIT}</script><svg onload="${HIT}">`;
+    const open = async (/** @type {string} */ zip, run = "ripples") => { await p.open(`?lang=en&run=${run}&gpu=standard#zip=${zip}`); await p.until(`!!(${S}.view || document.querySelector("dialog[open]"))`); await p.calm(); };
+    const raw = (/** @type {string | Buffer} */ x) => deflateRawSync(x).toString("base64url"), broken = () => b.evaluate(`document.querySelector("#linkDialog[open] h2")?.textContent ?? ""`);
+    const ARGS = ".args width, height, image, time", harm = `</textarea>${TAG}`;
+    try {
+      const images = await b.evaluate(`document.images.length`), scripts = await b.evaluate(`document.scripts.length`);
+      await open(/** @type {string} */ (await packProgram({ name: TAG, kernels: { picture: `; ${harm}\n${ARGS}\n;; ${harm}\n GET r1, %index ; ${harm}\n LDC r2, c[image]\nlabel: ADD r2, r2, r1\n ST r1, [r2]\n EXIT` } })));
+      say("it is opened as a program", await b.evaluate(`!!${S}.view && !${S}.view.failure`));
+      for (const l of ["laptop", "picture", "chip", "core", "program"]) { await p.act(level(l)); if (l === "core" || l === "program") await p.shot(l); }
+      for (const tab of ["lessons", "refs", "start"]) await p.act(click(`#tabs [data-v=${tab}]`));
+      await p.act(click("#pick"), click("#pickDialog [data-close]"), click("#shareButton")); await p.act(click("#shareDialog [data-close]"), click("#aid [data-do=keep]"), click("#aid [data-do=rename]")); await p.shot("rename");
+      await p.act(click("#mineDialog .away"), click("#mineDialog [data-close]"), click("#pick")); await p.shot("pick"); await p.act(click("#pickDialog [data-close]"));
+      // mistakes are shown with the words in which they are
+      await p.write(`${ARGS}\n${harm}\n LDC r1, c[<img src=x onerror=${HIT.replaceAll(" ", "")}>]\n EXIT`); await p.shot("mistakes");
+      await b.send("Page.reload"); await sleep(300); await p.calm();
+      say("nothing of its name or its text has run, or become a part of the page", await b.evaluate(`[globalThis.hit ?? 0, document.images.length, document.scripts.length]`), [0, images, scripts]);
+      say("nothing was asked of another site", await b.evaluate(`performance.getEntriesByType("resource").filter((r) => !r.name.startsWith(location.origin)).map((r) => r.name)`), []);
+      // programs that do what they can: none of them stops the page
+      await open(/** @type {string} */ (await packProgram({ name: "loop", kernels: { picture: `${ARGS}\na: BRA a` } })));
+      say("one that never ends is stopped", await b.evaluate(`${S}.view?.failure?.code`), "cycle-limit");
+      const began = Date.now();
+      for (const [what, zip, run] of /** @type {[string, string, string?][]} */ ([
+        ["a few signs that stand for 60 million", raw(Buffer.alloc(60e6, 32))], ["a text that is too long", raw(JSON.stringify({ name: "x", kernels: { picture: { asm: ";".repeat(300_000) } } }))], ["signs that are no program", "AAAA"], ["no signs of a link", "%3Cb%3E"],
+        ["something else in it", raw("[1]")], ["a kernel that there isn't", raw(JSON.stringify({ name: "x", kernels: { __proto__x: { asm: "EXIT" } } }))], ["another language", raw(JSON.stringify({ name: "x", kernels: { picture: { c: "x" } } }))], ["a program with mistakes", raw(JSON.stringify({ name: "x", kernels: { picture: { asm: "HELLO" } } }))],
+        ["a kernel with other arguments", raw(JSON.stringify({ name: "x", kernels: { raster: { asm: ".args secret\nEXIT" } } })), "cube"],
+      ])) { await open(zip, run); say(`${what}: the page says that it can't be read`, [await broken(), await b.evaluate(`${S}.live`)], ["The program in this link can’t be read", true]); }
+      say("and none of them takes long", Date.now() - began < 20000);
+      // should the page ever write such a text as HTML, its policy still lets nothing of it run
+      say("no errors until here", b.errors, []);
+      say("the page's policy stops a script in a text", await b.evaluate(`(async () => { const no = []; addEventListener("securitypolicyviolation", (e) => no.push(e.effectiveDirective)); document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(`<img src="images/none.png" onerror="${HIT}">`)}); const s = document.createElement("script"); s.textContent = ${JSON.stringify(HIT)}; document.body.append(s); await fetch("http://127.0.0.1:9/").catch(() => {}); await new Promise((r) => setTimeout(r, 300)); return [globalThis.hit ?? 0, [...new Set(no)].sort()]; })()`), [0, ["connect-src", "script-src-attr", "script-src-elem"]]);
+      b.errors.length = 0;
     } finally { await p.end(); }
   },
   /** The network: learning begins anew with a changed program. */

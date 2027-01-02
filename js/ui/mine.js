@@ -19,6 +19,7 @@ import { readOwn } from "./source.js";
  * @property {Record<string, Own>} kernels  those that were changed
  * @property {Int32Array | null} picture  the last one that it drew
  * @property {number} at  when it was last changed, in ms
+ * @property {string} [zip]  it came with a link (U79), and this is what stood there. Such a one is a guest: it is there as long as the page is, and never kept
  */
 
 /** The longest name, in signs. */
@@ -92,12 +93,18 @@ export function createPrograms(storage) {
       const ids = new Set(held.keys());
       try { const s = storage(); for (let i = 0; i < s.length; i++) { const k = s.key(i); if (k?.startsWith(KEY)) ids.add(k.slice(KEY.length)); } } catch { /* none kept */ }
       for (const id of ids) if (id !== open || !held.has(id)) look(id);
-      return [...held.values()].sort((a, b) => b.at - a.at);
+      return [...held.values()].filter((m) => !m.zip).sort((a, b) => b.at - a.at);
     },
+    /** The one that came with a link; a newer one takes its place. @returns {Mine | null} */
+    guest: () => [...held.values()].find((m) => m.zip) ?? null,
     /** A new one: it is kept when it has something to keep. @param {Mine} m */
-    hold(m) { held.set(m.id, m); },
+    hold(m) {
+      if (m.zip) for (const g of [...held.values()]) if (g.zip) held.delete(g.id);
+      held.set(m.id, m);
+    },
     /** @param {Mine} m @returns {boolean}  whether the browser keeps it */
     keep(m) {
+      if (m.zip) return true;
       held.set(m.id, m);
       const text = writeMine(m);
       try { storage().setItem(KEY + m.id, text); known.set(m.id, text); return true; } catch { return false; }

@@ -13,6 +13,7 @@
 // - its import map gives every module the same: the bare names ("three", "three/addons/…"),
 //   every .js file in js/ and vendor/, and package.json, which About reads. The map turns each into the versioned name, for that
 //   page alone;
+// - the page's Content Security Policy gets the hash of that map, the only script in the page itself;
 // - each local file a stylesheet names by url() (the font files) gets the same, in
 //   css/ (STYLESHEETS);
 // - the service worker, sw.js, gets the version, and the list of all the files that it keeps
@@ -26,6 +27,7 @@
 // The pages themselves are never cached for long (see the README), so they are always
 // the newest, and so are the names in them.
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,7 +108,13 @@ export function stamp(html, page, version, modules) {
   const json = JSON.stringify({ imports }, null, 2).replace(/\n/g, "\n    ");
   const block = /(<script type="importmap">\n    )[\s\S]*?(\n    <\/script>)/;
   if (!block.test(out)) throw new Error(`${page} has no import map to stamp`);
-  return out.replace(block, (_whole, open, close) => open + json + close);
+  return stampPolicy(out.replace(block, (_whole, open, close) => open + json + close));
+}
+
+/** The one script that stands in the page itself is its import map: the page's policy names it by what is in it. @param {string} html @returns {string} */
+export function stampPolicy(html) {
+  const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+  return html.replace(/'sha256-[^']*'/, `'sha256-${createHash("sha256").update(map).digest("base64")}'`);
 }
 
 /**

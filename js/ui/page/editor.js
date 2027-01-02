@@ -6,12 +6,13 @@
 // the comparison use the built-in ones. The text in the view may be further than what runs, until Run is pressed.
 import { INSTRUCTIONS, SPECIAL } from "../../gpu/isa.js";
 import { listed, locale, num, t, tn } from "../../l10n/l10n.js";
-import { fileOf, ofRuns, searchOf } from "../../run/gpu.js";
+import { RUNS, fileOf, ofRuns, searchOf } from "../../run/gpu.js";
 import { createSelect } from "../dropdown.js";
 import { createEditor } from "../editor.js";
 import { helpOf } from "../help.js";
 import { esc } from "../ink.js";
 import { surface } from "../paint.js";
+import { packProgram, unpackProgram } from "../carried.js";
 import { nextName } from "../mine.js";
 import { LONGEST, check, nameIn, spotOf, textOf, tidy, writtenAs } from "../source.js";
 import { paintPicture, widthIn } from "../views.js";
@@ -32,27 +33,29 @@ const TOUCH = matchMedia("(pointer: coarse)");
 
 /**
  * @param {Page} page
- * @returns {Pick<Page, "textState" | "useOwn" | "limitOf" | "hasOwn" | "keepMine" | "nameOf" | "whoseOf" | "renamed" | "removed" | "enterProgram" | "openProgram" | "drawEditor" | "editorSays" | "failureText">}
+ * @returns {Pick<Page, "textState" | "useOwn" | "limitOf" | "hasOwn" | "keepMine" | "keepGuest" | "guestOf" | "carried" | "nameOf" | "whoseOf" | "renamed" | "removed" | "enterProgram" | "openProgram" | "drawEditor" | "editorSays" | "failureText">}
  */
 export function editorPart(page) {
   const { S, programs, originals, sources, H, W } = page;
 
   // ---- whose program it is, and what it is called (U80)
-  /** The reader's own program that is chosen, or null for a built-in one. @param {Choice} [c] */
+  /** The program that is chosen, if it is one of the reader's own or came with a link; null for a built-in one. @param {Choice} [c] */
   const mineOf = (c = page.choice) => page.mine.get(c.mine);
+  /** The same, but only if it is the reader's own: nobody changes a guest. */
+  const ownOf = () => { const m = mineOf(); return m?.zip ? null : m; };
   /** @param {Choice} c */
   const builtIn = (c) => t(`program.${c.runs ?? "cube"}.name`);
   /** @param {Choice} c */
   const nameOf = (c) => mineOf(c)?.name ?? builtIn(c);
   /** @param {Choice} c */
-  const whoseOf = (c) => t(mineOf(c) ? "program.yoursFrom" : "program.builtIn", { program: builtIn(c) });
+  const whoseOf = (c) => { const m = mineOf(c); return t(!m ? "program.builtIn" : m.zip ? "program.linkedFrom" : "program.yoursFrom", { program: builtIn(c) }); };
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let saving;
   /** The browser has no room for it, or doesn't let the page keep anything. */ let unkept = "";
   /** Keeps the program that is open; with `picture`, as it looks now. @param {boolean} [picture] */
   function keep(picture = false) {
     clearTimeout(saving); saving = undefined;
-    const m = mineOf();
+    const m = ownOf();
     if (!m) return;
     if (picture) look(m);
     unkept = page.mine.keep(m) ? "" : m.id;
@@ -74,13 +77,36 @@ export function editorPart(page) {
     inField &&= fieldOf(shown());
     page.setupText();
     page.drawDock();
+    page.entry();
   }
-  /** The first change to a built-in program makes a copy of it, and that is what one changes. */
+  /** The first change to a built-in program, or to one from a link, makes a copy of it, and that is what one changes. */
   function begin() {
-    const /** @type {Mine} */ m = { id: page.mine.newId(), name: nextName(builtIn(page.choice), page.mine.all().map((x) => x.name)), named: false, runs: page.choice.runs ?? "cube", kernels: {}, picture: null, at: Date.now() };
+    const taken = page.mine.all().map((x) => x.name), guest = mineOf();
+    const /** @type {Mine} */ m = {
+      id: page.mine.newId(), name: !guest ? nextName(builtIn(page.choice), taken) : taken.includes(guest.name) ? nextName(guest.name.replace(/ \d+$/, ""), taken) : guest.name, named: !!guest, runs: page.choice.runs ?? "cube",
+      kernels: Object.fromEntries(Object.entries(guest?.kernels ?? {}).map(([k, own]) => [k, { ...own }])), picture: guest?.picture ?? null, at: Date.now(),
+    };
     page.mine.hold(m);
     becomes(m.id);
     return m;
+  }
+  /** The reader takes a program from a link for their own. */
+  function keepGuest() {
+    if (!mineOf()?.zip || page.player.step) return;
+    begin();
+    keep(true);
+    page.draw();
+  }
+  /** What a link brings, as a program of what the address names; null if it can't be run. @param {string} zip @returns {Promise<Mine | null>} */
+  async function guestOf(zip) {
+    const c = page.chosen, runs = c.runs ?? "cube", p = await unpackProgram(zip, RUNS[runs].workload.kernels);
+    if (!p || Object.entries(p.kernels).some(([k, text]) => check(text, k, argsOf(k, c)).errors.length)) return null;
+    return { id: `~${page.mine.newId()}`, name: p.name || builtIn(c), named: true, runs, kernels: Object.fromEntries(Object.entries(p.kernels).map(([k, text]) => [k, { text, ran: text }])), picture: null, at: Date.now(), zip };
+  }
+  /** What runs, for a link: nothing for a built-in program, and null if it is too long. `waits` if there is more that hasn't run yet. */
+  async function carried() {
+    const m = mineOf(), all = Object.entries(m?.kernels ?? {}), kernels = /** @type {Record<string, string>} */ (Object.fromEntries(all.filter(([, k]) => k.ran !== undefined).map(([k, { ran }]) => [k, ran])));
+    return { zip: m?.zip ?? (m && Object.keys(kernels).length ? await packProgram({ name: m.name, kernels }) : ""), waits: all.some(([, { text, ran }]) => text !== ran) };
   }
   /** A copy in which nothing is changed is no program of one's own, unless it was given a name. @param {Mine} m */
   function drop(m) {
@@ -155,8 +181,8 @@ export function editorPart(page) {
   const editor = createEditor(/** @type {HTMLElement} */ ($("program").querySelector(".field")), {
     changed() {
       const kernel = shown(), text = editor.text;
-      if (!mineOf() && text === original(kernel)) { drawEditor(); return; }
-      const m = mineOf() ?? begin(), was = m.kernels[kernel];
+      if (!ownOf() && text === textNow(kernel)) { drawEditor(); return; }
+      const m = ownOf() ?? begin(), was = m.kernels[kernel];
       if (text === original(kernel) && was?.ran === undefined) delete m.kernels[kernel];
       else m.kernels[kernel] = { ...was, text };
       m.at = Date.now();
@@ -190,7 +216,7 @@ export function editorPart(page) {
   /** The GPU runs the programs as they stand, all of them. */
   async function run() {
     if (hindrance() || S.freezing || page.opening || page.player.step) return;
-    const m = mineOf();
+    const m = ownOf();
     if (!m) return;
     for (const k of kernelsNow()) {
       if (m.kernels[k] && m.kernels[k].text !== original(k)) m.kernels[k] = { text: m.kernels[k].text, ran: m.kernels[k].text };
@@ -205,14 +231,14 @@ export function editorPart(page) {
 
   /** @param {string} name */
   function renamed(name) {
-    const m = mineOf();
+    const m = ownOf();
     if (!m) return;
     m.name = name; m.named = true;
     keep(); page.setupText(); page.drawDock(); page.draw();
   }
   /** The program that is open is deleted: the built-in one that it was made from runs in its place. */
   async function removed() {
-    const m = mineOf();
+    const m = ownOf();
     if (!m || S.freezing || page.opening) return;
     clearTimeout(saving); saving = undefined;
     page.mine.forget(m.id);
@@ -270,7 +296,7 @@ export function editorPart(page) {
     for (const id of ["program", "aid", "edits", "run"]) $(id).hidden = !on;
     // where there is one kernel, there is nothing to choose: another program is chosen at the top (U81)
     $("which").hidden = !on || kernelsNow().length < 2;
-    $("rename").hidden = !on || wide || !mineOf();
+    $("rename").hidden = !on || wide || !ownOf();
     if (!on) return;
     const kernels = kernelsNow(), kernel = shown(), text = textNow(kernel), p = checked(kernel, text), same = text === runs(kernel);
     if (inField !== fieldOf(kernel) || (editor.text !== text && !writing)) {
@@ -335,7 +361,7 @@ export function editorPart(page) {
       elsewhere && `<button class="bad" data-kernel="${elsewhere}"><b></b><span>${esc(t("edit.elsewhere", { kernel: elsewhere }))}</span></button>`,
       help && (wide || !(notice || lost || stopped || some.length)) ? `<p class="where">${esc(where)}</p><h3 class="syntax">${esc(help.syntax)}</h3>${help.sum ? `<p class="sum">${esc(help.sum)}</p>` : ""}<p>${esc(help.says)}</p>` : "",
     ].filter(Boolean).join("") || `<p>${t("edit.hint")}</p>`;
-    const m = mineOf(), name = nameOf(page.choice), its = `<div class="whose"><h3>${esc(name)}</h3>${m ? `<button class="quiet" data-do="rename" title="${t("mine.rename")}" aria-label="${t("mine.rename")}">${icon("edit")}</button><button class="quiet" data-do="remove" title="${t("mine.delete")}" aria-label="${t("mine.delete")}">${icon("delete")}</button>` : ""}<p>${esc(whoseOf(page.choice))}</p></div>`;
+    const m = mineOf(), name = nameOf(page.choice), its = `<div class="whose"><h3>${esc(name)}</h3>${m && !m.zip ? `<button class="quiet" data-do="rename" title="${t("mine.rename")}" aria-label="${t("mine.rename")}">${icon("edit")}</button><button class="quiet" data-do="remove" title="${t("mine.delete")}" aria-label="${t("mine.delete")}">${icon("delete")}</button>` : ""}<p>${esc(whoseOf(page.choice))}</p>${m?.zip ? `<button class="keep" data-do="keep">${t("mine.keep")}</button>` : ""}</div>`;
     const took = page.opened.changed && page.took.is ? `<table><caption>${t("edit.cycles")}</caption><tr><th scope="row">${esc(name)}</th><td>${num(page.took.is)}</td></tr><tr><th scope="row">${builtIn(page.choice)}</th><td>${page.took.was ? num(page.took.was) : "…"}</td></tr></table>` : "";
     const html = `<div class="draws">${its}<canvas role="img" aria-label="${t("edit.draws")}"></canvas>${took}</div><div class="says">${says}</div><footer><button class="quiet" data-all>${t("refs.isa", { n: INSTRUCTIONS.length })}</button></footer>`;
     if (html !== aidHtml) {
@@ -356,8 +382,9 @@ export function editorPart(page) {
   $("aid").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
-    const m = mineOf();
-    if (b.dataset.do) { if (m) (b.dataset.do === "rename" ? page.rename : page.remove)(m); }
+    const m = ownOf();
+    if (b.dataset.do === "keep") keepGuest();
+    else if (b.dataset.do) { if (m) (b.dataset.do === "rename" ? page.rename : page.remove)(m); }
     else if (b.dataset.kernel) { showProgram(b.dataset.kernel); page.draw(); const m = checked(shown(), textNow(shown())).errors[0]; if (m) editor.goTo(m.line, spotOf(editor.text.split("\n")[m.line - 1] ?? "", m.text), !TOUCH.matches); }
     else if (b.dataset.line) { const n = Number(b.dataset.line); editor.goTo(n, spotOf(editor.text.split("\n")[n - 1] ?? "", b.dataset.text ?? ""), !TOUCH.matches); }
     else { S.tab = "refs"; page.drawDock(); page.draw(); /** @type {HTMLElement | null} */ (document.querySelector("#sheet [data-part='refs.instructions'] h2"))?.scrollIntoView({ block: "start" }); }
@@ -365,7 +392,7 @@ export function editorPart(page) {
 
   // ---- the bar's buttons. A press on them leaves the focus in the text, or a phone's keyboard would go, and the button with it
   for (const id of ["edits", "run"]) $(id).addEventListener("pointerdown", (e) => { if (editor.writing) e.preventDefault(); });
-  $("rename").onclick = () => { const m = mineOf(); if (m) page.rename(m); };
+  $("rename").onclick = () => { const m = ownOf(); if (m) page.rename(m); };
   $("run").onclick = () => { run(); };
   $("copy").onclick = async () => {
     // from here it can go into any other editor
@@ -400,5 +427,5 @@ export function editorPart(page) {
   /** Is the text that is shown another than the original, and another than what runs? */
   const textState = () => { const k = shown(), text = textNow(k); return { changed: text !== original(k), waiting: text !== runs(k) }; };
 
-  return { textState, useOwn, limitOf, hasOwn, enterProgram, openProgram, drawEditor, editorSays, failureText, keepMine, nameOf, whoseOf, renamed, removed };
+  return { textState, useOwn, limitOf, hasOwn, enterProgram, openProgram, drawEditor, editorSays, failureText, keepMine, keepGuest, guestOf, carried, nameOf, whoseOf, renamed, removed };
 }

@@ -49,7 +49,7 @@ const WATCHER = `
  * @property {(method: string, params?: object) => Promise<any>} send  a DevTools command
  * @property {(expression: string) => Promise<any>} evaluate  JavaScript in the page, awaiting a promise
  * @property {(width: number, height: number, scale?: number) => Promise<void>} resize  `scale`: pixels of the screen for one of the page
- * @property {(query: string) => Promise<void>} load  loads the page afresh, and waits until it runs
+ * @property {(query: string) => Promise<void>} load  loads the page afresh, and waits until it runs, or is frozen by what the address says
  * @property {() => Promise<Buffer>} screenshot  a PNG
  * @property {string[]} errors  what the page threw or logged as errors since the last load
  * @property {() => Promise<void>} close
@@ -140,7 +140,7 @@ export async function openBrowser({ width, height, answer, keep }) {
       await send("Page.navigate", { url: `${site}${query}` });
       await sleep(300);
       for (let i = 0; i < 100; i++) {
-        if (await evaluate("!!(globalThis.glassGpu && glassGpu.timings.pictures.length > 2)").catch(() => false)) break;
+        if (await evaluate("!!(globalThis.glassGpu && (glassGpu.timings.pictures.length > 2 || (glassGpu.state.view && !glassGpu.state.freezing)))").catch(() => false)) break;
         await sleep(100);
       }
     },

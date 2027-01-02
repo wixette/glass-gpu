@@ -46,7 +46,7 @@ export const fileOf = (runs, kernel) => RUNS[runs].files[kernel] ?? kernel;
 
 /**
  * What runs, and on which GPU. `runs` is there only if it isn't the cube. `mine` names one of the
- * reader's own programs, which was made from that one (U80, js/ui/mine.js).
+ * reader's own programs, or the one that came with a link; it was made from that one (U80, js/ui/mine.js).
  * @typedef {{runs?: Exclude<Runs, "cube">, mine?: string, preset: Preset, changes: Partial<Record<(typeof SETTINGS)[number]["knob"], number>>}} Choice
  */
 /** What the page calls a program of the reader's own in an address. */
@@ -82,7 +82,7 @@ export function searchOf(search, { runs, mine, preset, changes }) {
   const q = new URLSearchParams(search);
   for (const k of ["run", "mine", "gpu", ...SETTINGS.map((s) => s.key)]) q.delete(k);
   q.set("run", nameOf(runs ?? "cube"));
-  if (mine) q.set("mine", mine);
+  if (mine && MINE.test(mine)) q.set("mine", mine); // the name of a guest is not for an address: the program itself is in it
   q.set("gpu", preset);
   for (const s of SETTINGS) if (changes[s.knob] !== undefined) q.set(s.key, String(changes[s.knob]));
   return `?${q}`;

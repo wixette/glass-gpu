@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { WORKER_FILES } from "../js/run/files.js";
 import { ROOT, openBrowser, sleep } from "./headless.mjs";
+import { stampPolicy } from "./stamp.mjs";
 
 const NOW = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version, NEXT = "9.9.9";
 /** What the server does. */
@@ -24,7 +25,8 @@ const browser = await openBrowser({
     asked.push(path);
     if (path === "/") await sleep(server.slow);
     if (path === server.broken) return null;
-    return /\.(js|css|json)$|^\/$/.test(path) ? body.toString().replaceAll(`?v=${NOW}`, `?v=${server.version}`).replaceAll(`"${NOW}"`, `"${server.version}"`) : body;
+    const next = /\.(js|css|json)$|^\/$/.test(path) ? body.toString().replaceAll(`?v=${NOW}`, `?v=${server.version}`).replaceAll(`"${NOW}"`, `"${server.version}"`) : body;
+    return path === "/" ? stampPolicy(next.toString()) : next;
   },
 });
 let wrong = 0;

@@ -5,6 +5,7 @@
 - A link can open one step of a lesson, such as `#lesson=wait/4`, also for somebody who hasn't done the steps before it. Share in a lesson offers the lesson or this step.
 - You can change the GPU's programs. The new view Program, inside the core, shows a kernel as text. Mistakes are marked while you type, and the panel explains the instruction you are at. Run lets the GPU draw with your kernel, and shows how many cycles that takes beside the original. Copy and Paste take it to a code editor of your own and back.
 - What you change is a program of your own. It gets a name, which you can change, and stays in your browser; you can have several, and delete them. The built-in programs always stay as they are, and the lessons use them.
+- Share puts your program into the link, whole, with its comments and its name. Who opens the link sees it frozen at its first picture, or at the moment you chose, can run it, and can keep it. It can't touch their own programs, nor anything outside the simulated GPU.
 - Three more programs, each with one short kernel that colors each pixel and can move with the time: Ripples, A ball, and Cylinder, which finds with a ray for each pixel where the cylinder is.
 - Choosing a program and choosing a GPU are two dialogs now, with a button each. Every program has its picture there, and a press runs it.
 - The program in the core view shows its labels, so one can see where a branch goes. Instructions, numbers and names have colors there and in the Program view.

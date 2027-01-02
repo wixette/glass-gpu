@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- The page loads from its own site, and nothing else can run in it: no script in a text, whatever a
+         link brings (U79). The sign of the import map below is written by pnpm stamp. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-baDvFmfVrCKnkXXrx6eLztlrO2Wsw7XorDJZ5YAq2+8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- What search engines show, and what a link to the page shows when it is shared. The
          README and the repository's description say the same in other words (U75). -->
@@ -34,6 +37,7 @@
       "imports": {
         "three": "./vendor/three/build/three.module.js?v=1.1.0",
         "three/addons/controls/OrbitControls.js": "./vendor/three/examples/jsm/controls/OrbitControls.js?v=1.1.0",
+        "./js/early.js": "./js/early.js?v=1.1.0",
         "./js/gpu/asm.js": "./js/gpu/asm.js?v=1.1.0",
         "./js/gpu/bits.js": "./js/gpu/bits.js?v=1.1.0",
         "./js/gpu/config.js": "./js/gpu/config.js?v=1.1.0",
@@ -65,6 +69,7 @@
         "./js/scene/stage.js": "./js/scene/stage.js?v=1.1.0",
         "./js/teach/lessons.js": "./js/teach/lessons.js?v=1.1.0",
         "./js/teach/player.js": "./js/teach/player.js?v=1.1.0",
+        "./js/ui/carried.js": "./js/ui/carried.js?v=1.1.0",
         "./js/ui/chip.js": "./js/ui/chip.js?v=1.1.0",
         "./js/ui/code.js": "./js/ui/code.js?v=1.1.0",
         "./js/ui/compare.js": "./js/ui/compare.js?v=1.1.0",
@@ -264,6 +269,7 @@
     <dialog id="linkDialog" aria-labelledby="linkTitle"></dialog>
     <noscript>The simulator needs JavaScript. Please turn it on, or use another browser.</noscript>
     <!-- A file of the page that can't be loaded: no script runs then that could say so. -->
-    <script type="module" src="js/main.js?v=1.1.0" onerror="document.getElementById('status').textContent = 'The simulator could not start: a file is missing. Reload the page to try again.'"></script>
+    <script src="js/early.js?v=1.1.0"></script>
+    <script type="module" src="js/main.js?v=1.1.0"></script>
   </body>
 </html>

@@ -12,7 +12,8 @@
 // `picture` counts from 0, the one the page begins with. `thread` is one of those that write
 // the picture; `stage`, from 1, says of which stage it is if it is another one. How the page is
 // set up says only what the sender changed. A field that is missing or wrong is left as the page
-// has it. A link names what to compute and never holds data, so it is short for every GPU.
+// has it. A link names what to compute, and holds no data but a program that was changed: `zip`
+// (U79, js/ui/carried.js). So it is short for every GPU.
 import { RUNS } from "../run/gpu.js";
 
 const VIEWS = /** @type {const} */ (["laptop", "picture", "chip", "core", "program"]);
@@ -49,6 +50,14 @@ export function placeOf(hash) {
   for (const k of NUMBERS) { const v = q.get(k); if (isNumber(v)) at[k] = Number(v); }
   const view = VIEWS.find((v) => v === q.get("view")) ?? (Object.keys(at).length ? "picture" : null);
   return view && { view, ...at };
+}
+
+/** The program that a link brings, still packed (carried.js). @param {string} hash */
+export const zipOf = (hash) => read(hash).get("zip") ?? "";
+/** The same link with another program in it, or with none. @param {string} hash @param {string} [zip] @returns {string} */
+export function withZip(hash, zip) {
+  const all = [...hash.replace(/^#/, "").split("&").filter((f) => f && !f.startsWith("zip=")), ...(zip ? [`zip=${zip}`] : [])].join("&");
+  return all && `#${all}`;
 }
 
 /** How a link sets the page up. @param {string} hash @returns {Setup} */

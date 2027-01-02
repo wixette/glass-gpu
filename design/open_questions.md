@@ -2802,8 +2802,16 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 
 ### U79. A kernel in a link
 
-- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Priority:** P1 · **Status:** Decided (2027-01-02), built
 - **Decision:** 2A: both choices in Share have the program in them. (owner, 2027-01-02) The first choice below became part of [U80](#u80-whose-program-it-is-and-what-it-is-called): 1A there, a program from a link is a guest.
+- **As built:**
+  - `zip` holds the program's name too: `{"name": "…", "kernels": {"picture": {"asm": "…"}}}`. What it was made from is `run`, before the `#`.
+  - A changed "Ripples" adds about 900 characters to a link.
+  - A link may add 100,000 characters at most, and what comes out of them may have a million bytes. A program that is larger isn't put into the link, and Share says to use Copy.
+  - Nothing is mended: if any part can't be read, or is of a kernel or a language that this version doesn't have, the built-in program runs, and the page says why that may be.
+  - Share also says so if there are changes that haven't run yet, since they aren't in the link.
+  - Signs that can't be seen, or that turn the writing around, become spaces, so that no line of a program looks like another one.
+  - The page has a Content Security Policy now: it loads only from its own site, and no script that stands in a text can run, even if the page ever wrote one as HTML by mistake. `try-editor.mjs hostile` tries such links.
 - **Context:** The last part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)). A link names what runs, the GPU and the moment, but not a program that the learner changed. So a link to a moment runs the originals today, and a teacher can't hand out a program.
 - **Decided before:** the program is in the link itself, after `#`, deflated and in URL-safe base64. No server keeps anything. The link says from the start which language a program is in.
 - **What is clear already:**
@@ -2850,7 +2858,9 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - **4B:** a program from a link opens frozen at its first picture, and runs when the reader presses "Full speed".
   - **Other examples:** "Colors that slide", "Ripples" and "A ball" are too much alike, all three flat. "Ripples" and "A ball" stay, and a cylinder in space takes the place of the first.
 - **About the cylinder:** the one in the mockups here is flat, with a shade that looks round. The example is a new kernel, [cylinder.asm](../experiments/program-picker/cylinder.asm), which really computes in space: one ray for each pixel meets the round side, a flat end, or nothing. 82 instructions; 32,545 to 34,230 cycles on Tiny, 3,552 to 3,833 on Standard, 640 to 699 on Big. It shows what the cube shows, a body that turns, by another way: rays in place of triangles.
-- **As built** (the links follow with [U79](#u79-a-kernel-in-a-link)):
+- **As built:**
+  - A program from a link stays in the dialog, under "From a link, not kept", as long as the page is open, also while another one runs. So a press on another tile doesn't lose it.
+  - "Keep it as mine" is in the Program view's panel, and in Get started under "Running now". It keeps the sender's name, with a number if the reader has one of that name.
   - The copy is made at the first change, before Run. Who goes back to the old text has no program of their own again, unless they gave it a name.
   - In the panel, Rename and Delete are a pencil and a bin with tips, not words as in the mockup: with a long name there is no room. In a narrow view the pencil is in the bar, and its dialog has Delete too.
   - Each program has an entry of its own in the browser's storage, so two tabs can't overwrite each other's.

@@ -47,6 +47,7 @@ Below, a **frame** is one round of a workload: one picture of the cube, one trai
 | `kernels/*.asm` | The kernels. A comment line `;@ n` marks where part n of the kernel begins (U15, U64); the comments that the page shows over the parts are `plain.<kernel>.<n>` in the language files, and `js/ui/plain.js` finds which one each instruction belongs to. A test checks that every instruction of every kernel belongs to exactly one |
 | `js/ui/`, `js/l10n/` | The page: see [ui-design.md](ui-design.md). `js/ui/frozen.js` turns a recording and the workload's regions into what the views of a frozen frame need, and touches no page, so the tests use it. `js/ui/compare.js` draws two GPUs side by side, `js/ui/network.js` the neural network and its error, `js/ui/lessons.js` writes a lesson's card, and `js/ui/refs.js` the References tab |
 | `js/ui/mine.js` | The reader's own programs as the browser keeps them (U80). It touches no page, and trusts nothing that it reads |
+| `js/ui/carried.js` | A program in a link (U79): packed and unpacked, and nothing in it trusted |
 | `js/ui/ink.js` | The colors inside a line of a program, for the core view's list and for the Program view (U77) |
 | `js/ui/source.js`, `js/ui/editor.js`, `js/ui/help.js` | The Program view (U76). `source.js` knows a kernel as a text: it writes one out with its comments, checks what the reader writes with the assembler, and says where in a line a mistake is; it touches no page. `editor.js` is the text field with its colors, `help.js` what each instruction does |
 | `js/ui/page.js`, `js/ui/page/` | The page itself: its state, and what each control does. `page.js` makes the one object that all parts share; `page/state.js` says what is in it. Each other file is one part: running and freezing (`run.js`), what is selected (`select.js`), the stage (`view.js`), the code panel (`program.js`), the picture's panel (`panel.js`), the timelines (`time.js`), the dock and its edge (`dock.js`, `edge.js`), the lessons (`lesson.js`), the bar and the player (`controls.js`), the menu and the texts (`texts.js`), the dialogs (`dialogs.js`), and links and history (`place.js`). A part calls another through the shared object, so none of them imports another's functions |
@@ -154,6 +155,12 @@ The engine runs only in the Worker (D20). The page asks, the Worker answers, and
 - **The other files come from the copy** if the version in their name is the copy's. The Worker's files have none in theirs: they come from the copy unless the page that was opened last is of another version, which is so once after a release.
 - **A release changes `sw.js`,** since `pnpm stamp` writes the version and the list of files into it. The browser then fetches all the files in the background and lets go of the old ones; if one is missing it keeps the old copy, whole. The browser never takes `sw.js` itself from its cache or from the copy. What is published without a new version, however, doesn't reach those who have a copy: every change of a file needs a new version.
 - **It is registered on the real site only,** so that nobody who works on the page looks at an old copy. `tools/try-offline.mjs` tries it, in half a minute.
+
+**What the page may load and run.** Anyone can write a link, and since v1.1 a link can bring a program ([U79](../design/open_questions.md#u79-a-kernel-in-a-link)). Three things keep it inside the simulated GPU:
+
+- It is only ever text that is shown, and words that the simulator reads. It can't reach the browser or the disk: the 37 instructions work on the simulated memory, and a program that never ends is stopped.
+- `js/ui/carried.js` takes a program only if all of it is as it should be, and gives up early on one that is too large, packed or unpacked. Every name and text from outside is escaped where the page writes it.
+- `index.html` has a Content Security Policy: everything comes from the page's own site, and no script that stands in the page or in a text runs, but for the import map, which the policy names by its hash. `pnpm stamp` writes the hash. So a script can't be written into `index.html`, nor an `onclick` into a text.
 
 ## 6. Tests
 
