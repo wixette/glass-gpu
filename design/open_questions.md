@@ -155,6 +155,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U76 | The kernel editor | UI | P1 | Decided 2026-12-31 |
 | U77 | The core's instructions and the program's text: how they differ, their numbers and colors | UI | P1 | Decided (2026-12-31): A in all three |
 | U78 | "Your own picture": what it begins with, its number for the time, and where it is found | UI | P1 | Decided (2027-01-02): 1B, 2A, 3A |
+| U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Proposed |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -2795,6 +2796,47 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
 - **Recommendation:** 1B, 2A, 3A.
 
 ---
+
+### U79. A kernel in a link
+
+- **Priority:** P1 · **Status:** Proposed
+- **Context:** The last part of v1.1 ([C25](#c25-a-learners-own-programs-and-workloads-their-form-and-their-links), [R8](#r8-the-order-of-the-releases-after-v100-set-again)). A link names what runs, the GPU and the moment, but not a program that the learner changed. So a link to a moment runs the originals today, and a teacher can't hand out a program.
+- **Decided before:** the program is in the link itself, after `#`, deflated and in URL-safe base64. No server keeps anything. The link says from the start which language a program is in.
+- **What is clear already:**
+  - The field is `zip`, and holds each changed program with its language: `{"picture": {"asm": "…"}}`. In v1.3 the C-like language gets another word there. A program that wasn't changed is not in it, and a link without `zip` stays as it is.
+  - The whole text is in it, with its comments, since they explain it. What runs is shared; what was typed since, and not run, isn't.
+  - A frozen moment of a changed program can be shared too, now that the program comes with it.
+  - A program from a stranger can do nothing but calculate inside the simulated GPU. It is shown as text, is stopped if it never ends, and one that is damaged, too long or in an unknown language isn't run: the page says so and runs the original.
+  - The address bar keeps such a link as long as it is true. Otherwise the page doesn't write programs into the address; Share does.
+- **Measured** (`shots.mjs`), the characters that the programs add to a link:
+
+| Programs | Characters |
+|---|---|
+| Colors that slide | 607 |
+| Ripples; A ball | 852; 856 |
+| The cube's pixels | 1,212 |
+| All three of the cube | 4,003 |
+| All four of the network | 4,376 |
+
+- **Mockups:** [experiments/share-kernel](../experiments/share-kernel/): `reader.png` and `reader-phone.png` (1A), `share.png` (2A).
+- **1. What becomes of the reader's own programs, when the link brings others:**
+  - **A. The link's program is a guest.** It runs, and the Program view shows it with "From a link. Your own is kept." and "Back to mine". The button at the top says "(from a link)". Once the reader changes it and presses Run, it is theirs and takes the place of what they had. Who has written nothing sees no "Back to mine".
+    - Pros: opening a link never costs anybody their work; one sees whose program it is.
+    - Cons: one more state of the page; a line in the panel.
+  - **B. It takes the place of the reader's own,** as Paste does, and can be undone.
+    - Pros: simplest.
+    - Cons: undo ends with the page. After a refresh, a click on a link has cost the work.
+  - **C. The page asks first,** if the reader has something of their own.
+    - Pros: nothing is lost by surprise.
+    - Cons: a question before one has seen anything; "no" leaves a link that shows something else than its sender saw.
+- **2. What Share offers after a change:**
+  - **A. The same two choices as now, and the program is in both.** Each says "with your program", and under the link stands why it is long.
+    - Pros: the link opens what the sender sees; nothing more to choose.
+    - Cons: for a link to the original, one presses "Original" first.
+  - **B. A box to tick, "With my program",** ticked at first.
+    - Pros: both links are at hand.
+    - Cons: one more choice; without the program, a frozen moment is another one than the sender sees.
+- **Recommendation:** A in both.
 
 ## Carried over from project direction §13
 
