@@ -135,7 +135,7 @@ try {
     if (which.length < LESSONS.length) { console.log(`${lang} ${size}, lessons ${which.join(", ")}: ${steps} steps`); continue; }
     await shot("list");
     const list = await browser.evaluate(`document.querySelectorAll("#sheet .list em .icon").length`);
-    if (list !== 8) fail(`${lang} ${size}: the list has ${list} lessons done`);
+    if (list !== LESSONS.length) fail(`${lang} ${size}: the list has ${list} lessons done`);
     // a step that was done begins anew when it is opened by its number, and a whole lesson can start over (U37)
     const go = async (/** @type {string} */ q) => { await browser.evaluate(`document.querySelector('#sheet ${q}').click()`); await sleep(200); await until((r) => r.open, 8000); await sleep(200); return look(); };
     await go('[data-do=lesson][data-n="1"]');

@@ -92,19 +92,22 @@ export async function openBrowser({ width, height, answer, keep }) {
   const watcher = spawn(process.execPath, ["-e", WATCHER, String(chrome.pid), profile], { stdio: ["pipe", "ignore", "ignore"], detached: true });
   watcher.unref();
   const gone = new Promise((r) => chrome.once("exit", () => { running.delete(chrome); watcher.stdin.write("gone"); r(undefined); }));
-  /** @type {{type: string, webSocketDebuggerUrl: string}[] | undefined} */
-  let targets;
-  // Chrome picks a free port and writes it down, so that several can run at once, each with its own
-  for (let i = 0; i < 50 && !targets; i++) {
+  /** @type {{type: string, webSocketDebuggerUrl: string} | undefined} */
+  let target;
+  let failed = false;
+  chrome.once("error", () => { failed = true; });
+  // Chrome picks a free port and writes it down, so that several can run at once, each with its own.
+  // Where five start together on a machine that has just started itself, as on GitHub, it takes its time
+  for (const began = Date.now(); !target && !failed && chrome.exitCode === null && chrome.signalCode === null && Date.now() - began < 60000; ) {
     try {
       const port = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
-      targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-    } catch {
-      await sleep(200);
-    }
+      /** @type {{type: string, webSocketDebuggerUrl: string}[]} */
+      const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      target = targets.find((t) => t.type === "page");
+    } catch { /* not yet */ }
+    if (!target) await sleep(200);
   }
-  const target = targets?.find((t) => t.type === "page");
-  if (!target) throw new Error(`Chrome did not start (${CHROME}); set CHROME to its path`);
+  if (!target) throw new Error(failed || chrome.exitCode !== null || chrome.signalCode !== null ? `Chrome did not start (${CHROME}); set CHROME to its path` : `Chrome (${CHROME}) was not ready within a minute`);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener("open", r));
 
