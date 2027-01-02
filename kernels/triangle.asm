@@ -92,6 +92,10 @@ visible:
         FMUL  r10, r10, r24
         FMUL  r11, r11, r24
         FMUL  r12, r12, r24
+        LI    r2, 255.0           ; the most that fits
+        FMIN  r10, r10, r2
+        FMIN  r11, r11, r2
+        FMIN  r12, r12, r2
         F2I   r10, r10
         F2I   r11, r11
         F2I   r12, r12

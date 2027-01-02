@@ -123,6 +123,8 @@ Shifts use the lowest 5 bits of b. −2³¹ ÷ −1 wraps to −2³¹, with rema
 | `I2F rd, ra` | 3.0 | The float nearest to the integer a |
 | `F2I rd, ra` | 3.1 | The float a, cut toward 0. Out of range: the nearest integer there is. NaN: 0 |
 
+**Colors.** A pixel is one number, `0xRRGGBB`, and each of its three parts has room for 0 to 255. Nothing keeps a part in its place: what is above 255 spills into the next one, and orange becomes green. So a kernel cuts each part off with `FMIN`, and with `FMAX` where it could be below 0, before `F2I` and the packing, as those of the simulator do. On a real GPU the hardware does this for a graphics shader's colors. A compute kernel that packs its colors itself has to do it too.
+
 ### Special functions (group 4)
 
 | Instruction | Code | Result |
@@ -344,22 +346,22 @@ In the kernel that draws the cube's pixels, each thread asks of each triangle: d
         BNZ   r13, skip           ; outside this edge
 ```
 
-Of eight neighboring pixels, some may lie outside and jump, while the others go on. The warp then runs both ways, one after the other, as in section 4. In the simulator this can be seen: [thread 598 sits out](https://wixette.github.io/glass-gpu/?run=cube&gpu=standard#view=core&picture=33&cycle=6114&thread=598) while another thread of its warp goes on.
+Of eight neighboring pixels, some may lie outside and jump, while the others go on. The warp then runs both ways, one after the other, as in section 4. In the simulator this can be seen: [thread 598 sits out](https://wixette.github.io/glass-gpu/?run=cube&gpu=standard#view=core&picture=33&cycle=6124&thread=598) while another thread of its warp goes on.
 
 ## 7. The kernels of the simulator
 
 | Kernel | What one thread makes | Threads | Instructions in the kernel | Run per thread, on average |
 |---|---|---|---|---|
 | [vertex](../kernels/vertex.asm) | A corner of the cube, turned and put on the screen | 8 | 45 | 45 |
-| [triangle](../kernels/triangle.asm) | A triangle, made ready for the pixels | 12 | 152 | 96 |
+| [triangle](../kernels/triangle.asm) | A triangle, made ready for the pixels | 12 | 156 | 97 |
 | [raster](../kernels/raster.asm) | A pixel: the color of the nearest triangle that covers it | 1,440 | 52 | 155 |
 | [mlp_gradient](../kernels/mlp_gradient.asm) | The network's errors for one point | 64 | 91 | 1,719 |
 | [mlp_update](../kernels/mlp_update.asm) | One weight, moved a little | 114 | 26 | 467 |
 | [mlp_infer](../kernels/mlp_infer.asm) | The network's answer for one pixel | 1,440 | 98 | 357 |
-| [mlp_color](../kernels/mlp_color.asm) | The color of one answer | 1,440 | 38 | 38 |
-| [ripples](../kernels/ripples.asm) | A pixel of waves that go out from the middle | 1,440 | 36 | 36 |
-| [ball](../kernels/ball.asm) | A pixel of a ball that goes around | 1,440 | 41 | 31 |
-| [cylinder](../kernels/cylinder.asm) | A pixel of a cylinder that turns in space | 1,440 | 82 | 50 |
+| [mlp_color](../kernels/mlp_color.asm) | The color of one answer | 1,440 | 42 | 42 |
+| [ripples](../kernels/ripples.asm) | A pixel of waves that go out from the middle | 1,440 | 39 | 39 |
+| [ball](../kernels/ball.asm) | A pixel of a ball that goes around | 1,440 | 44 | 31 |
+| [cylinder](../kernels/cylinder.asm) | A pixel of a cylinder that turns in space | 1,440 | 93 | 54 |
 
 The first three draw the cube, and the next four train the neural network and show what it knows. The last three are each a program with one kernel: whichever it is, it runs as the kernel `picture`, whose argument `time` is the number of the picture. The largest uses 25 of the 32 registers. A test compares every result with plain JavaScript that does the same arithmetic, bit for bit.
 

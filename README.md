@@ -254,7 +254,7 @@ anywhere.
 
 **Share** makes a link to the open lesson, or to the very moment that is
 frozen: the picture, the cycle, the view and the thread. For example,
-[thread 598 while it finds out whether its pixel lies in a triangle](https://wixette.github.io/glass-gpu/?run=cube&gpu=standard#view=core&picture=33&cycle=6583&thread=598).
+[thread 598 while it finds out whether its pixel lies in a triangle](https://wixette.github.io/glass-gpu/?run=cube&gpu=standard#view=core&picture=33&cycle=6593&thread=598).
 Since the simulated GPU does the same thing every time, whoever opens the
 link sees exactly what you see. A program that you changed goes with the
 link, which is longer then, and whoever opens it can run it and keep it. No

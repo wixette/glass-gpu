@@ -7,6 +7,7 @@
 - What you change is a program of your own. It gets a name, which you can change, and stays in your browser; you can have several, and delete them. The built-in programs always stay as they are, and the lessons use them.
 - Share puts your program into the link, whole, with its comments and its name. Who opens the link sees it frozen at its first picture, or at the moment you chose, can run it, and can keep it. It can't touch their own programs, nor anything outside the simulated GPU.
 - Three more programs, each with one short kernel that colors each pixel and can move with the time: Ripples, A ball, and Cylinder, which finds with a ray for each pixel where the cylinder is.
+- A color that you make too bright in a program stays at its brightest. Before, it spilled into the next color, and orange could become green. For this the cube's triangles take 10 cycles more on the Standard GPU, so a link to a moment from v1.0.0 shows it about 10 cycles earlier in the work.
 - Choosing a program and choosing a GPU are two dialogs now, with a button each. Every program has its picture there, and a press runs it.
 - The program in the core view shows its labels, so one can see where a branch goes. Instructions, numbers and names have colors there and in the Program view.
 - References has a list of all instructions.

@@ -77,6 +77,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | E20 | Who writes the workload kernels, and in what language? | Lessons | P1 | Decided |
 | E21 | Teaching purpose of the real-GPU panel | Lessons | P2 | Decided |
 | E22 | The C-like language: a subset of a real one? | Lessons | P1 | Decided |
+| E23 | A lesson on changing a program | Lessons | P1 | Decided (2027-01-02): 1A, 2A, 3A |
 | U1 | Layout: what is on screen, and where | UI | P0 | Decided |
 | U2 | Does the zoom start outside, at a laptop? | UI | P1 | Decided |
 | U3 | Home: what the page opens with | UI | P0 | Decided |
@@ -158,6 +159,7 @@ This is the tracker for the questions we must settle before (and during) plannin
 | U79 | A kernel in a link: what the reader sees, and what Share offers | UI | P1 | Decided (2027-01-02): 2A; its first choice is part of U80 |
 | U80 | Whose program it is, and what it is called | UI | P1 | Decided (2027-01-02): 1A, 2A, 3A, 4B |
 | U81 | Choosing a program, and choosing a GPU | UI | P1 | Decided (2027-01-02): 1A, 2A; takes the place of U53 |
+| U82 | A color that is made too bright | UI | P2 | Decided (2027-01-02), built |
 | R1 | How to slice the way to v1.0.0 | Releases | P0 | Decided |
 | R2 | Can learners edit kernels in v1.0.0? | Releases | P0 | Decided |
 | R3 | Are pre-releases published? | Releases | P1 | Decided |
@@ -918,6 +920,19 @@ All 26 proposals were answered on 2026-12-12. Checked against each other, they h
   2. A message says what is missing: "Glass GPU doesn't have `double`", not "syntax error".
   3. We call it "a small subset of CUDA C", so that nobody expects all of it, or takes it for NVIDIA's.
 - **Decision:** A, in v1.3 ([R8](#r8-the-order-of-the-releases-after-v100-set-again)). (owner, 2026-12-31)
+
+### E23. A lesson on changing a program
+
+- **Priority:** P1 · **Status:** Decided (2027-01-02)
+- **Context:** Asked by the owner on 2027-01-02. v1.1.0 brings the editor, programs of one's own and links with programs, and no lesson on any of them was planned. The lesson pattern (project direction, 7.3) ends with "construct: edit the kernel". Our eight lessons reach "change" with the GPU's parts, but never with a program, since v1.0.0 had no editor. During a lesson the editor is closed.
+- **Choices:**
+  1. **Is there such a lesson?** A: yes, in v1.1.0. B: in v1.3, with the C-like language. C: no lesson, a list of things to try beside the editor.
+  2. **Which program?** A: Ripples. B: Cylinder. C: the cube.
+  3. **What stays of what the learner writes in it?** A: nothing, as with every lesson (U67). B: it becomes a program of their own in the last step, if they want to keep it.
+- **Measured** with Ripples on the Standard GPU, 2,412 cycles: with another number in it, the same; with one more instruction in every thread, 2,412 or 2,556, depending on whether the next one has to wait for its result.
+- **Recommendation:** 1A, 2A, 3B.
+- **Decision:** 1A, 2A, 3A, to keep it simple: a lesson in v1.1.0, with Ripples, which leaves nothing behind, like every other. (owner, 2027-01-02)
+  - So there is nothing to share at its end. Its last page says how to go on: what one changes outside a lesson is one's own, stays in the browser, and goes into a link with Share.
 
 ## U. User interface
 
@@ -2958,6 +2973,19 @@ U37 to U40 come from the owner's test of the new lessons (2026-12-22): the conte
   - In the Program view, the list at the top has only the kernels of the cube and of the network. With one kernel there is no list, since there is one place to choose a program.
   - v1.2 brings two more programs, and needs no new dialog for them.
 - **Recommendation:** A in both.
+
+### U82. A color that is made too bright
+
+- **Priority:** P2 · **Status:** Decided (2027-01-02), built
+- **Context:** The owner made the red of the cylinder's ends twice as strong, which is probably the first change that many will try. The ends then changed between orange and green as they turned: red grew above 255 and lost its highest bit to the part of the number beside it. It looked like a mistake in the lighting.
+- **Options:** A: a remark in the kernel that says what the largest number is. B: every kernel that makes a color cuts it off at 255, as a real GPU's hardware does for a graphics shader, and as a compute kernel has to do for itself. In the examples only, or also in the cube and the network, whose pictures then take longer, so that a link to a moment from v1.0.0 shows another one.
+- **Decision:** B, in all of them: there are few users yet, and so few links. (owner, 2027-01-02)
+- **As built:**
+  - Three or four lines in Ripples, A ball, the cube's `triangle` and the network's `mlp_color`. The pictures are the same.
+  - The cube takes 10 cycles more on the Standard GPU, 16,595 instead of 16,585 for its first picture, all of them before the pixels' stage.
+  - Cylinder has a new part that makes the color for both kinds of surface, and each has its red, green and blue as numbers from 0.0 to 1.0. It has 93 instructions instead of 82.
+  - A number above 1.0 still changes the hue with the brightness, since one color stops growing before the others. On a real GPU it is the same.
+  - A test makes a color too bright in each of these kernels.
 
 ## Carried over from project direction §13
 

@@ -116,7 +116,7 @@ async function own() {
     // what is folded, and what a step does to it (U64)
     await b.resize(1366, 700);
     await b.evaluate("localStorage.clear()");
-    await open("?run=cube&gpu=standard#view=core&picture=33&thread=598&cycle=6583&code=plain");
+    await open("?run=cube&gpu=standard#view=core&picture=33&thread=598&cycle=6593&code=plain");
     for (let i = 0; i < 100 && !(await b.evaluate("!!document.querySelector('#code li.now')")); i++) await sleep(50);
     const seen = async () => { await sleep(400); return b.evaluate("[document.querySelectorAll('#code .note[aria-expanded=true]').length, document.querySelector('#code li.now')?.dataset.row ?? 'folded']"); };
     say("a program opens folded, as the link says", await seen(), [0, "folded"]);

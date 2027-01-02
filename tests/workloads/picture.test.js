@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRESETS } from "../../js/gpu/config.js";
 import { cosine, sine } from "../../js/gpu/sfu.js";
+import { RUNS } from "../../js/run/gpu.js";
 import { finish, openSession } from "../../js/run/session.js";
 import { picture } from "../../js/workloads/picture.js";
 import { check } from "../../js/workloads/regions.js";
-import { KERNELS } from "../kernels.js";
+import { KERNELS, SOURCES, program, programsOf } from "../kernels.js";
 
 const f = Math.fround, { width, height } = picture.defaults;
 /** @param {string} example @param {keyof typeof PRESETS} gpu @param {number} start */
@@ -46,6 +47,20 @@ for (const e of EXAMPLES) test(`${e}: every pixel is as in plain JavaScript, on 
     const { output, failure } = finish(open(e, gpu, time).run());
     assert.equal(failure, null);
     assert.deepEqual([...output], Array.from({ length: width * height }, (_, i) => SAME[e](i % width, Math.floor(i / width), time)), `${gpu}, ${time}`);
+  }
+});
+
+test("a color that is made too bright stops at its most, and doesn't spill into the next one", () => {
+  // what a learner may well try: a number of the kernel made larger, here so that a color has no room for it
+  const /** @type {[string, string, string, string][]} */ tries = [["cylinder", "picture", "1.0            ; red", "2.0            ; red"], ["ripples", "picture", "130.0", "230.0"], ["ball", "picture", "250.0", "400.0"], ["triangle", "triangle", "r22, 0.8", "r22, 3.0"], ["mlp_color", "mlp_color", "r6, 0.8", "r6, 3.0"]];
+  for (const [file, kernel, from, to] of tries) {
+    assert.ok(SOURCES[file].includes(from), file);
+    const runs = file === "triangle" ? "cube" : file === "mlp_color" ? "mlp" : /** @type {import("../../js/run/gpu.js").Runs} */ (file), programs = programsOf(runs), workload = /** @type {any} */ (RUNS[runs].workload);
+    const /** @type {any} */ params = workload === picture ? { start: 9 } : runs === "mlp" ? { train: false, picture: true, trained: 50 } : {};
+    const [was, now] = [programs, { ...programs, [kernel]: program(SOURCES[file].replaceAll(from, to)) }].map((p) => finish(openSession({ config: PRESETS.big, workload, params, programs: p }).run()).output);
+    let brighter = 0, full = 0;
+    was.forEach((c, i) => { for (const at of [16, 8, 0]) { const [a, b] = [c, now[i]].map((x) => (x >>> at) & 255); assert.ok(b >= a, `${file}, pixel ${i}: ${c.toString(16)} became ${now[i].toString(16)}`); if (b > a) brighter++; if (b === 255) full++; } assert.ok(now[i] >>> 24 === 0, file); });
+    assert.ok(brighter && full, file);
   }
 });
 

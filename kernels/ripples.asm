@@ -28,6 +28,9 @@
         LI    r9, 100.0
         LI    r10, 130.0
         FMAD  r8, r8, r9, r10
+        LI    r9, 255.0           ; no less than 0, and the most that fits
+        FMAX  r8, r8, r0
+        FMIN  r8, r8, r9
         F2I   r8, r8
 ;@ 5
         LI    r9, 8

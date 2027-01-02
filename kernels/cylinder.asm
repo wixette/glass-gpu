@@ -57,10 +57,10 @@
         FSUB  r18, r18, r17
         LI    r19, 30.0
         FMUL  r18, r18, r19
-        F2I   r18, r18
-        LI    r19, 0x0101         ; green and blue
-        MUL   r20, r18, r19
-        BRA   write
+        LI    r20, 0.0            ; red, from 0.0 to 1.0
+        LI    r21, 1.0            ; green
+        LI    r22, 1.0            ; blue
+        BRA   paint
 ;@ 6
 end:
         LI    r19, 11.0
@@ -76,16 +76,29 @@ end:
         BZ    r18, write
         LI    r18, 240.0
         FMUL  r18, r18, r7
-        F2I   r18, r18
-        SLT   r21, r18, r0
-        SUB   r19, r0, r18
-        SEL   r18, r21, r19, r18  ; how much it faces me
-        LI    r19, 0x0100
-        MUL   r20, r18, r19
-        LI    r19, 0x10000
-        MUL   r18, r18, r19
-        ADD   r20, r20, r18       ; red and green
+        FSUB  r19, r0, r18
+        FMAX  r18, r18, r19       ; how much it faces me
+        LI    r20, 1.0            ; red, from 0.0 to 1.0
+        LI    r21, 1.0            ; green
+        LI    r22, 0.0            ; blue
 ;@ 7
+paint:
+        FMUL  r20, r20, r18
+        FMUL  r21, r21, r18
+        FMUL  r22, r22, r18
+        LI    r19, 255.0          ; the most that fits
+        FMIN  r20, r20, r19
+        FMIN  r21, r21, r19
+        FMIN  r22, r22, r19
+        F2I   r20, r20
+        F2I   r21, r21
+        F2I   r22, r22
+        LI    r19, 8
+        SHL   r20, r20, r19       ; pack them as 0xRRGGBB
+        OR    r20, r20, r21
+        SHL   r20, r20, r19
+        OR    r20, r20, r22
+;@ 8
 write:
         LDC   r2, c[image]
         ADD   r2, r2, r1

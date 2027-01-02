@@ -33,7 +33,7 @@ const MACHINE = ".machine", DOCK = "dockwidth=280";
 /** A frozen picture of the cube with two bright faces, and a thread that draws one of them. */
 const CUBE = "picture=33&thread=598";
 /** A cycle of it in which that thread multiplies and adds, and the other three warps of its core each do something else. */
-const WORK = "cycle=6583";
+const WORK = "cycle=6593";
 /** What "Watch this thread" shows: the thread's last instruction before its pixel is written. */
 const WATCH = `await press("#trail .watch");`;
 
@@ -56,8 +56,8 @@ const PICK = `await press("#pick"); while (document.querySelectorAll("#pickDialo
 const SHOTS = [
   // the whole page
   { name: "page-laptop", readme: "page", frame: 93 },
-  { name: "page-picture", at: `#view=picture&${CUBE}&cycle=8600` },
-  { name: "page-chip", at: `#view=chip&${CUBE}&cycle=6040` },
+  { name: "page-picture", at: `#view=picture&${CUBE}&cycle=8610` },
+  { name: "page-chip", at: `#view=chip&${CUBE}&cycle=6050` },
   { name: "page-core", at: `#view=core&${CUBE}&${WORK}` },
   // the laptop
   { name: "laptop", size: "near", part: "#view", readme: "laptop", frame: 93 },
@@ -66,10 +66,10 @@ const SHOTS = [
   { name: "laptop-network", at: "run=network", size: "near", part: "#view", frame: 320 },
   // the picture
   { name: "picture", at: `#view=picture&${CUBE}&${DOCK}`, size: "near", part: MACHINE, readme: "picture" },
-  { name: "picture-half", at: `#view=picture&${CUBE}&cycle=7000&${DOCK}`, size: "near", part: MACHINE },
+  { name: "picture-half", at: `#view=picture&${CUBE}&cycle=7010&${DOCK}`, size: "near", part: MACHINE },
   // the chip and the core
-  { name: "chip", at: `#view=chip&${CUBE}&cycle=6040&${DOCK}`, size: "near", part: MACHINE, readme: "chip" },
-  { name: "chip-big", at: `gpu=big#view=chip&${CUBE}&cycle=900&${DOCK}`, size: "near", part: MACHINE },
+  { name: "chip", at: `#view=chip&${CUBE}&cycle=6050&${DOCK}`, size: "near", part: MACHINE, readme: "chip" },
+  { name: "chip-big", at: `gpu=big#view=chip&${CUBE}&cycle=907&${DOCK}`, size: "near", part: MACHINE },
   { name: "core", at: `#view=core&${CUBE}&${WORK}&${DOCK}`, size: "near", part: MACHINE, readme: "core" },
   { name: "core-plain", at: `#view=core&${CUBE}&${WORK}&code=plain&${DOCK}`, size: "near", part: MACHINE },
   { name: "core-simple", at: `cores=1&lanes=1&warps=1#view=picture&${CUBE}&${DOCK}`, size: "near", part: MACHINE, setup: WATCH },

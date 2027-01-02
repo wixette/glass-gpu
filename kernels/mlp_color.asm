@@ -32,6 +32,10 @@
         FMUL  r7, r7, r5
         FMUL  r8, r8, r5
         FMUL  r9, r9, r5
+        LI    r6, 255.0           ; the most that fits
+        FMIN  r7, r7, r6
+        FMIN  r8, r8, r6
+        FMIN  r9, r9, r6
         F2I   r7, r7
         F2I   r8, r8
         F2I   r9, r9

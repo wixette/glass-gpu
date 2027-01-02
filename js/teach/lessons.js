@@ -103,9 +103,9 @@ const standard = /** @type {Choice} */ ({ preset: "standard", changes: {} });
 const FOUR = /** @type {Choice} */ ({ preset: "standard", changes: { lanes: 1, warps: 1 } });
 const LANES = /** @type {Choice} */ ({ preset: "standard", changes: { warps: 1 } });
 /** Cycles for the cube's first picture at each rung of that ladder, for texts that look back at the others. The tests measure them. */
-export const LADDER = { worker: 1456352, cores: 365688, lanes: 49082, warps: 16585 };
+export const LADDER = { worker: 1456394, cores: 365705, lanes: 49089, warps: 16595 };
 /** Cycles for the same picture if the memory needed only one, on a GPU with one warp in a core and with four. The tests measure them. */
-export const QUICK = { warp: 20319, warps: 9631 };
+export const QUICK = { warp: 20326, warps: 9641 };
 const round = (/** @type {number} */ x) => Math.round(x * 10) / 10;
 
 /** The selected thread's warp place. @param {Scene} s */

@@ -146,11 +146,11 @@ The same kernels run on every size of this GPU, with the same results, bit for b
 | Memory channels | 4 | 4 | 32 | 1 to 32 |
 | Memory delay, in cycles | 24 | 24 | 24 | 1 to 400 |
 | *Threads it holds at once* | 8 | 128 | 1,024 | up to 2,048 |
-| *One picture of the cube, in cycles* | about 173,000 | about 15,400 | about 3,500 | |
+| *One picture of the cube, in cycles* | about 173,000 | about 15,400 | about 3,540 | |
 
 The page offers these five settings, with the values that are most useful to compare. The others are the same on all three: the 4, 16 and 2 cycles above, and one block at a time in a core. A queue has room for 16 requests, or for as many as a warp has lanes if that is more: a smaller one could never take a warp whose lanes all go to one channel.
 
-With one core, one lane and one warp, this GPU is a **simple processor** that does one thing after another. The lessons begin there. With the same clock, it takes 1,456,352 cycles for a picture that Standard draws in 16,585.
+With one core, one lane and one warp, this GPU is a **simple processor** that does one thing after another. The lessons begin there. With the same clock, it takes 1,456,394 cycles for a picture that Standard draws in 16,595.
 
 ## 8. Where it is simpler than a real GPU
 
