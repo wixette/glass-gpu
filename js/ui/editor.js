@@ -37,6 +37,7 @@ export function inked(line, mark) {
 export function createEditor(box, acts) {
   const ink = /** @type {HTMLElement} */ (box.querySelector(".ink")), area = /** @type {HTMLTextAreaElement} */ (box.querySelector("textarea"));
   /** What each line of the ink says now. @type {string[]} */ let drawn = [];
+  /** Its lines. To count them in the page after each new one would take seconds for a very long text. @type {HTMLElement[]} */ const lines = [];
   /** @type {Marks} */ let marks = { marks: [], failed: 0 };
   let last = 0;
 
@@ -49,21 +50,23 @@ export function createEditor(box, acts) {
     const rows = area.value.split("\n"), on = lineNow(), by = new Map(marks.marks.filter((m) => !m.bad).concat(marks.marks.filter((m) => m.bad).reverse()).map((m) => [m.line, m]));
     const wide = `${Math.max(3, String(rows.length).length)}ch`;
     if (box.style.getPropertyValue("--digits") !== wide) box.style.setProperty("--digits", wide);
+    const more = document.createDocumentFragment();
     rows.forEach((row, i) => {
       const n = i + 1, mark = by.get(n), kind = `${mark?.bad || marks.failed === n ? "bad" : ""}${on === n ? " cur" : ""}`;
       const html = `<span class="n">${n}</span><span class="s">${inked(row, mark)}\n</span>`, key = kind + html;
       if (drawn[i] === key) return;
       drawn[i] = key;
-      const e = ink.children[i] ?? ink.appendChild(document.createElement("div"));
+      const e = lines[i] ??= more.appendChild(document.createElement("div"));
       e.className = kind; e.innerHTML = html;
     });
     drawn.length = rows.length;
-    while (ink.children.length > rows.length) ink.lastElementChild?.remove();
+    for (const e of lines.splice(rows.length)) e.remove();
+    ink.append(more);
   }
 
   /** Where the cursor is in the ink: the place of the sign before which it stands. */
   function caret() {
-    const line = lineNow(), at = area.selectionEnd - startOf(line), s = /** @type {HTMLElement | undefined} */ (ink.children[line - 1]?.lastElementChild ?? undefined);
+    const line = lineNow(), at = area.selectionEnd - startOf(line), s = /** @type {HTMLElement | undefined} */ (lines[line - 1]?.lastElementChild ?? undefined);
     if (!s) return null;
     const texts = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), r = document.createRange();
     let left = at;

@@ -362,6 +362,11 @@ const PARTS = {
       // programs that do what they can: none of them stops the page
       await open(/** @type {string} */ (await packProgram({ name: "loop", kernels: { picture: `${ARGS}\na: BRA a` } })));
       say("one that never ends is stopped", await b.evaluate(`${S}.view?.failure?.code`), "cycle-limit");
+      // a short link can hold a very long text
+      await open(/** @type {string} */ (await packProgram({ name: "long", kernels: { picture: `${ARGS}\n EXIT\n${"; a\n".repeat(48_000)}` } })));
+      const before = Date.now();
+      await b.evaluate(level("program")); await b.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))");
+      say("one of 48,000 lines doesn't hold the page up", [await b.evaluate(`document.querySelectorAll("#program .ink > div").length > 48000`), Date.now() - before < 5000], [true, true]);
       const began = Date.now();
       for (const [what, zip, run] of /** @type {[string, string, string?][]} */ ([
         ["a few signs that stand for 60 million", raw(Buffer.alloc(60e6, 32))], ["a text that is too long", raw(JSON.stringify({ name: "x", kernels: { picture: { asm: ";".repeat(300_000) } } }))], ["signs that are no program", "AAAA"], ["no signs of a link", "%3Cb%3E"],
